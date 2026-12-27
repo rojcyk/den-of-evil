@@ -8,6 +8,8 @@ Den of Evil targets **Windows, macOS and iOS**. Use Godot 4 with the [Mobile ren
 | macOS | Mouse | The same range of desktop window sizes and shapes |
 | iOS | Touch | Portrait and landscape, including changes during play |
 
+The [frame rate targets](graphics.md#frame-rate-targets) apply across these layouts, including narrow desktop windows and both phone orientations.
+
 ## Layout follows the available space
 
 Choose the arrangement of panels, menus and controls from the available viewport. Choose [input behavior](controls-and-camera.md) from the device. A narrow desktop window can use the same compact arrangement as a phone in portrait while retaining mouse controls.

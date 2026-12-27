@@ -20,7 +20,7 @@ These pages describe the agreed design. They do not imply that a feature is impl
 | [Controls and camera](controls-and-camera.md) | Mouse, touch, orbit, tilt and zoom |
 | [Platforms and UI](platforms-and-ui.md) | Desktop resizing, mobile orientation and responsive layouts |
 | [Settings and debug tools](settings-and-debug.md) | Player preferences, pause behavior, grid and character collision |
-| [Graphics](graphics.md) | Low-poly art, the Mobile renderer and optional enhancements |
+| [Graphics](graphics.md) | Frame rate targets, low-poly art, the Mobile renderer and optional enhancements |
 | [Audio](audio.md) | Playback, sound content and optional processing |
 
 ## A trip through the world

@@ -1,12 +1,23 @@
 # Den of Evil
 
-For character, environment and audio work, read the relevant local designer's `developer_instructions` before designing, implementing or reviewing an asset.
+Read the relevant designer's `developer_instructions` before designing, implementing or reviewing their part of the game.
 
-- Use [character_designer.toml](character_designer.toml) for heroes, NPCs, enemies, wildlife, mounts and the equipment they wear or carry.
-- Use [environment_designer.toml](environment_designer.toml) for scenery, architecture, vegetation and placed props.
-- Use [sound_designer.toml](.codex/agents/sound_designer.toml) for original music, ambience, sound effects, mixing and adaptive audio implementation.
+| Designer | Work they own |
+| --- | --- |
+| [character_designer](character_designer.toml) | Heroes, NPCs, enemies, wildlife, mounts, poses, animation, worn and carried equipment |
+| [environment_designer](environment_designer.toml) | Scenery, architecture, vegetation, placed props, lighting and visual landmarks |
+| [map_designer](map_designer.toml) | Layout, traversal, pathing, clearances, gates, shortcuts, wayfinding and return routes |
+| [sound_designer](.codex/agents/sound_designer.toml) | Original music, ambience, sound effects, mixing and adaptive playback |
 
 All designers working on visible game assets should apply [Visual Design](skills/visual-design/SKILL.md). Use the same shapes and level of detail when an object moves between the world and a character's hands. Leave route planning, sound and other nonvisual work outside this skill.
+
+## Building a feature
+
+Use [Build Feature](.agents/skills/build-feature/SKILL.md) when the user requests `$build-feature`. A description of the desired behavior is enough. An existing plan step is optional. Build the full feature by default. For `$build-feature prototype` or an explicit request to experiment, use the skill's short playable prototype workflow.
+
+The coordinator automatically delegates design work to the relevant roles above. Choose by what changes for the player. A feature can need several designers or none. The user decides how the game feels in play.
+
+Delegate gameplay and integration to [implementer](.codex/agents/implementer.toml) and tests to [test_writer](.codex/agents/test_writer.toml). For visible changes, [capture and inspect screenshots or a clip](.agents/skills/build-feature/references/visual-review.md) in both modes. Full builds include independent review by [reviewer](.codex/agents/reviewer.toml). Use only official tooling for a second read-only Opus review, following the [review instructions](.agents/skills/build-feature/references/review-brief.md). Report any missing review.
 
 ## Game design
 

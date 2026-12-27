@@ -1,0 +1,7 @@
+interface:
+  display_name: "Build Feature"
+  short_description: "Build, review and test a Den of Evil game feature"
+  default_prompt: "Use $build-feature to let a new destination cancel a pending chest interaction."
+
+policy:
+  allow_implicit_invocation: false

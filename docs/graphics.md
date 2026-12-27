@@ -2,6 +2,17 @@
 
 Start with Godot 4's **Mobile renderer** on Windows, macOS and iOS. The initial game uses simple low-poly geometry, basic lighting and no post-processing. It must remain readable and playable with all optional graphics enhancements disabled.
 
+## Frame rate targets
+
+Aim for **at least a stable 60 FPS on every supported platform** and **a stable 120 FPS on desktop**. These are sustained gameplay targets, including busy fights and traversal.
+
+| Target | Platforms | Time per frame |
+| --- | --- | ---: |
+| 60 FPS minimum | Windows, macOS and iOS | 16.67 ms |
+| 120 FPS desktop goal | Windows and macOS | 8.33 ms |
+
+Check frame pacing and repeated slow frames throughout play. A high average can hide stutters. Report the desktop goal separately from the minimum. Keep the [simulation step](navigation.md#timing) independent of rendering so movement, attack timing and cooldowns stay the same at both rates.
+
 ## Art direction
 
 Follow [Visual Design](../skills/visual-design/SKILL.md) for all visible assets. Favor distinctive silhouettes, broad planes, sparse geometry and nearly textureless surfaces. Check recognition at play distance, at the smallest view and from different camera angles. A tool on the ground and the same tool in a character's hand should share shape, scale and level of detail.

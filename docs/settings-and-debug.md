@@ -4,9 +4,11 @@ Separate player-facing preferences from developer diagnostics. The core settings
 
 ## Player controls and pause
 
-The player can switch between walking and running during play. Graphics and audio options belong to player-facing settings when those features are available. The character collision override and grid overlay belong to debug tools.
+The player can switch between walking and running during play. Graphics and audio options belong to player-facing settings when those features are available. The character collision override is a debug tool.
 
-**Only opening Settings pauses gameplay.** Use the square gear button in the full-height strip on the left to open or close Settings. While Settings is open, movement, enemies, attacks and gameplay timers stop. Closing Settings resumes play along the same route. Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
+**Only opening Settings pauses gameplay.** Use the square gear button in the left strip to open Settings in a modal dialog centered on the screen. Clicking or tapping the dimmed backdrop does nothing. While Settings is open, movement, enemies, attacks and gameplay timers stop. Use the gear, × or Escape to close Settings and resume play along the same route.
+
+Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
 
 ## Display switches
 
@@ -14,7 +16,7 @@ Each switch takes effect immediately and saves independently between sessions. C
 
 | Control | Default | Effect |
 | --- | --- | --- |
-| Debug overlay | On in debug builds, off in release builds | Show the grid and highlight blocked tiles. |
+| Grid | On in debug builds, off in release builds | Show only the lines between tiles. |
 | FPS counter | On | Show frames per second beside the left strip. |
 | Route line | On | Trace the [remaining route](navigation.md) to the destination. Hiding the line leaves the destination marker visible. |
 

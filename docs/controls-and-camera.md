@@ -17,7 +17,7 @@ The working bindings follow the Old School RuneScape interaction model. The same
 | Switch between walking and running | Click the toggle | Tap the toggle |
 | Replace a pending action | Issue a new command | Issue a new command |
 
-An alternate desktop cancel binding such as Escape is a possible convenience. All actions needed for play must remain accessible with the primary input device.
+On desktop, Escape also closes Settings. All actions needed for play must remain accessible with the primary input device.
 
 ## Camera behavior
 
@@ -29,6 +29,6 @@ Distinguish a tap from a swipe, pinch or long press. For example, lifting a fing
 
 ## Selection feedback
 
-Use subtle feedback for the destination and interactable targets, with hover feedback where a pointer is available. Touch users must be able to choose actions without hovering. The full grid is a separate [debug overlay](settings-and-debug.md).
+Use subtle feedback for the destination and interactable targets, with hover feedback where a pointer is available. Touch users must be able to choose actions without hovering. The [Grid switch](settings-and-debug.md#display-switches) shows or hides grid lines without affecting hover feedback or the destination marker.
 
 **Check the result.** Approach a chest, orbit and zoom while moving, then use an alternate action. Repeat after rotating the phone or resizing the desktop window. The same target should remain selectable under the current camera view.

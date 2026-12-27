@@ -279,7 +279,13 @@ func _check_orbit_input(game: Game) -> void:
 
 
 func _check_yard_and_settings() -> void:
+	var legacy := ConfigFile.new()
+	legacy.set_value("display", "debug_overlay", false)
+	var legacy_saved := legacy.save(_settings_path) == OK
 	var game := await _reload_game()
+	_record(legacy_saved and not game.hud.grid_toggle.button_pressed
+		and game.grid.get_shader_parameter("show_grid") == false,
+		"Grid honors a legacy Debug overlay preference")
 	var blockers := game.yard.cells
 	_check_route_cost(blockers, Vector2i(-5, 0), Vector2i(-5, -4), 10.0 + 2.0 * sqrt(2.0),
 		"H bays connect by a shortest detour around the crossbar")
@@ -336,47 +342,101 @@ func _check_yard_and_settings() -> void:
 		"Far interior click favors the closer opposite edge even though it requires a longer walk")
 
 	game = await _reload_game()
-	_record(not game.hud.debug_overlay.button_pressed and game.hud.fps_counter.button_pressed
-		and not game.hud.route_line.button_pressed and _displays_match(game, false, true, false),
-		"Fresh scene reloads independent toggle values from the isolated profile")
+	_record(legacy.load(_settings_path) == OK and legacy.get_value("display", "debug_overlay") == false
+		and legacy.get_value("display", "grid") == true and game.hud.grid_toggle.button_pressed
+		and game.hud.fps_counter.button_pressed and not game.hud.route_line.button_pressed
+		and _displays_match(game, true, true, false),
+		"Saved Grid preference takes precedence over the legacy value and other toggles reload independently")
 
 
 func _check_settings(game: Game, destination: Vector2i) -> void:
 	_click_control(game.hud.gear)
+	await process_frame
+	await process_frame
 	var stopped_at := game.walk.position
-	var world_tile := Vector2i(4, -2)
-	var world_point := game.camera.unproject_position(Vector3(world_tile.x, 0, world_tile.y))
-	_click_tile(game, world_tile)
+	var viewport := root.get_visible_rect()
+	var dialog := game.hud.panel.get_global_rect()
+	var backdrop_point := Vector2((dialog.end.x + viewport.end.x) * 0.5, viewport.get_center().y)
+	var backdrop: Control = game.hud.get_node("Backdrop")
+	var backdrop_received_click := [false]
+	backdrop.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			backdrop_received_click[0] = true)
+	_mouse_event(backdrop_point, MOUSE_BUTTON_LEFT, true)
+	_mouse_event(backdrop_point, MOUSE_BUTTON_LEFT, false)
 	for tick in range(4):
 		await physics_frame
-	_record(paused and game.hud.panel.visible and root.min_size == Vector2i(600, 400)
-		and root.get_visible_rect().encloses(game.hud.panel.get_global_rect())
-		and root.get_visible_rect().has_point(world_point) and world_point.x >= 64.0
-		and not game.hud.panel.get_global_rect().has_point(world_point)
+	_record(_settings_state_matches(game, true) and root.min_size == Vector2i(600, 400)
+		and _settings_centered(game.hud.panel) and dialog.size.x > viewport.size.x * 0.5
+		and viewport.has_point(backdrop_point) and not dialog.has_point(backdrop_point)
+		and backdrop_received_click[0]
 		and game.walk.position == stopped_at and game.walk.destination == destination,
-		"Settings fit at minimum size, pause the walk, and prevent click-through")
+		"Settings opens as a broad centered dialog and the backdrop intercepts clicks during the pause")
 
-	_click_control(game.hud.debug_overlay)
-	var debug_independent := _displays_match(game, false, true, true)
+	_click_control(game.hud.grid_toggle)
+	var grid_on := _displays_match(game, true, true, true)
+	_click_control(game.hud.grid_toggle)
+	var grid_off := _displays_match(game, false, true, true)
+	_click_control(game.hud.grid_toggle)
 	_click_control(game.hud.fps_counter)
-	var fps_independent := _displays_match(game, false, false, true)
+	var fps_independent := _displays_match(game, true, false, true)
 	_click_control(game.hud.route_line)
-	var route_independent := _displays_match(game, false, false, false)
+	var route_independent := _displays_match(game, true, false, false)
 	_click_control(game.hud.route_line)
-	var route_reenabled := _displays_match(game, false, false, true)
+	var route_reenabled := _displays_match(game, true, false, true)
 	_click_control(game.hud.route_line)
 	_click_control(game.hud.fps_counter)
-	_click_control(game.hud.gear)
+	_record(grid_on and grid_off and fps_independent and route_independent and route_reenabled
+		and _displays_match(game, true, true, false), "Grid, FPS counter and Route line act independently")
+
+	var desktop_size := root.size
+	var desktop_min := root.min_size
+	root.min_size = Vector2i.ZERO
+	root.size = Vector2i(390, 844)
+	await process_frame
+	await process_frame
+	var close: Button = game.hud.get_node("%Close")
+	_record(root.size == Vector2i(390, 844) and _settings_centered(game.hud.panel)
+		and game.hud.panel.get_global_rect().encloses(close.get_global_rect())
+		and _settings_state_matches(game, true) and game.walk.position == stopped_at,
+		"Resizing to portrait recenters the open dialog with Close available")
+	_click_control(close)
+	root.size = desktop_size
+	root.min_size = desktop_min
 	for tick in range(4):
 		await physics_frame
-	_record(debug_independent and fps_independent and route_independent and route_reenabled
-		and _displays_match(game, false, true, false) and not paused
-		and game.walk.position != stopped_at and game.walk.destination == destination,
-		"Each display toggle acts independently and closing Settings resumes the same route")
+	_record(_settings_state_matches(game, false) and game.walk.position != stopped_at
+		and game.walk.destination == destination, "Close dismisses Settings and resumes the same route")
+
+	_click_control(game.hud.gear)
+	await process_frame
+	await process_frame
+	_click_control(game.hud.fps_counter)
+	_click_control(game.hud.fps_counter)
+	var focused := root.gui_get_focus_owner() == game.hud.fps_counter
+	_key_event(KEY_ESCAPE, true)
+	_key_event(KEY_ESCAPE, false)
+	_record(focused and _settings_state_matches(game, false), "Escape dismisses Settings from a focused toggle")
+
+	_click_control(game.hud.gear)
+	var reopened := _settings_state_matches(game, true)
+	_click_control(game.hud.gear)
+	_record(reopened and _settings_state_matches(game, false), "Gear still opens and closes Settings")
 
 
-func _displays_match(game: Game, debug: bool, fps: bool, line: bool) -> bool:
-	return (game.grid.get_shader_parameter("show_debug") == debug
+func _settings_centered(panel: Control) -> bool:
+	var viewport := root.get_visible_rect()
+	var dialog := panel.get_global_rect()
+	return viewport.encloses(dialog) and viewport.get_center().distance_to(dialog.get_center()) <= 1.0
+
+
+func _settings_state_matches(game: Game, open: bool) -> bool:
+	return paused == open and game.hud.panel.visible == open and game.hud.gear.button_pressed == open \
+		and game.hud.get_node("Backdrop").visible == open
+
+
+func _displays_match(game: Game, grid: bool, fps: bool, line: bool) -> bool:
+	return (game.grid.get_shader_parameter("show_grid") == grid
 		and game.fps_label.visible == fps and game.route.visible == line)
 
 

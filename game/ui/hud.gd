@@ -6,9 +6,9 @@ signal settings_opened
 
 @export_file("*.cfg") var settings_path := "user://settings.cfg"
 
-@onready var gear: Button = $Strip/Gear
+@onready var gear: Button = $Gear
 @onready var panel: PanelContainer = $Settings
-@onready var debug_overlay: Button = %DebugOverlay
+@onready var grid_toggle: Button = %Grid
 @onready var fps_counter: Button = %FpsCounter
 @onready var route_line: Button = %RouteLine
 
@@ -18,12 +18,13 @@ var _last_fps := -1
 
 func _ready() -> void:
 	_config.load(settings_path)
-	_bind(debug_overlay, "debug_overlay", OS.is_debug_build())
+	_bind(grid_toggle, "grid", _config.get_value("display", "debug_overlay", OS.is_debug_build()))
 	_bind(fps_counter, "fps_counter", true)
 	_bind(route_line, "route_line", true)
 	$FPS.visible = fps_counter.button_pressed
 	gear.draw.connect(_draw_gear)
 	gear.toggled.connect(_set_open)
+	%Close.pressed.connect(_close_settings)
 
 
 func _bind(button: Button, key: String, default_value: bool) -> void:
@@ -43,8 +44,19 @@ func _save_option(enabled: bool, key: String) -> void:
 func _set_open(open: bool) -> void:
 	if open:
 		settings_opened.emit()
+	$Backdrop.visible = open
 	panel.visible = open
 	get_tree().paused = open
+
+
+func _close_settings() -> void:
+	gear.button_pressed = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if panel.visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_settings()
 
 
 func _exit_tree() -> void:

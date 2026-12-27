@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_game"]
 [ext_resource type="Shader" path="res://game/world/grid.gdshader" id="2_grid"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://game/world/test_yard.gd" id="5_yard"]
 [ext_resource type="Script" path="res://game/world/route_line.gd" id="6_route"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="7_hud"]
+[ext_resource type="Script" path="res://game/world/ground.gd" id="8_ground"]
 
 [sub_resource type="Environment" id="Environment_slate"]
 background_mode = 1
@@ -37,6 +38,16 @@ light_energy = 0.62
 cast_shadow = 0
 material_override = SubResource("ShaderMaterial_grid")
 mesh = SubResource("PlaneMesh_ground")
+script = ExtResource("8_ground")
+
+[node name="Hills" type="StaticBody3D" parent="Ground"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/Hills"]
+
+[node name="Flat" type="StaticBody3D" parent="Ground"]
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/Flat"]
 
 [node name="TestYard" type="StaticBody3D" parent="."]
 script = ExtResource("5_yard")

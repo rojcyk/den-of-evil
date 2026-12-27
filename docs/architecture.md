@@ -1,0 +1,41 @@
+# Architecture
+
+Den of Evil uses Godot 4 and ships its own modules with defined interfaces. Plugins are internal initially. Community modding, downloadable code and a public plugin API are outside the initial scope.
+
+## Where a feature belongs
+
+- **Core** owns the rules the game relies on. Navigation and combat are core systems even when their implementation is split into modules.
+- **Extensible content** uses those rules to add variety. A skill can supply a radius and a cooldown when combat already understands both.
+- **Optional features** can be disabled while the game remains playable. Disabling an effect must leave the underlying action and its consequences intact.
+
+| System | Core | Extensible content or behavior | Optional features |
+| --- | --- | --- | --- |
+| [Grid](grid-and-occupancy.md) | Coordinates, occupancy, elevation | Tile properties | Grid overlay |
+| [Navigation](navigation.md) | Pathfinding, movement, collision | Movement modifiers | — |
+| [Interactions](interactions.md) | Action execution, range, interruption | New action types | — |
+| [Combat](combat.md) | Targeting, damage resolution, attack execution | Skills, abilities, status effects | — |
+| [Inventory](items-and-loot.md) | Storage, capacity, transfers, stacking | Item types, special containers | — |
+| [Equipment](items-and-loot.md) | Equipping, validation, stat application | Weapons, armor, modifiers | — |
+| [Loot](items-and-loot.md) | Dropping, spawning, placement | Loot tables, rarity distributions | — |
+| Characters | Entity lifecycle, attributes, movement | Enemies, NPCs, character classes | — |
+| [World](world.md) | Loading, transitions, persistence | Maps, dungeons, locations | Procedural generation |
+| [Rendering](graphics.md) | Base rendering and visual representation | Materials, shaders, visual effects | Enhanced graphics |
+| [Camera](controls-and-camera.md) | Following, rotation, zoom | Camera behaviors | Camera shake |
+| [Audio](audio.md) | Playback infrastructure | Sounds, music, ambience | Advanced audio effects |
+| [Settings](settings-and-debug.md) | Configuration and persistence | Module preferences | Debug tools |
+| [UI](platforms-and-ui.md) | Input handling, responsive layout | Panels and components | Additional overlays |
+
+Optional entries describe where these features belong if added. They do not commit the first prototype to delivering them.
+
+## How the parts communicate
+
+1. **Input and UI** turn a mouse or touch gesture into a gameplay command, such as taking an item. Both devices use the same command rules.
+2. **Simulation** owns the world state. It validates targets, routes the player, executes actions and resolves their consequences. It can run without drawing a scene or playing sound.
+3. **Presentation** reads state and responds to events. Rendering, animation, audio and UI can show a successful pickup only once the simulation has accepted the transfer.
+4. **Infrastructure** handles saves, settings and debug tools. A debug override affects the rule it names. For example, disabling character collision leaves terrain collision intact.
+
+## Integrating an internal module
+
+Give each module the information and Godot facilities it needs. Graphics can configure the viewport and environment directly, share resources and budget lights across the scene. Gameplay code should not check which graphics options are active.
+
+Use the smallest interface that preserves ownership. For example, a loot table chooses the contents of a bag, the loot system places it, and inventory validates transfers from it. A new loot table should require no changes to inventory or pathfinding.

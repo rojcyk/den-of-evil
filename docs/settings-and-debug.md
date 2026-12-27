@@ -1,0 +1,20 @@
+# Settings, pause and debug tools
+
+Separate player-facing preferences from developer diagnostics. The core settings system loads and saves configuration. Internal modules can contribute preferences for their own features.
+
+## Player controls and pause
+
+The player can switch between walking and running during play. Graphics and audio options belong to player-facing settings when those features are available. The character collision override and grid overlay belong to debug tools.
+
+**Only opening Settings pauses gameplay.** While Settings is open, movement, enemies, attacks and gameplay timers stop. Closing Settings resumes play. Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
+
+## Debug controls
+
+| Control | Default | Effect |
+| --- | --- | --- |
+| Show grid | On in debug mode, hidden in normal play | Draw the logical grid for inspecting routes and footprints. Toggling visibility does not change movement. |
+| Block movement through NPCs and enemies | On | Turning this off lets the player pass through those characters. Turning it back on restores normal collision. |
+
+The collision override leaves walls, terrain, doors, footprint rules and ground-item capacity intact. Both route planning and actual movement must use the current setting.
+
+**Check the result.** Place an NPC over a dropped item in a narrow passage. With collision on, the NPC blocks the player. With collision off, the player can enter the tile. The item still occupies the ground slot and the passage walls still block movement. Hiding the grid must leave these results unchanged.

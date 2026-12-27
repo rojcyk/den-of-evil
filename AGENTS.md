@@ -1,5 +1,7 @@
 # Den of Evil
 
+**Code ownership.** Codex is the sole owner of this codebase now and going forward. You must ensure the code scales as the game grows and remains easy to maintain, including when you delegate work.
+
 Read the relevant designer's `developer_instructions` before designing, implementing or reviewing their part of the game.
 
 | Designer | Work they own |

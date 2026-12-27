@@ -23,7 +23,7 @@ An alternate desktop cancel binding such as Escape is a possible convenience. Al
 
 Keep the player centered as the character moves. The camera can orbit continuously in either direction. Camera gestures change the view without changing the route, target or movement speed.
 
-On desktop, drag up with the middle mouse button or hold Up to lower the camera to 22.5° above the ground. Drag down or hold Down to raise it to about 67.3°. The perspective camera keeps the same focal length and zoom throughout the tilt. Scroll up to zoom in or down to zoom out. A larger window shows more of the world at the same scale.
+On desktop, drag up with the middle mouse button or hold Up to lower the camera to 22.5° above the ground. Drag down or hold Down to raise it to 90° directly overhead. You can still rotate the view while looking straight down. The perspective camera keeps the same focal length and zoom throughout the tilt. Scroll up to zoom in or down to zoom out. A larger window shows more of the world at the same scale.
 
 Distinguish a tap from a swipe, pinch or long press. For example, lifting a finger after orbiting the camera should not send the player walking. Choosing a menu action or pressing the run toggle should not also select the ground behind the UI.
 

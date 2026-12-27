@@ -5,7 +5,6 @@ const GridWalk := preload("res://world/grid_walk.gd")
 const Game := preload("res://main.gd")
 const DEGREES_PER_CAMERA_UNIT := 360.0 / 2048.0
 const MIN_PITCH := 128.0 * DEGREES_PER_CAMERA_UNIT
-const MAX_PITCH := 383.0 * DEGREES_PER_CAMERA_UNIT
 
 var _passed := 0
 var _failed := 0
@@ -210,15 +209,17 @@ func _check_orbit_input(game: Game) -> void:
 		full_turn_ok = full_turn_ok and camera.global_basis.x.distance_to(
 			before.rotated(Vector3.UP, -quarter * PI / 2.0)) < 0.001
 	var high := game.walk.tile + Vector2i(-1, -1)
-	var high_ok := (absf(_camera_angles(camera).y - MAX_PITCH) < 0.01
+	var high_ok := (camera.global_basis.z.distance_to(Vector3.UP) < 0.001
 		and full_turn_ok and camera.projection == Camera3D.PROJECTION_PERSPECTIVE
 		and is_equal_approx(_camera_scale(camera), scale) and game.walk.destination == low)
 	var high_selected := _click_tile(game, high)
 	await _wait_for_walk(game)
 	_record(high_ok and high_selected and _at_rest(game.walk, high),
-		"67.324° tilt accepts a full turn at constant perspective scale and picks a new tile")
+		"Straight-down view accepts a full turn at constant perspective scale and picks a new tile")
 
+	var overhead_heading := camera.global_basis.x
 	_drag(pointer, Vector2(0, -150))
+	var kept_heading := camera.global_basis.x.distance_to(overhead_heading) < 0.001
 	var before_keys := _camera_angles(camera)
 	_key_event(KEY_RIGHT, true)
 	_key_event(KEY_DOWN, true)
@@ -232,10 +233,11 @@ func _check_orbit_input(game: Game) -> void:
 	var after_coast := _camera_angles(camera)
 	for tick in range(4):
 		await physics_frame
-	_record(wrapf(after_keys.x - before_keys.x, -180.0, 180.0) < -3.0
+	_record(kept_heading and absf(before_keys.y - (90.0 - 150.0 * DEGREES_PER_CAMERA_UNIT)) < 0.01
+		and wrapf(after_keys.x - before_keys.x, -180.0, 180.0) < -3.0
 		and after_keys.y > before_keys.y + 2.0 and _at_rest(game.walk, high)
 		and _camera_angles(camera).distance_to(after_coast) < 0.01,
-		"Right and Down arrows orbit without movement and settle on release")
+		"Tilting back preserves heading, and arrow motion settles on release without walking")
 
 	_key_event(KEY_RIGHT, true)
 	_key_event(KEY_DOWN, true)

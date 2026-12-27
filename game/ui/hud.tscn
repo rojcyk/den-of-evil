@@ -1,0 +1,128 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://game/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://game/ui/setting_switch.gd" id="2_switch"]
+
+[sub_resource type="StyleBoxFlat" id="Strip"]
+bg_color = Color(0.073, 0.097, 0.13, 1)
+border_width_right = 1
+border_color = Color(0.27, 0.317, 0.365, 1)
+
+[sub_resource type="StyleBoxFlat" id="Gear"]
+bg_color = Color(0.155, 0.202, 0.253, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.285, 0.35, 0.403, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="GearActive"]
+bg_color = Color(0.238, 0.19, 0.149, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.94, 0.74, 0.47, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Settings"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.097, 0.13, 0.169, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.29, 0.35, 0.405, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 8
+
+[node name="HUD" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_hud")
+
+[node name="Strip" type="Panel" parent="."]
+anchor_bottom = 1.0
+offset_right = 64.0
+mouse_force_pass_scroll_events = false
+theme_override_styles/panel = SubResource("Strip")
+
+[node name="Gear" type="Button" parent="Strip"]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 54.0
+offset_bottom = 54.0
+tooltip_text = "Settings"
+focus_mode = 0
+mouse_force_pass_scroll_events = false
+theme_override_styles/normal = SubResource("Gear")
+theme_override_styles/hover = SubResource("GearActive")
+theme_override_styles/pressed = SubResource("GearActive")
+theme_override_styles/hover_pressed = SubResource("GearActive")
+toggle_mode = true
+
+[node name="FPS" type="Label" parent="."]
+offset_left = 80.0
+offset_top = 14.0
+offset_right = 172.0
+offset_bottom = 36.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.83, 0.903, 0.94, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 15
+text = "– FPS"
+
+[node name="Settings" type="PanelContainer" parent="."]
+visible = false
+offset_left = 76.0
+offset_top = 50.0
+offset_right = 350.0
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+theme_override_styles/panel = SubResource("Settings")
+
+[node name="Rows" type="VBoxContainer" parent="Settings"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Settings/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.56, 1)
+theme_override_font_sizes/font_size = 21
+text = "Settings"
+
+[node name="Divider" type="HSeparator" parent="Settings/Rows"]
+layout_mode = 2
+
+[node name="DebugOverlay" type="Button" parent="Settings/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Show the grid and blocked tiles"
+text = "Debug overlay"
+script = ExtResource("2_switch")
+
+[node name="FpsCounter" type="Button" parent="Settings/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "FPS counter"
+script = ExtResource("2_switch")
+
+[node name="RouteLine" type="Button" parent="Settings/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Route line"
+script = ExtResource("2_switch")

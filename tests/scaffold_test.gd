@@ -1,13 +1,15 @@
 extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/scaffold_test.gd.
 
-const GridWalk := preload("res://world/grid_walk.gd")
-const Game := preload("res://main.gd")
+const GridWalk := preload("res://game/world/grid_walk.gd")
+const Game := preload("res://game/main.gd")
+const MainScene := preload("res://game/main.tscn")
 const DEGREES_PER_CAMERA_UNIT := 360.0 / 2048.0
 const MIN_PITCH := 128.0 * DEGREES_PER_CAMERA_UNIT
 
 var _passed := 0
 var _failed := 0
+var _settings_path: String
 
 
 func _initialize() -> void:
@@ -19,7 +21,10 @@ func _run() -> void:
 	_check_mid_step_redirect()
 	_check_grid_boundary()
 	await _check_scene_input()
+	await _check_yard_and_settings()
 	print("Scaffold tests: %d passed, %d failed" % [_passed, _failed])
+	if FileAccess.file_exists(_settings_path):
+		DirAccess.remove_absolute(_settings_path)
 	quit(1 if _failed else 0)
 
 
@@ -79,13 +84,33 @@ func _check_grid_boundary() -> void:
 		"The corner tile is reachable and clicks beyond either edge preserve the route")
 
 
+func _mount_game() -> Game:
+	var game := MainScene.instantiate() as Game
+	game.get_node("HUD").settings_path = _settings_path
+	root.add_child(game)
+	current_scene = game
+	return game
+
+
+func _reload_game() -> Game:
+	var old_scene := current_scene
+	current_scene = null
+	old_scene.queue_free()
+	await process_frame
+	var game := _mount_game()
+	await physics_frame
+	return game
+
+
 func _check_scene_input() -> void:
-	var result := change_scene_to_file("res://main.tscn")
-	if result != OK:
-		_record(false, "Main scene loads (%s)" % error_string(result))
-		return
-	await scene_changed
-	var game := current_scene as Game
+	var directory := OS.get_environment("TEMP")
+	if directory.is_empty():
+		directory = OS.get_environment("TMPDIR")
+	if directory.is_empty():
+		directory = "user://"
+	_settings_path = directory.path_join("den-of-evil-test-%d-%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()])
+	var game := _mount_game()
+	await physics_frame
 	var target := Vector2i(2, -1)
 	var screen := game.camera.unproject_position(Vector3(target.x, 0, target.y))
 	_mouse_event(screen, MOUSE_BUTTON_RIGHT, true)
@@ -189,7 +214,7 @@ func _check_orbit_input(game: Game) -> void:
 
 	var scale := _camera_scale(camera)
 	_drag(pointer, Vector2(0, -1000))
-	var low := game.walk.tile + Vector2i(-1, 1)
+	var low := Vector2i(0, 2)
 	var low_ok := absf(_camera_angles(camera).y - MIN_PITCH) < 0.01
 	var low_selected := _click_tile(game, low)
 	var sky := Vector2(pointer.x, 8.0)
@@ -253,6 +278,155 @@ func _check_orbit_input(game: Game) -> void:
 		"Focus loss clears held keys and restores the pointer mode")
 
 
+func _check_yard_and_settings() -> void:
+	var game := await _reload_game()
+	var blockers := game.yard.cells
+	_check_route_cost(blockers, Vector2i(-5, 0), Vector2i(-5, -4), 10.0 + 2.0 * sqrt(2.0),
+		"H bays connect by a shortest detour around the crossbar")
+	_check_route_cost(blockers, Vector2i.ZERO, Vector2i(0, 4), 4.0, "One-tile pillar gap stays open")
+	_check_route_cost(blockers, Vector2i(3, 0), Vector2i(4, -1), 6.0,
+		"Touching rocks do not admit a diagonal")
+	var one_side := {Vector2i(1, 0): true}
+	_check_route_cost(one_side, Vector2i.ZERO, Vector2i.ONE, 2.0,
+		"Even a blocker on one side prevents a diagonal cut")
+
+	var walk := GridWalk.new(one_side)
+	walk.move_to(Vector2i(1, 0))
+	var stayed := _at_rest(walk, Vector2i.ZERO)
+	walk.move_to(Vector2i(0, 2))
+	walk.advance(2.0)
+	walk.move_to(Vector2i.ZERO)
+	walk.advance(0.025)
+	var before := walk.position
+	walk.move_to(Vector2i(1, 0))
+	var reversed := walk.destination == Vector2i(1, 1) and walk.position == before
+	walk.advance(0.013)
+	reversed = reversed and walk.position.y > before.y
+	walk.advance(2.0)
+	_record(stayed and reversed and _at_rest(walk, Vector2i(1, 1)),
+		"Blocked clicks can stay put, and a mid-step fallback pays the partial cost without snapping")
+
+	root.size = Vector2i(600, 400)
+	await process_frame
+	var pointer := root.get_visible_rect().get_center()
+	_drag(pointer, Vector2(0, 1000))
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_DOWN, true, 9.0)
+	var near := Vector2i(1, -2)
+	_click_tile(game, Vector2i(1, -5))
+	var to_near := game.walk.destination == near and game.route.visible
+	_record(to_near and _ribbon_matches_route(game),
+		"Sealed center picks the nearest exterior by distance and shortest walk, with route geometry")
+	await _check_settings(game, near)
+	await _wait_for_walk(game)
+	_record(_at_rest(game.walk, near) and not game.route.visible,
+		"Near fallback arrives outside the wall and clears the route ribbon")
+	_click_tile(game, Vector2i(1, -3))
+	_record(_at_rest(game.walk, near), "Clicking the wall while at its nearest tile stays put")
+
+	var far := Vector2i(1, -8)
+	var far_interior := Vector2i(1, -6)
+	var from_spawn := GridWalk.new(blockers)
+	from_spawn.move_to(far_interior)
+	from_spawn.advance(10.0)
+	_click_tile(game, far_interior)
+	var to_far := game.walk.destination == far
+	var cost := _route_cost(near, game.walk.remaining_route(), blockers)
+	await _wait_for_walk(game)
+	_record(_at_rest(from_spawn, far) and to_far and is_equal_approx(cost, 12.0) and _at_rest(game.walk, far),
+		"Far interior click favors the closer opposite edge even though it requires a longer walk")
+
+	game = await _reload_game()
+	_record(not game.hud.debug_overlay.button_pressed and game.hud.fps_counter.button_pressed
+		and not game.hud.route_line.button_pressed and _displays_match(game, false, true, false),
+		"Fresh scene reloads independent toggle values from the isolated profile")
+
+
+func _check_settings(game: Game, destination: Vector2i) -> void:
+	_click_control(game.hud.gear)
+	var stopped_at := game.walk.position
+	var world_tile := Vector2i(4, -2)
+	var world_point := game.camera.unproject_position(Vector3(world_tile.x, 0, world_tile.y))
+	_click_tile(game, world_tile)
+	for tick in range(4):
+		await physics_frame
+	_record(paused and game.hud.panel.visible and root.min_size == Vector2i(600, 400)
+		and root.get_visible_rect().encloses(game.hud.panel.get_global_rect())
+		and root.get_visible_rect().has_point(world_point) and world_point.x >= 64.0
+		and not game.hud.panel.get_global_rect().has_point(world_point)
+		and game.walk.position == stopped_at and game.walk.destination == destination,
+		"Settings fit at minimum size, pause the walk, and prevent click-through")
+
+	_click_control(game.hud.debug_overlay)
+	var debug_independent := _displays_match(game, false, true, true)
+	_click_control(game.hud.fps_counter)
+	var fps_independent := _displays_match(game, false, false, true)
+	_click_control(game.hud.route_line)
+	var route_independent := _displays_match(game, false, false, false)
+	_click_control(game.hud.route_line)
+	var route_reenabled := _displays_match(game, false, false, true)
+	_click_control(game.hud.route_line)
+	_click_control(game.hud.fps_counter)
+	_click_control(game.hud.gear)
+	for tick in range(4):
+		await physics_frame
+	_record(debug_independent and fps_independent and route_independent and route_reenabled
+		and _displays_match(game, false, true, false) and not paused
+		and game.walk.position != stopped_at and game.walk.destination == destination,
+		"Each display toggle acts independently and closing Settings resumes the same route")
+
+
+func _displays_match(game: Game, debug: bool, fps: bool, line: bool) -> bool:
+	return (game.grid.get_shader_parameter("show_debug") == debug
+		and game.fps_label.visible == fps and game.route.visible == line)
+
+
+func _click_control(control: Control) -> void:
+	var point := control.get_global_rect().get_center()
+	_mouse_event(point, MOUSE_BUTTON_LEFT, true)
+	_mouse_event(point, MOUSE_BUTTON_LEFT, false)
+
+
+func _ribbon_matches_route(game: Game) -> bool:
+	if game.route.mesh.get_surface_count() != 1:
+		return false
+	var steps := game.walk.remaining_route()
+	var vertices: PackedVector3Array = game.route.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if vertices.size() != 2 * (steps.size() + 1):
+		return false
+	for index in range(steps.size()):
+		var center := (vertices[2 * index + 2] + vertices[2 * index + 3]) / 2.0
+		if not Vector2(center.x, center.z).is_equal_approx(Vector2(steps[index])):
+			return false
+	return true
+
+
+func _check_route_cost(blockers: Dictionary, start: Vector2i, end: Vector2i,
+		expected: float, label: String) -> void:
+	var walk := GridWalk.new(blockers)
+	walk.move_to(start)
+	walk.advance(40.0)
+	var reached_start := _at_rest(walk, start)
+	walk.move_to(end)
+	var cost := _route_cost(start, walk.remaining_route(), blockers)
+	walk.advance(40.0)
+	_record(reached_start and is_equal_approx(cost, expected) and _at_rest(walk, end), label)
+
+
+func _route_cost(start: Vector2i, route: Array[Vector2i], blockers: Dictionary) -> float:
+	var previous := start
+	var cost := 0.0
+	for tile in route:
+		var step := tile - previous
+		if blockers.has(tile) or maxi(absi(step.x), absi(step.y)) != 1:
+			return INF
+		if step.x != 0 and step.y != 0:
+			if blockers.has(previous + Vector2i(step.x, 0)) or blockers.has(previous + Vector2i(0, step.y)):
+				return INF
+		cost += step.length()
+		previous = tile
+	return cost
+
+
 func _camera_angles(camera: Camera3D) -> Vector2:
 	var right := camera.global_basis.x
 	var rear := camera.global_basis.z
@@ -286,7 +460,7 @@ func _key_event(keycode: Key, pressed: bool) -> void:
 
 
 func _wait_for_walk(game: Game) -> void:
-	for tick in range(120):
+	for tick in range(360):
 		if not game.walk.is_moving():
 			break
 		await physics_frame

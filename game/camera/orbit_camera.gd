@@ -37,6 +37,11 @@ func _exit_tree() -> void:
 	_cancel_input(true)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_cancel_input(true)
+
+
 func _cancel_input(restore_pointer := false) -> void:
 	_arrows.clear()
 	_key_velocity = Vector2.ZERO

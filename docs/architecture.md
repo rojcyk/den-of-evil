@@ -2,6 +2,10 @@
 
 Den of Evil uses Godot 4 and ships its own modules with defined interfaces. Plugins are internal initially. Community modding, downloadable code and a public plugin API are outside the initial scope.
 
+## Project layout
+
+Open `project.godot` at the repository root. The game starts in `game/main.tscn`. Organize runtime files by feature under `game/`, keeping each feature's scenes, scripts and assets together. Keep [editable Blender sources](graphics.md#blender-to-godot) in `art/blender/` and automated tests in `tests/`.
+
 ## Where a feature belongs
 
 - **Core** owns the rules the game relies on. Navigation and combat are core systems even when their implementation is split into modules.

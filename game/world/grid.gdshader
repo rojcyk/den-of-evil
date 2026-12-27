@@ -5,6 +5,8 @@ uniform vec2 player_position = vec2(0.0);
 uniform bool moving = false;
 uniform vec2 destination = vec2(0.0);
 uniform vec2 hover_tile = vec2(1000000.0);
+uniform bool show_debug = true;
+uniform sampler2D blocked_cells : filter_nearest, repeat_disable, hint_default_black;
 
 varying vec2 world_xz;
 
@@ -17,11 +19,20 @@ void fragment() {
 	vec2 tile = floor(world_xz + 0.5);
 	vec2 local = abs(world_xz - tile);
 	vec2 pixel = fwidth(world_xz);
-	vec2 edge = (0.5 - local) / pixel;
-	float seam = 1.0 - smoothstep(0.0, 0.95, min(edge.x, edge.y));
-	float parity = mod(tile.x + tile.y, 2.0);
-	vec3 slate = mix(vec3(0.048, 0.068, 0.092), vec3(0.055, 0.077, 0.102), parity);
-	slate += vec3(0.030, 0.038, 0.045) * seam;
+	vec3 slate = vec3(0.048, 0.068, 0.092);
+	if (show_debug) {
+		vec2 edge = (0.5 - local) / pixel;
+		float seam = 1.0 - smoothstep(0.0, 0.95, min(edge.x, edge.y));
+		slate += vec3(0.007, 0.009, 0.010) * mod(tile.x + tile.y, 2.0);
+		slate += vec3(0.030, 0.038, 0.045) * seam;
+
+		// Extend each footprint just past the tile so a full-width wall leaves a rim.
+		vec2 span = vec2(textureSize(blocked_cells, 0));
+		vec2 uv = world_xz / span + 0.5;
+		vec2 pad = sign(world_xz - tile) * 0.045 / span;
+		float solid = max(texture(blocked_cells, uv).r, texture(blocked_cells, uv + pad).r);
+		slate += vec3(0.36, 0.046, 0.022) * solid;
+	}
 
 	// Keep the light near the player while the paving slides underneath.
 	vec2 offset = world_xz - player_position;

@@ -1,9 +1,12 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
-[ext_resource type="Script" path="res://main.gd" id="1_game"]
-[ext_resource type="Shader" path="res://world/grid.gdshader" id="2_grid"]
-[ext_resource type="PackedScene" path="res://characters/mannequin.tscn" id="3_figure"]
-[ext_resource type="Script" path="res://orbit_camera.gd" id="4_camera"]
+[ext_resource type="Script" path="res://game/main.gd" id="1_game"]
+[ext_resource type="Shader" path="res://game/world/grid.gdshader" id="2_grid"]
+[ext_resource type="PackedScene" path="res://game/characters/mannequin.tscn" id="3_figure"]
+[ext_resource type="Script" path="res://game/camera/orbit_camera.gd" id="4_camera"]
+[ext_resource type="Script" path="res://game/world/test_yard.gd" id="5_yard"]
+[ext_resource type="Script" path="res://game/world/route_line.gd" id="6_route"]
+[ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="7_hud"]
 
 [sub_resource type="Environment" id="Environment_slate"]
 background_mode = 1
@@ -35,6 +38,14 @@ cast_shadow = 0
 material_override = SubResource("ShaderMaterial_grid")
 mesh = SubResource("PlaneMesh_ground")
 
+[node name="TestYard" type="StaticBody3D" parent="."]
+script = ExtResource("5_yard")
+
+[node name="RouteLine" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+script = ExtResource("6_route")
+
 [node name="Player" type="Node3D" parent="."]
 
 [node name="Mannequin" parent="Player" instance=ExtResource("3_figure")]
@@ -50,17 +61,4 @@ current = true
 fov = 53.1301
 script = ExtResource("4_camera")
 
-[node name="HUD" type="CanvasLayer" parent="."]
-
-[node name="FPS" type="Label" parent="HUD"]
-offset_left = 18.0
-offset_top = 14.0
-offset_right = 110.0
-offset_bottom = 36.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.83, 0.903, 0.94, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 15
-text = "– FPS"
+[node name="HUD" parent="." instance=ExtResource("7_hud")]

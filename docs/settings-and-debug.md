@@ -6,13 +6,22 @@ Separate player-facing preferences from developer diagnostics. The core settings
 
 The player can switch between walking and running during play. Graphics and audio options belong to player-facing settings when those features are available. The character collision override and grid overlay belong to debug tools.
 
-**Only opening Settings pauses gameplay.** While Settings is open, movement, enemies, attacks and gameplay timers stop. Closing Settings resumes play. Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
+**Only opening Settings pauses gameplay.** Use the square gear button in the full-height strip on the left to open or close Settings. While Settings is open, movement, enemies, attacks and gameplay timers stop. Closing Settings resumes play along the same route. Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
 
-## Debug controls
+## Display switches
+
+Each switch takes effect immediately and saves independently between sessions. Changing the display leaves movement and collision unchanged.
 
 | Control | Default | Effect |
 | --- | --- | --- |
-| Show grid | On in debug mode, hidden in normal play | Draw the logical grid for inspecting routes and footprints. Toggling visibility does not change movement. |
+| Debug overlay | On in debug builds, off in release builds | Show the grid and highlight blocked tiles. |
+| FPS counter | On | Show frames per second beside the left strip. |
+| Route line | On | Trace the [remaining route](navigation.md) to the destination. Hiding the line leaves the destination marker visible. |
+
+## Debug collision override
+
+| Control | Default | Effect |
+| --- | --- | --- |
 | Block movement through NPCs and enemies | On | Turning this off lets the player pass through those characters. Turning it back on restores normal collision. |
 
 The collision override leaves walls, terrain, doors, footprint rules and ground-item capacity intact. Both route planning and actual movement must use the current setting.

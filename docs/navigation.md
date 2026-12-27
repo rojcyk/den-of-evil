@@ -18,7 +18,11 @@ Commands do not wait for an OSRS-style 600 ms action cycle. Movement speed, atta
 
 ## Destinations and actions
 
-For a ground command, route to the selected walkable tile. For an [interaction](interactions.md), route to a position from which the action is valid. These can be different tiles. A player can stand on a dropped item but may need to stand beside a solid chest.
+For a ground command, walk to the selected tile if reachable. If a solid object blocks it or walls seal it off, choose the reachable tile closest to it by straight-line distance between tile centers. Break ties with the shortest legal walk. When redirecting between centers, include the distance to finish or retrace the current step. Stay put if already at the closest tile.
+
+The destination marker shows where the player will stop. The optional [route line](settings-and-debug.md) traces the remaining steps to that tile. Both disappear on arrival. The game shows no warning when it selects the closest reachable tile. Clicking the sky or beyond the map leaves the current route intact.
+
+For an [interaction](interactions.md), route to a position from which the action is valid. A player can stand on a dropped item but may need to stand beside a solid chest.
 
 If the route changes while the player is moving, use a legal alternative or stop safely. Never execute an action from an invalid position. When a locked door blocks the requested passage, approach it and stop on the near side.
 

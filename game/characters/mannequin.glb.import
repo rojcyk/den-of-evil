@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://ctgn7adp7paym"
-path="res://.godot/imported/mannequin.glb-d855e9c2e9598d8b132abad22967d339.scn"
+path="res://.godot/imported/mannequin.glb-ab9cb0d1a68f1e8065c40bcfe79a4c5c.scn"
 
 [deps]
 
-source_file="res://characters/mannequin.glb"
-dest_files=["res://.godot/imported/mannequin.glb-d855e9c2e9598d8b132abad22967d339.scn"]
+source_file="res://game/characters/mannequin.glb"
+dest_files=["res://.godot/imported/mannequin.glb-ab9cb0d1a68f1e8065c40bcfe79a4c5c.scn"]
 
 [params]
 

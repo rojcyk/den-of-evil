@@ -11,6 +11,8 @@ Read the relevant designer's `developer_instructions` before designing, implemen
 | [map_designer](.codex/agents/map_designer.toml) | Layout, traversal, pathing, clearances, gates, shortcuts, wayfinding and return routes |
 | [sound_designer](.codex/agents/sound_designer.toml) | Original music, ambience, sound effects, mixing and adaptive playback |
 
+**Use Blender for 3D design work**, including blockouts, modeling, rigging and animation. Follow the [Blender to Godot workflow](docs/graphics.md#blender-to-godot) for editable sources, exports and in-game checks.
+
 All designers working on visible game assets should apply [Visual Design](skills/visual-design/SKILL.md). Use the same shapes and level of detail when an object moves between the world and a character's hands. Leave route planning, sound and other nonvisual work outside this skill.
 
 ## Building a feature

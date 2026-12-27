@@ -1,0 +1,321 @@
+extends SceneTree
+## Run with Godot --headless --path . --script res://tests/scaffold_test.gd.
+
+const GridWalk := preload("res://world/grid_walk.gd")
+const Game := preload("res://main.gd")
+const DEGREES_PER_CAMERA_UNIT := 360.0 / 2048.0
+const MIN_PITCH := 128.0 * DEGREES_PER_CAMERA_UNIT
+const MAX_PITCH := 383.0 * DEGREES_PER_CAMERA_UNIT
+
+var _passed := 0
+var _failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_check_eight_directions()
+	_check_mid_step_redirect()
+	_check_grid_boundary()
+	await _check_scene_input()
+	print("Scaffold tests: %d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed else 0)
+
+
+func _check_eight_directions() -> void:
+	const CASE := "Eight directions travel at the same speed and finish on tile centers"
+	const DELTA := 0.4
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			var step := Vector2i(x, y)
+			if step == Vector2i.ZERO:
+				continue
+			var walk := GridWalk.new()
+			walk.move_to(step * 2)
+			walk.advance(DELTA)
+			var expected := Vector2(step).normalized() * GridWalk.SPEED * DELTA
+			if not walk.position.is_equal_approx(expected) or walk.tile != step:
+				_record(false, "%s (step %s, expected %s, got %s)" % [
+					CASE, step, expected, walk.position,
+				])
+				return
+			walk.advance(2.0)
+			if not _at_rest(walk, step * 2):
+				_record(false, "%s (failed to arrive in direction %s)" % [CASE, step])
+				return
+	_record(true, CASE)
+
+
+func _check_mid_step_redirect() -> void:
+	var walk := GridWalk.new()
+	walk.move_to(Vector2i(3, 3))
+	walk.advance(0.1)
+	var before := walk.position
+	var redirect := Vector2i(-2, -2)
+	walk.move_to(redirect)
+	var continuous := before.x > 0.0 and before.x < 1.0 and walk.position == before
+	walk.advance(0.05)
+	var reversed := walk.position.is_equal_approx(before * 0.5)
+	walk.advance(2.0)
+	var reached_redirect := _at_rest(walk, redirect)
+	var recovery := Vector2i(0, -2)
+	walk.move_to(recovery)
+	walk.advance(1.0)
+	_record(continuous and reversed and reached_redirect and _at_rest(walk, recovery),
+		"Mid-step redirect reverses without snapping and accepts the next walk")
+
+
+func _check_grid_boundary() -> void:
+	var walk := GridWalk.new()
+	var corner := Vector2i(32, -32)
+	walk.move_to(corner)
+	walk.advance(0.1)
+	walk.move_to(Vector2i(33, -32))
+	walk.move_to(Vector2i(32, -33))
+	var kept_destination := walk.destination == corner and walk.is_moving()
+	walk.advance(20.0)
+	_record(kept_destination and _at_rest(walk, corner),
+		"The corner tile is reachable and clicks beyond either edge preserve the route")
+
+
+func _check_scene_input() -> void:
+	var result := change_scene_to_file("res://main.tscn")
+	if result != OK:
+		_record(false, "Main scene loads (%s)" % error_string(result))
+		return
+	await scene_changed
+	var game := current_scene as Game
+	var target := Vector2i(2, -1)
+	var screen := game.camera.unproject_position(Vector3(target.x, 0, target.y))
+	_mouse_event(screen, MOUSE_BUTTON_RIGHT, true)
+	_mouse_event(screen, MOUSE_BUTTON_RIGHT, false)
+	_mouse_event(screen, MOUSE_BUTTON_LEFT, false)
+	_record(_at_rest(game.walk, Vector2i.ZERO), "Right click and left release leave the player idle")
+
+	_mouse_event(screen, MOUSE_BUTTON_LEFT, true)
+	_mouse_event(screen, MOUSE_BUTTON_LEFT, false)
+	var accepted := game.walk.destination == target and game.walk.is_moving()
+	await _wait_for_walk(game)
+	var expected := Vector3(target.x, 0, target.y)
+	_record(root.get_visible_rect().has_point(screen) and accepted and _at_rest(game.walk, target)
+		and game.player.position.is_equal_approx(expected),
+		"Left click through the main viewport moves the figure to the selected tile")
+	await _check_camera_input(game)
+	await _check_orbit_input(game)
+
+
+func _check_camera_input(game: Game) -> void:
+	# The headless display can start at the window minimum.
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	var original_size := root.get_visible_rect().size
+	var base_pixels := _camera_scale(game.camera)
+	var hud_transform := game.fps_label.get_global_transform_with_canvas()
+	var hud_font_size := game.fps_label.get_theme_font_size("font_size")
+	root.size = Vector2i(600, 400)
+	await process_frame
+	var small_area := root.get_visible_rect()
+	var small_pixels := _camera_scale(game.camera)
+	_record(original_size == Vector2(1280, 720) and small_area.size == Vector2(600, 400)
+		and is_equal_approx(base_pixels, 72.0) and is_equal_approx(small_pixels, base_pixels),
+		"Resizing changes the visible extent at constant world scale (%s to %s, %s to %s px/unit)"
+		% [original_size, small_area.size, base_pixels, small_pixels])
+
+	var first_target := Vector2i(0, -2)
+	var first_screen := game.camera.unproject_position(Vector3(first_target.x, 0, first_target.y))
+	_mouse_event(first_screen, MOUSE_BUTTON_LEFT, true)
+	_mouse_event(first_screen, MOUSE_BUTTON_LEFT, false)
+	var pointer := small_area.get_center()
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true, 0.5)
+	var zoomed_pixels := _camera_scale(game.camera)
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, false, 0.5)
+	var release_preserved_zoom := is_equal_approx(_camera_scale(game.camera), zoomed_pixels)
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_DOWN, true, 0.5)
+	var reversed_zoom := is_equal_approx(_camera_scale(game.camera), base_pixels)
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true)
+	var increased_pixels := _camera_scale(game.camera)
+	root.size = Vector2i(900, 540)
+	await process_frame
+	_record(is_equal_approx(zoomed_pixels, base_pixels * (1.0 + 12.5 / 512.0))
+		and is_equal_approx(increased_pixels, base_pixels * (1.0 + 25.0 / 512.0))
+		and release_preserved_zoom and reversed_zoom and root.get_visible_rect().size.y == 540
+		and is_equal_approx(_camera_scale(game.camera), increased_pixels)
+		and game.walk.destination == first_target and game.walk.is_moving()
+		and game.fps_label.get_global_transform_with_canvas().is_equal_approx(hud_transform)
+		and game.fps_label.get_theme_font_size("font_size") == hud_font_size,
+		"Wheel zoom adds 25/512 of default scale per notch, persists through resize, and leaves HUD and walk intact")
+
+	var redirect := Vector2i(2, 1)
+	var next_screen := game.camera.unproject_position(Vector3(redirect.x, 0, redirect.y))
+	_mouse_event(next_screen, MOUSE_BUTTON_LEFT, true)
+	_mouse_event(next_screen, MOUSE_BUTTON_LEFT, false)
+	await _wait_for_walk(game)
+	_record(root.get_visible_rect().has_point(next_screen) and _at_rest(game.walk, redirect),
+		"Tile picking uses the resized and zoomed camera")
+
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true, 100.0)
+	var max_pixels := _camera_scale(game.camera)
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_DOWN, true, 100.0)
+	var min_pixels := _camera_scale(game.camera)
+	_record(is_equal_approx(max_pixels, base_pixels * 896.0 / 512.0)
+		and is_equal_approx(min_pixels, base_pixels * 128.0 / 512.0),
+		"Wheel clamps zoom to 128–896 units")
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true, (512.0 - 128.0) / 25.0)
+
+
+func _check_orbit_input(game: Game) -> void:
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	var pointer := root.get_visible_rect().get_center()
+	var camera := game.camera
+	var mode := Input.mouse_mode
+	var start := _camera_angles(camera)
+	var first := game.walk.tile + Vector2i.ONE
+	var first_selected := _click_tile(game, first)
+	_mouse_event(pointer, MOUSE_BUTTON_MIDDLE, true)
+	_mouse_motion(Vector2(360, 100))
+	_click_tile(game, game.walk.tile)
+	var dragged := _camera_angles(camera)
+	_record(first_selected and game.walk.destination == first and game.walk.is_moving()
+		and camera.dragging
+		and dragged.distance_to(start + Vector2(-360, 100) * DEGREES_PER_CAMERA_UNIT) < 0.01,
+		"Rightward drag decreases yaw, downward drag increases tilt, and drag preserves the walk")
+	_mouse_event(pointer, MOUSE_BUTTON_MIDDLE, false)
+	_mouse_motion(Vector2(20, 20))
+	_record(not camera.dragging and Input.mouse_mode == mode and game.walk.destination == first
+		and _camera_angles(camera).distance_to(dragged) < 0.01,
+		"Middle release restores the input mode and motion without a drag does not orbit")
+
+	var scale := _camera_scale(camera)
+	_drag(pointer, Vector2(0, -1000))
+	var low := game.walk.tile + Vector2i(-1, 1)
+	var low_ok := absf(_camera_angles(camera).y - MIN_PITCH) < 0.01
+	var low_selected := _click_tile(game, low)
+	var sky := Vector2(pointer.x, 8.0)
+	_mouse_event(sky, MOUSE_BUTTON_LEFT, true)
+	_mouse_event(sky, MOUSE_BUTTON_LEFT, false)
+	_record(low_ok and low_selected and camera.projection == Camera3D.PROJECTION_PERSPECTIVE
+		and is_equal_approx(_camera_scale(camera), scale)
+		and root.get_visible_rect().size == Vector2(1280, 720) and camera.project_ray_normal(sky).y > 0.0
+		and game.walk.destination == low and game.walk.is_moving(),
+		"22.5° tilt retains perspective scale and the walk survives a click above the horizon")
+
+	_drag(pointer, Vector2(0, 1000))
+	var before := camera.global_basis.x
+	var full_turn_ok := true
+	for quarter in range(1, 5):
+		_drag(pointer, Vector2(512, 0))
+		full_turn_ok = full_turn_ok and camera.global_basis.x.distance_to(
+			before.rotated(Vector3.UP, -quarter * PI / 2.0)) < 0.001
+	var high := game.walk.tile + Vector2i(-1, -1)
+	var high_ok := (absf(_camera_angles(camera).y - MAX_PITCH) < 0.01
+		and full_turn_ok and camera.projection == Camera3D.PROJECTION_PERSPECTIVE
+		and is_equal_approx(_camera_scale(camera), scale) and game.walk.destination == low)
+	var high_selected := _click_tile(game, high)
+	await _wait_for_walk(game)
+	_record(high_ok and high_selected and _at_rest(game.walk, high),
+		"67.324° tilt accepts a full turn at constant perspective scale and picks a new tile")
+
+	_drag(pointer, Vector2(0, -150))
+	var before_keys := _camera_angles(camera)
+	_key_event(KEY_RIGHT, true)
+	_key_event(KEY_DOWN, true)
+	for tick in range(8):
+		await physics_frame
+	var after_keys := _camera_angles(camera)
+	_key_event(KEY_RIGHT, false)
+	_key_event(KEY_DOWN, false)
+	for tick in range(24):
+		await physics_frame
+	var after_coast := _camera_angles(camera)
+	for tick in range(4):
+		await physics_frame
+	_record(wrapf(after_keys.x - before_keys.x, -180.0, 180.0) < -3.0
+		and after_keys.y > before_keys.y + 2.0 and _at_rest(game.walk, high)
+		and _camera_angles(camera).distance_to(after_coast) < 0.01,
+		"Right and Down arrows orbit without movement and settle on release")
+
+	_key_event(KEY_RIGHT, true)
+	_key_event(KEY_DOWN, true)
+	_mouse_event(pointer, MOUSE_BUTTON_MIDDLE, true)
+	root.focus_exited.emit()
+	for tick in range(3):
+		await physics_frame
+	_key_event(KEY_RIGHT, false)
+	_key_event(KEY_DOWN, false)
+	_record(_at_rest(game.walk, high)
+		and _camera_angles(camera).distance_to(after_coast) < 0.01 and not camera.dragging
+		and Input.mouse_mode == mode,
+		"Focus loss clears held keys and restores the pointer mode")
+
+
+func _camera_angles(camera: Camera3D) -> Vector2:
+	var right := camera.global_basis.x
+	var rear := camera.global_basis.z
+	return Vector2(rad_to_deg(atan2(-right.z, right.x)), rad_to_deg(asin(clampf(rear.y, -1.0, 1.0))))
+
+
+func _click_tile(game: Game, tile: Vector2i) -> bool:
+	var screen := game.camera.unproject_position(Vector3(tile.x, 0, tile.y))
+	_mouse_event(screen, MOUSE_BUTTON_LEFT, true)
+	_mouse_event(screen, MOUSE_BUTTON_LEFT, false)
+	return root.get_visible_rect().has_point(screen) and game.walk.destination == tile
+
+
+func _drag(pointer: Vector2, relative: Vector2) -> void:
+	_mouse_event(pointer, MOUSE_BUTTON_MIDDLE, true)
+	_mouse_motion(relative)
+	_mouse_event(pointer, MOUSE_BUTTON_MIDDLE, false)
+
+
+func _mouse_motion(relative: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.relative = relative
+	root.push_input(event, true)
+
+
+func _key_event(keycode: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = keycode
+	event.pressed = pressed
+	root.push_input(event)
+
+
+func _wait_for_walk(game: Game) -> void:
+	for tick in range(120):
+		if not game.walk.is_moving():
+			break
+		await physics_frame
+	await process_frame
+	await process_frame
+
+
+func _camera_scale(camera: Camera3D) -> float:
+	var pivot := (camera.get_parent() as Node3D).global_position + Vector3(0, 0.9, 0)
+	var origin := camera.unproject_position(pivot)
+	return origin.distance_to(camera.unproject_position(pivot + camera.global_basis.x))
+
+
+func _mouse_event(screen: Vector2, button: MouseButton, pressed: bool, factor := 1.0) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = screen
+	event.global_position = screen
+	event.button_index = button
+	event.pressed = pressed
+	event.factor = factor
+	root.push_input(event, true)
+
+
+func _at_rest(walk: GridWalk, tile: Vector2i) -> bool:
+	return walk.tile == tile and walk.position == Vector2(tile) and not walk.is_moving()
+
+
+func _record(passed: bool, label: String) -> void:
+	if passed:
+		_passed += 1
+		print("PASS ", label)
+	else:
+		_failed += 1
+		printerr("FAIL ", label)

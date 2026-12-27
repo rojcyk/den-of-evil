@@ -1,0 +1,66 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_game"]
+[ext_resource type="Shader" path="res://world/grid.gdshader" id="2_grid"]
+[ext_resource type="PackedScene" path="res://characters/mannequin.tscn" id="3_figure"]
+[ext_resource type="Script" path="res://orbit_camera.gd" id="4_camera"]
+
+[sub_resource type="Environment" id="Environment_slate"]
+background_mode = 1
+background_color = Color(0.055, 0.075, 0.105, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.84, 0.91, 1, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
+resource_local_to_scene = true
+shader = ExtResource("2_grid")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(65, 65)
+
+[node name="Game" type="Node3D"]
+script = ExtResource("1_game")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_slate")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-50, -22, 0)
+light_color = Color(1, 0.944, 0.868, 1)
+light_energy = 0.62
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_grid")
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="Player" type="Node3D" parent="."]
+
+[node name="Mannequin" parent="Player" instance=ExtResource("3_figure")]
+rotation_degrees = Vector3(0, -122, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player"]
+process_priority = -1
+position = Vector3(5.0652355, 7.056615, 6.0365126)
+rotation_degrees = Vector3(-38, 40, 0)
+projection = 0
+keep_aspect = 1
+current = true
+fov = 53.1301
+script = ExtResource("4_camera")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="FPS" type="Label" parent="HUD"]
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 110.0
+offset_bottom = 36.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.83, 0.903, 0.94, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 15
+text = "– FPS"

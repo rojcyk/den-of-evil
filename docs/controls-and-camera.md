@@ -11,8 +11,8 @@ The working bindings follow the Old School RuneScape interaction model. The same
 | Move to a tile | Left click on the ground | Tap the ground |
 | Perform a target's default action | Left click the target | Tap the target |
 | Show contextual actions | Right click | Long press |
-| Orbit the player | Middle mouse button and horizontal drag | Horizontal swipe |
-| Tilt the view | Middle mouse button and vertical drag | Vertical swipe |
+| Orbit the player | Hold the middle mouse button and drag horizontally, or use the Left and Right arrows | Horizontal swipe |
+| Tilt the view | Hold the middle mouse button and drag vertically, or use the Up and Down arrows | Vertical swipe |
 | Zoom in or out | Scroll wheel | Pinch |
 | Switch between walking and running | Click the toggle | Tap the toggle |
 | Replace a pending action | Issue a new command | Issue a new command |
@@ -21,7 +21,9 @@ An alternate desktop cancel binding such as Escape is a possible convenience. Al
 
 ## Camera behavior
 
-Keep the player centered as the character moves. Allow a full horizontal orbit around the character, constrained vertical tilt, and zoom in both directions. Camera gestures change the view without changing the route, target or movement speed.
+Keep the player centered as the character moves. The camera can orbit continuously in either direction. Camera gestures change the view without changing the route, target or movement speed.
+
+On desktop, drag up with the middle mouse button or hold Up to lower the camera to 22.5° above the ground. Drag down or hold Down to raise it to about 67.3°. The perspective camera keeps the same focal length and zoom throughout the tilt. Scroll up to zoom in or down to zoom out. A larger window shows more of the world at the same scale.
 
 Distinguish a tap from a swipe, pinch or long press. For example, lifting a finger after orbiting the camera should not send the player walking. Choosing a menu action or pressing the run toggle should not also select the ground behind the UI.
 

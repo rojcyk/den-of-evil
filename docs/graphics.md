@@ -19,6 +19,14 @@ Follow [Visual Design](../skills/visual-design/SKILL.md) for all visible assets.
 
 The [character designer](../.codex/agents/character_designer.toml) owns figures and carried equipment. The [environment designer](../.codex/agents/environment_designer.toml) owns scenery and placed props. Preserve the [logical footprint](grid-and-occupancy.md) and make traversable openings, usable objects and threats legible in the base view.
 
+## Blender to Godot
+
+Use **Blender** to block out, model, shade, rig and animate 3D assets. Use **Godot** for scene assembly, lighting, collision, gameplay and animation playback.
+
+1. Keep the editable `.blend` file under `art/blender/`, mirroring the asset's path in the game. The folder's `.gdignore` keeps source files out of Godot's import process.
+2. Export glTF Binary (`.glb`) beside the Godot scene that uses it. For example, export `art/blender/world/lantern.blend` to `world/lantern.glb`. Track the source, export and Godot's `.glb.import` settings together so the game can run without Blender.
+3. Instance the export in a Godot scene. Keep gameplay nodes and scripts in that scene so re-exporting preserves them. Check scale, facing, pivot, materials and any attachments or animation clips from the game camera.
+
 ## Optional enhanced graphics
 
 An internal graphics module can improve existing scenes and items. It can use Godot's rendering facilities directly. The renderer is chosen at startup. Enhanced graphics settings can change supported effects within that renderer.

@@ -1,0 +1,129 @@
+extends Camera3D
+## Player-centered perspective camera. One pixel of drag is one angular unit.
+
+const PIVOT := Vector3(0, 0.9, 0)
+const UNITS_PER_TURN := 2048.0
+const RADIANS_PER_UNIT := TAU / UNITS_PER_TURN
+const MIN_PITCH := 128.0
+const MAX_PITCH := 383.0
+const KEY_SPEED := Vector2(600.0, 300.0)
+const KEY_RESPONSE := 35.0  # Roughly 20 ms to halve the remaining speed difference.
+const DEFAULT_ZOOM := 512.0
+const MIN_ZOOM := 128.0
+const MAX_ZOOM := 896.0
+const ZOOM_STEP := 25.0
+const DEFAULT_DISTANCE := 10.0
+const FOCAL_LENGTH_PX := DEFAULT_DISTANCE * 72.0
+
+var dragging := false
+var _mouse_origin: Vector2
+var _previous_mode: Input.MouseMode
+var _arrows: Array[Key] = []
+var _key_velocity := Vector2.ZERO
+var _zoom := DEFAULT_ZOOM
+
+@onready var _yaw := rotation.y / RADIANS_PER_UNIT
+@onready var _pitch := -rotation.x / RADIANS_PER_UNIT
+
+
+func _ready() -> void:
+	get_window().focus_exited.connect(_cancel_input)
+	get_viewport().size_changed.connect(_update_field_of_view)
+	_update_field_of_view()
+	_orbit(Vector2.ZERO)
+
+
+func _exit_tree() -> void:
+	_cancel_input(true)
+
+
+func _cancel_input(restore_pointer := false) -> void:
+	_arrows.clear()
+	_key_velocity = Vector2.ZERO
+	_end_drag(restore_pointer)
+
+
+func _end_drag(restore_pointer := true) -> void:
+	if not dragging:
+		return
+	dragging = false
+	Input.mouse_mode = _previous_mode
+	# Don't move the desktop pointer over a different application after a focus loss.
+	if restore_pointer and get_window().has_focus() and _previous_mode != Input.MOUSE_MODE_CAPTURED:
+		var bounds := get_viewport().get_visible_rect().size - Vector2.ONE
+		get_viewport().warp_mouse(_mouse_origin.clamp(Vector2.ZERO, bounds))
+
+
+func _input(event: InputEvent) -> void:
+	# Finish gestures even if the pointer has crossed a UI control.
+	if event is InputEventKey and not event.pressed:
+		_arrows.erase(event.keycode)
+	if not dragging:
+		return
+	if event is InputEventMouseMotion:
+		_orbit(event.relative)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
+		if not event.pressed:
+			_end_drag()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not current or not event.is_pressed():
+		return
+	if event is InputEventKey and event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+		if not event.echo and event.keycode not in _arrows:
+			_arrows.append(event.keycode)
+	elif event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_MIDDLE:
+				_key_velocity = Vector2.ZERO
+				_mouse_origin = event.position
+				_previous_mode = Input.mouse_mode
+				dragging = true
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				var ticks: float = event.factor if event.factor > 0 else 1.0
+				if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+					ticks = -ticks
+				_zoom = clampf(_zoom + ticks * ZOOM_STEP, MIN_ZOOM, MAX_ZOOM)
+				_update_position()
+			_:
+				return
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if dragging or (_arrows.is_empty() and _key_velocity == Vector2.ZERO):
+		return
+	var x := int(KEY_RIGHT in _arrows) - int(KEY_LEFT in _arrows)
+	var y := int(KEY_DOWN in _arrows) - int(KEY_UP in _arrows)
+	var target := Vector2(x, y) * KEY_SPEED
+	# Integrate the speed ramp over this frame so travel is independent of frame rate.
+	var previous := _key_velocity
+	_key_velocity = target + (previous - target) * exp(-KEY_RESPONSE * delta)
+	if _key_velocity.distance_to(target) < 0.5:
+		_key_velocity = target
+	_orbit(target * delta + (previous - _key_velocity) / KEY_RESPONSE)
+
+
+func _orbit(motion: Vector2) -> void:
+	_yaw = wrapf(_yaw - motion.x, 0.0, UNITS_PER_TURN)
+	_pitch = clampf(_pitch + motion.y, MIN_PITCH, MAX_PITCH)
+	rotation = Vector3(-_pitch, _yaw, 0) * RADIANS_PER_UNIT
+	_update_position()
+
+
+func _update_position() -> void:
+	var distance := DEFAULT_DISTANCE * DEFAULT_ZOOM / _zoom
+	position = PIVOT + basis.z * distance
+
+
+func _update_field_of_view() -> void:
+	# A fixed focal length in pixels lets a larger window reveal more of the world.
+	var height := get_viewport().get_visible_rect().size.y
+	fov = maxf(1.0, rad_to_deg(2.0 * atan(0.5 * height / FOCAL_LENGTH_PX)))

@@ -5,6 +5,8 @@ description: "Design, model or review Den of Evil characters, creatures, equipme
 
 # Visual Design
 
+Use Blender for 3D design work. Follow the [Blender to Godot workflow](../../docs/graphics.md#blender-to-godot) when creating or revising assets.
+
 Aim for a shape a player could draw from memory after seeing it once in motion. Give it a strong direction, a few broad planes and room around its most distinctive feature. Keep large surfaces almost bare, even in close views. Leave palette, lighting and mood to the brief.
 
 ## Set the scale

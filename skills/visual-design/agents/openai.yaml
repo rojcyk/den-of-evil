@@ -1,0 +1,4 @@
+interface:
+  display_name: "Visual Design"
+  short_description: "Shape readable characters, props and scenery with few polygons"
+  default_prompt: "Use $visual-design to simplify this asset for the game camera. Show which shapes to keep, merge and cut."

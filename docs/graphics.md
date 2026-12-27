@@ -1,0 +1,31 @@
+# Visual design and rendering
+
+Start with Godot 4's **Mobile renderer** on Windows, macOS and iOS. The initial game uses simple low-poly geometry, basic lighting and no post-processing. It must remain readable and playable with all optional graphics enhancements disabled.
+
+## Art direction
+
+Follow [Visual Design](../skills/visual-design/SKILL.md) for all visible assets. Favor distinctive silhouettes, broad planes, sparse geometry and nearly textureless surfaces. Check recognition at play distance, at the smallest view and from different camera angles. A tool on the ground and the same tool in a character's hand should share shape, scale and level of detail.
+
+The [character designer](../character_designer.toml) owns figures and carried equipment. The [environment designer](../environment_designer.toml) owns scenery and placed props. Preserve the [logical footprint](grid-and-occupancy.md) and make traversable openings, usable objects and threats legible in the base view.
+
+## Optional enhanced graphics
+
+An internal graphics module can improve existing scenes and items. It can use Godot's rendering facilities directly. The renderer is chosen at startup. Enhanced graphics settings can change supported effects within that renderer.
+
+| Area | Initial presentation | Possible enhancements |
+| --- | --- | --- |
+| Geometry and edges | Shared low-poly models, anti-aliasing off | Configurable anti-aliasing |
+| Light and color | Basic lighting and materials | Bloom, dynamic lights, shadows, color grading |
+| Surfaces and atmosphere | Simple surfaces, minimal atmosphere | Water shaders, atmospheric effects, ambient occlusion where supported |
+| Item and ability effects | Essential visual cues | Extra particles, trails and other effects |
+
+For example, a sword can use an orange material to identify fire damage in the base view. The optional module can use the same material properties to add bloom, embers or a nearby light. Other objects using those properties can benefit too. Equipping, dropping or attacking with the sword follows identical gameplay rules in both modes.
+
+## Performance and integration
+
+- Configure anti-aliasing through the viewport and glow through the environment. Use native effects where they fit. Reserve custom compositor work for effects that need it.
+- Apply configuration when it changes. Register relevant objects as they enter the scene and release them when they leave. Avoid scanning the entire scene or polling every object for enabled modules each frame.
+- Share meshes and materials where possible. Budget lights, shadows and particles across the visible scene. A room full of glowing candles can use far fewer actual lights than flames.
+- Keep disabled enhancements idle. Avoid a separate render pass or viewport per object. Measure the cost of post-processing, shadows and intermediate textures on physical iPhones as well as desktops.
+
+Evaluate Forward+ on desktop later if a desired feature justifies a second renderer. Preserve the Mobile baseline and compare identical scenes with enhancements on and off. Check frame cost alongside the visibility of targets, attack cues and safe ground.

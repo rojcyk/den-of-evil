@@ -18,4 +18,4 @@ Handcraft the initial maps, including dungeon layouts. Procedural generation is 
 
 For a route review, follow a trip into a gated submap and back. Check the approach before access is granted, the transition after it is granted and the return to the correct surface. Include a destination visible from another floor.
 
-See the [map designer](../map_designer.toml) for route reviews and the [environment designer](../environment_designer.toml) for scenery and visual cues.
+See the [map designer](../.codex/agents/map_designer.toml) for route reviews and the [environment designer](../.codex/agents/environment_designer.toml) for scenery and visual cues.

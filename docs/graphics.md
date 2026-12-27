@@ -17,7 +17,7 @@ Check frame pacing and repeated slow frames throughout play. A high average can 
 
 Follow [Visual Design](../skills/visual-design/SKILL.md) for all visible assets. Favor distinctive silhouettes, broad planes, sparse geometry and nearly textureless surfaces. Check recognition at play distance, at the smallest view and from different camera angles. A tool on the ground and the same tool in a character's hand should share shape, scale and level of detail.
 
-The [character designer](../character_designer.toml) owns figures and carried equipment. The [environment designer](../environment_designer.toml) owns scenery and placed props. Preserve the [logical footprint](grid-and-occupancy.md) and make traversable openings, usable objects and threats legible in the base view.
+The [character designer](../.codex/agents/character_designer.toml) owns figures and carried equipment. The [environment designer](../.codex/agents/environment_designer.toml) owns scenery and placed props. Preserve the [logical footprint](grid-and-occupancy.md) and make traversable openings, usable objects and threats legible in the base view.
 
 ## Optional enhanced graphics
 

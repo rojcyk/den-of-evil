@@ -4,9 +4,9 @@ Read the relevant designer's `developer_instructions` before designing, implemen
 
 | Designer | Work they own |
 | --- | --- |
-| [character_designer](character_designer.toml) | Heroes, NPCs, enemies, wildlife, mounts, poses, animation, worn and carried equipment |
-| [environment_designer](environment_designer.toml) | Scenery, architecture, vegetation, placed props, lighting and visual landmarks |
-| [map_designer](map_designer.toml) | Layout, traversal, pathing, clearances, gates, shortcuts, wayfinding and return routes |
+| [character_designer](.codex/agents/character_designer.toml) | Heroes, NPCs, enemies, wildlife, mounts, poses, animation, worn and carried equipment |
+| [environment_designer](.codex/agents/environment_designer.toml) | Scenery, architecture, vegetation, placed props, lighting and visual landmarks |
+| [map_designer](.codex/agents/map_designer.toml) | Layout, traversal, pathing, clearances, gates, shortcuts, wayfinding and return routes |
 | [sound_designer](.codex/agents/sound_designer.toml) | Original music, ambience, sound effects, mixing and adaptive playback |
 
 All designers working on visible game assets should apply [Visual Design](skills/visual-design/SKILL.md). Use the same shapes and level of detail when an object moves between the world and a character's hands. Leave route planning, sound and other nonvisual work outside this skill.

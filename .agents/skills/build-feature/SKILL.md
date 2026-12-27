@@ -1,6 +1,6 @@
 ---
 name: build-feature
-description: Build or prototype a Den of Evil feature in Godot 4 from a description or optional plan step. Select designers, verify visible changes with game captures and run independent reviews for full builds.
+description: Build or prototype a Den of Evil feature in Godot 4 from a description or optional plan step. Select designers, verify visible changes with game captures and run independent Codex and Claude Opus reviews for full builds.
 ---
 
 # Build Feature
@@ -53,7 +53,7 @@ End here unless the user requested further checks. Skip routine dual review, the
 
 ## 4. Review the full build
 
-Follow [the shared review brief](references/review-brief.md). Launch a fresh `reviewer`. Run a read-only Opus review in parallel only when the official integration described in the brief is available. Report missing reviewers explicitly. Give both the same scope, including relevant staged, unstaged and untracked work. Wait for actual reports or resolve failures as described there. Keep reviewers independent of each other's conclusions. Give the local reviewer access to the actual visual evidence. Treat confirmed visual defects like other findings. If the reviewed changes move underneath them, recheck the affected scope before triage.
+Follow [the shared review brief](references/review-brief.md). Launch a fresh Codex `reviewer` and call the `claude_code` MCP server's `Agent` tool in parallel for a read-only Opus review. Use `codex-opus-reviewer` with `model` set to `opus` and `effort` set to `high`. Verify the resolved model and report missing reviewers explicitly. Give both the same scope, including relevant staged, unstaged and untracked work. Wait for actual reports or resolve failures as described there. Keep reviewers independent of each other's conclusions. Give the local reviewer access to the actual visual evidence. Treat confirmed visual defects like other findings. If the reviewed changes move underneath them, recheck the affected scope before triage.
 
 ## 5. Triage and fix
 

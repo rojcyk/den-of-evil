@@ -48,6 +48,12 @@ While approaching, the controller listens for `actions_changed` on its pending t
 
 To add another object like the chest, extend [Interactable](../game/world/interactable.gd). Supply `actions()`, `action_cells()` and `perform()`, which returns a result with success and an optional message. The first action is the default unless overridden. Set `solid` for a blocking footprint. Emit `actions_changed` when choices change and `changed` to update the view. Register the object with the world and place its [view](graphics.md#interactive-models) in the scene. Only objects that control passage need gate logic.
 
+### Future dynamic spawning
+
+When adding dynamic spawning, batch object creation and removal. [WorldSimulation](../game/world/world_simulation.gd) currently rebuilds the navigation grid for each solid object or door removed. Apply occupancy changes together and update the grid once per batch. Spread large batches of 3D view creation and removal across frames to avoid stalls during play.
+
+Repeat the 1,024-chest stress test while the player moves. Measure frame times during both spawning and removal against the [frame rate targets](graphics.md#frame-rate-targets).
+
 ## Item storage
 
 The [catalog](../game/items/catalog.gd) maps stable item IDs to names, descriptions, icons and stack limits. A limit of one gives each item its own slot. The player bag and chest each use [Inventory](../game/items/inventory.gd) with their own capacity. Transfers report the quantity moved and notify observers after both sides agree.

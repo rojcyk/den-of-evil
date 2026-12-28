@@ -19,7 +19,9 @@ Only the finger that pressed a stack can drag or drop it. Moving another finger 
 
 Drag either title bar to [move Inventory or Chest](settings-and-debug.md#window-positions). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
 
-**Current yard.** Closing or locking the chest preserves the contents of both containers. Restarting the game currently resets the items and the chest lock. The planned [Save and Exit](world-plan.md#save-and-exit) feature will restore the bag, chest contents and lock state together. Coins are the only playable item. Purchasing extra bags to expand capacity is a future option. Ground pickups, drops and equipment are outside the current yard.
+**Current yard.** Closing or locking the chest preserves the contents of both containers. [Replacing the map](world.md#try-the-second-layout) closes the chest and keeps the player's bag. Returning creates a fresh chest with its starting contents and lock state. Restarting the game also resets the bag. The planned [Save and Exit](world-plan.md#save-and-exit) feature will restore the bag, chest contents and lock state together.
+
+Coins are the only playable item. Purchasing extra bags to expand capacity is a future option. Ground pickups, drops and equipment are outside the current yard.
 
 ## Responsibilities
 

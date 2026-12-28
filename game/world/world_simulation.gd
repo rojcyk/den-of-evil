@@ -17,6 +17,7 @@ var surface: Location.Surface:
 var _surface: Location.Surface
 var placement_error := ""
 var _actors: Dictionary[InteractionController, bool] = {}
+var _closed := false
 var _occupancy := ActorOccupancy.new()
 var _tick_order: Array[InteractionController] = NO_ACTORS
 # Retain the exact context tiles and blockers indexed at registration.
@@ -117,7 +118,7 @@ func add_actor_at(start: Location, allow_overlap := false) -> InteractionControl
 
 
 func add_actor(start := Vector2i.ZERO, allow_overlap := false) -> InteractionController:
-	if not grid or not grid.bounds.has_point(start) or (not allow_overlap and _occupancy.occupied(start)):
+	if _closed or not grid or not grid.bounds.has_point(start) or (not allow_overlap and _occupancy.occupied(start)):
 		return null
 	var actor := InteractionController.new(GridWalk.new(grid, start, _occupancy), _targets, surface)
 	_actors[actor] = true
@@ -132,6 +133,22 @@ func remove_actor(actor: InteractionController) -> void:
 	actor._detach()
 
 
+func shutdown() -> void:
+	_closed = true
+	for actor in _actor_snapshot():
+		remove_actor(actor)
+	# Release the whole grid together instead of repairing it per removed target.
+	for target in _targets:
+		target.actions_changed.disconnect(_wake)
+		if target is Door:
+			target.occupied = Callable()
+	_targets.clear()
+	_active.clear()
+	_at.clear()
+	_solids.clear()
+	grid = null
+
+
 func has_actor(actor: InteractionController) -> bool:
 	return _actors.has(actor)
 
@@ -141,13 +158,13 @@ func has_target(target: Interactable) -> bool:
 
 
 func pick_at(location: Location) -> WorldPick:
-	if not surface or not surface.contains(location) or not grid.bounds.has_point(location.tile):
+	if not grid or not surface.contains(location) or not grid.bounds.has_point(location.tile):
 		return null
 	return pick(location.tile)
 
 
 func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
-	if not grid or (hit and not has_target(hit)):
+	if _closed or not grid or (hit and not has_target(hit)):
 		return null
 	if hit:
 		tile = hit.nearest_cell(tile)
@@ -165,6 +182,8 @@ func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
 
 
 func advance(delta: float) -> void:
+	if _closed:
+		return
 	# Signals can change membership during either phase. Keep this tick's
 	# order stable while door checks see changes to occupancy immediately.
 	var actors := _actor_snapshot()

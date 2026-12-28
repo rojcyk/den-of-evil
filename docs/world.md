@@ -8,7 +8,16 @@ Run `godot --path .` from the repository root for the default [test yard](../gam
 
 ### Try the second layout
 
-Run `godot --path . -- --map=toll_fork` to play [Toll Fork](../game/world/toll_fork.tres) on the same terrain. From `south_road` (1, 2), the nearer chest on the left is `road_box` at (−1, 1). It holds 17 coins. The farther chest on the right is `toll_box` at (0, −2). It holds 43 coins. The clear lane along X = 1 leads to `north_road` (1, −4). Entrances are named arrival locations. Travel between maps comes later.
+Run `godot --path . -- --map=toll_fork` to play [Toll Fork](../game/world/toll_fork.tres) on the same terrain. From `south_road` (1, 2), the nearer chest on the left is `road_box` at (−1, 1). It holds 17 coins. The farther chest on the right is `toll_box` at (0, −2). It holds 43 coins. The clear lane along X = 1 leads to `north_road` (1, −4).
+
+To switch maps in a running game, call the [world manager](architecture.md#player-session-and-map-replacement) from code with `game` pointing to the ready main scene. There are no in-game travel controls yet.
+
+- Use `game.manager.replace_map(&"toll_fork", &"north_road")` to arrive at the north entrance.
+- Use `game.manager.replace_map(&"test_yard")` to return to the yard. Omitting the entrance uses the map's `spawn_id`, which is `crossroads` in the yard and `south_road` in Toll Fork.
+
+Call `replace_map` between simulation ticks. It returns an empty string on success or an error message with the current world unchanged. In a `resolved` or `map_changed` callback, wait for the next frame before calling it. The manager rejects nested requests.
+
+Every visit creates a fresh instance, even when reloading the same map. The bag travels with the player. Chests refill and locks return to their authored state until [#16.4a](world-plan.md) adds persistent world changes. Run `godot --headless --script res://tests/run.gd -- world_manager` from the repository root to verify replacement and recovery from failed requests.
 
 ### Author a map
 

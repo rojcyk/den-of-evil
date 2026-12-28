@@ -476,7 +476,7 @@ func _mount(locked := false, alternate: Chest = null, show_alternate := false) -
 		_game.queue_free()
 		await process_frame
 	_game = MainScene.instantiate() as Game
-	var yard = _game.get_node("TestYard")
+	var yard = _game.get_node("WorldManager/Map")
 	if locked:
 		yard.doors[STONE].locked = true
 	if alternate:

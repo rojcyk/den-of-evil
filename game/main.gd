@@ -1,6 +1,7 @@
 extends Node3D
 
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
+const WorldManager := preload("res://game/world/world_manager.gd")
 const Location := preload("res://game/world/world_location.gd")
 const InteractionController := preload("res://game/world/interaction_controller.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
@@ -16,18 +17,23 @@ const Ground := preload("res://game/world/ground.gd")
 const MIN_WINDOW_SIZE := Vector2i(600, 400)
 const NO_HOVER := Vector2(1e6, 1e6)
 
-var actor: InteractionController
-var items: ItemSession
+var actor: InteractionController:
+	get: return manager.session.actor
+var items: ItemSession:
+	get: return manager.session.items
+var world: WorldSimulation:
+	get: return manager.world
+var yard: MapInstance:
+	get: return manager.active_map
+
 var walk: GridWalk
+var ground: Ground
+var grid: ShaderMaterial
 var _previous_position := Vector2.ZERO
 var _notice := ""
 var _notice_center: Vector2
 
-var world: WorldSimulation
-var grid: ShaderMaterial
-
-@onready var yard: MapInstance = $TestYard
-@onready var ground: Ground = yard.ground
+@onready var manager: WorldManager = $WorldManager
 @onready var hud: HUD = $HUD
 @onready var elevation: Label = $HUD/Elevation
 @onready var route: RouteLine = $RouteLine
@@ -39,38 +45,49 @@ var grid: ShaderMaterial
 
 
 func _ready() -> void:
-	var layout_error := yard.load_error
-	if layout_error.is_empty():
-		world = WorldSimulation.new(yard.cells, yard.doors, yard.walls, yard.targets, ground.bounds, yard.surface)
-		layout_error = world.placement_error
-	if layout_error.is_empty():
-		layout_error = yard.startup_error(world.grid)
+	manager.map_changed.connect(_on_map_changed)
+	var layout_error := manager.start()
 	if not layout_error.is_empty():
 		process_mode = PROCESS_MODE_DISABLED
 		hud.process_mode = PROCESS_MODE_DISABLED
 		hud.hide()
 		push_error(layout_error)
 		return
-	grid = ground.grid
-	actor = world.add_actor_at(yard.entrance_location(yard.definition.spawn_id))
-	items = ItemSession.new(actor)
-	walk = actor.walk
 	if not OS.has_feature("mobile"):
 		get_window().min_size = MIN_WINDOW_SIZE
 	hud.preferences_changed.connect(_apply_preferences)
 	hud.items.bind(items)
-	hud.settings_opened.connect(grid.set_shader_parameter.bind("hover_tile", NO_HOVER))
+	hud.settings_opened.connect(_clear_hover)
 	hud.action_menu.chosen.connect(_interact)
 	hud.action_menu.ground_chosen.connect(_walk_to_location)
-	actor.resolved.connect(_show_result)
+	manager.session.resolved.connect(_show_result)
 	_notice_timer.timeout.connect(_clear_notice)
 	$WorldPointer.pick = _pick
 	$WorldPointer.selected.connect(_select)
 	if OS.is_debug_build():
 		hud.actor_collision.toggled.connect(func(enabled: bool) -> void: walk.block_actors = enabled)
+
+
+func _on_map_changed() -> void:
+	$WorldPointer.cancel()
+	hud.action_menu.hide()
+	hud.action_hint.hide()
+	hud.items.cancel_gesture()
+	_clear_notice()
+	ground = yard.ground
+	grid = ground.grid
+	walk = actor.walk
+	if OS.is_debug_build():
+		walk.block_actors = hud.actor_collision.button_pressed
 	_previous_position = walk.position
 	_place_player(walk.position)
+	player.reset_physics_interpolation()
+	_clear_hover()
 	_apply_preferences()
+
+
+func _clear_hover() -> void:
+	grid.set_shader_parameter("hover_tile", NO_HOVER)
 
 
 func _place_player(pos: Vector2) -> void:
@@ -177,8 +194,7 @@ func _ray_target(screen: Vector2) -> WorldPick:
 
 func _physics_process(delta: float) -> void:
 	_previous_position = walk.position
-	world.advance(delta)
-	items.check_access()
+	manager.advance(delta)
 
 
 func _process(_delta: float) -> void:

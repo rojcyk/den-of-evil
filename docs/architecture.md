@@ -64,7 +64,17 @@ The [map catalog](../game/world/maps.tres) holds stable IDs and file paths. The 
 
 Pair `definition.map_id` with a local placement ID to identify authored content across edits. Use `placements[id]` for its definition, `entrances[id]` for an arrival tile, `targets_by_id[id]` for a live door or chest and `ids_by_target[target]` for the reverse lookup. [Removing a target](#removing-objects) clears both live lookups and leaves the authored placement intact.
 
-At startup, [the game](../game/main.gd) passes the instance's `surface` and terrain bounds to `WorldSimulation`. It resolves the named spawn with `entrance_location(id)` and registers the player with `world.add_actor_at(location)`. An unknown entrance returns `null`. Picking and navigation use the same bounds. Godot loads the [collision shape and heights baked at import](graphics.md#yard-terrain). `Ground.height_at()` interpolates the triangle under a point to place the player, props, route and interaction hints.
+Picking and navigation use the same terrain bounds. Godot loads the [collision shape and heights baked at import](graphics.md#yard-terrain). `Ground.height_at()` interpolates the triangle under a point to place the player, props, route and interaction hints.
+
+### Player session and map replacement
+
+The [world manager](../game/world/world_manager.gd) owns one active map and its `WorldSimulation`. Its [PlayerSession](../game/world/player_session.gd) keeps the same `ItemSession` and bag across [map replacements](world.md#try-the-second-layout). Subscribe to `manager.session.resolved` once for player action results. Read `manager.session.actor` for the current controller.
+
+Startup and replacement use the same checks. The manager builds the simulation for the map's surface, validates placements, resolves the entrance with `entrance_location(id)` and registers a new player controller with `world.add_actor_at(location)`. It prepares a replacement outside the scene tree so a failure leaves the current map, route and container access intact.
+
+On success the manager shuts down the old simulation, removes its map subtree and queues it for deletion. Shutdown also runs when the manager exits the tree. It cancels pending commands, releases reservations, ends container access and detaches actors and targets.
+
+After attaching the new controller, the manager emits `map_changed`. [The game](../game/main.gd) keeps the HUD and camera, cancels held input and drags, clears the menu, notice and old route, reapplies preferences and resets player interpolation at the entrance. The new logical location is available immediately. Wait for physics to sync before picking the new terrain with a ray.
 
 ### World locations
 
@@ -86,7 +96,7 @@ assert(arrivals.has(same_road.at(Vector2i(1, -4)).key()))
 
 The [implementation plan for #16](world-plan.md) includes **Save and Exit**. Streaming and saving share the same gameplay state. Unloading frees resources during play. A successful save records a consistent point in the game that survives a restart. Player preferences remain separate.
 
-The current test yard loads in full. Design new systems for the [planned world](world.md#planned-world), where only a working set of surface regions or dungeon content needs to be in memory. The world system owns loading and unloading. Size active simulation and rendering work around nearby content so the cost of ordinary movement stays independent of the total authored map size.
+Each map currently loads in full. Synchronous replacement can exceed the 16.7 ms frame budget at 60 FPS. Background loading is planned for #16.7. Design new systems for the [planned world](world.md#planned-world), where only a working set of surface regions or dungeon content needs to be in memory. Size active simulation and rendering work around nearby content so the cost of ordinary movement stays independent of the total authored map size.
 
 - **Location and state.** Keep surface coordinates stable across region boundaries. Include the map or dungeon instance and walkable surface when identifying a location across maps or floors. Use stable IDs and compact state for changes that outlive a loaded scene, such as a chest's remaining contents. Two instances can share authored data while keeping their changes separate.
 - **Loading.** Prepare upcoming regions in the background. Stage scene creation and navigation updates across frames. Make collision, navigation and picking agree before allowing entry. Keep the current area usable if a load fails or the player reverses course. Ignore stale load completions.

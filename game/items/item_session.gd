@@ -18,7 +18,13 @@ var _container: ItemContainer
 var _actor: Actor
 
 
-func _init(actor: Actor) -> void:
+func _init(actor: Actor = null) -> void:
+	if actor:
+		attach(actor)
+
+
+func attach(actor: Actor) -> void:
+	assert(not _actor, "Remove the previous actor before attaching another.")
 	_actor = actor
 	_actor.resolved.connect(_on_result)
 	_actor.removed.connect(_detach, CONNECT_ONE_SHOT)

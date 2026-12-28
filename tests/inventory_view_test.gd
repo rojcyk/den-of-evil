@@ -819,7 +819,7 @@ func _mount(reset_preferences := true, alternate: Chest = null, supply: StorageF
 		DirAccess.remove_absolute(_settings_path)
 	root.size = DESKTOP
 	_game = MainScene.instantiate() as Game
-	var yard = _game.get_node("TestYard")
+	var yard = _game.get_node("WorldManager/Map")
 	if alternate:
 		yard.targets.append(alternate)
 		yard.add_child(ChestView.new(alternate))

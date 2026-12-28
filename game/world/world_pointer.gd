@@ -17,16 +17,16 @@ var _target: WorldPick
 
 func _ready() -> void:
 	_hold.timeout.connect(_show_context)
-	get_window().focus_exited.connect(_cancel)
-	get_viewport().size_changed.connect(_cancel)
+	get_window().focus_exited.connect(cancel)
+	get_viewport().size_changed.connect(cancel)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED:
-		_cancel()
+		cancel()
 
 
-func _cancel() -> void:
+func cancel() -> void:
 	_hold.stop()
 	_touch = null
 	_tap = null
@@ -38,7 +38,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event == _tap:
 		selected.emit(_target, event.position, false)
-		_cancel()
+		cancel()
 	elif not event.is_pressed():
 		return
 	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
@@ -59,7 +59,7 @@ func _input(event: InputEvent) -> void:
 	if not _touch:
 		return
 	if event is InputEventScreenDrag and event.position.distance_to(_touch.position) > TAP_SLOP:
-		_cancel()
+		cancel()
 	elif event is InputEventScreenTouch:
 		if (not event.pressed and not event.canceled and event.index == _touch.index
 				and event.position.distance_to(_touch.position) <= TAP_SLOP):
@@ -68,9 +68,9 @@ func _input(event: InputEvent) -> void:
 			_tap = event
 			_touch = null
 		else:
-			_cancel()
+			cancel()
 
 
 func _show_context() -> void:
 	selected.emit(_target, _touch.position, true)
-	_cancel()
+	cancel()

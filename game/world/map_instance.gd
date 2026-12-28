@@ -36,13 +36,14 @@ var targets: Array[Interactable] = []
 var chest: Chest
 
 
-func _init(source: Definition = null, instance_id := Location.fresh_instance_id()) -> void:
+func _init(source: Definition = null, instance_id := Location.fresh_instance_id(),
+		map_id: StringName = &"") -> void:
 	if String(instance_id).strip_edges().is_empty():
 		load_error = "A map instance needs an ID."
 		return
 	definition = source
 	if not definition:
-		load_error = _select_map()
+		load_error = _select_map(map_id)
 		if not load_error.is_empty():
 			return
 	load_error = _build()
@@ -78,14 +79,15 @@ func entrance_location(id: StringName) -> Location:
 	return surface.at(entrances[id]) if entrances.has(id) else null
 
 
-func _select_map() -> String:
+func _select_map(id: StringName) -> String:
 	var error := MAPS.validation_error()
 	if not error.is_empty():
 		return error
-	var id := MAPS.default_id
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--map="):
-			id = StringName(arg.trim_prefix("--map="))
+	if id.is_empty():
+		id = MAPS.default_id
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--map="):
+				id = StringName(arg.trim_prefix("--map="))
 	var path := MAPS.path_for(id)
 	if path.is_empty():
 		return "Unknown map ID '%s'." % id

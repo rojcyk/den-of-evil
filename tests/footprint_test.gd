@@ -295,7 +295,7 @@ func _check_viewport_feedback() -> void:
 	var game := MainScene.instantiate() as Game
 	var settings_path := "user://den-of-evil-footprint-test-%d-%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	game.get_node("HUD").settings_path = settings_path
-	game.get_node("TestYard").targets.append(target)
+	game.get_node("WorldManager/Map").targets.append(target)
 	root.size = Vector2i(1056, 672)
 	root.add_child(game)
 	game.camera._orbit(Vector2(230, 520))

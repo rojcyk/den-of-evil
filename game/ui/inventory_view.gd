@@ -44,8 +44,8 @@ func _ready() -> void:
 	_message.timeout.connect(_detail.hide)
 	layout.moved.connect(_detail.hide)
 	resized.connect(_fit)
-	hidden.connect(_cancel)
-	get_window().focus_exited.connect(_cancel)
+	hidden.connect(cancel_gesture)
+	get_window().focus_exited.connect(cancel_gesture)
 
 
 func bind(session: Session) -> void:
@@ -91,7 +91,7 @@ func _set_open(show_items: bool) -> void:
 
 func dismiss() -> void:
 	if _source or layout.dragging:
-		_cancel()
+		cancel_gesture()
 	else:
 		_set_open(false)
 
@@ -113,14 +113,14 @@ func _activate(button: Button) -> void:
 
 
 func _refresh() -> void:
-	_cancel()
+	cancel_gesture()
 	take_all.disabled = not container.storage or container.storage.used() == 0
 
 
 func _fit() -> void:
 	if not is_node_ready() or not bag.visible:
 		return
-	_cancel()
+	cancel_gesture()
 	layout.fit(size)
 
 
@@ -128,7 +128,7 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch and event.pressed and event.index != 0 and _source:
-		_cancel()
+		cancel_gesture()
 		get_viewport().set_input_as_handled()
 
 
@@ -172,7 +172,7 @@ func _slot_input(event: InputEvent, panel: Slots) -> void:
 		var touch := event is InputEventScreenTouch
 		var point: Vector2 = panel.global_position + event.position
 		if not touch and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			_cancel()
+			cancel_gesture()
 			_hover(panel, point)
 			return
 		if (touch and event.index != 0) or (not touch and event.button_index != MOUSE_BUTTON_LEFT):
@@ -186,7 +186,7 @@ func _slot_input(event: InputEvent, panel: Slots) -> void:
 
 
 func _begin(panel: Slots, point: Vector2, touch: bool) -> void:
-	_cancel()
+	cancel_gesture()
 	var index := panel.slot_at(point)
 	if panel.storage.quantity_at(index) == 0:
 		return
@@ -282,7 +282,7 @@ func _clear_highlight() -> void:
 		_detail.hide()
 
 
-func _cancel() -> void:
+func cancel_gesture() -> void:
 	layout.cancel()
 	_end_press()
 	_detail.hide()

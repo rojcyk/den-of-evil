@@ -2,6 +2,7 @@ extends RefCounted
 ## A pending action belongs to one actor. Movement can stop it but never executes it.
 
 const Interactable := preload("res://game/world/interactable.gd")
+const Location := preload("res://game/world/world_location.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
 const Door := preload("res://game/world/door.gd")
 
@@ -9,6 +10,11 @@ signal resolved(target: Interactable, action: StringName, result: Interactable.R
 signal removed
 
 var walk: GridWalk
+var location: Location:
+	get: return _surface.at(walk.tile)
+var destination: Location:
+	get: return _surface.at(walk.destination)
+var _surface: Location.Surface
 var _targets: Dictionary[Interactable, Dictionary]
 var _action: StringName
 var _invalidated := false
@@ -22,9 +28,10 @@ var _target: Interactable:
 			_target.actions_changed.connect(_check_pending)
 
 
-func _init(movement: GridWalk, registry: Dictionary[Interactable, Dictionary]) -> void:
+func _init(movement: GridWalk, registry: Dictionary[Interactable, Dictionary], scope: Location.Surface) -> void:
 	walk = movement
 	_targets = registry
+	_surface = scope
 
 
 func _detach() -> void:
@@ -34,6 +41,10 @@ func _detach() -> void:
 	removed.emit()
 
 
+func move_to_location(goal: Location) -> bool:
+	return _surface.contains(goal) and move_to(goal.tile)
+
+
 func move_to(tile: Vector2i) -> bool:
 	if not walk.grid or not walk.grid.bounds.has_point(tile):
 		return false
@@ -41,8 +52,15 @@ func move_to(tile: Vector2i) -> bool:
 	return walk.move_to(tile)
 
 
-func interact(target: Interactable, action: StringName) -> bool:
+func interact(target: Interactable, action: StringName, source: Location = null) -> bool:
 	if not walk.grid:
+		return false
+	# A retained local tap still replaces the command if its target disappeared.
+	# Without a pick, only a registered target establishes local ownership.
+	if source:
+		if not _surface.contains(source) or not walk.grid.bounds.has_point(source.tile):
+			return false
+	elif not _targets.has(target):
 		return false
 	_action = action
 	_target = target

@@ -12,10 +12,11 @@ Run `godot --path . -- --map=toll_fork` to play [Toll Fork](../game/world/toll_f
 
 ### Author a map
 
-1. In the Godot Inspector, create a [MapDefinition](../game/world/map_definition.gd) resource. Set a stable `map_id`, choose surface or dungeon, and assign the [imported terrain](graphics.md#yard-terrain) directly. Its root must use the `Ground` script. The terrain supplies the bounds, collision and heights.
-2. Add [MapPlacement](../game/world/map_placement.gd) resources to `placements`. Give every placement a nonblank ID unique within this map, including each entrance. Keep IDs when moving or reordering objects. Set `spawn_id` to the ID of an entrance and keep all arrival tiles clear.
-3. Keep footprints inside the map. Wall and house sizes extend from their tile toward positive X and Z. A stone door replaces a wall tile. An edge door sits on an interior perimeter tile facing out of a house. Give each chest a facing and a starting coin count that fits.
-4. Save the definition as a `.tres`. In [maps.tres](../game/world/maps.tres), add a [MapFile](../game/world/map_file.gd) with the same `map_id` and the definition's path. Map IDs must be unique across the catalog. Set `default_id` to change the startup map or launch with `-- --map=<map_id>` to try it once.
+1. In the Godot Inspector, create a [MapDefinition](../game/world/map_definition.gd) resource. Set a stable `map_id` and choose surface or dungeon. Each layout currently describes one walkable surface. Give it a stable, nonblank `surface_id`. Both playable layouts use the default `ground`, including on slopes. Each new copy gets its own [instance ID](architecture.md#world-locations) at runtime.
+2. Assign the [imported terrain](graphics.md#yard-terrain) directly. Its root must use the `Ground` script. The terrain supplies the bounds, collision and heights.
+3. Add [MapPlacement](../game/world/map_placement.gd) resources to `placements`. Give every placement a nonblank ID unique within this map, including each entrance. Keep IDs when moving or reordering objects. Set `spawn_id` to the ID of an entrance and keep all arrival tiles clear.
+4. Keep footprints inside the map. Wall and house sizes extend from their tile toward positive X and Z. A stone door replaces a wall tile. An edge door sits on an interior perimeter tile facing out of a house. Give each chest a facing and a starting coin count that fits.
+5. Save the definition as a `.tres`. In [maps.tres](../game/world/maps.tres), add a [MapFile](../game/world/map_file.gd) with the same `map_id` and the definition's path. Map IDs must be unique across the catalog. Set `default_id` to change the startup map or launch with `-- --map=<map_id>` to try it once.
 
 Startup reports invalid IDs, blocked entrances and conflicting placements in Godot. After loading, walk from the spawn to each entrance, try each door from both sides and open each chest from the front. These checks catch unreachable approaches that placement validation alone cannot detect.
 

@@ -1,6 +1,7 @@
 extends RefCounted
-## One fixed-step clock and one map shared by all actors. No scene dependencies.
+## One walkable surface of one map instance. All spatial indexes are local to it.
 
+const Location := preload("res://game/world/world_location.gd")
 const Door := preload("res://game/world/door.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractionController := preload("res://game/world/interaction_controller.gd")
@@ -11,6 +12,9 @@ const WorldPick := preload("res://game/world/world_pick.gd")
 const NO_ACTORS: Array[InteractionController] = []
 
 var grid: GridGraph
+var surface: Location.Surface:
+	get: return _surface
+var _surface: Location.Surface
 var placement_error := ""
 var _actors: Dictionary[InteractionController, bool] = {}
 var _occupancy := ActorOccupancy.new()
@@ -23,7 +27,12 @@ var _solids: Dictionary[Vector2i, int] = {}
 
 
 func _init(cells: Dictionary = {}, doors: Dictionary[Vector2i, Door] = {}, walls: Dictionary = {},
-		targets: Array[Interactable] = [], bounds := GridGraph.BOUNDS) -> void:
+		targets: Array[Interactable] = [], bounds := GridGraph.BOUNDS,
+		scope := Location.Surface.new(&"standalone", Location.fresh_instance_id(), &"ground")) -> void:
+	if not scope or not scope.is_valid():
+		placement_error = "A simulation needs map, instance and surface IDs."
+		return
+	_surface = scope
 	var passages: Dictionary[Vector2i, Door] = {}
 	for tile in doors:
 		var door := doors[tile]
@@ -101,10 +110,16 @@ func remove_target(target: Interactable) -> void:
 	target.removed.emit()
 
 
-func add_actor(start := Vector2i.ZERO, allow_overlap := false) -> InteractionController:
-	if not grid.bounds.has_point(start) or (not allow_overlap and _occupancy.occupied(start)):
+func add_actor_at(start: Location, allow_overlap := false) -> InteractionController:
+	if not surface or not surface.contains(start):
 		return null
-	var actor := InteractionController.new(GridWalk.new(grid, start, _occupancy), _targets)
+	return add_actor(start.tile, allow_overlap)
+
+
+func add_actor(start := Vector2i.ZERO, allow_overlap := false) -> InteractionController:
+	if not grid or not grid.bounds.has_point(start) or (not allow_overlap and _occupancy.occupied(start)):
+		return null
+	var actor := InteractionController.new(GridWalk.new(grid, start, _occupancy), _targets, surface)
 	_actors[actor] = true
 	_tick_order = NO_ACTORS
 	return actor
@@ -125,14 +140,20 @@ func has_target(target: Interactable) -> bool:
 	return _targets.has(target)
 
 
+func pick_at(location: Location) -> WorldPick:
+	if not surface or not surface.contains(location) or not grid.bounds.has_point(location.tile):
+		return null
+	return pick(location.tile)
+
+
 func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
-	if hit and has_target(hit):
+	if not grid or (hit and not has_target(hit)):
+		return null
+	if hit:
 		tile = hit.nearest_cell(tile)
 		if hit.primary_action().is_empty():
 			hit = null
-	else:
-		hit = null
-	var selection := WorldPick.new(tile, grid.has_floor(tile), hit)
+	var selection := WorldPick.new(surface, tile, grid.has_floor(tile), hit)
 	for candidate: Interactable in _at.get(tile, []):
 		if candidate != hit:
 			selection.targets.append(candidate)

@@ -862,7 +862,9 @@ func _check_actor_blocks_interaction() -> void:
 
 func _check_actor_reservation_lifetime() -> void:
 	var probe := Door.new(STONE)
-	var world := World.new({}, {probe.tile: probe})
+	var locked_chest := Chest.new(Vector2i(7, 7))
+	locked_chest.locked = true
+	var world := World.new({}, {probe.tile: probe}, {}, [locked_chest])
 	var actor := world.add_actor()
 	var occupied_rejected := world.add_actor() == null
 	var shared := world.add_actor(SPAWN, true)
@@ -882,9 +884,9 @@ func _check_actor_reservation_lifetime() -> void:
 		and not probe.occupied.call(Vector2i.DOWN),
 		"Shared spawns can separate and a reversed diagonal retains its reservation until arrival")
 
-	actor.move_to(Vector2i.ONE)
+	actor.move_to(Vector2i(3, 3))
 	_ticks(world, 4)
-	var refused := not actor.interact(Chest.new(Vector2i(7, 7)), &"Open")
+	var refused := not actor.interact(locked_chest, &"Open")
 	var protected: bool = probe.occupied.call(SPAWN) and probe.occupied.call(Vector2i.ONE) \
 		and probe.occupied.call(Vector2i.RIGHT) and probe.occupied.call(Vector2i.DOWN)
 	_ticks(world, 30)

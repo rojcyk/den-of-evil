@@ -7,7 +7,7 @@ The [planned world](world.md#planned-world) has one continuous surface map and s
 | Step | Work | Acceptance check |
 | --- | --- | --- |
 | 16.1 | [x] Generalize authored map definitions. Give maps, placements and entrances stable IDs. | Load two layouts through the same game code. Reordering objects preserves their identities. Reject duplicate IDs. |
-| 16.2 | Identify locations by map, instance, walkable surface and tile. | Identical tile coordinates on different floors or in different instances stay independent. |
+| 16.2 | [x] Identify locations by map, instance, walkable surface and tile. | Identical tile coordinates on different floors or in different instances stay independent. |
 | 16.3 | Separate the player session from loaded maps. Give the world manager responsibility for their lifetime. | Replace a map without replacing the bag or leaving a stale interaction or duplicate actor behind. |
 | 16.4a | Track changes independently of scene nodes. | Remove and recreate the yard. A looted chest stays empty and locked doors stay locked. |
 | 16.4b | Write and restore a versioned player and world snapshot. | Restart the process and restore the same player, inventory, objects and location. Loading twice has the same result. |

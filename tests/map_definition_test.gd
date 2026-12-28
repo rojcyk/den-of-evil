@@ -44,6 +44,8 @@ func _check_default() -> void:
 	_record(game.actor != null and game.yard.definition.map_id == &"test_yard"
 		and game.walk.tile == Vector2i.ZERO and game.yard.entrances[&"crossroads"] == game.walk.tile,
 		"The normal game starts at the yard's authored crossroads")
+	_record(_qualified_spawn(game, &"test_yard", &"crossroads", Vector2i.ZERO),
+		"The yard actor, entrance and ground selection share the same qualified spawn")
 	_record(initially_lazy and ResourceLoader.has_cached(YARD) and not ResourceLoader.has_cached(FORK),
 		"Starting the yard leaves the other map definition unloaded")
 	await _unmount(game)
@@ -76,6 +78,8 @@ func _check_toll_fork() -> void:
 	if not started:
 		await _unmount(game)
 		return
+	_record(_qualified_spawn(game, &"toll_fork", &"south_road", Vector2i(1, 2)),
+		"The Toll Fork actor, entrance and ground selection share the same qualified spawn")
 	var road := game.yard.targets_by_id.get(&"road_box") as Chest
 	var toll := game.yard.targets_by_id.get(&"toll_box") as Chest
 	for tick in 4:
@@ -96,6 +100,18 @@ func _check_toll_fork() -> void:
 	_record(requested and arrived and game.items.container == null,
 		"Walking to the authored north entrance dismisses container access")
 	await _unmount(game)
+
+
+func _qualified_spawn(game: Game, map_id: StringName, entrance_id: StringName, tile: Vector2i) -> bool:
+	if not game.actor:
+		return false
+	var spawn := game.yard.entrance_location(entrance_id)
+	if not spawn:
+		return false
+	var chosen := game.world.pick_at(spawn)
+	var key := [map_id, game.yard.surface.instance_id, &"ground", tile]
+	return spawn.key() == key and game.actor.location.key() == key and game.actor.destination.key() == key \
+		and chosen != null and chosen.location.key() == key
 
 
 func _check_catalog() -> void:

@@ -1,6 +1,7 @@
 extends Node3D
 
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
+const Location := preload("res://game/world/world_location.gd")
 const InteractionController := preload("res://game/world/interaction_controller.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
 const ItemSession := preload("res://game/items/item_session.gd")
@@ -40,7 +41,7 @@ var grid: ShaderMaterial
 func _ready() -> void:
 	var layout_error := yard.load_error
 	if layout_error.is_empty():
-		world = WorldSimulation.new(yard.cells, yard.doors, yard.walls, yard.targets, ground.bounds)
+		world = WorldSimulation.new(yard.cells, yard.doors, yard.walls, yard.targets, ground.bounds, yard.surface)
 		layout_error = world.placement_error
 	if layout_error.is_empty():
 		layout_error = yard.startup_error(world.grid)
@@ -51,7 +52,7 @@ func _ready() -> void:
 		push_error(layout_error)
 		return
 	grid = ground.grid
-	actor = world.add_actor(yard.spawn)
+	actor = world.add_actor_at(yard.entrance_location(yard.definition.spawn_id))
 	items = ItemSession.new(actor)
 	walk = actor.walk
 	if not OS.has_feature("mobile"):
@@ -60,7 +61,7 @@ func _ready() -> void:
 	hud.items.bind(items)
 	hud.settings_opened.connect(grid.set_shader_parameter.bind("hover_tile", NO_HOVER))
 	hud.action_menu.chosen.connect(_interact)
-	hud.action_menu.ground_chosen.connect(_walk_to)
+	hud.action_menu.ground_chosen.connect(_walk_to_location)
 	actor.resolved.connect(_show_result)
 	_notice_timer.timeout.connect(_clear_notice)
 	$WorldPointer.pick = _pick
@@ -93,9 +94,13 @@ func _update_route() -> void:
 func _select(selection: WorldPick, screen: Vector2, context: bool) -> void:
 	if camera.dragging or not selection:
 		return
+	var location := selection.location
 	if context:
 		# A touch hold can outlive a target or its available actions.
-		selection.ground = world.pick(selection.tile).ground
+		var current := world.pick_at(location)
+		if not current:
+			return
+		selection.ground = current.ground
 		for candidate in selection.targets.duplicate():
 			if not world.has_target(candidate) or candidate.actions().is_empty():
 				selection.targets.erase(candidate)
@@ -103,20 +108,26 @@ func _select(selection: WorldPick, screen: Vector2, context: bool) -> void:
 					selection.primary = null
 		hud.action_menu.show_for(selection, screen)
 	elif selection.primary:
-		_interact(selection.primary, selection.primary.primary_action())
+		_interact(selection.primary, selection.primary.primary_action(), location)
 	else:
-		_walk_to(selection.tile)
+		_walk_to_location(location)
 
 
 func _walk_to(tile: Vector2i) -> void:
-	if actor.move_to(tile):
+	_walk_to_location(world.surface.at(tile))
+
+
+func _walk_to_location(goal: Location) -> void:
+	if actor.move_to_location(goal):
 		_clear_notice()
 		_update_route()
 
 
-func _interact(target: Interactable, action: StringName) -> void:
+func _interact(target: Interactable, action: StringName, location: Location) -> void:
+	if not world.surface.contains(location):
+		return
 	_clear_notice()
-	actor.interact(target, action)
+	actor.interact(target, action, location)
 	_update_route()
 
 
@@ -155,7 +166,7 @@ func _ray_target(screen: Vector2) -> WorldPick:
 	var ray := camera.project_ray_normal(screen)
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + ray * camera.far)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
+	if hit.is_empty() or not yard.is_ancestor_of(hit.collider):
 		return null
 	var tile := Vector2i((Vector2(hit.position.x, hit.position.z) + Vector2(0.5, 0.5)).floor())
 	if hit.collider is InteractableView:

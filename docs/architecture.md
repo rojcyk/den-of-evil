@@ -64,7 +64,23 @@ The [map catalog](../game/world/maps.tres) holds stable IDs and file paths. The 
 
 Pair `definition.map_id` with a local placement ID to identify authored content across edits. Use `placements[id]` for its definition, `entrances[id]` for an arrival tile, `targets_by_id[id]` for a live door or chest and `ids_by_target[target]` for the reverse lookup. [Removing a target](#removing-objects) clears both live lookups and leaves the authored placement intact.
 
-At startup, [the game](../game/main.gd) passes the terrain's tile bounds to `WorldSimulation` and registers the player at the selected map's spawn. Picking and navigation use the same bounds. Godot loads the [collision shape and heights baked at import](graphics.md#yard-terrain). `Ground.height_at()` interpolates the triangle under a point to place the player, props, route and interaction hints.
+At startup, [the game](../game/main.gd) passes the instance's `surface` and terrain bounds to `WorldSimulation`. It resolves the named spawn with `entrance_location(id)` and registers the player with `world.add_actor_at(location)`. An unknown entrance returns `null`. Picking and navigation use the same bounds. Godot loads the [collision shape and heights baked at import](graphics.md#yard-terrain). `Ground.height_at()` interpolates the triangle under a point to place the player, props, route and interaction hints.
+
+### World locations
+
+A [WorldLocation](../game/world/world_location.gd) identifies a tile by map ID, instance ID, walkable surface ID and integer X/Z coordinates. Each simulation owns one surface of one instance. Its navigation graph, occupancy and target indexes use local `Vector2i` tiles. Pass full locations across that boundary with `world.pick_at(location)` and `actor.move_to_location(location)`. Read `actor.location` for the logical tile and `actor.destination` for the planned stop.
+
+Use `key()` for value comparisons and dictionary lookups. Its read-only array can outlive the scene. Two separately constructed location objects can refer to the same tile.
+
+```gdscript
+var road := WorldLocation.Surface.new(&"toll_fork", &"visit_17", &"ground")
+var arrivals: Dictionary[Array, bool] = {}
+arrivals[road.at(Vector2i(1, -4)).key()] = true
+var same_road := WorldLocation.Surface.new(&"toll_fork", &"visit_17", &"ground")
+assert(arrivals.has(same_road.at(Vector2i(1, -4)).key()))
+```
+
+`MapInstance.new(definition)` generates a fresh instance ID. To recreate the same logical instance, pass the original ID to `MapInstance.new(definition, instance_id)`. The [planned save](world-plan.md#save-and-exit) must preserve all four location fields and restore the instance's changes separately. Reusing an ID alone recreates the starting contents. Travel between surfaces, streaming and saves come later.
 
 ### World streaming
 
@@ -82,7 +98,9 @@ When implementing streaming, repeat a route through several regions, enter a dun
 
 The [yard interactions](interactions.md#test-yard) use one `WorldSimulation` for the target registry, shared `GridGraph` and fixed-step clock. Each actor has an `InteractionController` for its pending command and a `GridWalk` for route progress. Advance the world once per physics tick so adding another actor leaves door and lid timing unchanged.
 
-A `WorldPick` retains the tile, primary target and context candidates for a gesture. The menu uses the available actions when the gesture resolves. The controller checks target identity, action and approach again on arrival and reports the result through `resolved`.
+A `WorldPick` retains the location, primary target and context candidates for a gesture. The menu rechecks available actions and keeps the original location for **Walk here**. For an object action, pass the target and location from the same pick to `actor.interact(target, action, pick.location)`. The controller rechecks target identity, action and approach on arrival and reports the result through `resolved`.
+
+A pick from another map, instance or surface leaves the pending command intact. A local tap whose target disappeared before release replaces the old command and reports **Action unavailable** once. Direct calls without a location require a registered target. See the [location tests](../tests/world_location_test.gd).
 
 While approaching, the controller listens for `actions_changed` on its pending target. If the chosen action disappears even briefly between simulation ticks, the controller rejects it on the next tick. Locking and immediately unlocking a chest cancels a pending **Open**. A pending **Examine** stays valid because the chest offers it in both states.
 

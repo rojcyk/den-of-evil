@@ -7,6 +7,8 @@ enum Kind { SURFACE, DUNGEON }
 
 @export var map_id: StringName
 @export var kind: Kind
+## This layout describes one walkable surface, including its slopes.
+@export var surface_id: StringName = &"ground"
 ## Imported ground owns both the height samples and the playable bounds.
 @export var terrain: PackedScene
 ## ID of an entrance placement.
@@ -17,6 +19,8 @@ enum Kind { SURFACE, DUNGEON }
 func validation_error(bounds: Rect2i) -> String:
 	if String(map_id).strip_edges().is_empty() or kind < 0 or kind >= Kind.size():
 		return "A map needs an ID and a valid map kind."
+	if String(surface_id).strip_edges().is_empty():
+		return "A map needs a walkable surface ID."
 	var ids: Dictionary[StringName, bool] = {}
 	var has_spawn := false
 	for placement in placements:

@@ -2,6 +2,7 @@ extends Node3D
 ## A loaded map owns its live objects and views. Its authored resources can be shared.
 
 const Definition := preload("res://game/world/map_definition.gd")
+const Location := preload("res://game/world/world_location.gd")
 const Placement := preload("res://game/world/map_placement.gd")
 const Kind := Placement.Kind
 const Catalog := preload("res://game/world/map_catalog.gd")
@@ -15,6 +16,9 @@ const Door := preload("res://game/world/door.gd")
 const DoorView := preload("res://game/world/door_view.gd")
 
 var definition: Definition
+var surface: Location.Surface:
+	get: return _surface
+var _surface: Location.Surface
 var load_error := ""
 var ground: Ground
 var spawn: Vector2i
@@ -32,7 +36,10 @@ var targets: Array[Interactable] = []
 var chest: Chest
 
 
-func _init(source: Definition = null) -> void:
+func _init(source: Definition = null, instance_id := Location.fresh_instance_id()) -> void:
+	if String(instance_id).strip_edges().is_empty():
+		load_error = "A map instance needs an ID."
+		return
 	definition = source
 	if not definition:
 		load_error = _select_map()
@@ -53,6 +60,7 @@ func _init(source: Definition = null) -> void:
 		targets_by_id.clear()
 		ids_by_target.clear()
 		return
+	_surface = Location.Surface.new(definition.map_id, instance_id, definition.surface_id)
 	cells.make_read_only()
 	placements.make_read_only()
 	entrances.make_read_only()
@@ -64,6 +72,10 @@ func _init(source: Definition = null) -> void:
 	ground.grid = ShaderMaterial.new()
 	ground.grid.shader = preload("res://game/world/grid.gdshader")
 	add_child(ground)
+
+
+func entrance_location(id: StringName) -> Location:
+	return surface.at(entrances[id]) if entrances.has(id) else null
 
 
 func _select_map() -> String:

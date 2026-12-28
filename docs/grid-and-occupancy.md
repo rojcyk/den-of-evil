@@ -1,6 +1,8 @@
 # Grid and occupancy
 
-The square grid is the source of truth for gameplay positions. Every character and ground item has a logical tile. A placed object anchors to the grid and can cover one or many tiles. A tile identifies a location within a map and on a particular walkable surface, so a bridge and the path under it have separate occupancy.
+The square grid is the source of truth for gameplay positions. Every character and ground item has a logical tile. A placed object anchors to the grid and can cover one or many tiles.
+
+A [world location](architecture.md#world-locations) combines the map, instance, walkable surface and tile. Occupancy and step reservations apply only on that surface in that instance. A bridge and the path under it can share X/Z coordinates independently, as can two copies of a dungeon. Walking up a slope changes elevation while keeping the same surface.
 
 The character model moves smoothly between tile centers. This visual motion never creates a fractional destination, an extra place to drop an item or a shortcut through a blocked tile.
 

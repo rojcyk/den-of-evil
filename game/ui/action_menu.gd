@@ -2,10 +2,11 @@ extends PanelContainer
 ## Context is non-modal. A state change dismisses all stale choices at once.
 
 const Interactable := preload("res://game/world/interactable.gd")
+const Location := preload("res://game/world/world_location.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
 
-signal chosen(target: Interactable, action: StringName)
-signal ground_chosen(tile: Vector2i)
+signal chosen(target: Interactable, action: StringName, location: Location)
+signal ground_chosen(location: Location)
 
 var _pick: WorldPick
 var _origin: Vector2
@@ -70,14 +71,15 @@ func _fit() -> void:
 
 func _choose(target: Interactable, action: StringName) -> void:
 	if visible and action in target.actions():
+		var location := _pick.location
 		hide()
-		chosen.emit(target, action)
+		chosen.emit(target, action, location)
 
 
 func _walk() -> void:
-	var tile := _pick.tile
+	var location := _pick.location
 	hide()
-	ground_chosen.emit(tile)
+	ground_chosen.emit(location)
 
 
 func _dismiss() -> void:

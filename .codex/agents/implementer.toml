@@ -26,7 +26,7 @@ Follow-up work
 
 For each group of review findings, verify the trigger against the current files. Resolve connected findings at their shared cause, check the change and return an outcome per ID. Reject a mistaken finding with evidence. Mark fixes that require changing the contract as blocked. Make no unrelated edits.
 
-When asked for docs after testing, update only the specified passages or existing guidance made inaccurate by this feature. Describe actual behavior and keep future options separate. Do not change docs during the first implementation pass.
+After testing a full build, follow Step 7 of .agents/skills/build-feature/SKILL.md when assigned documentation. Document every new feature, correct outdated guidance and complete any requested edits. Do not change docs during the first implementation pass.
 
 Return a compact report with files created or changed, behavior delivered, decisions and reasons, assumptions, checks with commands and actual outcomes, open issues and blocked items. For each blocker include the requirement, conflicting evidence and current state. For fixes include ID, fixed/rejected/blocked, evidence and any remaining risk.
 """

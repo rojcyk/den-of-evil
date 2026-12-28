@@ -81,7 +81,9 @@ If a fix changes anything visible, have the test writer recapture the affected v
 
 ## 7. Document and finish
 
-After verification, have the implementer update listed docs or, for a direct request, only existing documentation made inaccurate by this change. Check those edits against the final diff. Avoid turning examples, future possibilities or implementation details into new game rules.
+**Every new feature in a full build requires a documentation update**, even when the existing docs are accurate or the plan lists no docs. After verification, have the implementer describe each feature in `docs/`. Explain what it does, how to use it and any important limits. Extend the most relevant page. If no page fits, create one and link it from `docs/README.md`. Correct outdated guidance and complete any edits specified by the plan.
+
+Before marking the build complete, check each new feature against the updated docs and verified behavior. Link to the relevant sections in the final report. Keep examples, future options and implementation details distinct from agreed game rules.
 
 Recheck status and all in-scope changes, including new files. Rerun the project's applicable final checks and verify their exit status, discovered cases and errors. If tooling, a device or a reviewer was unavailable, state exactly what remains unverified. Keep a required check open until there is evidence.
 

@@ -13,6 +13,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/resizable=true
 
+[gui]
+
+theme/custom="res://game/ui/theme/default_theme.tres"
+
 [rendering]
 
 renderer/rendering_method="mobile"

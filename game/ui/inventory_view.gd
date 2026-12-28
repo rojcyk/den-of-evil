@@ -14,7 +14,7 @@ signal opened
 @onready var backpack: Button = $Backpack
 @onready var bag: Slots = $Inventory
 @onready var chest: Slots = $Chest
-@onready var layout := InventoryLayout.new(bag, chest, $Inventory/Header)
+@onready var layout := InventoryLayout.new(bag, chest)
 @onready var close: Button = $Inventory/Close
 @onready var take_all: Button = $Chest/TakeAll
 @onready var _detail: Label = $Detail
@@ -108,7 +108,7 @@ func _fit() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if event is InputEventScreenTouch and event.pressed and event.index != 0 and (_source or layout.dragging):
+	if event is InputEventScreenTouch and event.pressed and event.index != 0 and _source:
 		_cancel()
 		get_viewport().set_input_as_handled()
 		return
@@ -222,8 +222,11 @@ func _show_detail(text: String, rect: Rect2) -> void:
 	var y := rect.position.y - _detail.size.y - 6
 	if y < 4:
 		y = rect.end.y + 6
+	var limit := size - _detail.size - Vector2.ONE * 4
+	limit.x = maxf(4, limit.x)
+	var left := minf(InventoryLayout.STRIP + 4, limit.x)
 	_detail.position = Vector2(rect.get_center().x - _detail.size.x / 2.0, y).clamp(
-		Vector2.ONE * 4, size - _detail.size - Vector2.ONE * 4).floor()
+		Vector2(left, 4), limit).floor()
 	_detail.show()
 	_message.start()
 

@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_check_take_all()
 	_check_chest_access()
 	_check_canceled_open()
+	_check_chest_lock()
 	print("Inventory rules tests: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
 
@@ -186,6 +187,58 @@ func _check_canceled_open() -> void:
 	_finish(world, actor)
 	_record(items.chest == chest and chest.is_open and opens[0] == 1 and actor.walk.tile == FRONT,
 		"A new Open after interruption succeeds exactly once")
+
+
+func _check_chest_lock() -> void:
+	var chest := Chest.new(CELL)
+	chest.contents.add(&"coins", 100)
+	var world := World.new({}, {}, {}, [chest])
+	var actor := world.add_actor(Vector2i(0, 4))
+	var items := Session.new(actor)
+	var grid := world.grid
+	var outcomes: Array = []
+	actor.resolved.connect(func(_target: Interactable, action: StringName, result: Interactable.Result) -> void:
+		outcomes.append([action, result.success]))
+	var opening := actor.interact(chest, &"Open")
+	world.advance(STEP)
+	var locked := chest.perform(&"Lock").success
+	var unlocked := chest.perform(&"Unlock").success
+	_finish(world, actor)
+	_record(opening and locked and unlocked and outcomes == [[&"Open", false]]
+		and not chest.is_open and not items.chest and chest.contents.quantity_at(0) == 100,
+		"Lock and Unlock between ticks invalidate the queued Open permanently")
+
+	outcomes.clear()
+	actor.move_to(SIDE)
+	_finish(world, actor)
+	var examine := actor.interact(chest, &"Examine")
+	locked = chest.perform(&"Lock").success
+	unlocked = chest.perform(&"Unlock").success
+	_finish(world, actor)
+	_record(examine and locked and unlocked and outcomes == [[&"Examine", true]]
+		and actor.walk.tile == SIDE and not items.chest,
+		"Examine stays valid through a lock change and works from the side")
+
+	actor.interact(chest, &"Lock")
+	_finish(world, actor)
+	_record(chest.locked and actor.walk.tile == FRONT and chest.primary_action() == &"Examine"
+		and not grid.has_floor(CELL) and world.grid == grid,
+		"Lock requires the front; it changes the default action without changing grid occupancy")
+	_record(not actor.interact(chest, &"Open") and not actor.interact(chest, &"Search")
+		and items.take_all() == 0 and not chest.is_open and items.bag.used() == 0
+		and chest.contents.quantity_at(0) == 100 and world.grid == grid,
+		"A locked chest refuses Open, Search and Take All without changing contents")
+	actor.move_to(SIDE)
+	_finish(world, actor)
+	actor.interact(chest, &"Unlock")
+	_finish(world, actor)
+	_record(actor.walk.tile == FRONT and not chest.locked and not chest.is_open and not items.chest,
+		"Unlock approaches the front and needs no key or automatic Open")
+	actor.interact(chest, &"Open")
+	_finish(world, actor)
+	_record(chest.is_open and items.chest == chest and not chest.perform(&"Lock").success
+		and not chest.locked and chest.contents.quantity_at(0) == 100 and world.grid == grid,
+		"An explicit new Open succeeds once and an open chest cannot be locked")
 
 
 func _finish(world: World, actor: Actor) -> void:

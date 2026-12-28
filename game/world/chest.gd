@@ -7,6 +7,14 @@ const LID_TIME := 0.30
 var contents := Inventory.new(8)
 var is_open := false
 var progress := 0.0
+var locked := false:
+	set(value):
+		if is_open or locked == value:
+			return
+		locked = value
+		title = "Locked chest" if locked else "Chest"
+		actions_changed.emit()
+		changed.emit()
 
 
 func _init(cell: Vector2i, axis := Vector2i.DOWN) -> void:
@@ -15,9 +23,15 @@ func _init(cell: Vector2i, axis := Vector2i.DOWN) -> void:
 
 
 func actions() -> Array[StringName]:
+	if locked:
+		return [&"Examine", &"Unlock"]
 	if is_open:
 		return [&"Close", &"Search", &"Examine"]
-	return [&"Open", &"Examine"]
+	return [&"Open", &"Lock", &"Examine"]
+
+
+func hint() -> String:
+	return "Chest locked" if locked else super()
 
 
 func action_cells(action: StringName) -> Array[Vector2i]:
@@ -29,9 +43,14 @@ func action_cells(action: StringName) -> Array[Vector2i]:
 func perform(action: StringName) -> Result:
 	if not allows(action):
 		return Result.new(false, "Action unavailable")
+	if action in [&"Lock", &"Unlock"]:
+		locked = action == &"Lock"
+		return Result.new(true, "Chest locked" if locked else "Chest unlocked")
 	if action == &"Search":
 		return Result.new(true)
 	if action == &"Examine":
+		if locked:
+			return Result.new(true, "The chest is locked.")
 		if not is_open:
 			return Result.new(true, "An iron-bound chest.")
 		return Result.new(true, "There are items inside." if contents.used() else "The chest is empty.")

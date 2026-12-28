@@ -2,6 +2,10 @@
 
 **Code ownership.** Codex is the sole owner of this codebase now and going forward. You must ensure the code scales as the game grows and remains easy to maintain, including when you delegate work.
 
+**Use Godot's built-in features first.** Before building a custom system, check whether Godot already provides a node, resource or API that fits the task. Use it where it fits and keep custom code focused on any remaining game-specific behavior.
+
+**UI styling.** Use the [project Theme](game/ui/theme/default_theme.tres) for shared styles, colors and typography. Reuse its type variations in scenes and read theme values in custom drawing code. Add new reusable styles to the Theme instead of copying overrides between controls.
+
 Read the relevant designer's `developer_instructions` before designing, implementing or reviewing their part of the game.
 
 | Designer | Work they own |

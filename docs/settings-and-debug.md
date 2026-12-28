@@ -6,15 +6,17 @@ Separate player-facing preferences from developer diagnostics. The core settings
 
 The player can switch between walking and running during play. Graphics and audio options belong to player-facing settings when those features are available. The character collision override is a debug tool.
 
-**Only opening Settings pauses gameplay.** Use the square gear button in the left strip to open Settings in a modal dialog centered on the screen. Clicking or tapping the dimmed backdrop does nothing. While Settings is open, movement, enemies, attacks and gameplay timers stop. Use the gear, × or Escape to close Settings and resume play along the same route.
+**Only opening Settings pauses gameplay.** Use the square gear button in the left strip to open Settings. This modal dialog starts centered. Moving it keeps the game paused and the gear accessible. Clicking or tapping the dimmed backdrop does nothing. While Settings is open, movement, enemies, attacks and gameplay timers stop. Use the gear, × or Escape to close Settings and resume play along the same route.
 
 Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
 
-## Inventory window
+## Window positions
 
-Drag the [Inventory](items-and-loot.md#inventory-and-chest-contents) title bar with the mouse or one finger. Releasing it saves the preferred position with display settings across restarts. Item quantities last only for the current game session.
+Release a [window's title bar](platforms-and-ui.md#movable-windows) after dragging to save its position across restarts. Settings and Inventory each remember their own position. Every openable container shares one position, so moving a chest window also sets where the next container opens.
 
-The panels fit beside the left strip and can exchange sides or stack vertically to stay accessible. On narrow portrait screens the standalone bag defaults to the bottom. Temporary adjustments during resizing or rotation preserve the saved position. If a panel covers the FPS or elevation readout, the readout hides until there is room again.
+### Inventory window
+
+Inventory and the container fit beside the left strip. They can exchange sides or stack vertically to avoid overlap. If their saved positions conflict, the last window moved takes priority. Temporary adjustments preserve both preferences. On narrow portrait screens the standalone bag defaults to the bottom. A covered FPS or elevation readout hides until there is room again.
 
 ## Display switches
 

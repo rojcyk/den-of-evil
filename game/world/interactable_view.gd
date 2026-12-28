@@ -2,6 +2,7 @@ extends StaticBody3D
 ## Bind each imported mesh to a picking shape. Animated views may seek a clip.
 
 const Interactable := preload("res://game/world/interactable.gd")
+const PICK_SHAPE := &"_den_picking_shape"
 
 var target: Interactable
 var model: Node3D
@@ -20,12 +21,20 @@ func _ready() -> void:
 	add_child(model)
 	for visual: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
 		var collider := CollisionShape3D.new()
-		collider.shape = visual.mesh.create_trimesh_shape()
+		collider.shape = _picking_shape(visual.mesh)
 		add_child(collider)
 		_shapes[visual] = collider
 	target.changed.connect(_sync)
 	target.removed.connect(queue_free)
 	_sync()
+
+
+# Imported mesh geometry is immutable. Keep its triangle shape for exactly
+# the mesh's lifetime, while each view owns its collider, pose and visibility.
+static func _picking_shape(mesh: Mesh) -> Shape3D:
+	if not mesh.has_meta(PICK_SHAPE):
+		mesh.set_meta(PICK_SHAPE, mesh.create_trimesh_shape())
+	return mesh.get_meta(PICK_SHAPE) as Shape3D
 
 
 func _apply_state() -> void:

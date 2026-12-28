@@ -9,8 +9,16 @@ signal resolved(target: Interactable, action: StringName, result: Interactable.R
 
 var walk: GridWalk
 var _targets: Dictionary[Interactable, bool]
-var _target: Interactable
 var _action: StringName
+var _invalidated := false
+var _target: Interactable:
+	set(value):
+		if _target:
+			_target.actions_changed.disconnect(_check_pending)
+		_target = value
+		_invalidated = false
+		if _target:
+			_target.actions_changed.connect(_check_pending)
 
 
 func _init(movement: GridWalk, registry: Dictionary[Interactable, bool]) -> void:
@@ -26,8 +34,8 @@ func move_to(tile: Vector2i) -> bool:
 
 
 func interact(target: Interactable, action: StringName) -> bool:
-	_target = target
 	_action = action
+	_target = target
 	if not _valid():
 		return _refuse("Action unavailable")
 	var passage := target as Door
@@ -38,8 +46,15 @@ func interact(target: Interactable, action: StringName) -> bool:
 	return true
 
 
+# A command that disappeared between ticks stays canceled even if it is
+# available again before advance(). Only the simulation tick resolves it.
+func _check_pending() -> void:
+	if not _target.allows(_action):
+		_invalidated = true
+
+
 func _valid() -> bool:
-	return _targets.has(_target) and _target.allows(_action)
+	return not _invalidated and _targets.has(_target) and _target.allows(_action)
 
 
 # Continued access (for example to an open container) cannot outlive the

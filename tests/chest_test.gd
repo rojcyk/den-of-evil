@@ -4,6 +4,7 @@ extends SceneTree
 const Game := preload("res://game/main.gd")
 const MainScene := preload("res://game/main.tscn")
 const Chest := preload("res://game/world/chest.gd")
+const ChestView := preload("res://game/world/chest_view.gd")
 const Door := preload("res://game/world/door.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractableView := preload("res://game/world/interactable_view.gd")
@@ -39,6 +40,8 @@ func _run() -> void:
 	await _check_locked_feedback()
 	await _check_hold_refresh()
 	await _check_overlap_menu()
+	await _check_chest_lock_menu()
+	await _check_chest_picking_shapes()
 	if FileAccess.file_exists(_settings_path):
 		DirAccess.remove_absolute(_settings_path)
 	print("Chest viewport tests: %d passed, %d failed" % [_passed, _failed])
@@ -178,7 +181,7 @@ func _check_overlap_menu() -> void:
 	ViewportInput.click(root, point, MOUSE_BUTTON_RIGHT)
 	await _ticks(3)
 	var ordered := selection.primary == house and selection.targets == [house, alternate] and selection.ground \
-		and _choice_names() == ["Open door", "Lock door", "Open chest", "Examine chest", "Walk here"]
+		and _choice_names() == ["Open door", "Lock door", "Open chest", "Lock chest", "Examine chest", "Walk here"]
 	root.min_size = Vector2i.ZERO
 	root.size = Vector2i(568, 320)
 	await _ticks(4)
@@ -205,7 +208,128 @@ func _check_overlap_menu() -> void:
 		"Walk here issues a floor route, with only automatic door passage and no stale object action")
 
 
-func _mount(locked := false, alternate: Chest = null) -> void:
+func _check_chest_lock_menu() -> void:
+	await _mount()
+	var chest := _game.yard.chest
+	var point := _point_for(chest, CHEST_FACE)
+	if not _record(point != Vector2.INF, "Closed chest can be targeted to lock"):
+		return
+	ViewportInput.click(root, point, MOUSE_BUTTON_RIGHT)
+	await _ticks(2)
+	var lock_offered := _choice_names() == ["Open", "Lock", "Examine"]
+	var chose_lock := await _choose("Lock")
+	await _wait_for_walk()
+	_record(lock_offered and chose_lock and _at_rest(FRONT) and chest.locked and not chest.is_open
+		and _successes(chest, &"Lock") == 1 and not _game.hud.items.chest.visible,
+		"Lock is chosen in context, walks to the front and cannot open the lid")
+
+	_game.actor.move_to(SIDE)
+	await _wait_for_walk()
+	point = _point_for(chest, CHEST_FACE)
+	if not _record(point != Vector2.INF, "Locked chest can be targeted from its Examine side"):
+		return
+	ViewportInput.touch(root, point, true)
+	ViewportInput.touch(root, point, false)
+	await _ticks(3)
+	_record(chest.locked and _at_rest(SIDE) and _successes(chest, &"Examine") == 1
+		and _game.hud.action_hint.visible and _game.hud.action_hint.text == "The chest is locked."
+		and _game.items.bag.used() == 0 and not _game.hud.items.chest.visible,
+		"Tapping a locked chest examines it from the side without opening or taking stock")
+	ViewportInput.click(root, point, MOUSE_BUTTON_RIGHT)
+	await _ticks(2)
+	var unlock_offered := _choice_names() == ["Examine", "Unlock"]
+	chest.perform(&"Unlock")
+	_record(unlock_offered and not _game.hud.action_menu.visible and not chest.is_open and _at_rest(SIDE),
+		"Changing lock state dismisses the stale context immediately")
+	chest.perform(&"Lock")
+	ViewportInput.click(root, point, MOUSE_BUTTON_RIGHT)
+	var chose_unlock := await _choose("Unlock")
+	await _wait_for_walk()
+	_record(chose_unlock and _at_rest(FRONT) and not chest.locked and not chest.is_open
+		and _successes(chest, &"Unlock") == 1 and not _game.hud.items.chest.visible,
+		"Explicit context Unlock walks from the side to the front and leaves the lid closed")
+	point = _point_for(chest, CHEST_FACE)
+	if not _record(point != Vector2.INF, "Unlocked chest is available for a fresh Open"):
+		return
+	ViewportInput.click(root, point)
+	await _wait_for_walk()
+	_record(chest.is_open and _successes(chest, &"Open") == 1
+		and _game.hud.items.chest.visible and chest.contents.quantity_at(0) == 100,
+		"Only a fresh Open reveals the original chest stock")
+
+
+func _check_chest_picking_shapes() -> void:
+	var second := Chest.new(Vector2i(2, -6))
+	await _mount(false, second, true)
+	var first := _game.yard.chest
+	var first_view: ChestView
+	var second_view: ChestView
+	for child: Node in _game.yard.get_children():
+		if child is ChestView:
+			if child.target == first:
+				first_view = child
+			elif child.target == second:
+				second_view = child
+	if not _record(first_view != null and second_view != null, "Picking fixture mounts two actual chest views"):
+		return
+	var first_shapes := _colliders(first_view)
+	var second_shapes := _colliders(second_view)
+	if not _record(first_shapes.size() > 0 and first_shapes.size() == second_shapes.size(),
+		"Each chest view mounts matching picking parts"):
+		return
+	var first_before: Array[Transform3D] = []
+	var second_before: Array[Transform3D] = []
+	var shared := true
+	for i in first_shapes.size():
+		var a := first_shapes[i]
+		var b := second_shapes[i]
+		first_before.append(a.global_transform)
+		second_before.append(b.global_transform)
+		shared = shared and a != b and a.shape != null and a.shape == b.shape
+	var second_face := Vector3(2, 0.45, -6)
+	_record(shared and _point_for(first, CHEST_FACE) != Vector2.INF and _point_for(second, second_face) != Vector2.INF,
+		"Same-model chest views share shape resources but own separate colliders and picks")
+
+	first.perform(&"Open")
+	await _ticks(22)
+	var moving_part := -1
+	var stationary_part := -1
+	var unchanged := true
+	for i in first_shapes.size():
+		if not first_shapes[i].global_transform.is_equal_approx(first_before[i]):
+			moving_part = i
+		else:
+			stationary_part = i
+		unchanged = unchanged and second_shapes[i].global_transform.is_equal_approx(second_before[i])
+	if not _record(moving_part >= 0 and unchanged and first.is_open and not second.is_open,
+		"Opening one chest updates only its own picking pose"):
+		return
+	_record(stationary_part >= 0 and first_shapes[stationary_part].shape != first_shapes[moving_part].shape,
+		"The chest body and moving lid use distinct shape resources")
+	var mesh := first_view.model.find_children("*", "MeshInstance3D")[moving_part] as MeshInstance3D
+	mesh.hide()
+	first.changed.emit()
+	await _ticks(2)
+	_record(first_shapes[moving_part].disabled and not second_shapes[moving_part].disabled
+		and _point_for(second, second_face) != Vector2.INF,
+		"Hiding a picking mesh leaves the other chest's matching part visible and selectable")
+	var reused_shape := second_shapes[moving_part].shape
+	_game.world.remove_target(first)
+	await _ticks(2)
+	_record(not is_instance_valid(first_view) and second_shapes[moving_part].shape == reused_shape
+		and _point_for(second, second_face) != Vector2.INF,
+		"Removing one chest releases its view while the other retains shared shape and picking")
+
+
+func _colliders(view: ChestView) -> Array[CollisionShape3D]:
+	var parts: Array[CollisionShape3D] = []
+	for child: Node in view.get_children():
+		if child is CollisionShape3D:
+			parts.append(child)
+	return parts
+
+
+func _mount(locked := false, alternate: Chest = null, show_alternate := false) -> void:
 	root.size = DESKTOP
 	if is_instance_valid(_game):
 		current_scene = null
@@ -217,6 +341,8 @@ func _mount(locked := false, alternate: Chest = null) -> void:
 		yard.doors[STONE].locked = true
 	if alternate:
 		yard.targets.append(alternate)
+		if show_alternate:
+			yard.add_child(ChestView.new(alternate))
 	_game.get_node("HUD").settings_path = _settings_path
 	root.add_child(_game)
 	current_scene = _game

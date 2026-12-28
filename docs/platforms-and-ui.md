@@ -10,6 +10,19 @@ Den of Evil targets **Windows, macOS and iOS**. Use Godot 4 with the [Mobile ren
 
 The [frame rate targets](graphics.md#frame-rate-targets) apply across these layouts, including narrow desktop windows and both phone orientations.
 
+## Shared UI theme
+
+Edit [default_theme.tres](../game/ui/theme/default_theme.tres) in Godot's Theme editor. The project loads it through `gui/theme/custom`. Set a control's **Theme Type Variation** to reuse a style, including on controls created in code.
+
+| To change | Edit in the Theme |
+| --- | --- |
+| Window background, border, corners and shadow | The `panel` StyleBox shared by `WindowFrame` and `InventoryPanel`. Edit the existing resource so Settings, the action menu, Inventory and Chest stay in sync. |
+| Window headings | `WindowTitle` for the standard size and `AccentLabel` for the shared gold text. Narrow item panels use `CompactWindowTitle` and `SmallWindowTitle`. |
+| Buttons | `ToolbarButton` for the gear and backpack, `WindowClose` for both close buttons and `PrimaryButton` for Take All. |
+| Inventory slots, highlights and stack counts | The custom styles, colors and font sizes on `InventoryPanel`. |
+
+Set the Theme's default font to change the typeface across the UI. Keep placement and responsive layout in the scenes and scripts. Custom drawing reads its styles from the same Theme through the control's `get_theme_*` methods.
+
 ## Layout follows the available space
 
 Choose the arrangement of panels, menus and controls from the available viewport. Choose [input behavior](controls-and-camera.md) from the device. A narrow desktop window can use the same compact arrangement as a phone in portrait while retaining mouse controls.
@@ -17,6 +30,12 @@ Choose the arrangement of panels, menus and controls from the available viewport
 Keep the player centered and preserve usable world space. On resize or rotation, keep important controls reachable, fit context menus inside the visible area and update where pointer or touch positions land in the world. The UI can rearrange panels as space changes.
 
 Layout changes must preserve gameplay state. Resizing during a walk should not replace its destination. Changing orientation while inspecting an item should not trigger a pickup or change the [pause state](settings-and-debug.md).
+
+## Movable windows
+
+Give every persistent window a draggable title bar and a [remembered position](settings-and-debug.md#window-positions). Use the shared [window header](../game/ui/window_header.gd) for new windows. Context menus and tooltips stay anchored to the action or item that brought them up.
+
+Drag the title bar with the mouse or one finger. A window may cover the character. Escape, a second touch, loss of focus, hiding the window or resizing the viewport cancels the drag without saving a new position. Keep controls reachable on rotation and restore the preferred position when space permits.
 
 ## Layout checks
 

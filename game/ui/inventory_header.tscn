@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/window_header.gd" id="1_header"]
+
+[node name="Header" type="Control"]
+clip_contents = true
+anchor_right = 1.0
+offset_bottom = 52.0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"WindowHeader"
+script = ExtResource("1_header")
+grip_inset = 12
+
+[node name="Title" type="Label" parent="."]
+anchor_bottom = 1.0
+offset_left = 28.0
+mouse_filter = 2
+theme_type_variation = &"WindowTitle"
+vertical_alignment = 1
+
+[node name="Counter" type="Label" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -4.0
+mouse_filter = 2
+theme_type_variation = &"InventoryCounter"
+horizontal_alignment = 2
+vertical_alignment = 1

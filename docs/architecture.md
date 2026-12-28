@@ -44,13 +44,15 @@ The [yard interactions](interactions.md#test-yard) use one `WorldSimulation` for
 
 A `WorldPick` retains the tile, primary target and context candidates for a gesture. The menu uses the available actions when the gesture resolves. The controller checks target identity, action and approach again on arrival and reports the result through `resolved`.
 
+While approaching, the controller listens for `actions_changed` on its pending target. If the chosen action disappears even briefly between simulation ticks, the controller rejects it on the next tick. Locking and immediately unlocking a chest cancels a pending **Open**. A pending **Examine** stays valid because the chest offers it in both states.
+
 To add another object like the chest, extend [Interactable](../game/world/interactable.gd). Supply `actions()`, `action_cells()` and `perform()`, which returns a result with success and an optional message. The first action is the default unless overridden. Set `solid` for a blocking footprint. Emit `actions_changed` when choices change and `changed` to update the view. Register the object with the world and place its [view](graphics.md#interactive-models) in the scene. Only objects that control passage need gate logic.
 
 ## Item storage
 
 The [catalog](../game/items/catalog.gd) maps stable item IDs to names, descriptions, icons and stack limits. A limit of one gives each item its own slot. The player bag and chest each use [Inventory](../game/items/inventory.gd) with their own capacity. Transfers report the quantity moved and notify observers after both sides agree.
 
-[ItemSession](../game/items/item_session.gd) grants chest access after a successful **Open** or **Search**. It rechecks target registration, action availability and the actor's position before a transfer. The [inventory UI](../game/ui/inventory_view.gd) previews drags and submits commands through that session. The [yard](../game/world/test_yard.gd) supplies the starting coins.
+[ItemSession](../game/items/item_session.gd) grants chest access after a successful **Open** or **Search**. It rechecks target registration, action availability and the actor's position before a transfer. The [inventory UI](../game/ui/inventory_view.gd) reuses one container panel, binds it to the active chest and submits transfers through that session. Each chest keeps its own contents and lock state. The [yard](../game/world/test_yard.gd) supplies the starting coins.
 
 ## Integrating an internal module
 

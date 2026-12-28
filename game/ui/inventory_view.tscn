@@ -3,50 +3,7 @@
 [ext_resource type="Script" path="res://game/ui/inventory_view.gd" id="1_view"]
 [ext_resource type="Script" path="res://game/ui/inventory_panel.gd" id="2_grid"]
 [ext_resource type="Texture2D" path="res://game/ui/icons/backpack.svg" id="3_pack"]
-
-[sub_resource type="StyleBoxFlat" id="Frame"]
-bg_color = Color(0.093, 0.126, 0.164, 0.99)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.354, 0.404, 0.456, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.4)
-shadow_size = 12
-
-[sub_resource type="StyleBoxFlat" id="Take"]
-bg_color = Color(0.83, 0.567, 0.254, 1)
-border_width_top = 1
-border_width_bottom = 2
-border_color = Color(0.977, 0.738, 0.401, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="TakeHover"]
-bg_color = Color(0.998, 0.781, 0.454, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="Detail"]
-content_margin_left = 12.0
-content_margin_top = 8.0
-content_margin_right = 12.0
-content_margin_bottom = 8.0
-bg_color = Color(0.051, 0.071, 0.1, 0.98)
-border_width_left = 2
-border_color = Color(0.977, 0.738, 0.401, 1)
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-shadow_color = Color(0, 0, 0, 0.3)
-shadow_size = 5
+[ext_resource type="PackedScene" path="res://game/ui/inventory_header.tscn" id="4_header"]
 
 [node name="Items" type="Control"]
 anchor_right = 1.0
@@ -62,7 +19,7 @@ offset_bottom = 106.0
 tooltip_text = "Inventory"
 focus_mode = 0
 mouse_force_pass_scroll_events = false
-theme_override_constants/icon_max_width = 32
+theme_type_variation = &"ToolbarButton"
 toggle_mode = true
 icon = ExtResource("3_pack")
 icon_alignment = 1
@@ -71,8 +28,10 @@ expand_icon = true
 [node name="Chest" type="Panel" parent="."]
 visible = false
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = SubResource("Frame")
+theme_type_variation = &"InventoryPanel"
 script = ExtResource("2_grid")
+
+[node name="Header" parent="Chest" instance=ExtResource("4_header")]
 
 [node name="TakeAll" type="Button" parent="Chest"]
 anchor_right = 1.0
@@ -84,26 +43,17 @@ offset_top = -56.0
 offset_bottom = -12.0
 focus_mode = 0
 mouse_force_pass_scroll_events = false
-theme_override_colors/font_color = Color(0.164, 0.092, 0.043, 1)
-theme_override_colors/font_hover_color = Color(0.164, 0.092, 0.043, 1)
-theme_override_colors/font_pressed_color = Color(0.164, 0.092, 0.043, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("Take")
-theme_override_styles/hover = SubResource("TakeHover")
-theme_override_styles/pressed = SubResource("Take")
+theme_type_variation = &"PrimaryButton"
 text = "Take All"
 
 [node name="Inventory" type="Panel" parent="."]
 visible = false
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = SubResource("Frame")
+theme_type_variation = &"InventoryPanel"
 script = ExtResource("2_grid")
 
-[node name="Header" type="Control" parent="Inventory"]
-anchor_right = 1.0
+[node name="Header" parent="Inventory" instance=ExtResource("4_header")]
 offset_right = -48.0
-offset_bottom = 52.0
-mouse_force_pass_scroll_events = false
 
 [node name="Close" type="Button" parent="Inventory"]
 anchor_left = 1.0
@@ -115,10 +65,7 @@ offset_bottom = 48.0
 focus_mode = 0
 mouse_force_pass_scroll_events = false
 tooltip_text = "Close"
-theme_override_colors/font_color = Color(0.8, 0.851, 0.91, 1)
-theme_override_colors/font_hover_color = Color(1, 0.814, 0.537, 1)
-theme_override_font_sizes/font_size = 27
-flat = true
+theme_type_variation = &"WindowClose"
 text = "×"
 
 [node name="Preview" type="TextureRect" parent="."]
@@ -131,9 +78,7 @@ expand_mode = 1
 [node name="Detail" type="Label" parent="."]
 visible = false
 mouse_filter = 2
-theme_override_styles/normal = SubResource("Detail")
-theme_override_colors/font_color = Color(1, 0.894, 0.702, 1)
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"ItemDetail"
 
 [node name="Hold" type="Timer" parent="."]
 one_shot = true

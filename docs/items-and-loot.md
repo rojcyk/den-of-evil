@@ -14,9 +14,9 @@ Select the backpack below Settings to open **Inventory**. The starter bag has 20
 
 The header counts occupied slots. Coins stack to **9,999 per slot**. Automatic transfers fill matching stacks before empty slots. A drag targets only the chosen slot. Anything that cannot fit stays at the source. Dropping outside the slots cancels the drag.
 
-Drag the **Inventory** title bar to [move the window](settings-and-debug.md#inventory-window). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
+Drag either title bar to [move Inventory or Chest](settings-and-debug.md#window-positions). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
 
-**Session limits.** Closing and reopening the chest keeps the contents of both containers. Restarting the game resets them. Coins are the only playable item. Purchasing extra bags to expand capacity is a future option. Ground pickups, drops and equipment are outside the current yard.
+**Session limits.** Closing or locking the chest preserves the contents of both containers. Restarting the game resets the items and the chest lock. Coins are the only playable item. Purchasing extra bags to expand capacity is a future option. Ground pickups, drops and equipment are outside the current yard.
 
 ## Responsibilities
 

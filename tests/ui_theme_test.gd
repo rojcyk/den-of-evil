@@ -1,0 +1,76 @@
+extends SceneTree
+## Run with Godot --headless --path . --script res://tests/ui_theme_test.gd.
+
+const HUD := preload("res://game/ui/hud.gd")
+const HUDScene := preload("res://game/ui/hud.tscn")
+
+var _passed := 0
+var _failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var theme_path: String = ProjectSettings.get_setting("gui/theme/custom", "")
+	var theme := load(theme_path) as Theme if not theme_path.is_empty() else null
+	_check(theme != null, "The project loads an editable native Theme")
+	if theme == null:
+		quit(1)
+		return
+
+	var hud := HUDScene.instantiate() as HUD
+	hud.settings_path = "user://den-of-evil-theme-test-%d-%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
+	root.add_child(hud)
+	var frame := hud.panel.get_theme_stylebox(&"panel")
+	_check(theme.has_stylebox(&"panel", hud.panel.theme_type_variation)
+		and frame == theme.get_stylebox(&"panel", hud.panel.theme_type_variation),
+		"Settings gets its frame from the project Theme")
+	_check(hud.action_menu.get_theme_stylebox(&"panel") == frame
+		and hud.items.bag.get_theme_stylebox(&"panel") == frame
+		and hud.items.chest.get_theme_stylebox(&"panel") == frame,
+		"Settings, the action menu, inventory and chest use the same frame")
+
+	var settings_title: Label = hud.get_node("Settings/Rows/Header/Drag/Title")
+	var title_size := theme.get_font_size(&"font_size", settings_title.theme_type_variation)
+	var title_color := settings_title.get_theme_color(&"font_color")
+	_check(theme.has_font_size(&"font_size", settings_title.theme_type_variation)
+		and settings_title.get_theme_font_size(&"font_size") == title_size,
+		"Settings gets its title typography from the project Theme")
+	for title: Label in [hud.action_menu.get_node("Rows/Title"),
+			hud.items.bag.get_node("Header/Title"), hud.items.chest.get_node("Header/Title")]:
+		_check(title.get_theme_color(&"font_color") == title_color
+			and title.get_theme_font_size(&"font_size") == title_size,
+			"%s uses the shared window title typography" % title.get_parent().get_path())
+
+	var gear: Button = hud.gear
+	var backpack: Button = hud.items.backpack
+	for state in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+		_check(theme.has_stylebox(state, gear.theme_type_variation)
+			and gear.get_theme_stylebox(state) == theme.get_stylebox(state, gear.theme_type_variation)
+			and gear.get_theme_stylebox(state) == backpack.get_theme_stylebox(state),
+			"Both toolbar buttons use the same project Theme style for %s" % state)
+
+	var settings_close: Button = hud.get_node("%Close")
+	var inventory_close: Button = hud.items.close
+	_check(theme.has_font_size(&"font_size", settings_close.theme_type_variation)
+		and settings_close.get_theme_font_size(&"font_size") ==
+			theme.get_font_size(&"font_size", settings_close.theme_type_variation)
+		and settings_close.get_theme_font_size(&"font_size") == inventory_close.get_theme_font_size(&"font_size")
+		and settings_close.get_theme_stylebox(&"normal") == inventory_close.get_theme_stylebox(&"normal"),
+		"Both close buttons use the same project Theme typography and frame")
+
+	hud.queue_free()
+	await process_frame
+	print("UI theme tests: %d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed else 0)
+
+
+func _check(condition: bool, description: String) -> void:
+	if condition:
+		_passed += 1
+		print("PASS: ", description)
+	else:
+		_failed += 1
+		push_error("FAIL: " + description)

@@ -1,0 +1,212 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="Frame"]
+content_margin_left = 24.0
+content_margin_top = 22.0
+content_margin_right = 24.0
+content_margin_bottom = 16.0
+bg_color = Color(0.097, 0.13, 0.169, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.29, 0.35, 0.405, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="Backdrop"]
+bg_color = Color(0.015, 0.025, 0.045, 0.64)
+
+[sub_resource type="StyleBoxFlat" id="Strip"]
+bg_color = Color(0.073, 0.097, 0.13, 1)
+border_width_right = 1
+border_color = Color(0.27, 0.317, 0.365, 1)
+
+[sub_resource type="StyleBoxFlat" id="Toolbar"]
+bg_color = Color(0.155, 0.202, 0.253, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.285, 0.35, 0.403, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="ToolbarActive"]
+bg_color = Color(0.238, 0.19, 0.149, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.94, 0.74, 0.47, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Hint"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.155, 0.202, 0.253, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxLine" id="RowDivider"]
+color = Color(0.29, 0.35, 0.405, 0.45)
+
+[sub_resource type="StyleBoxFlat" id="Primary"]
+bg_color = Color(0.83, 0.567, 0.254, 1)
+border_width_top = 1
+border_width_bottom = 2
+border_color = Color(0.977, 0.738, 0.401, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="PrimaryHover"]
+bg_color = Color(0.998, 0.781, 0.454, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="Detail"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.051, 0.071, 0.1, 0.98)
+border_width_left = 2
+border_color = Color(0.977, 0.738, 0.401, 1)
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 5
+
+[sub_resource type="StyleBoxFlat" id="EmptySlot"]
+bg_color = Color(0.0627451, 0.0980392, 0.1372549, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2078431, 0.2588235, 0.3176471, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="FilledSlot"]
+bg_color = Color(0.1882353, 0.1568627, 0.1411765, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5843137, 0.4156863, 0.2392157, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="HighlightedSlot"]
+bg_color = Color(0.2509804, 0.1960784, 0.1411765, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.8156863, 0.5333333, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StackCount"]
+bg_color = Color(0.0627451, 0.0745098, 0.0862745, 0.9215686)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[resource]
+default_font_size = 16
+AccentLabel/base_type = &"Label"
+AccentLabel/colors/font_color = Color(1, 0.82, 0.56, 1)
+ActionHint/base_type = &"AccentLabel"
+ActionHint/styles/normal = SubResource("Hint")
+CompactCounter/base_type = &"InventoryCounter"
+CompactCounter/font_sizes/font_size = 14
+CompactWindowTitle/base_type = &"WindowTitle"
+CompactWindowTitle/font_sizes/font_size = 18
+InventoryCounter/base_type = &"Label"
+InventoryCounter/colors/font_color = Color(0.6901961, 0.7568627, 0.8117647, 1)
+InventoryPanel/base_type = &"Panel"
+InventoryPanel/colors/stack_count = Color(1, 0.9529412, 0.8117647, 1)
+InventoryPanel/font_sizes/compact_stack_count = 13
+InventoryPanel/font_sizes/stack_count = 15
+InventoryPanel/styles/empty_slot = SubResource("EmptySlot")
+InventoryPanel/styles/filled_slot = SubResource("FilledSlot")
+InventoryPanel/styles/highlighted_slot = SubResource("HighlightedSlot")
+InventoryPanel/styles/panel = SubResource("Frame")
+InventoryPanel/styles/stack_count = SubResource("StackCount")
+ItemDetail/base_type = &"TooltipLabel"
+ItemDetail/styles/normal = SubResource("Detail")
+MenuAction/base_type = &"Button"
+ModalBackdrop/base_type = &"Panel"
+ModalBackdrop/styles/panel = SubResource("Backdrop")
+PrimaryButton/base_type = &"Button"
+PrimaryButton/colors/font_color = Color(0.164, 0.092, 0.043, 1)
+PrimaryButton/colors/font_hover_color = Color(0.164, 0.092, 0.043, 1)
+PrimaryButton/colors/font_pressed_color = Color(0.164, 0.092, 0.043, 1)
+PrimaryButton/font_sizes/font_size = 17
+PrimaryButton/styles/hover = SubResource("PrimaryHover")
+PrimaryButton/styles/normal = SubResource("Primary")
+PrimaryButton/styles/pressed = SubResource("Primary")
+RowDivider/base_type = &"HSeparator"
+RowDivider/styles/separator = SubResource("RowDivider")
+SettingSwitch/base_type = &"Button"
+SettingSwitch/colors/thumb = Color(0.7647059, 0.8, 0.827451, 1)
+SettingSwitch/colors/thumb_active = Color(0.1176471, 0.1568627, 0.1960784, 1)
+SettingSwitch/colors/track = Color(0.2862745, 0.3372549, 0.3882353, 1)
+SettingSwitch/colors/track_active = Color(0.9372549, 0.7411765, 0.4705882, 1)
+SettingSwitch/font_sizes/font_size = 19
+SettingsRows/base_type = &"VBoxContainer"
+SettingsRows/constants/separation = 2
+Sidebar/base_type = &"Panel"
+Sidebar/styles/panel = SubResource("Strip")
+SmallWindowTitle/base_type = &"WindowTitle"
+SmallWindowTitle/font_sizes/font_size = 16
+StatusLabel/base_type = &"Label"
+StatusLabel/colors/font_color = Color(0.83, 0.903, 0.94, 1)
+StatusLabel/colors/font_shadow_color = Color(0, 0, 0, 0.6)
+StatusLabel/constants/shadow_offset_x = 0
+StatusLabel/constants/shadow_offset_y = 1
+StatusLabel/font_sizes/font_size = 15
+ToolbarButton/base_type = &"Button"
+ToolbarButton/colors/gear = Color(0.8627451, 0.8980392, 0.9215686, 1)
+ToolbarButton/colors/gear_active = Color(1, 0.8078431, 0.5333333, 1)
+ToolbarButton/constants/icon_max_width = 32
+ToolbarButton/styles/hover = SubResource("ToolbarActive")
+ToolbarButton/styles/hover_pressed = SubResource("ToolbarActive")
+ToolbarButton/styles/normal = SubResource("Toolbar")
+ToolbarButton/styles/pressed = SubResource("ToolbarActive")
+TooltipLabel/base_type = &"Label"
+TooltipLabel/colors/font_color = Color(1, 0.894, 0.702, 1)
+TooltipLabel/font_sizes/font_size = 15
+TooltipPanel/base_type = &"PanelContainer"
+TooltipPanel/styles/panel = SubResource("Detail")
+WindowClose/base_type = &"ToolbarButton"
+WindowClose/font_sizes/font_size = 28
+WindowFrame/base_type = &"PanelContainer"
+WindowFrame/styles/panel = SubResource("Frame")
+WindowHeader/base_type = &"Control"
+WindowHeader/colors/grip = Color(0.5019608, 0.572549, 0.6352941, 1)
+WindowTitle/base_type = &"AccentLabel"
+WindowTitle/font_sizes/font_size = 22

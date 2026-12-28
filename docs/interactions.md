@@ -43,7 +43,9 @@ From the starting position, click or tap the chest inside the thick stone walls.
 
 Walking away ends access and dismisses both panels, leaving the lid open. Right-click or press and hold the open chest and choose **Search** to return and resume transfers. Clicking or tapping the open chest directly closes it.
 
-The chest occupies `(0, -6)`. **Open**, **Search** and **Close** use the front tile `(0, -5)`. **Examine** also works from the right tile `(1, -6)`. It describes a closed chest or reports whether an open chest contains items without moving the lid or granting access.
+The chest always blocks `(0, -6)`. **Open**, **Search**, **Close**, **Lock** and **Unlock** use the front tile `(0, -5)`. **Examine** also works from the right tile `(1, -6)`. It describes a closed chest or reports whether an open chest contains items without moving the lid or granting access.
+
+The chest starts closed and unlocked. Right-click or press and hold the closed chest and choose **Lock**. A click or tap on a locked chest now performs **Examine** and reports the lock. Choose **Unlock** from the menu, then **Open** separately to regain access. Neither lock action requires a key or changes the contents.
 
 Right-click or press and hold a target to see its current actions. When targets overlap, the menu identifies each object's actions. **Walk here** selects the floor where available. Opening the menu leaves the world running. [Settings](settings-and-debug.md#player-controls-and-pause) pauses both movement and object animations.
 

@@ -12,14 +12,14 @@ The working bindings follow the Old School RuneScape interaction model. The same
 | Perform a target's default action | Left click the target | Tap the target |
 | Show contextual actions | Right click | Long press |
 | Open or close [Inventory](items-and-loot.md#inventory-and-chest-contents) | Click the backpack | Tap the backpack |
-| Move the inventory window | Drag the title bar | Drag the title bar with one finger |
+| Move [Inventory, a container or Settings](platforms-and-ui.md#movable-windows) | Drag the title bar | Drag the title bar with one finger |
 | Orbit the player | Hold the middle mouse button and drag horizontally, or use the Left and Right arrows | Horizontal swipe |
 | Tilt the view | Hold the middle mouse button and drag vertically, or use the Up and Down arrows | Vertical swipe |
 | Zoom in or out | Scroll wheel | Pinch |
 | Switch between walking and running | Click the toggle | Tap the toggle |
 | Replace a pending action | Issue a new command | Issue a new command |
 
-On desktop, Escape also closes Settings. All actions needed for play must remain accessible with the primary input device.
+On desktop, Escape cancels an active window drag. Otherwise it can close Settings. All actions needed for play must remain accessible with the primary input device.
 
 ## Camera behavior
 

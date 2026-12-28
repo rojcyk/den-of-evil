@@ -29,7 +29,9 @@ Use **Blender** to block out, model, shade, rig and animate 3D assets. Use **God
 
 ### Interactive models
 
-[InteractableView](../game/world/interactable_view.gd) creates a picking shape for each imported mesh and keeps it aligned with that mesh. Static props need no animation. The yard's animated views sample a non-looping `Open` clip on the model's `AnimationPlayer` using simulation progress, reversing it to close.
+[InteractableView](../game/world/interactable_view.gd) builds one triangle picking shape per immutable imported mesh and caches it on that mesh for the resource's lifetime. Instances share the shape. Each view retains its own collision nodes, transforms, visibility and animation, so opening one chest leaves the others unchanged.
+
+Static props need no animation. The yard's animated views sample a non-looping `Open` clip on the model's `AnimationPlayer` using simulation progress, reversing it to close.
 
 The chest export has sibling meshes `Body` and `Lid`. The lid pivots at its hinge over 0.30 seconds. Both door exports have a `Leaf` mesh with a `Leaf/Lock` child and a 0.20-second swing. The lock is visible and pickable only while locked.
 

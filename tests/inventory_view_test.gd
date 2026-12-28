@@ -5,6 +5,9 @@ const Game := preload("res://game/main.gd")
 const MainScene := preload("res://game/main.tscn")
 const HudItems := preload("res://game/ui/inventory_view.gd")
 const ViewportInput := preload("res://tests/viewport_input.gd")
+const Chest := preload("res://game/world/chest.gd")
+const ChestView := preload("res://game/world/chest_view.gd")
+const WindowHeader := preload("res://game/ui/window_header.gd")
 const DESKTOP := Vector2i(1280, 720)
 const FRONT := Vector2i(0, -5)
 const CHEST_FACE := Vector3(0, 0.45, -6)
@@ -27,6 +30,8 @@ func _run() -> void:
 	await _check_touch_and_rotation()
 	await _check_moved_window()
 	await _check_covered_labels()
+	await _check_container_window()
+	await _check_moved_settings()
 	await _unmount()
 	if FileAccess.file_exists(_settings_path):
 		DirAccess.remove_absolute(_settings_path)
@@ -75,6 +80,16 @@ func _check_mouse_transfers() -> void:
 	await _mount()
 	if not await _open_chest():
 		return
+	await _resize(Vector2i(600, 440))
+	ViewportInput.hover(root, _items.chest.slot_rect(0).get_center())
+	await _ticks(2)
+	var detail: Label = _items.get_node("Detail")
+	var bounds := detail.get_global_rect()
+	var sidebar: Control = _game.hud.get_node("Strip")
+	_record(detail.is_visible_in_tree() and "Gold coins" in detail.text
+		and root.get_visible_rect().encloses(bounds) and not bounds.intersects(sidebar.get_global_rect()),
+		"Hovering a chest slot keeps item details on-screen and clear of the sidebar")
+	await _resize(DESKTOP)
 	var bag := _game.items.bag
 	var stock := _game.yard.chest.contents
 	var origin := _items.chest.slot_rect(0).get_center()
@@ -295,10 +310,142 @@ func _check_covered_labels() -> void:
 		"Resolved Examine feedback draws visibly above the moved inventory")
 
 
-func _open_chest() -> bool:
-	var chest := _game.yard.chest
+func _check_container_window() -> void:
+	var second := Chest.new(Vector2i(2, -6))
+	second.contents.add(&"coins", 37)
+	await _mount(true, second)
+	if not await _open_chest():
+		return
+	var first := _game.yard.chest
+	var header := _items.layout.chest_header
+	var bag_position := _items.bag.position
+	_record(_ignore_held_finger(header, _items.chest, "container_position"),
+		"A secondary finger already on the chest header cannot move or save it")
+	var chest_position := Vector2(500, 285)
+	_move_panel(_items.chest, header, chest_position)
+	_record(_items.chest.position == chest_position and _items.bag.position == bag_position
+		and _items.chest.get_global_rect().has_point(root.get_visible_rect().get_center())
+		and _saved_position("container_position") == chest_position and _saved_position() == Vector2.INF,
+		"Mouse moves a chest across the player and saves only the shared container origin")
+
+	bag_position = Vector2(940, 48)
+	_move_panel(_items.bag, _items.layout.bag_header, bag_position, true)
+	var from := _center(header)
+	var dest := from + bag_position - _items.chest.position
+	ViewportInput.mouse_button(root, from, MOUSE_BUTTON_LEFT, true)
+	_mouse_motion(dest, from)
+	var separated := _pair_fits() and _items.chest.position == bag_position and _items.bag.position != bag_position
+	root.focus_exited.emit()
+	ViewportInput.mouse_button(root, dest, MOUSE_BUTTON_LEFT, false)
+	_record(separated and _items.chest.position == chest_position and _items.bag.position == bag_position
+		and _saved_position("container_position") == chest_position and _saved_position() == bag_position,
+		"Overlapping drag temporarily shifts the neighboring window and focus loss restores both origins")
+
+	_move_panel(_items.chest, header, bag_position, true)
+	_record(_pair_fits() and _items.chest.position == bag_position and _items.bag.position != bag_position
+		and _saved_position("container_position") == bag_position and _saved_position() == bag_position,
+		"Touch chest drag wins the committed overlap while the bag's preferred origin stays saved")
+	_move_panel(_items.chest, header, chest_position, true)
+	for dimensions: Vector2i in [Vector2i(600, 400), Vector2i(320, 568), Vector2i(568, 320)]:
+		await _resize(dimensions)
+		_record(_pair_fits() and _saved_position("container_position") == chest_position and _saved_position() == bag_position,
+			"Window reflow keeps saved origins and both item panels reachable at %s" % dimensions)
+	_tap(_center(_items.take_all))
+	_record(first.contents.used() == 0 and _game.items.bag.quantity_at(0) == 100
+		and second.contents.quantity_at(0) == 37 and _at_front(),
+		"Taking from the first chest after reflow does not change the second chest")
+	await _resize(DESKTOP)
+	_tap(_center(_items.close))
+	await _ticks(20)
+	if await _open_chest(second):
+		_record(_items.chest.position == chest_position and _items.bag.position == bag_position
+			and _items.chest.storage == second.contents and second.contents.quantity_at(0) == 37
+			and _game.items.bag.quantity_at(0) == 100,
+			"Opening a different chest uses the same saved container position and that chest's own contents")
+	await _mount(false)
+	if await _open_chest():
+		_record(_items.chest.position == chest_position and _items.bag.position == bag_position
+			and _game.items.bag.used() == 0 and _game.yard.chest.contents.quantity_at(0) == 100,
+			"Fresh world restores both window origins while resetting session contents")
+
+
+func _check_moved_settings() -> void:
+	await _mount()
+	var tile := Vector2i(2, 1)
+	ViewportInput.click(root, _game.camera.unproject_position(Vector3(tile.x, 0, tile.y)))
+	await _ticks(3)
+	_viewport_click(_game.hud.gear)
+	await _ticks(3)
+	var panel := _game.hud.panel
+	var header := _game.hud.settings_header
+	var before := _game.walk.position
+	_record(panel.get_global_rect().get_center().distance_to(root.get_visible_rect().get_center()) <= 1.0 and paused,
+		"Settings starts centered with no preference and pauses the current walk")
+	_record(_ignore_held_finger(header, panel, "settings_position"),
+		"A secondary finger already on the Settings header cannot move or save it")
+	var origin := Vector2(488, 218)
+	_move_panel(panel, header, origin, true)
+	ViewportInput.click(root, Vector2(1200, 680))
+	await _ticks(4)
+	_record(panel.position == origin and _saved_position("settings_position") == origin
+		and paused and _game.walk.position == before and _game.walk.destination == tile,
+		"Moved Settings stays modal and paused when the player clicks its backdrop")
+
+	var close := _game.hud.get_node("%Close") as Button
+	for dimensions: Vector2i in [Vector2i(320, 568), Vector2i(568, 320)]:
+		await _resize(dimensions)
+		var fits := not panel.get_global_rect().intersects(_game.hud.gear.get_global_rect())
+		for control: Control in [panel, close, header, _game.hud.grid_toggle,
+				_game.hud.fps_counter, _game.hud.route_line, _game.terrain_switch]:
+			fits = fits and control.is_visible_in_tree() and root.get_visible_rect().encloses(control.get_global_rect())
+		_record(fits and paused and _saved_position("settings_position") == origin,
+			"Settings controls stay reachable and preserve preference at %s" % dimensions)
+	_tap(_center(close))
+	await _wait_for_walk()
+	_record(not paused and not panel.visible and _game.walk.tile == tile,
+		"Closing Settings after rotation resumes the original route")
+	await _mount(false)
+	_viewport_click(_game.hud.gear)
+	_record(_game.hud.panel.visible and _game.hud.panel.position == origin and paused,
+		"Fresh scene restores Settings origin and opens it as a modal")
+	_escape()
+
+
+func _move_panel(panel: Control, header: Control, origin: Vector2, use_touch := false) -> void:
+	var from := _center(header)
+	var dest := from + origin - panel.position
+	if use_touch:
+		_touch(from, true)
+		_touch_drag(dest, from)
+		_touch(dest, false)
+	else:
+		_mouse_drop(from, dest)
+
+
+# The secondary finger acquires GUI focus before the primary one grabs the
+# header. It must not steer or save the active gesture.
+func _ignore_held_finger(header: WindowHeader, panel: Control, preference: String) -> bool:
+	var start := _center(header)
+	var dest := start + Vector2(70, 40)
+	var neutral := Vector2(58, 135)
+	var original := panel.position
+	var saved := _saved_position(preference)
+	_touch(neutral, true)
+	_touch(start, true, false, 1)
+	_touch(neutral, false)
+	_touch(start, true)
+	var grabbed := header.dragging
+	_touch_drag(dest, start, 1)
+	_touch(start, false)
+	_touch(dest, false, false, 1)
+	return grabbed and panel.position == original and _saved_position(preference) == saved
+
+
+func _open_chest(alternate: Chest = null) -> bool:
+	var chest := alternate if alternate else _game.yard.chest
+	var face := Vector3(chest.center.x, CHEST_FACE.y, chest.center.y)
 	for offset: Vector3 in [Vector3.ZERO, Vector3(0, -0.17, 0), Vector3(0, 0.22, 0), Vector3(0.13, 0, 0)]:
-		var screen := _game.camera.unproject_position(CHEST_FACE + offset)
+		var screen := _game.camera.unproject_position(face + offset)
 		if not root.get_visible_rect().has_point(screen):
 			continue
 		var pick := _game._pick(screen)
@@ -306,17 +453,22 @@ func _open_chest() -> bool:
 			ViewportInput.click(root, screen)
 			await _wait_for_walk()
 			await _ticks(2)
-			return _record(_at_front() and chest.is_open and not paused and _items.bag.visible and _items.chest.visible,
+			var arrived := _game.walk.tile == chest.tile + chest.facing and not _game.walk.is_moving()
+			return _record(arrived and chest.is_open and not paused and _items.bag.visible and _items.chest.visible,
 				"Open resolves by visible chest selection and shows both non-pausing panels")
 	return _record(false, "The chest is reachable through the visible world")
 
 
-func _mount(reset_preferences := true) -> void:
+func _mount(reset_preferences := true, alternate: Chest = null) -> void:
 	await _unmount()
 	if reset_preferences and FileAccess.file_exists(_settings_path):
 		DirAccess.remove_absolute(_settings_path)
 	root.size = DESKTOP
 	_game = MainScene.instantiate() as Game
+	if alternate:
+		var yard = _game.get_node("TestYard")
+		yard.targets.append(alternate)
+		yard.add_child(ChestView.new(alternate))
 	_game.get_node("HUD").settings_path = _settings_path
 	root.add_child(_game)
 	current_scene = _game
@@ -346,11 +498,11 @@ func _pair_fits() -> bool:
 	return not _items.bag.get_global_rect().intersects(_items.chest.get_global_rect())
 
 
-func _saved_position() -> Vector2:
+func _saved_position(preference := "inventory_position") -> Vector2:
 	var preferences := ConfigFile.new()
 	if preferences.load(_settings_path) != OK:
 		return Vector2.INF
-	return preferences.get_value("display", "inventory_position", Vector2.INF)
+	return preferences.get_value("display", preference, Vector2.INF)
 
 
 func _center(control: Control) -> Vector2:
@@ -376,9 +528,9 @@ func _mouse_drop(from: Vector2, dest: Vector2) -> void:
 	ViewportInput.mouse_button(root, dest, MOUSE_BUTTON_LEFT, false)
 
 
-func _touch(point: Vector2, down: bool, cancel := false) -> void:
+func _touch(point: Vector2, down: bool, cancel := false, index := 0) -> void:
 	var event := InputEventScreenTouch.new()
-	event.index = 0
+	event.index = index
 	event.position = point
 	event.pressed = down
 	event.canceled = cancel
@@ -407,9 +559,9 @@ func _tap_with_mouse_emulation(point: Vector2) -> void:
 	_emulate_mouse(point, false)
 
 
-func _touch_drag(point: Vector2, previous: Vector2) -> void:
+func _touch_drag(point: Vector2, previous: Vector2, index := 0) -> void:
 	var event := InputEventScreenDrag.new()
-	event.index = 0
+	event.index = index
 	event.position = point
 	event.relative = point - previous
 	event.screen_relative = event.relative

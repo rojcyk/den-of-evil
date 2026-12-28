@@ -46,6 +46,7 @@ func _button(label: String) -> Button:
 	var button := Button.new()
 	button.name = label
 	button.text = label
+	button.theme_type_variation = &"MenuAction"
 	button.flat = true
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size = Vector2(144, 44)
@@ -57,9 +58,12 @@ func _fit() -> void:
 	if not visible:
 		return
 	var bounds := get_viewport_rect().grow(-8)
+	# Reserve the themed frame, title, divider and spacing before fitting choices.
+	var available := bounds.size - get_theme_stylebox(&"panel").get_minimum_size()
+	available.y -= $Rows.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
 	var content := _choices.get_combined_minimum_size()
-	_scroll.custom_minimum_size = Vector2(
-		minf(content.x + 16, bounds.size.x - 48), minf(content.y, bounds.size.y - 80))
+	content.x += _scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	_scroll.custom_minimum_size = content.min(available.max(Vector2.ZERO))
 	reset_size()
 	position = _origin.clamp(bounds.position, bounds.end - size)
 

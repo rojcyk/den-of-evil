@@ -1,6 +1,9 @@
 extends StaticBody3D
 ## A tile can have walls on its edges and an item on its floor without being solid.
 
+const Interactable := preload("res://game/world/interactable.gd")
+const Chest := preload("res://game/world/chest.gd")
+const ChestView := preload("res://game/world/chest_view.gd")
 const Door := preload("res://game/world/door.gd")
 const DoorView := preload("res://game/world/door_view.gd")
 
@@ -17,7 +20,8 @@ var cells: Dictionary[Vector2i, StringName] = {}
 var walls: Dictionary[Vector2i, Array] = {}  # Outward normals on each owning tile.
 var ground_items: Dictionary[Vector2i, Node3D] = {}
 var doors: Dictionary[Vector2i, Door] = {}
-var context_doors: Dictionary[Vector2i, Door] = {}
+var chest := Chest.new(Vector2i(0, -6))
+var targets: Array[Interactable] = [chest]
 var _shapes: Dictionary[StringName, Shape3D] = {}
 
 
@@ -35,7 +39,6 @@ func _init() -> void:
 	var entrance := Door.new(Vector2i(1, -3))
 	cells.erase(entrance.tile)
 	doors[entrance.tile] = entrance
-	context_doors[entrance.tile] = entrance
 
 	_house(Rect2i(-6, 2, 4, 4), Door.new(Vector2i(-3, 4), Vector2i.RIGHT, true))
 
@@ -54,8 +57,6 @@ func _wall(rect: Rect2i) -> void:
 
 func _house(rect: Rect2i, entrance: Door) -> void:
 	doors[entrance.tile] = entrance
-	for approach in entrance.approaches:
-		context_doors[approach] = entrance
 	for x in range(rect.position.x, rect.end.x):
 		for z in range(rect.position.y, rect.end.y):
 			var tile := Vector2i(x, z)
@@ -68,6 +69,7 @@ func _house(rect: Rect2i, entrance: Door) -> void:
 
 
 func _ready() -> void:
+	add_child(ChestView.new(chest))
 	for tile in doors:
 		add_child(DoorView.new(doors[tile]))
 	for tile in cells:

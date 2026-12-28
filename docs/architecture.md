@@ -38,6 +38,14 @@ Optional entries describe where these features belong if added. They do not comm
 3. **Presentation** reads state and responds to events. Rendering, animation, audio and UI can show a successful pickup only once the simulation has accepted the transfer.
 4. **Infrastructure** handles saves, settings and debug tools. A debug override affects the rule it names. For example, disabling character collision leaves terrain collision intact.
 
+## Shared interactions
+
+The [yard interactions](interactions.md#test-yard) use one `WorldSimulation` for the target registry, shared `GridGraph` and fixed-step clock. Each actor has an `InteractionController` for its pending command and a `GridWalk` for route progress. Advance the world once per physics tick so adding another actor leaves door and lid timing unchanged.
+
+A `WorldPick` retains the tile, primary target and context candidates for a gesture. The menu uses the available actions when the gesture resolves. The controller checks target identity, action and approach again on arrival and reports the result through `resolved`.
+
+To add another object like the chest, extend [Interactable](../game/world/interactable.gd). Supply `actions()`, `action_cells()` and `perform()`, which returns a result with success and an optional message. The first action is the default unless overridden. Set `solid` for a blocking footprint. Emit `actions_changed` when choices change and `changed` to update the view. Register the object with the world and place its [view](graphics.md#interactive-models) in the scene. Only objects that control passage need gate logic.
+
 ## Integrating an internal module
 
 Give each module the information and Godot facilities it needs. Graphics can configure the viewport and environment directly, share resources and budget lights across the scene. Gameplay code should not check which graphics options are active.

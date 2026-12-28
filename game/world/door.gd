@@ -1,63 +1,98 @@
-extends RefCounted
+extends "res://game/world/interactable.gd"
 ## A door either fills a passage tile or sits on one edge of a usable floor tile.
 
-signal changed
-signal actions_changed
-
-enum Action { OPEN, CLOSE, LOCK, UNLOCK }
+signal topology_changed
 const SWING_TIME := 0.20
 
-var tile: Vector2i
-var facing: Vector2i
 var is_edge: bool
-var center: Vector2
 var approaches: Array[Vector2i]
-var locked := false
+var occupied: Callable
+var locked := false:
+	set(value):
+		locked = value
+		title = "Locked door" if locked else "Door"
 var is_open := false
 var progress := 0.0
 
 
 func _init(cell: Vector2i, axis := Vector2i.DOWN, on_edge := false) -> void:
-	tile = cell
-	facing = axis
+	super(cell, axis, "Door")
 	is_edge = on_edge
-	center = Vector2(cell) + Vector2(axis) * 0.5 if is_edge else Vector2(cell)
+	if is_edge:
+		center += Vector2(axis) * 0.5
 	approaches = [tile + axis, tile if is_edge else tile - axis]
 
 
-func action_cells(action: Action) -> Array[Vector2i]:
+func action_cells(action: StringName) -> Array[Vector2i]:
 	# Opening or closing from inside needs room for the leaf to sweep over the floor.
-	if is_edge and not locked and action in [Action.OPEN, Action.CLOSE]:
+	if is_edge and not locked and action in [&"Open", &"Close"]:
 		return [tile + facing, tile - facing]
 	return approaches
+
+
+func context_cells() -> Array[Vector2i]:
+	if is_edge:
+		return approaches
+	return [tile]
+
+
+func claims_floor() -> bool:
+	return not is_edge and not is_open
+
+
+func face_from(cell: Vector2i) -> Vector2i:
+	return -facing if cell == approaches[0] else facing
 
 
 func swinging() -> bool:
 	return progress != (1.0 if is_open else 0.0)
 
 
-func actions() -> Array[Action]:
+func actions() -> Array[StringName]:
 	if locked:
-		return [Action.UNLOCK]
+		return [&"Unlock"]
 	if is_open:
-		return [Action.CLOSE]
-	return [Action.OPEN, Action.LOCK]
+		return [&"Close"]
+	return [&"Open", &"Lock"]
 
 
-func perform(action: Action) -> void:
-	if action not in actions():
-		return
+func primary_action() -> StringName:
+	return &"Close" if is_open else &"Open"
+
+
+func hint() -> String:
+	return "Door locked" if locked else super()
+
+
+func allows(action: StringName) -> bool:
+	return action == primary_action() or super(action)
+
+
+func perform(action: StringName) -> Result:
+	if locked and action == &"Open":
+		return Result.new(false, "Door locked")
+	if not allows(action):
+		return Result.new(false, "Action unavailable")
+	# An edge lock is operated from either adjoining floor without moving the leaf.
+	var needs_clearance := action in [&"Open", &"Close"] or (action == &"Lock" and not is_edge)
+	if needs_clearance and occupied.is_valid() and occupied.call(tile):
+		return Result.new(false, "Doorway occupied")
 	match action:
-		Action.OPEN, Action.CLOSE:
-			is_open = action == Action.OPEN
-		Action.LOCK, Action.UNLOCK:
-			locked = action == Action.LOCK
+		&"Open", &"Close":
+			is_open = action == &"Open"
+		&"Lock", &"Unlock":
+			locked = action == &"Lock"
+	topology_changed.emit()
 	actions_changed.emit()
 	changed.emit()
+	return Result.new(true)
 
 
-func advance(delta: float) -> void:
+func advance(delta: float) -> bool:
 	var target := 1.0 if is_open else 0.0
 	if progress != target:
 		progress = move_toward(progress, target, delta / SWING_TIME)
+		if progress == 0.0 and is_edge:
+			topology_changed.emit()
 		changed.emit()
+	return progress != target

@@ -1,22 +1,26 @@
 extends Node3D
 
-const GridWalk := preload("res://game/world/grid_walk.gd")
+const WorldSimulation := preload("res://game/world/world_simulation.gd")
+const WorldPick := preload("res://game/world/world_pick.gd")
+const Interactable := preload("res://game/world/interactable.gd")
+const InteractableView := preload("res://game/world/interactable_view.gd")
 const OrbitCamera := preload("res://game/camera/orbit_camera.gd")
 const TestYard := preload("res://game/world/test_yard.gd")
 const RouteLine := preload("res://game/world/route_line.gd")
 const HUD := preload("res://game/ui/hud.gd")
 const Ground := preload("res://game/world/ground.gd")
-const Door := preload("res://game/world/door.gd")
-const DoorView := preload("res://game/world/door_view.gd")
 const MIN_WINDOW_SIZE := Vector2i(600, 400)
 const NO_HOVER := Vector2(1e6, 1e6)
 
 var _previous_position := Vector2.ZERO
-var _locked_door: Door
+var _notice := ""
+var _notice_center: Vector2
 var _notice_time := 0.0
 
 @onready var yard: TestYard = $TestYard
-@onready var walk := GridWalk.new(yard.cells, yard.doors, yard.walls)
+@onready var world := WorldSimulation.new(yard.cells, yard.doors, yard.walls, yard.targets)
+@onready var actor := world.add_actor()
+@onready var walk := actor.walk
 @onready var hud: HUD = $HUD
 @onready var terrain_switch: Button = hud.get_node("%UnevenTerrain")
 @onready var elevation: Label = $HUD/Elevation
@@ -34,8 +38,9 @@ func _ready() -> void:
 		get_window().min_size = MIN_WINDOW_SIZE
 	hud.preferences_changed.connect(_apply_preferences)
 	hud.settings_opened.connect(grid.set_shader_parameter.bind("hover_tile", NO_HOVER))
-	hud.door_menu.chosen.connect(_interact)
-	walk.door_locked.connect(_show_locked)
+	hud.action_menu.chosen.connect(_interact)
+	hud.action_menu.ground_chosen.connect(_walk_to)
+	actor.resolved.connect(_show_result)
 	$WorldPointer.pick = _pick
 	$WorldPointer.selected.connect(_select)
 	terrain_switch.toggled.connect(_set_terrain)
@@ -68,71 +73,78 @@ func _update_route() -> void:
 		route.visible = false
 
 
-func _select(target: Variant, screen: Vector2, context: bool) -> void:
-	if camera.dragging:
+func _select(selection: WorldPick, screen: Vector2, context: bool) -> void:
+	if camera.dragging or not selection:
 		return
-	# Both approaches to a thin doorway remain normal ground for primary clicks.
-	if context and target is Vector2i:
-		target = yard.context_doors.get(target, target)
-	if target is Door:
-		if context:
-			hud.door_menu.show_for(target, screen)
-		else:
-			_interact(target, Door.Action.CLOSE if target.is_open else Door.Action.OPEN)
-	elif not context and walk.move_to(target):
-		_locked_door = null
+	if context:
+		# A touch hold can outlive a target or its available actions.
+		selection.ground = world.pick(selection.tile).ground
+		for candidate in selection.targets.duplicate():
+			if not world.has_target(candidate) or candidate.actions().is_empty():
+				selection.targets.erase(candidate)
+		hud.action_menu.show_for(selection, screen)
+	elif selection.primary:
+		_interact(selection.primary, selection.primary.primary_action())
+	else:
+		_walk_to(selection.tile)
+
+
+func _walk_to(tile: Vector2i) -> void:
+	if actor.move_to(tile):
+		_notice = ""
 		_update_route()
 
 
-func _interact(door: Door, action: Door.Action) -> void:
-	if walk.interact(door, action):
-		_locked_door = null
-		_update_route()
+func _interact(target: Interactable, action: StringName) -> void:
+	_notice = ""
+	actor.interact(target, action)
+	_update_route()
 
 
-func _show_locked(door: Door) -> void:
-	_locked_door = door
+func _show_result(target: Interactable, _action: StringName, result: Interactable.Result) -> void:
+	_notice = result.message
+	_notice_center = target.center if target else walk.position
 	_notice_time = 1.6
+	if not _notice.is_empty():
+		_update_hint(null)
 
 
-# Picks either an interactive object or the actual floor tile.
-func _pick(screen: Vector2) -> Variant:
-	var hit: Variant = _ray_target(screen)
-	if hit != null:
+func _pick(screen: Vector2) -> WorldPick:
+	var hit := _ray_target(screen)
+	if hit:
 		return hit
 	# A ray through a shared triangle vertex can miss both faces. Require
 	# agreement on either side of the seam so sky and map edges stay empty.
 	var offset := Vector2(0.1, 0.0)
 	hit = _ray_target(screen + offset)
-	if hit != null and is_same(hit, _ray_target(screen - offset)):
-		return hit
-	return Vector2i(NO_HOVER)
+	if hit:
+		var other := _ray_target(screen - offset)
+		if other and hit.tile == other.tile and hit.primary == other.primary:
+			return hit
+	return null
 
 
-func _ray_target(screen: Vector2) -> Variant:
+func _ray_target(screen: Vector2) -> WorldPick:
 	var origin := camera.project_ray_origin(screen)
 	var ray := camera.project_ray_normal(screen)
-	# One ray selects the nearest visible triangle, whether terrain or a prop.
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + ray * camera.far)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return null
-	if hit.collider is DoorView:
-		return hit.collider.door
+	if hit.collider is InteractableView:
+		var target: Interactable = hit.collider.target
+		return world.pick(target.tile, target)
 	var tile := Vector2i((Vector2(hit.position.x, hit.position.z) + Vector2(0.5, 0.5)).floor())
-	var door: Door = yard.doors.get(tile)
-	if door and not door.is_edge and not door.is_open:
-		return door
-	return tile
+	return world.pick(tile)
 
 
 func _physics_process(delta: float) -> void:
-	if _locked_door:
+	if not _notice.is_empty():
 		_notice_time -= delta
 		if _notice_time <= 0.0:
-			_locked_door = null
+			_notice = ""
 	_previous_position = walk.position
-	walk.advance(delta)
+	world.advance(delta)
 
 
 func _process(_delta: float) -> void:
@@ -144,15 +156,15 @@ func _process(_delta: float) -> void:
 	# The floor moves under a stationary pointer as the camera follows the player.
 	var mouse := get_viewport().get_mouse_position()
 	var hover := NO_HOVER
-	var hint := _locked_door
+	var hint: Interactable
 	if (not camera.dragging and not get_viewport().gui_get_hovered_control()
 			and get_viewport().get_visible_rect().has_point(mouse)):
-		var target: Variant = _pick(mouse)
-		if target is Door:
-			hint = target
-		else:
-			hover = Vector2(target)
-	_update_door_hint(hint)
+		var selection := _pick(mouse)
+		if selection:
+			hint = selection.primary
+			if not hint:
+				hover = Vector2(selection.tile)
+	_update_hint(hint)
 	grid.set_shader_parameter("hover_tile", hover)
 	grid.set_shader_parameter("player_position", pos)
 	grid.set_shader_parameter("moving", walk.is_moving())
@@ -160,15 +172,16 @@ func _process(_delta: float) -> void:
 	_update_route()
 
 
-func _update_door_hint(door: Door) -> void:
-	var label := hud.door_hint
-	if not door or hud.door_menu.visible:
+func _update_hint(target: Interactable) -> void:
+	var label := hud.action_hint
+	if _notice.is_empty() and (not target or hud.action_menu.visible):
 		label.hide()
 		return
-	var point := Vector3(door.center.x, 1.85, door.center.y)
-	label.text = "Close door" if door.is_open else "Open door"
-	if door.locked:
-		label.text = "Door locked"
+	# An action result always takes priority over a different hovered target.
+	var center := _notice_center if not _notice.is_empty() else target.center
+	var point := Vector3(center.x, 1.85, center.y)
+	label.text = _notice if not _notice.is_empty() else target.hint()
+	label.reset_size()
 	var anchor := camera.unproject_position(point)
 	var bounds := get_viewport().get_visible_rect().grow(-6)
 	label.position = (anchor - Vector2(label.size.x / 2.0, label.size.y)).clamp(

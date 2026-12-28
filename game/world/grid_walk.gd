@@ -1,43 +1,34 @@
 extends RefCounted
-## The graph includes doorways. Passage is checked before stepping into each one.
+## One actor's movement and passage checks on a shared grid.
 
 const GridGraph := preload("res://game/world/grid_graph.gd")
 const Door := preload("res://game/world/door.gd")
-signal door_locked(door: Door)
-
 const BOUNDS := GridGraph.BOUNDS
 const SPEED := 4.0
 
-var tile := Vector2i.ZERO  # Last center reached, even when reversing mid-step.
-var destination := Vector2i.ZERO
-var position := Vector2.ZERO
+var tile: Vector2i
+var destination: Vector2i
+var position: Vector2
 var direction := Vector2i.ZERO
+var barrier: Door
+var grid: GridGraph:
+	set(value):
+		grid = value
+		_revision = -1
 
-var _grid: GridGraph
-var _reachable: Dictionary[Vector2i, bool]
-var _without_locks: Dictionary[Vector2i, bool]
 var _path: Array[Vector2i] = []
 var _next := 1
 var _traveled := 0.0
-var _doors: Dictionary[Vector2i, Door]
-var _pending_door: Door
-var _pending_action: Door.Action
+var _goals: Array[Vector2i] = []
+var _operating: Door
+var _revision := 0
 
 
-func _init(blockers: Dictionary = {}, doors: Dictionary[Vector2i, Door] = {}, walls: Dictionary = {}) -> void:
-	_doors = doors
-	_grid = GridGraph.new(blockers, doors, walls)
-	_without_locks = _grid.reachable(tile)
-	_reachable = _without_locks
-	for cell in _doors:
-		var door := _doors[cell]
-		door.actions_changed.connect(_sync_lock.bind(door))
-		_sync_lock(door)
-
-
-func _sync_lock(door: Door) -> void:
-	if _grid.set_locked(door, door.locked):
-		_reachable = _grid.reachable(tile)
+func _init(topology: GridGraph, start := Vector2i.ZERO) -> void:
+	grid = topology
+	tile = start
+	destination = tile
+	position = Vector2(tile)
 
 
 func is_moving() -> bool:
@@ -50,94 +41,42 @@ func remaining_route() -> Array[Vector2i]:
 	return _path.slice(_next)
 
 
+func occupies(cell: Vector2i) -> bool:
+	if _traveled == 0.0:
+		return tile == cell
+	# Reserve the started step, including the corners needed by a diagonal.
+	var a := _path[_next - 1]
+	var b := _path[_next]
+	return cell in [a, b, Vector2i(a.x, b.y), Vector2i(b.x, a.y)]
+
+
+func stop() -> void:
+	# A rejected replacement still cancels the last command. Finish only the
+	# step already underway so the actor comes to rest at a legal center.
+	barrier = null
+	_goals = []
+	_operating = null
+	if _traveled > 0.0:
+		_path.resize(_next + 1)
+		destination = _path[_next]
+	else:
+		_path = []
+		destination = tile
+
+
 func move_to(target: Vector2i) -> bool:
 	if not BOUNDS.has_point(target):
 		return false
-	if _without_locks.has(target) and not _reachable.has(target):
-		_approach_lock([target])
-	else:
-		_follow(_closest_goals(target))
-	return true
-
-
-func interact(door: Door, action: Door.Action) -> bool:
-	if _doors.get(door.tile) != door:
-		return false
-	var goals: Array[Vector2i] = []
-	for cell in door.action_cells(action):
-		if _reachable.has(cell):
-			goals.append(cell)
-	if not goals.is_empty():
-		_follow(goals, door, action)
+	if follow([target]):
 		return true
-	for cell in door.action_cells(action):
-		if _without_locks.has(cell):
-			goals.append(cell)
-	if goals.is_empty():
-		return false
-	_approach_lock(goals)
-	return true
 
-
-func _approach_lock(goals: Array[Vector2i]) -> void:
-	# Find the first obstruction on the route to a floor or action beyond a lock.
-	# _follow truncates before publishing, leaving the legal reachability map intact.
-	for cell in _doors:
-		_grid.set_locked(_doors[cell], false)
-	_follow(goals)
-	for cell in _doors:
-		_grid.set_locked(_doors[cell], _doors[cell].locked)
-
-
-func _follow(goals: Array[Vector2i], door: Door = null, action := Door.Action.OPEN) -> void:
-	_pending_door = door
-	_pending_action = action
-	var between := _traveled > 0.0
-	var forward := _path[_next] if between else tile
-	var route := _best_path(forward, goals)
-	if between:
-		# Pay for the partial step in either direction before comparing legal walks.
-		var back := _path[_next - 1]
-		var remaining := back.distance_to(forward) - _traveled
-		var reverse := _best_path(back, goals)
-		var turn_back := _traveled + _length(reverse) < remaining + _length(route)
-		if door and door.is_edge and _grid.gate(back, forward) == door:
-			# Finish on the current side before stepping clear of the swing.
-			turn_back = _traveled < remaining
-		if turn_back:
-			route = reverse
-			route.push_front(forward)
-			_traveled = remaining
-		else:
-			route.push_front(back)
-	_path = route
-	_next = 1
-	# Truncate before publishing the route so even a distant click beyond a
-	# locked door points at the approach on this side of the wall.
-	for i in range(_next, _path.size()):
-		var gate := _grid.gate(_path[i - 1], _path[i])
-		if gate and gate.locked:
-			_stop_at(gate, i)
-			break
-	destination = _path.back()
-
-
-func _stop_at(door: Door, index: int) -> void:
-	_path.resize(index)
-	destination = _path.back()
-	_pending_door = door
-	_pending_action = Door.Action.OPEN
-
-
-func _closest_goals(target: Vector2i) -> Array[Vector2i]:
-	if _reachable.has(target):
-		return [target]
+	# A solid or sealed target falls back to actual reachable floor. Its own
+	# path may have failed because opening a leaf would isolate that tile.
 	var goals: Array[Vector2i] = []
 	var nearest := BOUNDS.size.length_squared()
-	for cell in _reachable:
-		# A closed threshold can be crossed en route, but is never a fallback destination.
-		var door: Door = _doors.get(cell)
-		if door and not door.is_edge and not door.is_open:
+	for cell in grid.reachable(tile):
+		var door: Door = grid.doors.get(cell)
+		if cell == target or (door and not door.is_edge and not door.is_open):
 			continue
 		var distance := cell.distance_squared_to(target)
 		if distance < nearest:
@@ -145,14 +84,60 @@ func _closest_goals(target: Vector2i) -> Array[Vector2i]:
 			goals.clear()
 		if distance == nearest:
 			goals.append(cell)
-	return goals
+	return follow(goals, null, false)
 
 
-func _best_path(start: Vector2i, goals: Array[Vector2i]) -> Array[Vector2i]:
-	# Only equally close candidates need a path search. Prefer a stable tile on ties.
+func follow(goals: Array[Vector2i], operating: Door = null, approach_locks := true) -> bool:
+	var between := _traveled > 0.0
+	var forward := _path[_next] if between else tile
+	var back := _path[_next - 1] if between else tile
+	var route := _best_path(forward, goals, operating, false)
+	var reverse: Array[Vector2i] = []
+	if between:
+		reverse = _best_path(back, goals, operating, false)
+	if route.is_empty() and reverse.is_empty() and approach_locks:
+		# Only consider a lock if there is no ordinary way to reach any goal.
+		route = _best_path(forward, goals, operating, true)
+		if between:
+			reverse = _best_path(back, goals, operating, true)
+	if route.is_empty() and reverse.is_empty():
+		stop()
+		return false
+	if between:
+		var remaining := back.distance_to(forward) - _traveled
+		var turn_back := _traveled + _length(reverse) < remaining + _length(route)
+		if operating and operating.is_edge and grid.gate(back, forward) == operating:
+			turn_back = _traveled < remaining
+		if route.is_empty() or (turn_back and not reverse.is_empty()):
+			route = reverse
+			route.push_front(forward)
+			_traveled = remaining
+		else:
+			route.push_front(back)
+
+	_goals = goals
+	_operating = operating
+	_revision = grid.revision
+	barrier = null
+	# Never truncate a step we already paid movement toward.
+	for i in range(2 if between else 1, route.size()):
+		var gate := grid.gate(route[i - 1], route[i])
+		if gate and gate.locked:
+			route.resize(i)
+			barrier = gate
+			_goals = [route.back()]
+			_operating = null
+			break
+	_path = route
+	_next = 1
+	destination = route.back()
+	return true
+
+
+func _best_path(start: Vector2i, goals: Array[Vector2i], operating: Door, through_locks: bool) -> Array[Vector2i]:
 	var best: Array[Vector2i] = []
 	for goal in goals:
-		var candidate := _grid.path(start, goal, _pending_door)
+		var candidate := grid.path(start, goal, operating, through_locks)
 		if candidate.is_empty():
 			continue
 		var difference := _length(candidate) - _length(best)
@@ -168,45 +153,43 @@ func _length(route: Array[Vector2i]) -> float:
 	return total
 
 
-func advance(delta: float) -> void:
-	for cell in _doors:
-		_doors[cell].advance(delta)
+func advance(delta: float) -> bool:
 	var distance := SPEED * delta
 	while distance > 0.0 and is_moving():
+		if _traveled == 0.0 and _revision != grid.revision:
+			var first_lock := barrier
+			if not follow(_goals, _operating):
+				return false
+			if not barrier:
+				barrier = first_lock
+			if not is_moving():
+				break
 		var start := _path[_next - 1]
 		var end := _path[_next]
 		direction = end - start
-		# Check here, including when a single tick has distance left after a turn.
-		if _traveled == 0.0 and not _can_step(start, end):
-			break
+		if _traveled == 0.0:
+			if not grid.connected(start, end):
+				stop()
+				return false
+			if not _can_step(start, end):
+				return is_moving()  # Waiting on a swing, or stopped at an occupied gate.
 		var length := direction.length()
 		_traveled += distance
 		if _traveled < length and not is_equal_approx(_traveled, length):
 			position = Vector2(start).lerp(Vector2(end), _traveled / length)
-			return
+			return true
 
-		# Carry unused distance through turns without slowing down.
 		distance = _traveled - length
 		tile = end
 		position = Vector2(tile)
 		_next += 1
 		_traveled = 0.0
-
-	if _pending_door and not is_moving():
-		var door := _pending_door
-		_pending_door = null
-		if _doors.get(door.tile) != door or tile not in door.action_cells(_pending_action):
-			return
-		direction = -door.facing if tile == door.approaches[0] else door.facing
-		if door.locked and _pending_action == Door.Action.OPEN:
-			door_locked.emit(door)
-		else:
-			door.perform(_pending_action)
+	return true
 
 
 func _can_step(start: Vector2i, end: Vector2i) -> bool:
-	var gate := _grid.gate(start, end)
-	var floor_door: Door = _doors.get(end)
+	var gate := grid.gate(start, end)
+	var floor_door: Door = grid.doors.get(end)
 	if floor_door and floor_door.is_edge and not gate:
 		# Begin an outward crossing one step early so the player is clear of the swing.
 		if (_next + 1 < _path.size() and _path[_next + 1] == floor_door.approaches[0]
@@ -218,14 +201,12 @@ func _can_step(start: Vector2i, end: Vector2i) -> bool:
 			if _sweeping(Vector2i(start.x, end.y)) or _sweeping(Vector2i(end.x, start.y)):
 				return false
 		return not _sweeping(end)
-	if gate.locked:
-		_stop_at(gate, _next)
+	if not gate.is_open and not gate.perform(&"Open").success:
+		stop()
 		return false
-	if not gate.is_open:
-		gate.perform(Door.Action.OPEN)
 	return not gate.swinging()
 
 
 func _sweeping(cell: Vector2i) -> bool:
-	var door: Door = _doors.get(cell)
+	var door: Door = grid.doors.get(cell)
 	return door and door.is_edge and door.swinging()

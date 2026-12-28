@@ -2,8 +2,10 @@ extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/scaffold_test.gd.
 
 const GridWalk := preload("res://game/world/grid_walk.gd")
+const GridGraph := preload("res://game/world/grid_graph.gd")
 const Game := preload("res://game/main.gd")
 const MainScene := preload("res://game/main.tscn")
+const ViewportInput := preload("res://tests/viewport_input.gd")
 const DEGREES_PER_CAMERA_UNIT := 360.0 / 2048.0
 const MIN_PITCH := 128.0 * DEGREES_PER_CAMERA_UNIT
 
@@ -36,7 +38,7 @@ func _check_eight_directions() -> void:
 			var step := Vector2i(x, y)
 			if step == Vector2i.ZERO:
 				continue
-			var walk := GridWalk.new()
+			var walk := _solo_walk()
 			walk.move_to(step * 2)
 			walk.advance(DELTA)
 			var expected := Vector2(step).normalized() * GridWalk.SPEED * DELTA
@@ -53,7 +55,7 @@ func _check_eight_directions() -> void:
 
 
 func _check_mid_step_redirect() -> void:
-	var walk := GridWalk.new()
+	var walk := _solo_walk()
 	walk.move_to(Vector2i(3, 3))
 	walk.advance(0.1)
 	var before := walk.position
@@ -72,7 +74,7 @@ func _check_mid_step_redirect() -> void:
 
 
 func _check_grid_boundary() -> void:
-	var walk := GridWalk.new()
+	var walk := _solo_walk()
 	var corner := Vector2i(32, -32)
 	walk.move_to(corner)
 	walk.advance(0.1)
@@ -296,7 +298,7 @@ func _check_yard_and_settings() -> void:
 	_check_route_cost(one_side, Vector2i.ZERO, Vector2i.ONE, 2.0,
 		"Even a blocker on one side prevents a diagonal cut")
 
-	var walk := GridWalk.new(one_side)
+	var walk := _solo_walk(one_side)
 	walk.move_to(Vector2i(1, 0))
 	var stayed := _at_rest(walk, Vector2i.ZERO)
 	walk.move_to(Vector2i(0, 2))
@@ -314,7 +316,7 @@ func _check_yard_and_settings() -> void:
 
 	var sealed := blockers.duplicate()
 	sealed[Vector2i(1, -3)] = &"wall"
-	var sealed_walk := GridWalk.new(sealed)
+	var sealed_walk := _solo_walk(sealed)
 	var near := Vector2i(1, -2)
 	sealed_walk.move_to(Vector2i(1, -5))
 	sealed_walk.advance(10.0)
@@ -324,7 +326,7 @@ func _check_yard_and_settings() -> void:
 
 	var far := Vector2i(1, -8)
 	var far_interior := Vector2i(1, -6)
-	var from_spawn := GridWalk.new(sealed)
+	var from_spawn := _solo_walk(sealed)
 	from_spawn.move_to(far_interior)
 	from_spawn.advance(10.0)
 	sealed_walk.move_to(far_interior)
@@ -468,7 +470,7 @@ func _ribbon_matches_route(game: Game) -> bool:
 
 func _check_route_cost(blockers: Dictionary, start: Vector2i, end: Vector2i,
 		expected: float, label: String) -> void:
-	var walk := GridWalk.new(blockers)
+	var walk := _solo_walk(blockers)
 	walk.move_to(start)
 	walk.advance(40.0)
 	var reached_start := _at_rest(walk, start)
@@ -541,13 +543,11 @@ func _camera_scale(camera: Camera3D) -> float:
 
 
 func _mouse_event(screen: Vector2, button: MouseButton, pressed: bool, factor := 1.0) -> void:
-	var event := InputEventMouseButton.new()
-	event.position = screen
-	event.global_position = screen
-	event.button_index = button
-	event.pressed = pressed
-	event.factor = factor
-	root.push_input(event, true)
+	ViewportInput.mouse_button(root, screen, button, pressed, factor)
+
+
+func _solo_walk(blockers: Dictionary = {}) -> GridWalk:
+	return GridWalk.new(GridGraph.new(blockers, {}, {}))
 
 
 func _at_rest(walk: GridWalk, tile: Vector2i) -> bool:

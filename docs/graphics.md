@@ -27,6 +27,12 @@ Use **Blender** to block out, model, shade, rig and animate 3D assets. Use **God
 2. Export glTF Binary (`.glb`) beside the Godot scene that uses it. For example, export `art/blender/world/lantern.blend` to `game/world/lantern.glb`. Track the source, export and Godot's `.glb.import` settings together so the game can run without Blender.
 3. Instance the export in a Godot scene. Keep gameplay nodes and scripts in that scene so re-exporting preserves them. Check scale, facing, pivot, materials and any attachments or animation clips from the game camera.
 
+### Interactive models
+
+[InteractableView](../game/world/interactable_view.gd) creates a picking shape for each imported mesh and keeps it aligned with that mesh. Static props need no animation. The yard's animated views sample a non-looping `Open` clip on the model's `AnimationPlayer` using simulation progress, reversing it to close.
+
+The chest export has sibling meshes `Body` and `Lid`. The lid pivots at its hinge over 0.30 seconds. Both door exports have a `Leaf` mesh with a `Leaf/Lock` child and a 0.20-second swing. The lock is visible and pickable only while locked.
+
 ## Optional enhanced graphics
 
 An internal graphics module can improve existing scenes and items. It can use Godot's rendering facilities directly. The renderer is chosen at startup. Enhanced graphics settings can change supported effects within that renderer.

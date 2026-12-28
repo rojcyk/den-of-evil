@@ -9,9 +9,9 @@ Use the [primary input](controls-and-camera.md) for the default action and the c
 1. Identify the target and chosen action. A new gameplay command replaces the pending command.
 2. Determine valid positions for that action. An object can allow its own tile, an adjacent tile or several specific approaches. Positions rotate with the [footprint](grid-and-occupancy.md).
 3. If necessary, [walk or run](navigation.md) to a reachable position automatically. Face the target when the action calls for it.
-4. Check that the target, range and action are still valid on arrival. Execute the action only if it is still pending and valid.
+4. Check that the target, range and action are still valid on arrival. Execute a valid pending action once.
 
-For example, choosing **Open** on a distant chest starts the approach. Selecting a different destination on the way cancels the opening. The player does not need to issue a separate movement command before using the chest.
+Selecting a different destination or action on the way cancels the old action, even if the new approach fails. If the object disappears, the action becomes unavailable or no valid approach remains, the player stops safely. A brief result message takes priority over hover text.
 
 ## Examples of object behavior
 
@@ -25,7 +25,7 @@ For example, choosing **Open** on a distant chest starts the approach. Selecting
 | Altar | Can allow use from several sides | Pray, Offer, Examine |
 | Door | Passage depends on state | Open, Close, Unlock |
 
-These are examples of supported combinations. The action list is specific to each object.
+These are design examples. The [test yard](#test-yard) has its own set of available actions.
 
 ## Doors on a route
 
@@ -39,4 +39,8 @@ The same rules apply when approaching an object beyond the door. A player cannot
 
 ### Test yard
 
-Both doors start closed and unlocked. Click or tap the visible door to approach and open or close it from either side. To walk through, select the floor beyond it. Right-click or press and hold the door for available actions. In the yard, **Lock** and **Unlock** need no key.
+From the starting position, click or tap the chest inside the thick stone walls. The player walks through the unlocked door, faces the chest and opens it. Click or tap again to close it. The chest occupies `(0, -6)`. **Open** and **Close** use the front tile `(0, -5)`. **Examine** also works from the right tile `(1, -6)` and displays a short description without moving the lid. The chest is empty. The yard has no loot transfers or NPCs.
+
+Right-click or press and hold a target to see its current actions. When targets overlap, the menu identifies each object's actions. **Walk here** selects the floor where available. Opening the menu leaves the world running. [Settings](settings-and-debug.md#player-controls-and-pause) pauses both movement and object animations.
+
+Both doors start closed and unlocked. Click or tap a door to open or close it from either side. Select the floor beyond it to walk through. From outside the courtyard, choose **Lock** on the closed stone door, then select the chest. The player stops at the door. Choose **Unlock** and select the chest again. Neither lock requires a key in the yard.

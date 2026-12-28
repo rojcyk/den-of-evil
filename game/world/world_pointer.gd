@@ -1,7 +1,9 @@
 extends Node
 ## Issue one world command per gesture. Godot still routes emulated mouse events to UI.
 
-signal selected(target: Variant, screen: Vector2, context: bool)
+const WorldPick := preload("res://game/world/world_pick.gd")
+
+signal selected(target: WorldPick, screen: Vector2, context: bool)
 
 const LONG_PRESS := 0.45
 const TAP_SLOP := 12.0
@@ -9,7 +11,7 @@ const TAP_SLOP := 12.0
 var pick: Callable
 var _touch: InputEventScreenTouch
 var _tap: InputEventScreenTouch
-var _target: Variant
+var _target: WorldPick
 var _held := 0.0
 
 

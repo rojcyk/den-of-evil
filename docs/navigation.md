@@ -24,7 +24,13 @@ The destination marker shows where the player will stop. The optional [route lin
 
 For an [interaction](interactions.md), route to a position from which the action is valid. A player can stand on a dropped item but may need to stand beside a solid chest.
 
-If the route changes while the player is moving, use a legal alternative or stop safely. Never execute an action from an invalid position. When a locked door blocks the requested passage, approach it and stop on the near side.
+If the route changes while the player is moving, use a legal alternative or stop safely. Never execute an action from an invalid position.
+
+### Doorways
+
+Plan for each [door](interactions.md#doors-on-a-route) along the route, including the edges and diagonals its open leaf will block. Check the next step at each tile center. Keep an already started step clear of the swing. A door cannot close on someone standing in or crossing its doorway.
+
+If a lock blocks every route to the goal, stop on the near side of the first blocking door. Even if someone unlocks or removes it during the approach, the player must issue a new command to continue. Show **Door locked** only if the same door is still locked on arrival.
 
 ## Movement checks
 

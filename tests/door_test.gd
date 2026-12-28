@@ -5,10 +5,13 @@ const Game := preload("res://game/main.gd")
 const MainScene := preload("res://game/main.tscn")
 const Yard := preload("res://game/world/test_yard.gd")
 const Walk := preload("res://game/world/grid_walk.gd")
+const World := preload("res://game/world/world_simulation.gd")
+const Interactable := preload("res://game/world/interactable.gd")
 const Graph := preload("res://game/world/grid_graph.gd")
 const Door := preload("res://game/world/door.gd")
 const DoorView := preload("res://game/world/door_view.gd")
 const RouteLine := preload("res://game/world/route_line.gd")
+const ViewportInput := preload("res://tests/viewport_input.gd")
 const STANDARD_WALL := "res://game/world/obstacles/wall.glb"
 const SPAWN := Vector2i.ZERO
 const THRESHOLD := Vector2i(1, -3)
@@ -64,54 +67,59 @@ func _run() -> void:
 func _check_wall_fallbacks() -> void:
 	var yard := Yard.new()
 	var door: Door = yard.doors[THRESHOLD]
-	var walk := Walk.new(yard.cells, yard.doors, yard.walls)
-	walk.move_to(NEAR)
-	walk.advance(2.0)
-	walk.interact(door, Door.Action.LOCK)
-	walk.advance(STEP)
+	var world := World.new(yard.cells, yard.doors, yard.walls)
+	var actor := world.add_actor()
+	var walk := actor.walk
+	actor.move_to(NEAR)
+	world.advance(2.0)
+	actor.interact(door, &"Lock")
+	world.advance(STEP)
 	var notices: Array[Door] = []
-	walk.door_locked.connect(func(gate: Door) -> void: notices.append(gate))
+	actor.resolved.connect(func(gate: Interactable, _action: StringName, result: Interactable.Result) -> void:
+		if gate is Door and result.message == "Door locked":
+			notices.append(gate))
 	var exterior_goals := {Vector2i(1, -7): Vector2i(1, -8), Vector2i(3, -5): Vector2i(4, -5)}
 	for target in exterior_goals:
 		var goal: Vector2i = exterior_goals[target]
-		walk.move_to(target)
-		walk.advance(10.0)
+		actor.move_to(target)
+		world.advance(10.0)
 		_record(_at_rest(walk, goal) and door.locked and notices.is_empty(),
 			"Locked door allows a wall click at %s to select exterior floor %s" % [target, goal])
-		walk.move_to(NEAR)
-		walk.advance(10.0)
-	walk.interact(door, Door.Action.UNLOCK)
-	walk.advance(STEP)
+		actor.move_to(NEAR)
+		world.advance(10.0)
+	actor.interact(door, &"Unlock")
+	world.advance(STEP)
 	var adjacent_wall := Vector2i(2, -3)
-	walk.move_to(adjacent_wall)
-	walk.advance(2.0)
+	actor.move_to(adjacent_wall)
+	world.advance(2.0)
 	_record(_at_rest(walk, Vector2i(2, -2)) and not door.locked and not door.is_open,
 		"Adjacent wall click chooses ground without opening a closed door")
 
-	walk.interact(door, Door.Action.OPEN)
-	walk.advance(2.0)
-	walk.advance(Door.SWING_TIME)
-	walk.move_to(THRESHOLD)
-	walk.advance(2.0)
-	walk.move_to(adjacent_wall)
+	actor.interact(door, &"Open")
+	world.advance(2.0)
+	world.advance(Door.SWING_TIME)
+	actor.move_to(THRESHOLD)
+	world.advance(2.0)
+	actor.move_to(adjacent_wall)
 	_record(_at_rest(walk, THRESHOLD) and door.is_open,
 		"Adjacent wall click keeps the player on the open threshold")
-	walk.interact(door, Door.Action.CLOSE)
-	walk.advance(STEP)
+	actor.interact(door, &"Close")
+	world.advance(STEP)
 	var open_until_clear := walk.is_moving() and door.is_open
-	walk.advance(2.0)
+	world.advance(2.0)
 	_record(open_until_clear and not door.is_open and walk.tile in door.approaches,
 		"Close requested from the threshold first moves clear of the door")
 
-	walk.move_to(INTERIOR)
+	actor.move_to(INTERIOR)
 	for tick in range(120):
-		walk.advance(STEP)
-	walk.interact(door, Door.Action.CLOSE)
-	walk.advance(2.0)
-	walk.interact(door, Door.Action.LOCK)
-	walk.advance(STEP)
-	walk.move_to(SPAWN)
-	walk.advance(2.0)
+		world.advance(STEP)
+	if door.is_open:
+		actor.interact(door, &"Close")
+		_finish_sim_walk(world, walk)
+	actor.interact(door, &"Lock")
+	_finish_sim_walk(world, walk)
+	actor.move_to(SPAWN)
+	world.advance(2.0)
 	_record(door.locked and not door.is_open and _at_rest(walk, FAR) and notices == [door],
 		"Locked passage from the courtyard stops at the far approach and reports the door")
 	yard.free()
@@ -120,14 +128,22 @@ func _check_wall_fallbacks() -> void:
 func _check_stale_action() -> void:
 	var yard := Yard.new()
 	var door: Door = yard.doors[THRESHOLD]
-	var walk := Walk.new(yard.cells, yard.doors, yard.walls)
-	walk.interact(door, Door.Action.LOCK)
-	walk.advance(0.10)
+	var world := World.new(yard.cells, yard.doors, yard.walls)
+	var actor := world.add_actor()
+	var walk := actor.walk
+	var refused: Array[String] = []
+	actor.resolved.connect(func(_target: Interactable, _action: StringName, result: Interactable.Result) -> void:
+		if not result.success:
+			refused.append(result.message))
+	actor.interact(door, &"Lock")
+	world.advance(0.10)
 	var approaching := walk.is_moving() and not door.locked
-	door.perform(Door.Action.OPEN)
-	walk.advance(2.0)
-	_record(approaching and _at_rest(walk, NEAR) and door.is_open and not door.locked,
-		"Pending Lock is discarded if the door has opened before arrival")
+	var next := walk.remaining_route()[0]
+	door.perform(&"Open")
+	world.advance(2.0)
+	world.advance(2.0)
+	_record(approaching and _at_rest(walk, next) and door.is_open and not door.locked and refused == ["Action unavailable"],
+		"Pending Lock is discarded after an external Open and stops at the current step's center")
 	yard.free()
 
 
@@ -149,7 +165,7 @@ func _check_house_boundaries() -> void:
 	_record(door.is_edge and door.center == Vector2(-2.5, 4) and all_paths_use_the_gate,
 		"Every cardinal and diagonal approach across the house boundary routes through its one doorway")
 
-	graph.set_locked(door, true)
+	door.perform(&"Lock")
 	var inside := graph.reachable(HOUSE_INSIDE)
 	var outside := graph.reachable(HOUSE_OUTSIDE)
 	var all_room_tiles_walkable := inside.size() == HOUSE.get_area()
@@ -179,59 +195,63 @@ func _check_house_locks() -> void:
 	var yard := Yard.new()
 	var original: Door = yard.doors[THRESHOLD]
 	var house: Door = yard.doors[HOUSE_INSIDE]
-	var walk := Walk.new(yard.cells, yard.doors, yard.walls)
+	var world := World.new(yard.cells, yard.doors, yard.walls)
+	var actor := world.add_actor()
+	var walk := actor.walk
 	var notices: Array[Door] = []
-	walk.door_locked.connect(func(door: Door) -> void: notices.append(door))
-	walk.interact(original, Door.Action.LOCK)
-	_finish_sim_walk(walk)
-	walk.interact(house, Door.Action.LOCK)
-	_finish_sim_walk(walk)
+	actor.resolved.connect(func(gate: Interactable, _action: StringName, result: Interactable.Result) -> void:
+		if gate is Door and result.message == "Door locked":
+			notices.append(gate))
+	actor.interact(original, &"Lock")
+	_finish_sim_walk(world, walk)
+	actor.interact(house, &"Lock")
+	_finish_sim_walk(world, walk)
 
-	walk.move_to(HOUSE_OUTSIDE + Vector2i.DOWN)
-	_finish_sim_walk(walk)
-	walk.move_to(HOUSE_OUTSIDE)
-	_finish_sim_walk(walk)
+	actor.move_to(HOUSE_OUTSIDE + Vector2i.DOWN)
+	_finish_sim_walk(world, walk)
+	actor.move_to(HOUSE_OUTSIDE)
+	_finish_sim_walk(world, walk)
 	var exterior_floor := _at_rest(walk, HOUSE_OUTSIDE) and notices.is_empty()
-	walk.move_to(ROPE_TILE)
-	_finish_sim_walk(walk)
+	actor.move_to(ROPE_TILE)
+	_finish_sim_walk(world, walk)
 	_record(exterior_floor and _at_rest(walk, HOUSE_OUTSIDE) and notices == [house]
 		and house.locked and original.locked, "Locked thin door stops entry while the outside approach stays walkable")
 
-	walk.interact(house, Door.Action.UNLOCK)
-	_finish_sim_walk(walk)
-	walk.move_to(ROPE_TILE)
-	_finish_sim_walk(walk)
+	actor.interact(house, &"Unlock")
+	_finish_sim_walk(world, walk)
+	actor.move_to(ROPE_TILE)
+	_finish_sim_walk(world, walk)
 	var reached_room := _at_rest(walk, ROPE_TILE) and house.is_open and original.locked
-	walk.interact(house, Door.Action.CLOSE)
-	_finish_sim_walk(walk)
-	walk.interact(house, Door.Action.LOCK)
-	_finish_sim_walk(walk)
-	walk.move_to(HOUSE_INSIDE + Vector2i.LEFT)
-	_finish_sim_walk(walk)
-	walk.move_to(HOUSE_INSIDE)
-	_finish_sim_walk(walk)
+	actor.interact(house, &"Close")
+	_finish_sim_walk(world, walk)
+	actor.interact(house, &"Lock")
+	_finish_sim_walk(world, walk)
+	actor.move_to(HOUSE_INSIDE + Vector2i.LEFT)
+	_finish_sim_walk(world, walk)
+	actor.move_to(HOUSE_INSIDE)
+	_finish_sim_walk(world, walk)
 	var interior_floor := _at_rest(walk, HOUSE_INSIDE) and notices == [house]
-	walk.move_to(SPAWN)
-	_finish_sim_walk(walk)
+	actor.move_to(SPAWN)
+	_finish_sim_walk(world, walk)
 	_record(reached_room and interior_floor and _at_rest(walk, HOUSE_INSIDE) and notices == [house, house]
 		and house.locked, "Locked thin door stops exit while the inside approach stays walkable")
 
-	walk.interact(original, Door.Action.UNLOCK)
-	_finish_sim_walk(walk)
+	actor.interact(original, &"Unlock")
+	_finish_sim_walk(world, walk)
 	var stopped_at_first_lock := _at_rest(walk, HOUSE_INSIDE) and original.locked and notices == [house, house, house]
-	walk.interact(house, Door.Action.UNLOCK)
-	_finish_sim_walk(walk)
+	actor.interact(house, &"Unlock")
+	_finish_sim_walk(world, walk)
 	var no_remote_unlock := original.locked and _at_rest(walk, HOUSE_INSIDE)
-	walk.interact(original, Door.Action.UNLOCK)
-	_finish_sim_walk(walk)
+	actor.interact(original, &"Unlock")
+	_finish_sim_walk(world, walk)
 	_record(stopped_at_first_lock and no_remote_unlock and _at_rest(walk, NEAR) and not original.locked
 		and house.is_open, "Two locks stop the remote action at the first door until the player unlocks and reissues")
 	yard.free()
 
 
-func _finish_sim_walk(walk: Walk) -> void:
+func _finish_sim_walk(world: World, walk: Walk) -> void:
 	for tick in range(360):
-		walk.advance(STEP)
+		world.advance(STEP)
 		if not walk.is_moving():
 			break
 
@@ -242,12 +262,12 @@ func _check_swung_leaf_links() -> void:
 	var graph := Graph.new(yard.cells, yard.doors, yard.walls)
 	var links := [[HOUSE_INSIDE, HOUSE_SOUTH], [HOUSE_INSIDE, HOUSE_SOUTH + Vector2i.LEFT], [HOUSE_SAFE, HOUSE_SOUTH]]
 	var clear_initially := _leaf_links_match(graph, links, true)
-	house.perform(Door.Action.OPEN)
+	house.perform(&"Open")
 	house.advance(STEP)
 	var blocked_opening := _leaf_links_match(graph, links, false)
 	house.advance(Door.SWING_TIME)
 	var blocked_open := _leaf_links_match(graph, links, false)
-	house.perform(Door.Action.CLOSE)
+	house.perform(&"Close")
 	house.advance(STEP)
 	var blocked_closing := _leaf_links_match(graph, links, false)
 	house.advance(Door.SWING_TIME)
@@ -268,55 +288,57 @@ func _leaf_links_match(graph: Graph, links: Array, direct: bool) -> bool:
 func _check_house_swing_walk() -> void:
 	var yard := Yard.new()
 	var house: Door = yard.doors[HOUSE_INSIDE]
-	var walk := Walk.new(yard.cells, yard.doors, yard.walls)
-	walk.move_to(HOUSE_SOUTH)
+	var world := World.new(yard.cells, yard.doors, yard.walls)
+	var actor := world.add_actor()
+	var walk := actor.walk
+	actor.move_to(HOUSE_SOUTH)
 	var planned := walk.remaining_route()
 	var gate_step := planned.find(HOUSE_INSIDE)
 	var detour := gate_step >= 0 and planned.find(HOUSE_SAFE) > gate_step
-	var waited_outside := _wait_through_swing(walk, house, HOUSE_OUTSIDE)
+	var waited_outside := _wait_through_swing(world, walk, house, HOUSE_OUTSIDE)
 	_record(detour and waited_outside and _at_rest(walk, HOUSE_SOUTH) and house.is_open,
 		"Auto-entry waits outside and routes around the open leaf to reach the south tile")
 
-	walk.move_to(HOUSE_INSIDE)
-	_finish_sim_walk(walk)
-	walk.interact(house, Door.Action.CLOSE)
-	walk.advance(STEP)
+	actor.move_to(HOUSE_INSIDE)
+	_finish_sim_walk(world, walk)
+	actor.interact(house, &"Close")
+	world.advance(STEP)
 	var first_steps_clear := walk.is_moving() and walk.destination == HOUSE_SAFE and house.is_open
-	_finish_sim_walk(walk)
+	_finish_sim_walk(world, walk)
 	_record(first_steps_clear and _at_rest(walk, HOUSE_SAFE) and not house.is_open,
 		"Direct Close from the threshold steps clear of the sweep first")
 
-	walk.move_to(HOUSE_INSIDE)
-	_finish_sim_walk(walk)
-	walk.interact(house, Door.Action.OPEN)
-	walk.advance(0.08)
+	actor.move_to(HOUSE_INSIDE)
+	_finish_sim_walk(world, walk)
+	actor.interact(house, &"Open")
+	world.advance(0.08)
 	var approached := walk.is_moving() and walk.destination == HOUSE_SAFE and not house.is_open
-	walk.move_to(ROPE_TILE)
-	_finish_sim_walk(walk)
+	actor.move_to(ROPE_TILE)
+	_finish_sim_walk(world, walk)
 	_record(approached and _at_rest(walk, ROPE_TILE) and not house.is_open,
 		"Redirect cancels the queued inside Open while approaching")
 
-	walk.move_to(HOUSE_SAFE)
-	_finish_sim_walk(walk)
-	walk.move_to(SPAWN)
+	actor.move_to(HOUSE_SAFE)
+	_finish_sim_walk(world, walk)
+	actor.move_to(SPAWN)
 	for tick in range(90):
-		walk.advance(STEP)
+		world.advance(STEP)
 		if house.progress > 0.0:
 			break
 	var started_swing := house.is_open and house.swinging() and walk.position == Vector2(HOUSE_SAFE)
 	var diagonal := HOUSE_INSIDE + Vector2i.UP
-	walk.move_to(diagonal)
-	var waited_inside := _wait_through_swing(walk, house, HOUSE_SAFE)
+	actor.move_to(diagonal)
+	var waited_inside := _wait_through_swing(world, walk, house, HOUSE_SAFE)
 	_record(started_swing and waited_inside and _at_rest(walk, diagonal),
 		"Auto-exit starts from clear floor and a diagonal redirect waits until the sweep clears")
 	yard.free()
 
 
-func _wait_through_swing(walk: Walk, house: Door, safe: Vector2i) -> bool:
+func _wait_through_swing(world: World, walk: Walk, house: Door, safe: Vector2i) -> bool:
 	var observed := false
 	var stayed_clear := true
 	for tick in range(240):
-		walk.advance(STEP)
+		world.advance(STEP)
 		if house.is_open and house.swinging():
 			observed = true
 			stayed_clear = stayed_clear and walk.position.is_equal_approx(Vector2(safe))
@@ -348,6 +370,7 @@ func _check_door_geometry() -> void:
 
 
 func _measure_door(view: DoorView) -> Vector2:
+	var door := view.target as Door
 	var leaf := view.find_child("Leaf", true, false) as MeshInstance3D
 	var lock := view.find_child("Lock", true, false) as MeshInstance3D
 	var animation := view.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -364,7 +387,7 @@ func _measure_door(view: DoorView) -> Vector2:
 	var mid_swing := Rect2()
 	for sample in range(SAMPLE_INTERVALS + 1):
 		animation.seek(duration * sample / SAMPLE_INTERVALS, true)
-		if view.door.is_edge:
+		if door.is_edge:
 			inside = inside and leaf.position.is_equal_approx(hinge)
 			if sample == SAMPLE_INTERVALS / 2:
 				mid_swing = _xz_rect(_faces_in(view, leaf))
@@ -372,7 +395,7 @@ func _measure_door(view: DoorView) -> Vector2:
 			inside = inside and TILE_FOOTPRINT.encloses(_xz_rect(_faces_in(view, leaf))) \
 				and TILE_FOOTPRINT.encloses(_xz_rect(_faces_in(view, lock)))
 	var open_faces := _faces_in(view, leaf)
-	if view.door.is_edge:
+	if door.is_edge:
 		var folded := _xz_rect(open_faces)
 		_record(inside and mid_swing.position.y < -0.5 and HOUSE_SWEEP.encloses(folded)
 			and folded.size.y > 0.9 and folded.size.x < 0.1,
@@ -382,14 +405,14 @@ func _measure_door(view: DoorView) -> Vector2:
 
 	var clearance := _centered_clearance(view, open_faces)
 	_record(is_finite(clearance) and clearance > 0.0,
-		"Open leaf at %s clears the centered mannequin in either direction by %.5f tile" % [view.door.tile, clearance])
+		"Open leaf at %s clears the centered mannequin in either direction by %.5f tile" % [view.target.tile, clearance])
 	animation.seek(0.0, true)
 	return Vector2(upper.y - upper.x, trim.y - trim.x)
 
 
 func _centered_clearance(view: DoorView, open_faces: PackedVector3Array) -> float:
 	var clearance := INF
-	var height_offset := _game.ground.height_at(Vector2(view.door.tile)) - view.global_position.y
+	var height_offset := _game.ground.height_at(Vector2(view.target.tile)) - view.global_position.y
 	for node in _game.mannequin.find_children("*", "MeshInstance3D", true, false):
 		var part := _faces_in(_game.mannequin, node as MeshInstance3D)
 		var heights: Dictionary[float, bool] = {}
@@ -457,10 +480,10 @@ func _check_viewport_door() -> void:
 		"Direct click approaches, faces the door, opens it, and stays on the near side")
 
 	_click_world(CLEAR_FLOOR, MOUSE_BUTTON_RIGHT)
-	var open_menu := _game.hud.door_menu.visible and not paused and _at_rest(_game.walk, NEAR)
+	var open_menu := _game.hud.action_menu.visible and not paused and _at_rest(_game.walk, NEAR)
 	var close_chosen := await _choose_action("Close")
 	await _ticks(14)
-	_record(open_menu and close_chosen and not _game.hud.door_menu.visible and not door.is_open
+	_record(open_menu and close_chosen and not _game.hud.action_menu.visible and not door.is_open
 		and is_zero_approx(door.progress) and _at_rest(_game.walk, NEAR),
 		"Right-click menu and Close consume their clicks without walking through the door")
 
@@ -473,7 +496,7 @@ func _check_viewport_door() -> void:
 	var near_destination := _game.walk.destination == NEAR and THRESHOLD not in _game.walk.remaining_route()
 	await _wait_for_walk()
 	_record(lock_chosen and near_destination and _at_rest(_game.walk, NEAR) and door.locked and not door.is_open
-		and _game.hud.door_hint.visible and _game.hud.door_hint.text == "Door locked",
+		and _game.hud.action_hint.visible and _game.hud.action_hint.text == "Door locked",
 		"Locked ground route stops outside the door and shows locked feedback")
 
 	_click_world(CLOSED_FACE, MOUSE_BUTTON_RIGHT)
@@ -483,7 +506,7 @@ func _check_viewport_door() -> void:
 		"Unlock clears the lock and waits for a new movement command")
 	_click_tile(SPAWN)
 	await _wait_for_walk()
-	var visible_floor := is_same(_game._pick(_game.camera.unproject_position(VISIBLE_INTERIOR)), INTERIOR)
+	var visible_floor := _picks_floor(_game.camera.unproject_position(VISIBLE_INTERIOR), INTERIOR)
 	_click_world(VISIBLE_INTERIOR)
 	var passed_in := await _observe_crossing(NEAR, FAR, INTERIOR)
 	_record(visible_floor and passed_in, "Clicking visible courtyard floor opens the door before crossing inward")
@@ -549,7 +572,7 @@ func _check_touch() -> void:
 	var point := _game.camera.unproject_position(CLOSED_FACE)
 	_touch(point, true)
 	await _ticks(4)
-	var no_press_action := _at_rest(_game.walk, SPAWN) and not _game.hud.door_menu.visible
+	var no_press_action := _at_rest(_game.walk, SPAWN) and not _game.hud.action_menu.visible
 	_touch(point, false)
 	await _wait_for_walk()
 	_record(no_press_action and _at_rest(_game.walk, NEAR) and door.is_open,
@@ -559,13 +582,13 @@ func _check_touch() -> void:
 	door = _door()
 	point = _game.camera.unproject_position(CLOSED_FACE)
 	_click_tile(RETREAT)
-	var started := _game.walk.is_moving() and is_same(_game._pick(point), door)
+	var started := _game.walk.is_moving() and _picks_target(point, door)
 	_touch(point, true)
 	await _ticks(34)
-	var fixed_target := _game.hud.door_menu.visible and not paused and not is_same(_game._pick(point), door)
+	var fixed_target := _game.hud.action_menu.visible and not paused and not _picks_target(point, door)
 	_touch(point, false)
 	await _wait_for_walk()
-	_record(started and fixed_target and _game.hud.door_menu.visible and _at_rest(_game.walk, RETREAT)
+	_record(started and fixed_target and _game.hud.action_menu.visible and _at_rest(_game.walk, RETREAT)
 		and not door.is_open, "Moving-camera hold keeps its initial target and release issues no walk or door action")
 
 	await _mount_game()
@@ -578,14 +601,14 @@ func _check_touch() -> void:
 	root.push_input(drag, true)
 	await _ticks(32)
 	_touch(point, false)
-	var canceled_swipe := _at_rest(_game.walk, SPAWN) and not door.is_open and not _game.hud.door_menu.visible
+	var canceled_swipe := _at_rest(_game.walk, SPAWN) and not door.is_open and not _game.hud.action_menu.visible
 	_touch(point, true)
 	_touch(point + Vector2(40, 0), true, 1)
 	await _ticks(32)
 	_touch(point + Vector2(40, 0), false, 1)
 	_touch(point, false)
 	_record(canceled_swipe and _at_rest(_game.walk, SPAWN) and not door.is_open
-		and not _game.hud.door_menu.visible, "Swipe and second contact cancel the pending door gesture")
+		and not _game.hud.action_menu.visible, "Swipe and second contact cancel the pending door gesture")
 
 
 func _check_house_viewport() -> void:
@@ -595,7 +618,7 @@ func _check_house_viewport() -> void:
 	var rope: Node3D = _game.yard.ground_items[ROPE_TILE]
 	var rope_point := rope.global_position + Vector3.UP * 0.02
 	var camera_point := _game.camera.unproject_position(rope_point)
-	var clicked_floor := is_same(_game._pick(camera_point), ROPE_TILE)
+	var clicked_floor := _picks_floor(camera_point, ROPE_TILE)
 	_click_world(rope_point)
 	var route: Array[Vector2i] = [SPAWN]
 	route.append_array(_game.walk.remaining_route())
@@ -621,7 +644,7 @@ func _check_house_viewport() -> void:
 	await _settle()
 	var clicked_context := _click_leaf(house, MOUSE_BUTTON_RIGHT)
 	await _settle()
-	var menu := _game.hud.door_menu
+	var menu := _game.hud.action_menu
 	_record(clicked_context and menu.visible and root.get_visible_rect().encloses(menu.get_global_rect())
 		and not paused and _at_rest(_game.walk, HOUSE_SAFE),
 		"House context fits a portrait viewport without issuing a walk")
@@ -642,12 +665,12 @@ func _check_house_viewport() -> void:
 func _check_house_reversal() -> void:
 	await _mount_game()
 	var house: Door = _game.yard.doors[HOUSE_INSIDE]
-	_game.walk.move_to(HOUSE_SAFE)
+	_game.actor.move_to(HOUSE_SAFE)
 	await _wait_for_walk()
-	_game.walk.interact(house, Door.Action.CLOSE)
+	_game.actor.interact(house, &"Close")
 	await _wait_for_walk()
 	await _ticks(14)
-	_game.walk.move_to(HOUSE_INSIDE)
+	_game.actor.move_to(HOUSE_INSIDE)
 	await _wait_for_walk()
 	var stood_inside := _at_rest(_game.walk, HOUSE_INSIDE) and not house.is_open and not house.locked
 	_click_tile(HOUSE_OUTSIDE)
@@ -677,7 +700,7 @@ func _level_room(room: Rect2i) -> bool:
 
 func _view_for(door: Door) -> DoorView:
 	for node in _game.yard.get_children():
-		if node is DoorView and node.door == door:
+		if node is DoorView and node.target == door:
 			return node
 	return null
 
@@ -693,11 +716,20 @@ func _click_leaf(door: Door, button := MOUSE_BUTTON_LEFT) -> bool:
 	for height: float in [0.0, 0.3, 0.5]:
 		var point := center + Vector3.UP * height
 		var screen := _game.camera.unproject_position(point)
-		if root.get_visible_rect().has_point(screen) and is_same(_game._pick(screen), door):
+		if root.get_visible_rect().has_point(screen) and _picks_target(screen, door):
 			_click_world(point, button)
 			return true
 	return false
 
+
+func _picks_target(point: Vector2, target: Interactable) -> bool:
+	var selection := _game._pick(point)
+	return selection != null and selection.primary == target
+
+
+func _picks_floor(point: Vector2, tile: Vector2i) -> bool:
+	var selection := _game._pick(point)
+	return selection != null and selection.tile == tile and selection.ground and not selection.primary
 
 func _mount_game() -> void:
 	if is_instance_valid(_game):
@@ -718,7 +750,7 @@ func _door() -> Door:
 
 func _choose_action(label: String) -> bool:
 	await _settle()
-	var button := _game.hud.door_menu.find_child(label, true, false) as Button
+	var button := _game.hud.action_menu.find_child(label, true, false) as Button
 	if not button or not button.is_visible_in_tree():
 		return false
 	_click_control(button)
@@ -739,21 +771,11 @@ func _click_world(point: Vector3, button := MOUSE_BUTTON_LEFT) -> void:
 
 
 func _click(point: Vector2, button: MouseButton) -> void:
-	for down in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = button
-		event.pressed = down
-		event.position = point
-		event.global_position = point
-		root.push_input(event, true)
+	ViewportInput.click(root, point, button)
 
 
 func _touch(point: Vector2, down: bool, index := 0) -> void:
-	var event := InputEventScreenTouch.new()
-	event.index = index
-	event.position = point
-	event.pressed = down
-	root.push_input(event, true)
+	ViewportInput.touch(root, point, down, index)
 
 
 func _wait_for_walk() -> void:

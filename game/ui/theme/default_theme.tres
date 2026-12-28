@@ -1,5 +1,17 @@
 [gd_resource type="Theme" format=3]
 
+[sub_resource type="DPITexture" id="SwitchOn"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='22' viewBox='0 0 40 22'>
+  <rect x='0.5' y='0.5' width='39' height='21' rx='10.5' fill='#efbd78'/>
+  <circle cx='29' cy='11' r='7.5' fill='#1e2832'/>
+</svg>"
+
+[sub_resource type="DPITexture" id="SwitchOff"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='22' viewBox='0 0 40 22'>
+  <rect x='0.5' y='0.5' width='39' height='21' rx='10.5' fill='#495663'/>
+  <circle cx='11' cy='11' r='7.5' fill='#c3ccd3'/>
+</svg>"
+
 [sub_resource type="StyleBoxFlat" id="Frame"]
 content_margin_left = 24.0
 content_margin_top = 22.0
@@ -61,6 +73,12 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxLine" id="RowDivider"]
 color = Color(0.29, 0.35, 0.405, 0.45)
+
+[sub_resource type="StyleBoxEmpty" id="SwitchRow"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="Primary"]
 bg_color = Color(0.83, 0.567, 0.254, 1)
@@ -171,12 +189,19 @@ PrimaryButton/styles/normal = SubResource("Primary")
 PrimaryButton/styles/pressed = SubResource("Primary")
 RowDivider/base_type = &"HSeparator"
 RowDivider/styles/separator = SubResource("RowDivider")
-SettingSwitch/base_type = &"Button"
-SettingSwitch/colors/thumb = Color(0.7647059, 0.8, 0.827451, 1)
-SettingSwitch/colors/thumb_active = Color(0.1176471, 0.1568627, 0.1960784, 1)
-SettingSwitch/colors/track = Color(0.2862745, 0.3372549, 0.3882353, 1)
-SettingSwitch/colors/track_active = Color(0.9372549, 0.7411765, 0.4705882, 1)
+SettingSwitch/base_type = &"CheckButton"
 SettingSwitch/font_sizes/font_size = 19
+SettingSwitch/icons/checked = SubResource("SwitchOn")
+SettingSwitch/icons/unchecked = SubResource("SwitchOff")
+SettingSwitch/styles/hover = SubResource("SwitchRow")
+SettingSwitch/styles/hover_pressed = SubResource("SwitchRow")
+SettingSwitch/styles/normal = SubResource("SwitchRow")
+SettingSwitch/styles/pressed = SubResource("SwitchRow")
+SettingsButton/base_type = &"ToolbarButton"
+SettingsButton/colors/icon_hover_color = Color(0.8627451, 0.8980392, 0.9215686, 1)
+SettingsButton/colors/icon_hover_pressed_color = Color(1, 0.8078431, 0.5333333, 1)
+SettingsButton/colors/icon_normal_color = Color(0.8627451, 0.8980392, 0.9215686, 1)
+SettingsButton/colors/icon_pressed_color = Color(1, 0.8078431, 0.5333333, 1)
 SettingsRows/base_type = &"VBoxContainer"
 SettingsRows/constants/separation = 2
 Sidebar/base_type = &"Panel"
@@ -190,8 +215,6 @@ StatusLabel/constants/shadow_offset_x = 0
 StatusLabel/constants/shadow_offset_y = 1
 StatusLabel/font_sizes/font_size = 15
 ToolbarButton/base_type = &"Button"
-ToolbarButton/colors/gear = Color(0.8627451, 0.8980392, 0.9215686, 1)
-ToolbarButton/colors/gear_active = Color(1, 0.8078431, 0.5333333, 1)
 ToolbarButton/constants/icon_max_width = 32
 ToolbarButton/styles/hover = SubResource("ToolbarActive")
 ToolbarButton/styles/hover_pressed = SubResource("ToolbarActive")

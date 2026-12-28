@@ -6,7 +6,6 @@ const Session := preload("res://game/items/item_session.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Slots := preload("res://game/ui/inventory_panel.gd")
 const InventoryLayout := preload("res://game/ui/inventory_layout.gd")
-const DRAG_DISTANCE := 10.0
 const HOLD_TIME := 0.45
 
 signal opened
@@ -111,14 +110,6 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed and event.index != 0 and _source:
 		_cancel()
 		get_viewport().set_input_as_handled()
-		return
-	# Godot's Button already handles native touch. Suppress its second
-	# emulated mouse press, while keeping normal mouse input intact.
-	if event is InputEventMouseButton and event.pressed and event.device == InputEvent.DEVICE_ID_EMULATION:
-		for button: Button in [backpack, close, take_all]:
-			if button.is_visible_in_tree() and button.get_global_rect().has_point(event.position):
-				get_viewport().set_input_as_handled()
-				return
 
 
 func _slot_input(event: InputEvent, panel: Slots) -> void:
@@ -162,14 +153,18 @@ func _begin(panel: Slots, point: Vector2, touch: bool) -> void:
 		_hold.start(HOLD_TIME)
 
 
+func _is_drag(point: Vector2) -> bool:
+	return _preview.visible or _origin.distance_to(point) >= get_viewport().gui_drag_threshold
+
+
 func _drag(point: Vector2) -> void:
-	if not _preview.visible and _origin.distance_to(point) < DRAG_DISTANCE:
+	if not _is_drag(point):
 		return
 	_hold.stop()
 	_inspecting = false
 	_detail.hide()
 	if not _preview.visible:
-		_preview.texture = _source.icon_at(_index)
+		_preview.texture = _source.storage.definition_at(_index).icon
 		_preview.show()
 	_preview.position = point - _preview.size / 2.0 - Vector2(0, 40 if _touch else 20)
 	for panel: Slots in [bag, chest]:
@@ -179,7 +174,7 @@ func _drag(point: Vector2) -> void:
 func _drop(point: Vector2) -> void:
 	var destination := bag if _source == chest else chest
 	var slot := Inventory.AUTO
-	if _preview.visible or _origin.distance_to(point) >= DRAG_DISTANCE:
+	if _is_drag(point):
 		destination = chest if chest.slot_at(point) != -1 else bag
 		slot = destination.slot_at(point)
 		if slot == -1 or (destination == _source and slot == _index):

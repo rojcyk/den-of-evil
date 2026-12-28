@@ -32,6 +32,7 @@ func _run() -> void:
 	await _check_covered_labels()
 	await _check_container_window()
 	await _check_moved_settings()
+	await _check_long_press_during_settings_drag()
 	await _unmount()
 	if FileAccess.file_exists(_settings_path):
 		DirAccess.remove_absolute(_settings_path)
@@ -155,6 +156,16 @@ func _check_touch_and_rotation() -> void:
 	await _ticks(2)
 	_record(showed_details and details.visible and stock.quantity_at(0) == 100 and bag.used() == 0,
 		"Touch hold and its release inspect without transferring the stack")
+	_touch(origin, true)
+	await _ticks(32)
+	showed_details = details.visible and "Gold coins" in details.text
+	ViewportInput.touch(root, origin + Vector2(1, 0), true, 0, true)
+	await _ticks(2)
+	_touch(origin + Vector2(1, 0), false)
+	await _ticks(2)
+	_record(showed_details and details.visible and stock.quantity_at(0) == 100 and bag.used() == 0
+		and _at_front(),
+		"The native long-press notification preserves item inspection and does not loot on release")
 	_tap(origin)
 	_record(stock.used() == 0 and bag.quantity_at(0) == 100 and _at_front(), "Touch tap takes the coins")
 
@@ -420,6 +431,28 @@ func _move_panel(panel: Control, header: Control, origin: Vector2, use_touch := 
 		_touch(dest, false)
 	else:
 		_mouse_drop(from, dest)
+
+
+func _check_long_press_during_settings_drag() -> void:
+	await _mount()
+	_viewport_click(_game.hud.gear)
+	await _ticks(3)
+	var panel := _game.hud.panel
+	var header := _game.hud.settings_header
+	var from := _center(header)
+	var move := Vector2(50, 20)
+	var expected := panel.position + move
+	_touch(from, true)
+	await _ticks(32)
+	ViewportInput.touch(root, from + Vector2(1, 0), true, 0, true)
+	await _ticks(2)
+	_touch_drag(from + move, from)
+	var after_notification := header.dragging and panel.position == expected
+	_touch(from + move, false)
+	_record(after_notification and not header.dragging and panel.position == expected
+		and _saved_position("settings_position") == expected and paused and _game.walk.tile == Vector2i.ZERO,
+		"The native long-press notification leaves a Settings title drag active during pause")
+	_escape()
 
 
 # The secondary finger acquires GUI focus before the primary one grabs the

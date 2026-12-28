@@ -130,6 +130,7 @@ func _check_scene_input() -> void:
 		"Left click through the main viewport moves the figure to the selected tile")
 	await _check_camera_input(game)
 	await _check_orbit_input(game)
+	await _check_remapped_orbit(game)
 
 
 func _check_camera_input(game: Game) -> void:
@@ -278,6 +279,59 @@ func _check_orbit_input(game: Game) -> void:
 		and _camera_angles(camera).distance_to(after_coast) < 0.01 and not camera.dragging
 		and Input.mouse_mode == mode,
 		"Focus loss clears held keys and restores the pointer mode")
+
+
+func _check_remapped_orbit(game: Game) -> void:
+	const ACTION := &"camera_orbit_right"
+	if not InputMap.has_action(ACTION):
+		_record(false, "Right orbit is available for remapping in InputMap")
+		return
+	var camera := game.camera
+	var start := _camera_angles(camera)
+	var original := InputMap.action_get_events(ACTION)
+	var binding := InputEventKey.new()
+	binding.keycode = KEY_K
+	InputMap.action_erase_events(ACTION)
+	InputMap.action_add_event(ACTION, binding)
+	_key_event(KEY_RIGHT, true)
+	for tick in range(8):
+		await physics_frame
+	_key_event(KEY_RIGHT, false)
+	var unbound := _camera_angles(camera).distance_to(start) < 0.01
+
+	var sink := Control.new()
+	sink.focus_mode = Control.FOCUS_ALL
+	game.hud.add_child(sink)
+	sink.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventKey:
+			sink.accept_event())
+	sink.grab_focus()
+	_key_event(KEY_K, true)
+	for tick in range(8):
+		await physics_frame
+	_key_event(KEY_K, false)
+	var consumed := _camera_angles(camera).distance_to(start) < 0.01
+
+	sink.release_focus()
+	_key_event(KEY_K, true)
+	for tick in range(8):
+		await physics_frame
+	var moved := wrapf(_camera_angles(camera).x - start.x, -180.0, 180.0) < -3.0
+	sink.grab_focus()
+	_key_event(KEY_K, false)
+	for tick in range(22):
+		await physics_frame
+	var stopped := _camera_angles(camera)
+	for tick in range(8):
+		await physics_frame
+	var settled := _camera_angles(camera).distance_to(stopped) < 0.01
+
+	sink.queue_free()
+	InputMap.action_erase_events(ACTION)
+	for event in original:
+		InputMap.action_add_event(ACTION, event)
+	_record(unbound and consumed and moved and settled and not game.walk.is_moving(),
+		"Remapped orbit starts only with an unhandled press and stops even when GUI consumes release")
 
 
 func _check_yard_and_settings() -> void:

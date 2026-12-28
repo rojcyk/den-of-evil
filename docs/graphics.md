@@ -29,6 +29,8 @@ Use **Blender** to block out, model, shade, rig and animate 3D assets. Use **God
 
 ### Interactive models
 
+For the yard's static walls, pillars and rocks, enable **Generate Physics** in the mesh's advanced import settings with a static body and triangle mesh shape. This supplies the picking geometry. The grid still determines movement and which edges block passage. Leave decorative items such as the rope free of picking shapes so clicks reach the ground.
+
 [InteractableView](../game/world/interactable_view.gd) builds one triangle picking shape per immutable imported mesh and caches it on that mesh for the resource's lifetime. Instances share the shape. Each view retains its own collision nodes, transforms, visibility and animation, so opening one chest leaves the others unchanged.
 
 Static props need no animation. The yard's animated views sample a non-looping `Open` clip on the model's `AnimationPlayer` using simulation progress, reversing it to close.

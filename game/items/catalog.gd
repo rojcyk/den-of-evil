@@ -1,11 +1,11 @@
 extends RefCounted
-## Items refer to stable IDs. A stack limit of one means one item per slot.
+## Register each definition once, keyed by its saved ID.
 
-const ITEMS := {
-	&"coins": {
-		"name": "Coins",
-		"description": "Gold coins stamped with a star.",
-		"icon": "res://game/ui/icons/coins.svg",
-		"stack_limit": 9999,
-	},
-}
+const ItemDefinition := preload("res://game/items/item_definition.gd")
+const COINS := preload("res://game/items/coins.tres")
+
+static var items: Dictionary[StringName, ItemDefinition] = {COINS.id: COINS}
+
+
+static func _static_init() -> void:
+	items.make_read_only()

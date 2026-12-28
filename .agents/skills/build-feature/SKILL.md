@@ -25,6 +25,8 @@ Read root `AGENTS.md`, `docs/README.md`, `docs/architecture.md` and the relevant
 
 Run `git status --short --untracked-files=all`, `git diff` and `git diff --cached`. Inspect relevant new files. Record existing work by path and, for shared files, by hunk. Preserve unrelated edits and exclude them from review. Clarify only consequential overlaps that cannot be separated. For work in progress, identify what remains. Route already implemented changes for review without rebuilding them.
 
+**Check Godot first.** Before choosing an implementation for a prototype or full build, check whether the project's version of Godot already supports the required behavior through a built-in node, resource, setting or API. If the fit is unclear, consult the documentation for that version or run a small test. Use the built-in feature wherever it fits. In the brief, name what Godot handles and explain any gap that requires custom code.
+
 Before editing, identify any baseline needed for a [visual comparison](references/visual-review.md) or [performance check](references/game-testing.md#performance-budgets). Have `test_writer` capture the original scenario when available and useful. For optimization requests, establish a repeatable real-time measurement before changing code. Keep performance runs separate from recordings.
 
 Give each agent the same short brief in the conversation. Include the user's words, relevant source paths, behavior and exclusions, binding requirements, acceptance checks, any required tests or docs, and protected paths or hunks. Include plan paths only when supplied and have each agent read the originals. Keep sensitive and unrelated material out of external reviews.
@@ -52,6 +54,8 @@ After the shared design, implementation and capture steps, have the implementer 
 End here unless the user requested further checks. Skip routine dual review, the full regression cycle, production docs and plan completion. Do not silently ship the experiment. When asked to turn the prototype into a full feature, treat it as work in progress. Revisit assumptions, remove or replace temporary shortcuts, integrate the result into normal play and run the full workflow.
 
 ## 4. Review the full build
+
+Include the project's Godot version and the reasons for any custom implementation in both review briefs. Verify that Codex and Opus each report their own check for duplicated Godot functionality. If either omits it, ask that reviewer to complete the check.
 
 Follow [the shared review brief](references/review-brief.md). Launch a fresh Codex `reviewer` and call the `claude_code` MCP server's `Agent` tool in parallel for a read-only Opus review. Use `codex-opus-reviewer` with `model` set to `opus` and `effort` set to `high`. Verify the resolved model and report missing reviewers explicitly. Give both the same scope, including relevant staged, unstaged and untracked work. Wait for actual reports or resolve failures as described there. Keep reviewers independent of each other's conclusions. Give the local reviewer access to the actual visual evidence. Treat confirmed visual defects like other findings. If the reviewed changes move underneath them, recheck the affected scope before triage.
 

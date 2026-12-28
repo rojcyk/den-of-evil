@@ -53,6 +53,7 @@ func _run() -> void:
 	_check_swung_leaf_links()
 	_check_house_swing_walk()
 	await _check_door_geometry()
+	await _check_static_obstacle_picking()
 	await _check_viewport_door()
 	await _check_redirect_and_pause()
 	await _check_touch()
@@ -466,6 +467,43 @@ func _span_at_heights(faces: PackedVector3Array, low: float, high: float, axis: 
 					var value := lerpf(a[axis], b[axis], (height - a.y) / (b.y - a.y))
 					span = Vector2(minf(span.x, value), maxf(span.y, value))
 	return span
+
+
+func _check_static_obstacle_picking() -> void:
+	await _mount_game()
+	var center := root.get_visible_rect().get_center()
+	ViewportInput.mouse_button(root, center, MOUSE_BUTTON_MIDDLE, true)
+	var tilt := InputEventMouseMotion.new()
+	tilt.position = center
+	tilt.relative = Vector2(0, 1000)
+	root.push_input(tilt, true)
+	ViewportInput.mouse_button(root, center, MOUSE_BUTTON_MIDDLE, false)
+	ViewportInput.mouse_button(root, center, MOUSE_BUTTON_WHEEL_DOWN, true, 16.0)
+
+	var obstacles := {
+		"stone wall": Vector3(-7.03, 0, -0.97),
+		"pillar": Vector3(-1.03, 0, 3.03),
+		"rock": Vector3(3.03, 0, -1.03),
+		"house wall": Vector3(-2.51, 0, 3.03),
+	}
+	for label: String in obstacles:
+		var point: Vector3 = obstacles[label]
+		# Compare the visible obstacle with the actual collision hit. On the
+		# house side, the edge occupies a ray without taking away the floor.
+		var screen := _game.camera.unproject_position(point)
+		var origin := _game.camera.project_ray_origin(screen)
+		var ray := _game.camera.project_ray_normal(screen)
+		var query := PhysicsRayQueryParameters3D.create(origin, origin + ray * _game.camera.far)
+		var hit := _game.get_world_3d().direct_space_state.intersect_ray(query)
+		var height: float = hit.position.y if not hit.is_empty() else -1.0
+		var selection := _game._pick(screen)
+		var tile := Vector2i((Vector2(point.x, point.z) + 0.5 * Vector2.ONE).floor())
+		var on_edge := label == "house wall"
+		_record(height > _game.ground.height_at(Vector2(point.x, point.z)) + 0.2
+			and root.get_visible_rect().has_point(screen) and selection != null
+			and (selection.tile == tile or (on_edge and selection.tile == tile + Vector2i.RIGHT))
+			and selection.primary == null and selection.ground == on_edge,
+			"Picking the %s hits solid geometry and preserves its floor rules" % label)
 
 
 func _check_viewport_door() -> void:

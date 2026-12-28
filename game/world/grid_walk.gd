@@ -11,10 +11,7 @@ var destination: Vector2i
 var position: Vector2
 var direction := Vector2i.ZERO
 var barrier: Door
-var grid: GridGraph:
-	set(value):
-		grid = value
-		_revision = -1
+var grid: GridGraph
 
 var _path: Array[Vector2i] = []
 var _next := 1
@@ -70,20 +67,38 @@ func move_to(target: Vector2i) -> bool:
 	if follow([target]):
 		return true
 
-	# A solid or sealed target falls back to actual reachable floor. Its own
-	# path may have failed because opening a leaf would isolate that tile.
+	# All cardinal neighbors tie for the minimum possible distance. Try
+	# them together before asking for the entire reachable component.
 	var goals: Array[Vector2i] = []
+	for side: Vector2i in [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN]:
+		var cell := target + side
+		var door: Door = grid.doors.get(cell)
+		if grid.has_floor(cell) and not (door and door.claims_floor()):
+			goals.append(cell)
+	if not goals.is_empty() and follow(goals, null, false):
+		# A later unlock must not add another side of the obstacle to
+		# this command. Keep ties rejected only by a projected swing.
+		for i in range(_goals.size() - 1, -1, -1):
+			if grid.known_separate(tile, _goals[i]):
+				_goals.remove_at(i)
+		return true
+
+	goals.clear()
 	var nearest := BOUNDS.size.length_squared()
 	for cell in grid.reachable(tile):
-		var door: Door = grid.doors.get(cell)
-		if cell == target or (door and not door.is_edge and not door.is_open):
-			continue
 		var distance := cell.distance_squared_to(target)
+		if distance == 0 or distance > nearest:
+			continue
+		var door: Door = grid.doors.get(cell)
+		if door and door.claims_floor():
+			continue
+		if distance == 1:
+			# Already tried above. A projected swing can rule out every tie.
+			return false
 		if distance < nearest:
 			nearest = distance
 			goals.clear()
-		if distance == nearest:
-			goals.append(cell)
+		goals.append(cell)
 	return follow(goals, null, false)
 
 
@@ -95,7 +110,7 @@ func follow(goals: Array[Vector2i], operating: Door = null, approach_locks := tr
 	var reverse: Array[Vector2i] = []
 	if between:
 		reverse = _best_path(back, goals, operating, false)
-	if route.is_empty() and reverse.is_empty() and approach_locks:
+	if route.is_empty() and reverse.is_empty() and approach_locks and grid.has_locks():
 		# Only consider a lock if there is no ordinary way to reach any goal.
 		route = _best_path(forward, goals, operating, true)
 		if between:

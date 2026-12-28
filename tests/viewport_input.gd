@@ -18,11 +18,13 @@ static func mouse_button(viewport: Viewport, point: Vector2, button: MouseButton
 	viewport.push_input(event, true)
 
 
-static func touch(viewport: Viewport, point: Vector2, down: bool, index := 0) -> void:
+static func touch(viewport: Viewport, point: Vector2, down: bool, index := 0,
+		long_press := false) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = index
 	event.position = point
 	event.pressed = down
+	event.long_press = long_press
 	viewport.push_input(event, true)
 
 

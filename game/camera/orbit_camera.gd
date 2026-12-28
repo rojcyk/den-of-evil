@@ -6,6 +6,12 @@ const UNITS_PER_TURN := 2048.0
 const RADIANS_PER_UNIT := TAU / UNITS_PER_TURN
 const MIN_PITCH := 128.0
 const MAX_PITCH := UNITS_PER_TURN / 4.0
+const DIRECTIONS := {
+	&"camera_orbit_left": Vector2.LEFT,
+	&"camera_orbit_right": Vector2.RIGHT,
+	&"camera_tilt_up": Vector2.UP,
+	&"camera_tilt_down": Vector2.DOWN,
+}
 const KEY_SPEED := Vector2(600.0, 300.0)
 const KEY_RESPONSE := 35.0  # Roughly 20 ms to halve the remaining speed difference.
 const DEFAULT_ZOOM := 512.0
@@ -18,7 +24,7 @@ const FOCAL_LENGTH_PX := DEFAULT_DISTANCE * 72.0
 var dragging := false
 var _mouse_origin: Vector2
 var _previous_mode: Input.MouseMode
-var _arrows: Array[Key] = []
+var _held: Array[StringName] = []
 var _key_velocity := Vector2.ZERO
 var _zoom := DEFAULT_ZOOM
 
@@ -43,7 +49,7 @@ func _notification(what: int) -> void:
 
 
 func _cancel_input(restore_pointer := false) -> void:
-	_arrows.clear()
+	_held.clear()
 	_key_velocity = Vector2.ZERO
 	_end_drag(restore_pointer)
 
@@ -61,8 +67,10 @@ func _end_drag(restore_pointer := true) -> void:
 
 func _input(event: InputEvent) -> void:
 	# Finish gestures even if the pointer has crossed a UI control.
-	if event is InputEventKey and not event.pressed:
-		_arrows.erase(event.keycode)
+	if not _held.is_empty() and event.is_released():
+		for action: StringName in DIRECTIONS:
+			if event.is_action_released(action):
+				_held.erase(action)
 	if not dragging:
 		return
 	if event is InputEventMouseMotion:
@@ -78,10 +86,14 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not current or not event.is_pressed():
 		return
-	if event is InputEventKey and event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
-		if not event.echo and event.keycode not in _arrows:
-			_arrows.append(event.keycode)
-	elif event is InputEventMouseButton:
+	# Only track presses the GUI passed through. Global polling includes UI input.
+	for action: StringName in DIRECTIONS:
+		if event.is_action_pressed(action, true):
+			if not event.is_echo() and action not in _held:
+				_held.append(action)
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventMouseButton:
 		match event.button_index:
 			MOUSE_BUTTON_MIDDLE:
 				_key_velocity = Vector2.ZERO
@@ -103,11 +115,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if dragging or (_arrows.is_empty() and _key_velocity == Vector2.ZERO):
+	if dragging or (_held.is_empty() and _key_velocity == Vector2.ZERO):
 		return
-	var x := int(KEY_RIGHT in _arrows) - int(KEY_LEFT in _arrows)
-	var y := int(KEY_DOWN in _arrows) - int(KEY_UP in _arrows)
-	var target := Vector2(x, y) * KEY_SPEED
+	var target := Vector2.ZERO
+	for action in _held:
+		target += DIRECTIONS[action] * KEY_SPEED
 	# Integrate the speed ramp over this frame so travel is independent of frame rate.
 	var previous := _key_velocity
 	_key_velocity = target + (previous - target) * exp(-KEY_RESPONSE * delta)

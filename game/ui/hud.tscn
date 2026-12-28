@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/ui/hud.gd" id="1_hud"]
-[ext_resource type="Script" path="res://game/ui/setting_switch.gd" id="2_switch"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/settings.svg" id="2_gear"]
 [ext_resource type="Script" path="res://game/ui/action_menu.gd" id="3_action_menu"]
 [ext_resource type="PackedScene" path="res://game/ui/inventory_view.tscn" id="4_items"]
 [ext_resource type="Script" path="res://game/ui/window_header.gd" id="5_header"]
@@ -87,8 +87,10 @@ offset_bottom = 54.0
 tooltip_text = "Settings"
 focus_mode = 0
 mouse_force_pass_scroll_events = false
-theme_type_variation = &"ToolbarButton"
+theme_type_variation = &"SettingsButton"
 toggle_mode = true
+icon = ExtResource("2_gear")
+icon_alignment = 1
 
 [node name="Settings" type="PanelContainer" parent="."]
 visible = false
@@ -131,50 +133,49 @@ text = "×"
 [node name="Divider" type="HSeparator" parent="Settings/Rows"]
 layout_mode = 2
 
-[node name="Grid" type="Button" parent="Settings/Rows"]
+[node name="Grid" type="CheckButton" parent="Settings/Rows"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_vertical = 3
 tooltip_text = "Show grid lines"
 theme_type_variation = &"SettingSwitch"
 text = "Grid"
-script = ExtResource("2_switch")
 
 [node name="GridDivider" type="HSeparator" parent="Settings/Rows"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="FpsCounter" type="Button" parent="Settings/Rows"]
+[node name="FpsCounter" type="CheckButton" parent="Settings/Rows"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
 text = "FPS counter"
-script = ExtResource("2_switch")
 
 [node name="FpsDivider" type="HSeparator" parent="Settings/Rows"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="RouteLine" type="Button" parent="Settings/Rows"]
+[node name="RouteLine" type="CheckButton" parent="Settings/Rows"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
 text = "Route line"
-script = ExtResource("2_switch")
 
 [node name="RouteDivider" type="HSeparator" parent="Settings/Rows"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="UnevenTerrain" type="Button" parent="Settings/Rows"]
+[node name="UnevenTerrain" type="CheckButton" parent="Settings/Rows"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_vertical = 3
 tooltip_text = "Compare with the flat yard for this session"
 theme_type_variation = &"SettingSwitch"
-toggle_mode = true
 button_pressed = true
 text = "Uneven terrain"
-script = ExtResource("2_switch")

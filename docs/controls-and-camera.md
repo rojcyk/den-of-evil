@@ -21,6 +21,10 @@ The working bindings follow the Old School RuneScape interaction model. The same
 
 On desktop, Escape cancels an active window drag. Otherwise it can close Settings. All actions needed for play must remain accessible with the primary input device.
 
+Edit the four `camera_orbit_*` and `camera_tilt_*` actions in **Project Settings → Input Map** to change the arrow bindings. A press starts camera motion only if the UI passes it through. Releasing the key stops the input even over a control.
+
+World actions and item inspection use a 450 ms hold. Keep [TouchFilter](../game/touch_filter.gd) after the HUD in the main scene so it receives input first, including during pause. It consumes the extra long-press notification that iOS can send for an existing contact. The original gesture keeps its target and release.
+
 ## Camera behavior
 
 Keep the player centered as the character moves. The camera can orbit continuously in either direction. Camera gestures change the view without changing the route, target or movement speed.

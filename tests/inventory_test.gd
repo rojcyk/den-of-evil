@@ -2,16 +2,13 @@ extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/inventory_test.gd.
 
 const Inventory := preload("res://game/items/inventory.gd")
+const ItemDefinition := preload("res://game/items/item_definition.gd")
 const Session := preload("res://game/items/item_session.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const Chest := preload("res://game/world/chest.gd")
 const World := preload("res://game/world/world_simulation.gd")
 const Actor := preload("res://game/world/interaction_controller.gd")
 
-const ITEMS := {
-	&"token": {"stack_limit": 3},
-	&"relic": {"stack_limit": 1},
-}
 const CELL := Vector2i(0, -2)
 const FRONT := Vector2i(0, -1)
 const SIDE := Vector2i(1, -2)
@@ -19,9 +16,16 @@ const STEP := 1.0 / 60.0
 
 var _passed := 0
 var _failed := 0
+var _items: Dictionary[StringName, ItemDefinition] = {}
 
 
 func _initialize() -> void:
+	for id: StringName in [&"token", &"relic"]:
+		var definition := ItemDefinition.new()
+		definition.id = id
+		definition.stack_limit = 3 if id == &"token" else 1
+		_items[id] = definition
+	_check_shared_definitions()
 	_check_stack_capacity()
 	_check_slot_transfers()
 	_check_take_all()
@@ -32,20 +36,35 @@ func _initialize() -> void:
 	quit(1 if _failed else 0)
 
 
+func _check_shared_definitions() -> void:
+	var bag := Inventory.new(2)
+	var chest := Inventory.new(2)
+	var added := bag.add(&"coins", 10000)
+	chest.add(&"coins", 100)
+	var coins := bag.definition_at(0)
+	_record(coins != null and coins == bag.definition_at(1) and coins == chest.definition_at(0)
+		and coins.id == &"coins" and coins.name == "Coins" and coins.description == "Gold coins stamped with a star."
+		and coins.icon != null and coins.stack_limit == 9999,
+		"Inventories share the same typed coin definition, with its stable ID, tooltip, icon and stack limit")
+	_record(added == 10000 and _quantities(bag) == [9999, 1] and _quantities(chest) == [100, 0]
+		and chest.definition_at(1) == null and chest.definition_at(-1) == null,
+		"Shared definitions keep quantities independent and empty or invalid slots have no definition")
+
+
 func _check_stack_capacity() -> void:
-	var bag := Inventory.new(3, ITEMS)
+	var bag := Inventory.new(3, _items)
 	_record(bag.capacity == 3 and bag.used() == 0 and bag.quantity_at(-1) == 0
 		and bag.item_at(3) == &"", "Storage begins as an empty fixed number of slots")
 	var first := bag.add(&"token", 2)
 	var added := bag.add(&"token", 8)
 	_record(first == 2 and added == 7 and _quantities(bag) == [3, 3, 3] and bag.used() == 3,
 		"Adding items tops up stacks first and reports only the units that fit")
-	var reordered := Inventory.new(3, ITEMS)
+	var reordered := Inventory.new(3, _items)
 	reordered.add(&"token", 2)
 	reordered.transfer_to(0, reordered, 2)
 	_record(reordered.add(&"token", 2) == 2 and _quantities(reordered) == [1, 0, 3],
 		"Automatic placement merges with a later matching stack before filling earlier empty slots")
-	var relics := Inventory.new(3, ITEMS)
+	var relics := Inventory.new(3, _items)
 	_record(relics.add(&"relic", 4) == 3 and _quantities(relics) == [1, 1, 1],
 		"An item with a stack limit of one occupies one slot per copy")
 	var writes := [0]
@@ -56,8 +75,8 @@ func _check_stack_capacity() -> void:
 
 
 func _check_slot_transfers() -> void:
-	var source := Inventory.new(2, ITEMS)
-	var dest := Inventory.new(3, ITEMS)
+	var source := Inventory.new(2, _items)
+	var dest := Inventory.new(3, _items)
 	source.add(&"token", 3)
 	dest.add(&"token", 2)
 	dest.add(&"relic", 1)
@@ -99,8 +118,8 @@ func _observe_transfer(observations: Array, source: Inventory, dest: Inventory) 
 
 
 func _check_take_all() -> void:
-	var source := Inventory.new(3, ITEMS)
-	var dest := Inventory.new(2, ITEMS)
+	var source := Inventory.new(3, _items)
+	var dest := Inventory.new(2, _items)
 	source.add(&"token", 8)
 	dest.add(&"token", 2)
 	_record(source.transfer_all_to(dest) == 4 and _quantities(source) == [0, 2, 2]
@@ -108,7 +127,7 @@ func _check_take_all() -> void:
 	_record(source.transfer_all_to(dest) == 0 and source.transfer_all_to(source) == 0
 		and _quantities(source) == [0, 2, 2] and _quantities(dest) == [3, 3],
 		"Repeated Take All while full cannot lose or duplicate any loot")
-	var empty := Inventory.new(3, ITEMS)
+	var empty := Inventory.new(3, _items)
 	_record(source.transfer_all_to(empty) == 4 and source.used() == 0 and empty.used() == 2
 		and empty.quantity_at(0) + empty.quantity_at(1) == 4,
 		"Take All can collect prior leftovers after space becomes available")

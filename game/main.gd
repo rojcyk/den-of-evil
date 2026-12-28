@@ -16,7 +16,6 @@ const NO_HOVER := Vector2(1e6, 1e6)
 var _previous_position := Vector2.ZERO
 var _notice := ""
 var _notice_center: Vector2
-var _notice_time := 0.0
 
 @onready var yard: TestYard = $TestYard
 @onready var world := WorldSimulation.new(yard.cells, yard.doors, yard.walls, yard.targets)
@@ -24,7 +23,7 @@ var _notice_time := 0.0
 @onready var items := ItemSession.new(actor)
 @onready var walk := actor.walk
 @onready var hud: HUD = $HUD
-@onready var terrain_switch: Button = hud.get_node("%UnevenTerrain")
+@onready var terrain_switch: CheckButton = hud.get_node("%UnevenTerrain")
 @onready var elevation: Label = $HUD/Elevation
 @onready var ground: Ground = $Ground
 @onready var route: RouteLine = $RouteLine
@@ -33,6 +32,7 @@ var _notice_time := 0.0
 @onready var mannequin: Node3D = $Player/Mannequin
 @onready var grid: ShaderMaterial = $Ground.material_override
 @onready var fps_label: Label = $HUD/FPS
+@onready var _notice_timer: Timer = $Notice
 
 
 func _ready() -> void:
@@ -44,6 +44,7 @@ func _ready() -> void:
 	hud.action_menu.chosen.connect(_interact)
 	hud.action_menu.ground_chosen.connect(_walk_to)
 	actor.resolved.connect(_show_result)
+	_notice_timer.timeout.connect(_clear_notice)
 	$WorldPointer.pick = _pick
 	$WorldPointer.selected.connect(_select)
 	terrain_switch.toggled.connect(_set_terrain)
@@ -94,22 +95,29 @@ func _select(selection: WorldPick, screen: Vector2, context: bool) -> void:
 
 func _walk_to(tile: Vector2i) -> void:
 	if actor.move_to(tile):
-		_notice = ""
+		_clear_notice()
 		_update_route()
 
 
 func _interact(target: Interactable, action: StringName) -> void:
-	_notice = ""
+	_clear_notice()
 	actor.interact(target, action)
 	_update_route()
 
 
 func _show_result(target: Interactable, _action: StringName, result: Interactable.Result) -> void:
+	if result.message.is_empty():
+		_clear_notice()
+		return
 	_notice = result.message
 	_notice_center = target.center if target else walk.position
-	_notice_time = 1.6
-	if not _notice.is_empty():
-		_update_hint(null)
+	_notice_timer.start()
+	_update_hint(null)
+
+
+func _clear_notice() -> void:
+	_notice_timer.stop()
+	_notice = ""
 
 
 func _pick(screen: Vector2) -> WorldPick:
@@ -142,10 +150,6 @@ func _ray_target(screen: Vector2) -> WorldPick:
 
 
 func _physics_process(delta: float) -> void:
-	if not _notice.is_empty():
-		_notice_time -= delta
-		if _notice_time <= 0.0:
-			_notice = ""
 	_previous_position = walk.position
 	world.advance(delta)
 	items.check_access()

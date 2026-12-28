@@ -1,4 +1,4 @@
-extends StaticBody3D
+extends Node3D
 ## A tile can have walls on its edges and an item on its floor without being solid.
 
 const Interactable := preload("res://game/world/interactable.gd")
@@ -22,7 +22,6 @@ var ground_items: Dictionary[Vector2i, Node3D] = {}
 var doors: Dictionary[Vector2i, Door] = {}
 var chest := Chest.new(Vector2i(0, -6))
 var targets: Array[Interactable] = [chest]
-var _shapes: Dictionary[StringName, Shape3D] = {}
 
 
 func _init() -> void:
@@ -87,13 +86,6 @@ func _place_obstacle(kind: StringName, center: Vector2, facing := Vector2i.DOWN)
 	model.position = Vector3(center.x, 0, center.y)
 	model.rotation.y = atan2(facing.x, facing.y)
 	add_child(model)
-	if not _shapes.has(kind):
-		var visual: MeshInstance3D = model.find_children("*", "MeshInstance3D")[0]
-		_shapes[kind] = visual.mesh.create_trimesh_shape()
-	var collider := CollisionShape3D.new()
-	collider.shape = _shapes[kind]
-	collider.transform = model.transform
-	add_child(collider)
 
 
 func _place_item(scene: PackedScene, tile: Vector2i, offset: Vector2) -> void:

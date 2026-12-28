@@ -48,15 +48,23 @@ While approaching, the controller listens for `actions_changed` on its pending t
 
 To add another object like the chest, extend [Interactable](../game/world/interactable.gd). Supply `actions()`, `action_cells()` and `perform()`, which returns a result with success and an optional message. The first action is the default unless overridden. Set `solid` for a blocking footprint. Emit `actions_changed` when choices change and `changed` to update the view. Register the object with the world and place its [view](graphics.md#interactive-models) in the scene. Only objects that control passage need gate logic.
 
-### Future dynamic spawning
+### Route searches
 
-When adding dynamic spawning, batch object creation and removal. [WorldSimulation](../game/world/world_simulation.gd) currently rebuilds the navigation grid for each solid object or door removed. Apply occupancy changes together and update the grid once per batch. Spread large batches of 3D view creation and removal across frames to avoid stalls during play.
+The [navigation graph](../game/world/grid_graph.gd) checks Godot's shortest path against the current restrictions. A lock or door leaf off that path costs no per-neighbor filtering. When the path crosses a blocked link, a search from both sides can find a detour or identify a disconnected region. Walkers share complete regions and confirmed detours across blocked links. Routes that approach a lock use separate reachability results. A projected door swing or the position needed to operate a door applies only to the current query. Changes to locks, leaves or occupied floor invalidate these results.
 
-Repeat the 1,024-chest stress test while the player moves. Measure frame times during both spawning and removal against the [frame rate targets](graphics.md#frame-rate-targets).
+For a [blocked destination](navigation.md#destinations-and-actions), the walker first compares all four neighboring tiles together. If none works, it uses the reachable region to find the nearest floor. The walker still compares legal walking distances, including any part of a step already taken.
+
+### Removing objects
+
+The [navigation graph](../game/world/grid_graph.gd) omits fixed obstacles and disables the AStar2D points under removable solids. [WorldSimulation](../game/world/world_simulation.gd) counts overlapping solids. Removing the last one restores the floor and any legal diagonals. Removing a door restores local connections while respecting walls and other gates. Walkers keep the same graph and recheck a changed route at a tile center.
+
+When adding dynamic spawning, batch occupancy changes and spread large batches of 3D view creation and removal across frames. Repeat the 1,024-chest stress test while the player moves. Measure frame times during both spawning and removal against the [frame rate targets](graphics.md#frame-rate-targets).
 
 ## Item storage
 
-The [catalog](../game/items/catalog.gd) maps stable item IDs to names, descriptions, icons and stack limits. A limit of one gives each item its own slot. The player bag and chest each use [Inventory](../game/items/inventory.gd) with their own capacity. Transfers report the quantity moved and notify observers after both sides agree.
+To add an item, create an [item definition](../game/items/item_definition.gd) resource like [coins.tres](../game/items/coins.tres) and register it in the [catalog](../game/items/catalog.gd) under its unique, stable ID. The resource holds the name, description, icon texture and stack limit. A limit of one gives each item its own slot.
+
+The player bag and chest share definitions. Each [Inventory](../game/items/inventory.gd) owns its capacity and stores item IDs and quantities per stack. Transfers report the quantity moved and notify observers after both sides agree.
 
 [ItemSession](../game/items/item_session.gd) grants chest access after a successful **Open** or **Search**. It rechecks target registration, action availability and the actor's position before a transfer. The [inventory UI](../game/ui/inventory_view.gd) reuses one container panel, binds it to the active chest and submits transfers through that session. Each chest keeps its own contents and lock state. The [yard](../game/world/test_yard.gd) supplies the starting coins.
 

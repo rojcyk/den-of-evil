@@ -13,28 +13,25 @@ var _actors: Array[InteractionController] = []
 var _targets: Dictionary[Interactable, bool] = {}
 var _active: Dictionary[Interactable, bool] = {}
 var _at: Dictionary[Vector2i, Array] = {}
-var _doors: Dictionary[Vector2i, Door]
-var _walls: Dictionary
-var _cells: Dictionary
+var _solids: Dictionary[Vector2i, int] = {}
 
 
 func _init(cells: Dictionary = {}, doors: Dictionary[Vector2i, Door] = {}, walls: Dictionary = {},
 		targets: Array[Interactable] = []) -> void:
-	_cells = cells
-	_doors = doors.duplicate()
-	_walls = walls
-	for tile in _doors:
-		_doors[tile].occupied = _occupied
-		_register(_doors[tile])
+	for tile in doors:
+		doors[tile].occupied = _occupied
+		_register(doors[tile])
 	for target in targets:
 		_register(target)
-	_build_grid()
+	grid = GridGraph.new(cells, doors, walls, _solids)
 
 
 func _register(target: Interactable) -> void:
 	if _targets.has(target):
 		return
 	_targets[target] = true
+	if target.solid:
+		_solids[target.tile] = _solids.get(target.tile, 0) + 1
 	target.actions_changed.connect(_wake.bind(target))
 	_wake(target)
 	for tile in target.context_cells():
@@ -54,17 +51,6 @@ func _occupied(cell: Vector2i) -> bool:
 	return false
 
 
-func _build_grid() -> void:
-	var blockers := {}
-	blockers.merge(_cells)
-	for target in _targets:
-		if target.solid:
-			blockers[target.tile] = &"solid"
-	grid = GridGraph.new(blockers, _doors, _walls)
-	for actor in _actors:
-		actor.walk.grid = grid
-
-
 func remove_target(target: Interactable) -> void:
 	if not _targets.erase(target):
 		return
@@ -74,9 +60,12 @@ func remove_target(target: Interactable) -> void:
 		_at[tile].erase(target)
 	if target is Door:
 		target.occupied = Callable()
-		_doors.erase(target.tile)
-	if target.solid or target is Door:
-		_build_grid()
+		grid.remove_door(target)
+	if target.solid:
+		_solids[target.tile] -= 1
+		if _solids[target.tile] == 0:
+			_solids.erase(target.tile)
+			grid.clear_solid(target.tile)
 	target.removed.emit()
 
 

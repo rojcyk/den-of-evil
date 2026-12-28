@@ -5,17 +5,18 @@ const WorldPick := preload("res://game/world/world_pick.gd")
 
 signal selected(target: WorldPick, screen: Vector2, context: bool)
 
-const LONG_PRESS := 0.45
 const TAP_SLOP := 12.0
 
 var pick: Callable
 var _touch: InputEventScreenTouch
 var _tap: InputEventScreenTouch
 var _target: WorldPick
-var _held := 0.0
+
+@onready var _hold: Timer = $Hold
 
 
 func _ready() -> void:
+	_hold.timeout.connect(_show_context)
 	get_window().focus_exited.connect(_cancel)
 	get_viewport().size_changed.connect(_cancel)
 
@@ -26,6 +27,7 @@ func _notification(what: int) -> void:
 
 
 func _cancel() -> void:
+	_hold.stop()
 	_touch = null
 	_tap = null
 	_target = null
@@ -46,7 +48,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# then choose the action from its current state when the gesture resolves.
 		_touch = event
 		_target = pick.call(event.position)
-		_held = 0.0
+		_hold.start()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -62,15 +64,13 @@ func _input(event: InputEvent) -> void:
 		if (not event.pressed and not event.canceled and event.index == _touch.index
 				and event.position.distance_to(_touch.position) <= TAP_SLOP):
 			# Only dispatch a release that survives GUI handling.
+			_hold.stop()
 			_tap = event
 			_touch = null
 		else:
 			_cancel()
 
 
-func _physics_process(delta: float) -> void:
-	if _touch:
-		_held += delta
-		if _held >= LONG_PRESS:
-			selected.emit(_target, _touch.position, true)
-			_cancel()
+func _show_context() -> void:
+	selected.emit(_target, _touch.position, true)
+	_cancel()

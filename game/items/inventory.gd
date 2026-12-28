@@ -3,6 +3,7 @@ extends RefCounted
 ## both inventories agree on the quantity moved.
 
 const Catalog := preload("res://game/items/catalog.gd")
+const ItemDefinition := preload("res://game/items/item_definition.gd")
 const AUTO := -1
 
 signal changed
@@ -19,10 +20,10 @@ var capacity: int:
 	get: return _slots.size()
 
 var _slots: Array[Stack] = []
-var _items: Dictionary
+var _items: Dictionary[StringName, ItemDefinition]
 
 
-func _init(size: int, items := Catalog.ITEMS) -> void:
+func _init(size: int, items := Catalog.items) -> void:
 	_slots.resize(maxi(0, size))
 	_items = items
 
@@ -41,8 +42,8 @@ func quantity_at(index: int) -> int:
 	return _slots[index].quantity if item_at(index) != &"" else 0
 
 
-func definition_at(index: int) -> Dictionary:
-	return _items.get(item_at(index), {})
+func definition_at(index: int) -> ItemDefinition:
+	return _items.get(item_at(index))
 
 
 # Initial contents and later rewards use the same stacking rules as a transfer.
@@ -76,11 +77,12 @@ func transfer_all_to(destination) -> int:
 
 
 func _place(item: StringName, quantity: int, slot: int) -> int:
-	if quantity <= 0 or item == &"" or not _items.has(item) or slot < AUTO or slot >= capacity:
+	if quantity <= 0 or item == &"" or slot < AUTO or slot >= capacity:
 		return 0
-	var limit: int = _items[item].stack_limit
-	if limit <= 0:
+	var definition: ItemDefinition = _items.get(item)
+	if not definition or definition.stack_limit <= 0:
 		return 0
+	var limit := definition.stack_limit
 	if slot != AUTO:
 		return _fill(slot, item, quantity, limit)
 

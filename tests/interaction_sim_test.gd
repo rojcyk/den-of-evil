@@ -56,6 +56,12 @@ func _run() -> void:
 	_check_world_clock()
 	_check_changed_lock()
 	_check_occupied_passage()
+	_check_removed_solids()
+	_check_removed_doors()
+	_check_shared_gate_removal()
+	_check_shared_gate_swing()
+	_check_facing_gate_projection()
+	_check_perpendicular_door_removal()
 	_check_lifetime()
 	print("Interaction simulation tests: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
@@ -308,6 +314,191 @@ func _check_occupied_passage() -> void:
 	_finish(world, operator)
 	_record(not closed.locked and results.messages() == ["Doorway occupied"],
 		"Lock refuses to secure a closed stone threshold occupied by a second actor")
+
+
+func _check_removed_solids() -> void:
+	var blocked := Vector2i.RIGHT
+	var fixed := Vector2i(2, 1)
+	var goal := Vector2i.ONE
+	var first := Chest.new(blocked)
+	var second := Chest.new(blocked)
+	var on_rock := Chest.new(fixed)
+	var world := World.new({fixed: &"rock"}, {}, {}, [first, second, on_rock])
+	var graph := world.grid
+	var actor := world.add_actor()
+	var original_revision := graph.revision
+	actor.move_to(goal)
+	var blocked_before := (not graph.has_floor(blocked) and not graph.reachable(SPAWN).has(blocked)
+		and graph.path(SPAWN, blocked).is_empty() and not graph.connected(SPAWN, goal)
+		and actor.walk.remaining_route() == [Vector2i.DOWN, goal])
+
+	world.remove_target(first)
+	world.remove_target(on_rock)
+	_record(blocked_before and world.grid == graph and not graph.has_floor(blocked)
+		and not graph.has_floor(fixed) and not graph.connected(SPAWN, goal)
+		and graph.revision == original_revision,
+		"Removing one overlapping object or an object over a rock leaves the occupied floor and corner blocked")
+
+	world.remove_target(second)
+	var floors := (world.grid == graph and actor.walk.grid == graph and graph.has_floor(blocked)
+		and graph.reachable(SPAWN).has(blocked) and graph.path(SPAWN, blocked) == [SPAWN, blocked]
+		and not graph.has_floor(fixed))
+	world.advance(STEP)
+	var replanned := actor.walk.remaining_route() == [goal] and graph.revision > original_revision
+	_finish(world, actor)
+	_record(floors and graph.connected(SPAWN, goal) and replanned and _resting(actor, goal),
+		"Removing the last solid restores floor and diagonals and replans the existing walk on the same graph")
+
+
+func _check_removed_doors() -> void:
+	var edge := Door.new(SPAWN, Vector2i.RIGHT, true)
+	var thick := Door.new(Vector2i(5, 0))
+	thick.locked = true
+	var doors: Dictionary[Vector2i, Door] = {edge.tile: edge, thick.tile: thick}
+	var walls := {Vector2i.RIGHT: [Vector2i.DOWN]}
+	var world := World.new({}, doors, walls)
+	var graph := world.grid
+	var swung := edge.perform(&"Open").success and not graph.connected(SPAWN, Vector2i.DOWN)
+	var threshold := thick.tile
+	var edges_before := (graph.gate(SPAWN, Vector2i.RIGHT) == edge
+		and not graph.connected(SPAWN, Vector2i(1, -1))
+		and graph.gate(threshold, threshold + Vector2i.DOWN) == thick
+		and not graph.connected(threshold, threshold + Vector2i.RIGHT))
+	var revision := graph.revision
+	world.remove_target(edge)
+	var restored := (graph.revision > revision and graph.gate(SPAWN, Vector2i.RIGHT) == null
+		and graph.connected(SPAWN, Vector2i.DOWN) and graph.connected(SPAWN, Vector2i.RIGHT)
+		and graph.connected(SPAWN, Vector2i(1, -1)) and not graph.connected(SPAWN, Vector2i.ONE)
+		and graph.gate(threshold, threshold + Vector2i.DOWN) == thick)
+	_record(swung and edges_before and restored and world.grid == graph,
+		"Removing an open edge door clears its leaf and gate while retaining the adjacent wall and other gates")
+
+	revision = graph.revision
+	world.remove_target(thick)
+	var restored_threshold := (graph.revision > revision and graph.gate(threshold, threshold + Vector2i.DOWN) == null
+		and graph.has_floor(threshold) and graph.connected(threshold, threshold + Vector2i.RIGHT)
+		and graph.path(threshold + Vector2i.LEFT, threshold + Vector2i.RIGHT)
+			== [threshold + Vector2i.LEFT, threshold, threshold + Vector2i.RIGHT])
+	revision = graph.revision
+	var changed_removed := edge.perform(&"Close").success and thick.perform(&"Unlock").success
+	_record(restored_threshold and changed_removed and world.grid == graph and graph.revision == revision,
+		"Removing a locked thick door restores its direct floor route and detached doors cannot change the graph")
+
+
+func _check_shared_gate_removal() -> void:
+	for near_first: bool in [true, false]:
+		for remove_near: bool in [true, false]:
+			var near := Door.new(SPAWN)
+			var far := Door.new(Vector2i.DOWN)
+			var removed := near if remove_near else far
+			var remaining := far if remove_near else near
+			remaining.locked = true
+			var doors: Dictionary[Vector2i, Door] = {}
+			for door: Door in [near, far] if near_first else [far, near]:
+				doors[door.tile] = door
+			var world := World.new({}, doors, {near.tile: [Vector2i.DOWN]})
+			var graph := world.grid
+			var gate_locked := (graph.gate(near.tile, far.tile) == remaining
+				and graph.gate(far.tile, near.tile) == remaining and not graph.connected(near.tile, far.tile))
+			var actor := world.add_actor(removed.tile * 2 - remaining.tile)
+			var results := Results.new()
+			results.observe(actor)
+			actor.move_to(remaining.tile)
+			_finish(world, actor)
+			var first_tile := near.tile if near_first else far.tile
+			_record(gate_locked and _resting(actor, removed.tile)
+				and results.count(remaining, &"Open", false) == 1 and results.messages() == ["Door locked"],
+				"With %s registered first, the player stops at the locked door at %s on a shared edge"
+				% [first_tile, remaining.tile])
+
+			world.remove_target(removed)
+			var kept_lock := graph.gate(near.tile, far.tile) == remaining and not graph.connected(near.tile, far.tile)
+			var unlocked := remaining.perform(&"Unlock").success
+			var open_approach := graph.connected(near.tile, far.tile)
+			world.remove_target(remaining)
+			_record(world.grid == graph and kept_lock and unlocked and open_approach
+				and not graph.connected(near.tile, far.tile) and graph.gate(near.tile, far.tile) == null,
+				"With %s registered first, removing %s keeps the other gate until only the wall remains"
+				% [first_tile, removed.tile])
+
+
+func _check_shared_gate_swing() -> void:
+	var rear := Vector2i.LEFT
+	var entry := Vector2i.RIGHT
+	for facing_edge: bool in [false, true]:
+		for start: Vector2i in [SPAWN, Vector2i.DOWN]:
+			var outgoing := Door.new(SPAWN, Vector2i.RIGHT, true)
+			var incoming := Door.new(entry, Vector2i.LEFT, facing_edge)
+			var blockers := {entry + Vector2i.DOWN: &"rock"}
+			var world := World.new(blockers, {outgoing.tile: outgoing, incoming.tile: incoming})
+			var actor := world.add_actor(start)
+			actor.move_to(entry)
+			var cleared := false
+			var safe_swing := true
+			var safe_crossing := false
+			for tick in range(120):
+				world.advance(STEP)
+				cleared = cleared or actor.walk.tile == rear
+				safe_swing = safe_swing and (not outgoing.is_open or cleared)
+				if actor.walk.occupies(entry):
+					safe_crossing = (outgoing.is_open and incoming.is_open
+						and not outgoing.swinging() and not incoming.swinging())
+					break
+				if not actor.walk.is_moving():
+					break
+			_finish(world, actor)
+			_record(cleared and safe_swing and safe_crossing and _resting(actor, entry),
+				"From %s the player clears the swing before crossing into a shared %s doorway"
+				% [start, "edge" if facing_edge else "thick"])
+
+
+func _check_facing_gate_projection() -> void:
+	var entry := Vector2i.RIGHT
+	var goal := entry + Vector2i.UP
+	var outgoing := Door.new(SPAWN, Vector2i.RIGHT, true)
+	var incoming := Door.new(entry, Vector2i.LEFT, true)
+	var walls := {}
+	_add_room(walls, Rect2i(goal, Vector2i(1, 2)), incoming)
+	var world := World.new({}, {outgoing.tile: outgoing, incoming.tile: incoming}, walls)
+	var graph := world.grid
+	_record(graph.connected(entry, goal) and graph.path(SPAWN, goal).is_empty()
+		and not graph.path(SPAWN, entry).is_empty() and not outgoing.is_open and not incoming.is_open,
+		"Planning through facing doors projects both swings and avoids floor sealed by the incoming leaf")
+
+
+func _check_perpendicular_door_removal() -> void:
+	for right_first: bool in [true, false]:
+		for remove_right: bool in [true, false]:
+			var right := Door.new(SPAWN, Vector2i.RIGHT)
+			var down := Door.new(Vector2i.RIGHT, Vector2i.DOWN)
+			down.locked = true
+			var doors: Dictionary[Vector2i, Door] = {}
+			for door: Door in [right, down] if right_first else [down, right]:
+				doors[door.tile] = door
+			var chest := Chest.new(down.tile + Vector2i.UP)
+			var world := World.new({}, doors, {}, [chest])
+			var actor := world.add_actor(Vector2i.LEFT)
+			var results := Results.new()
+			results.observe(actor)
+			var graph := world.grid
+			var no_side_entry := (graph.gate(right.tile, down.tile) == null
+				and not graph.connected(right.tile, down.tile)
+				and graph.path(actor.walk.tile, down.tile).is_empty())
+			actor.interact(chest, &"Open")
+			_finish(world, actor)
+			var first_tile := right.tile if right_first else down.tile
+			_record(no_side_entry and actor.walk.tile != down.tile and down.locked
+				and not chest.is_open and results.count(chest, &"Open", true) == 0,
+				"Perpendicular doors registered from %s block a sideways shortcut to the chest" % first_tile)
+
+			var removed := right if remove_right else down
+			world.remove_target(removed)
+			var gate := graph.gate(right.tile, down.tile)
+			var approach := graph.connected(right.tile, down.tile)
+			var expected := gate == null and not approach if remove_right else gate == right and approach
+			_record(world.grid == graph and expected,
+				"Removing the perpendicular door at %s with %s registered first keeps only legal approaches"
+				% [removed.tile, first_tile])
 
 
 func _check_lifetime() -> void:

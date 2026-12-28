@@ -39,6 +39,9 @@ func _run() -> void:
 	await _check_tap_pause_and_actions()
 	await _check_locked_feedback()
 	await _check_hold_refresh()
+	await _check_native_long_press()
+	await _check_paused_hold()
+	await _check_notice_lifetime()
 	await _check_overlap_menu()
 	await _check_chest_lock_menu()
 	await _check_chest_picking_shapes()
@@ -167,6 +170,84 @@ func _check_hold_refresh() -> void:
 		refreshed = refreshed and _at_rest(SPAWN) and _events.is_empty()
 		_game.hud.action_menu.hide()
 	_record(refreshed, "A long press refreshes Walk here after the threshold opens or closes without a release click")
+
+
+func _check_native_long_press() -> void:
+	await _mount()
+	var chest := _game.yard.chest
+	var point := _point_for(chest, CHEST_FACE)
+	if not _record(point != Vector2.INF, "The closed chest is selectable for the long-press gesture"):
+		return
+	ViewportInput.touch(root, point, true)
+	await _ticks(32)
+	var choices := _choice_names()
+	var opened := _game.hud.action_menu.visible and "Examine" in choices
+	# iOS can send another pressed event for the same finger after 500 ms.
+	var continued := point + Vector2(1, 0)
+	ViewportInput.touch(root, continued, true, 0, true)
+	await _ticks(2)
+	ViewportInput.touch(root, continued, false)
+	await _ticks(4)
+	var kept_original := opened and _game.hud.action_menu.visible and _choice_names() == choices and _at_rest(SPAWN)
+	var examined := await _choose("Examine")
+	await _wait_for_walk()
+	_record(kept_original and examined and not chest.is_open and _successes(chest, &"Examine") == 1
+		and _successes(chest, &"Open") == 0,
+		"The native long-press notification leaves the chest menu open without issuing its default action")
+
+
+func _check_paused_hold() -> void:
+	await _mount()
+	var chest := _game.yard.chest
+	var point := _point_for(chest, CHEST_FACE)
+	if point == Vector2.INF:
+		_record(false, "A world hold can start on the closed chest before pausing")
+		return
+	ViewportInput.touch(root, point, true)
+	await _ticks(16)
+	var early := not _game.hud.action_menu.visible and _at_rest(SPAWN)
+	_click_control(_game.hud.gear)
+	await _ticks(35)
+	var canceled := paused and not _game.hud.action_menu.visible and _at_rest(SPAWN)
+	_click_control(_game.hud.gear)
+	await _ticks(35)
+	ViewportInput.touch(root, point, false)
+	await _ticks(4)
+	canceled = canceled and not paused and not _game.hud.action_menu.visible and _at_rest(SPAWN)
+
+	ViewportInput.touch(root, point, true)
+	await _ticks(16)
+	var no_stale_timeout := not _game.hud.action_menu.visible
+	await _ticks(16)
+	ViewportInput.touch(root, point, false)
+	_record(early and canceled and no_stale_timeout and _game.hud.action_menu.visible and _at_rest(SPAWN),
+		"Pause cancels the pending hold and a fresh hold uses its own full delay")
+
+
+func _check_notice_lifetime() -> void:
+	await _mount()
+	var chest := _game.yard.chest
+	var hint := _game.hud.action_hint
+	_game.actor.move_to(FRONT)
+	await _wait_for_walk()
+	# Keep the pointer over the HUD so hover never replaces an expired notice.
+	var gear := _game.hud.gear.get_global_rect().get_center()
+	ViewportInput.hover(root, gear)
+	_game.actor.interact(chest, &"Examine")
+	await _ticks(60)
+	var examined := hint.visible and hint.text == "An iron-bound chest."
+	_game.actor.interact(chest, &"Lock")
+	await _ticks(16)
+	var replaced := hint.visible and hint.text == "Chest locked"
+	_click_control(_game.hud.gear)
+	await _ticks(110)
+	_click_control(_game.hud.gear)
+	await _ticks(35)
+	var resumed := not paused and hint.visible and hint.text == "Chest locked"
+	await _ticks(50)
+	_record(examined and replaced and resumed and not hint.visible
+		and _at_rest(FRONT) and chest.locked,
+		"Replacement feedback has a fresh lifetime, suspends its countdown in Settings and eventually hides")
 
 
 func _check_overlap_menu() -> void:

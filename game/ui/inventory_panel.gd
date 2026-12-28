@@ -20,8 +20,6 @@ var highlighted := -1:
 			highlighted = value
 			queue_redraw()
 
-var _icons: Dictionary[String, Texture2D] = {}
-
 
 func bind(inventory: Inventory) -> void:
 	if storage:
@@ -72,13 +70,6 @@ func slot_at(point: Vector2) -> int:
 	return -1
 
 
-func icon_at(index: int) -> Texture2D:
-	var path: String = storage.definition_at(index).icon
-	if not _icons.has(path):
-		_icons[path] = load(path)
-	return _icons[path]
-
-
 func _draw() -> void:
 	if not storage:
 		return
@@ -96,7 +87,7 @@ func _draw() -> void:
 		var style := filled if count else empty
 		draw_style_box(focus if i == highlighted else style, rect)
 		if count:
-			var icon := icon_at(i)
+			var icon := storage.definition_at(i).icon
 			var side := floorf(slot_size * 0.79)
 			var origin := rect.position + Vector2(floorf((slot_size - side) / 2.0), 1)
 			draw_texture_rect(icon, Rect2(origin, Vector2.ONE * side), false)

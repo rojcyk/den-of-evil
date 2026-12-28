@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_game"]
 [ext_resource type="Shader" path="res://game/world/grid.gdshader" id="2_grid"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://game/world/ground.gd" id="8_ground"]
 [ext_resource type="Script" path="res://game/world/world_pointer.gd" id="9_pointer"]
+[ext_resource type="Script" path="res://game/touch_filter.gd" id="10_touch"]
 
 [sub_resource type="Environment" id="Environment_slate"]
 background_mode = 1
@@ -50,11 +51,21 @@ collision_layer = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/Flat"]
 
-[node name="TestYard" type="StaticBody3D" parent="."]
+[node name="TestYard" type="Node3D" parent="."]
 script = ExtResource("5_yard")
 
 [node name="WorldPointer" type="Node" parent="."]
 script = ExtResource("9_pointer")
+
+[node name="Hold" type="Timer" parent="WorldPointer"]
+process_callback = 0
+wait_time = 0.45
+one_shot = true
+
+[node name="Notice" type="Timer" parent="."]
+process_callback = 0
+wait_time = 1.6
+one_shot = true
 
 [node name="RouteLine" type="MeshInstance3D" parent="."]
 visible = false
@@ -77,3 +88,7 @@ fov = 53.1301
 script = ExtResource("4_camera")
 
 [node name="HUD" parent="." instance=ExtResource("7_hud")]
+
+[node name="TouchFilter" type="Node" parent="."]
+process_mode = 3
+script = ExtResource("10_touch")

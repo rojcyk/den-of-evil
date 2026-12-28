@@ -13,9 +13,9 @@ signal settings_opened
 @onready var gear: Button = $Gear
 @onready var panel: PanelContainer = $Settings
 @onready var settings_header: WindowHeader = $Settings/Rows/Header/Drag
-@onready var grid_toggle: Button = %Grid
-@onready var fps_counter: Button = %FpsCounter
-@onready var route_line: Button = %RouteLine
+@onready var grid_toggle: CheckButton = %Grid
+@onready var fps_counter: CheckButton = %FpsCounter
+@onready var route_line: CheckButton = %RouteLine
 @onready var action_menu: ActionMenu = $ActionMenu
 @onready var action_hint: Label = $ActionHint
 @onready var items: InventoryView = $Items
@@ -29,7 +29,6 @@ func _ready() -> void:
 	_bind(grid_toggle, "grid", _config.get_value("display", "debug_overlay", OS.is_debug_build()))
 	_bind(fps_counter, "fps_counter", true)
 	_bind(route_line, "route_line", true)
-	gear.draw.connect(_draw_gear)
 	gear.toggled.connect(_set_open)
 	items.opened.connect(action_menu.hide)
 	settings_header.panel = panel
@@ -46,7 +45,7 @@ func _ready() -> void:
 	%Close.pressed.connect(_close_settings)
 
 
-func _bind(button: Button, key: String, default_value: bool) -> void:
+func _bind(button: CheckButton, key: String, default_value: bool) -> void:
 	button.button_pressed = _config.get_value("display", key, default_value)
 	button.toggled.connect(_save_option.bind(key))
 
@@ -153,12 +152,3 @@ func _process(_delta: float) -> void:
 	if fps != _last_fps:
 		$FPS.text = "%d FPS" % fps
 		_last_fps = fps
-
-
-func _draw_gear() -> void:
-	var center := gear.size / 2
-	var color := gear.get_theme_color(&"gear_active" if gear.button_pressed else &"gear")
-	for i in 8:
-		var ray := Vector2.RIGHT.rotated(TAU * i / 8.0)
-		gear.draw_line(center + ray * 7, center + ray * 11.5, color, 4, true)
-	gear.draw_arc(center, 7.0, 0, TAU, 48, color, 4, true)

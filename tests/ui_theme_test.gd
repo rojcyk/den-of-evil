@@ -47,10 +47,18 @@ func _run() -> void:
 	var gear: Button = hud.gear
 	var backpack: Button = hud.items.backpack
 	for state in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
-		_check(theme.has_stylebox(state, gear.theme_type_variation)
-			and gear.get_theme_stylebox(state) == theme.get_stylebox(state, gear.theme_type_variation)
+		_check(theme.has_stylebox(state, &"ToolbarButton")
+			and gear.get_theme_stylebox(state) == theme.get_stylebox(state, &"ToolbarButton")
 			and gear.get_theme_stylebox(state) == backpack.get_theme_stylebox(state),
 			"Both toolbar buttons use the same project Theme style for %s" % state)
+	_check(gear.icon != null, "Settings uses the toolbar button icon for its gear")
+	var checked := theme.get_icon(&"checked", &"SettingSwitch")
+	var unchecked := theme.get_icon(&"unchecked", &"SettingSwitch")
+	for toggle: Button in [hud.grid_toggle, hud.fps_counter, hud.route_line, hud.get_node("%UnevenTerrain")]:
+		_check(toggle is CheckButton and toggle.toggle_mode and toggle.focus_mode == Control.FOCUS_ALL
+			and checked != null and unchecked != null and checked != unchecked
+			and toggle.get_theme_icon(&"checked") == checked and toggle.get_theme_icon(&"unchecked") == unchecked,
+			"%s uses the shared native switch icons and can take keyboard focus" % toggle.text)
 
 	var settings_close: Button = hud.get_node("%Close")
 	var inventory_close: Button = hud.items.close

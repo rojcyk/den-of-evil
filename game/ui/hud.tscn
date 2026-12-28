@@ -80,10 +80,12 @@ mouse_force_pass_scroll_events = false
 theme_type_variation = &"ModalBackdrop"
 
 [node name="Gear" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
 offset_left = 10.0
-offset_top = 10.0
+offset_top = -54.0
 offset_right = 54.0
-offset_bottom = 54.0
+offset_bottom = -10.0
 tooltip_text = "Settings"
 focus_mode = 0
 mouse_force_pass_scroll_events = false

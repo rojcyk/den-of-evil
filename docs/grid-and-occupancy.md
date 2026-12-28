@@ -46,8 +46,12 @@ For example, an L-shaped ruin occupies five tiles inside a three-by-three area. 
 | Center | Wall | Free | Free |
 | Front | Wall | Wall | Wall |
 
-An arch is a different case. All five tiles can belong to the same object. Its two pillars block movement while its three passage tiles allow it. A seat can allow entry only as part of sitting.
+An arch can own five tiles in a row. Its two pillars block movement while its three passage tiles allow it. Each passage offers the arch's actions and **Walk here** on that tile. If objects overlap, the menu lists each object's available actions once. Removing one object leaves other blockers and fixed obstacles in place.
 
-Rotate the footprint, per-tile rules and any designated [interaction positions](interactions.md) with the object. If a chest opens only from the front, rotating the chest also moves the valid approach. A wide object may allow more than one approach.
+[Author the footprint](architecture.md#object-footprints) and designated [interaction positions](interactions.md) in local coordinates. Placing the object facing any cardinal direction rotates both around its anchor. A chest opens from the front. A wide object can allow several approaches.
 
-**Check the result.** Walk into the inside corner of the ruin, rotate the example and repeat. Cross the arch through each passage. Both navigation and actual movement must reject the pillars and respect the free tiles.
+Hover feedback follows the selected tile. Selecting a part of the model that overhangs its footprint uses the nearest covered tile. By default, the actor faces the nearest part of the object on arrival and action feedback appears there.
+
+The current footprint rules support blocked and passable tiles. A seat that allows entry only while sitting would need an additional rule.
+
+**Check the result.** The [footprint tests](../tests/footprint_test.gd) use the ruin and arch as examples outside the playable yard. Walk into the inside corner of the ruin and cross the arch through each passage. Both navigation and actual movement must reject the pillars and respect the free tiles.

@@ -6,7 +6,7 @@ Separate player-facing preferences from developer diagnostics. The core settings
 
 The player can switch between walking and running during play. Graphics and audio options belong to player-facing settings when those features are available. The character collision override is a debug tool.
 
-**Only opening Settings pauses gameplay.** Use the square gear button in the left strip to open Settings. This modal dialog starts centered. Moving it keeps the game paused and the gear accessible. Clicking or tapping the dimmed backdrop does nothing. While Settings is open, movement, enemies, attacks and gameplay timers stop. Use the gear, × or Escape to close Settings and resume play along the same route.
+**Only opening Settings pauses gameplay.** Use the gear at the bottom of the left menu to open Settings. This modal dialog starts centered when space permits. Moving it keeps the game paused and the gear accessible. Clicking or tapping the dimmed backdrop does nothing. While Settings is open, movement, enemies, attacks and gameplay timers stop. Use the gear, × or Escape to close Settings and resume play along the same route.
 
 Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
 
@@ -14,13 +14,13 @@ Opening inventory, equipment, a loot bag or a context menu leaves the world runn
 
 Release a [window's title bar](platforms-and-ui.md#movable-windows) after dragging to save its position across restarts. Settings and Inventory each remember their own position. Every openable container shares one position, so moving a chest window also sets where the next container opens.
 
+Settings, Inventory and containers stop at the right edge of the left menu along its full height. You can drag them flush with the top, right and bottom of the screen. Reopening a window or resizing the game keeps it on screen and clear of the menu, even with an older saved position. These adjustments preserve the saved position.
+
 ### Inventory window
 
 Inventory and the container start side by side or one above the other, depending on the available space. Drag either window over the other without moving its neighbor. A newly opened container comes to the front. Click or tap a visible part of either window to bring it forward. If one window completely covers the other, drag the front window aside.
 
-You can drag either window flush with the screen edges. At the top left, windows stay clear of the gear and backpack. Below those controls, you can drag a window all the way to the left edge.
-
-Resizing keeps each window on screen and preserves its saved position. On narrow portrait screens the standalone bag defaults to the bottom. A covered FPS or elevation readout hides until there is room again.
+On narrow portrait screens the standalone bag defaults to the bottom. A covered FPS or elevation readout hides until there is room again.
 
 ## Display switches
 

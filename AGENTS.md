@@ -4,6 +4,10 @@
 
 **Use Godot's built-in features first.** Before building a custom system, check whether Godot already provides a node, resource or API that fits the task. Use it where it fits and keep custom code focused on any remaining game-specific behavior.
 
+**World streaming.** Design world features for [one continuous surface world and smaller dungeon instances](docs/world.md#planned-world). Regions and their assets must be able to load and unload as the player travels. Keep gameplay state independent of loaded scenes and check [resource ownership and cleanup](docs/architecture.md#world-streaming) when adding world content or systems.
+
+**Save and Exit.** For gameplay changes, identify what must survive unloading and restarting, how it is identified and how to restore it exactly once. Follow the [world and save plan](docs/world-plan.md#save-and-exit) when introducing persistent state.
+
 **UI styling.** Use the [project Theme](game/ui/theme/default_theme.tres) for shared styles, colors and typography. Reuse its type variations in scenes and read theme values in custom drawing code. Add new reusable styles to the Theme instead of copying overrides between controls.
 
 Read the relevant designer's `developer_instructions` before designing, implementing or reviewing their part of the game.
@@ -32,7 +36,7 @@ Delegate gameplay and integration to [implementer](.codex/agents/implementer.tom
 Start with the [game overview](docs/README.md) and read the areas relevant to the task. The documents distinguish agreed behavior from examples and future options.
 
 - [Architecture](docs/architecture.md) covers core rules, extensions and optional internal modules.
-- [World and traversal](docs/world.md) covers handcrafted zones, gated submaps and elevation.
+- [World and traversal](docs/world.md) covers the open surface world, streaming, dungeon instances and elevation.
 - [Grid and occupancy](docs/grid-and-occupancy.md) covers tile positions, irregular footprints, rotation and collision.
 - [Navigation and movement](docs/navigation.md) covers pathfinding, walking, running and interruption.
 - [Interactions and doors](docs/interactions.md) covers actions, approach positions and locks.

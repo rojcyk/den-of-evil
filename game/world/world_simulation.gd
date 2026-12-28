@@ -11,10 +11,12 @@ const WorldPick := preload("res://game/world/world_pick.gd")
 const NO_ACTORS: Array[InteractionController] = []
 
 var grid: GridGraph
+var placement_error := ""
 var _actors: Dictionary[InteractionController, bool] = {}
 var _occupancy := ActorOccupancy.new()
 var _tick_order: Array[InteractionController] = NO_ACTORS
-var _targets: Dictionary[Interactable, bool] = {}
+# Retain the exact context tiles and blockers indexed at registration.
+var _targets: Dictionary[Interactable, Dictionary] = {}
 var _active: Dictionary[Interactable, bool] = {}
 var _at: Dictionary[Vector2i, Array] = {}
 var _solids: Dictionary[Vector2i, int] = {}
@@ -22,26 +24,49 @@ var _solids: Dictionary[Vector2i, int] = {}
 
 func _init(cells: Dictionary = {}, doors: Dictionary[Vector2i, Door] = {}, walls: Dictionary = {},
 		targets: Array[Interactable] = [], bounds := GridGraph.BOUNDS) -> void:
+	var passages: Dictionary[Vector2i, Door] = {}
 	for tile in doors:
-		doors[tile].occupied = _occupancy.occupied
-		_register(doors[tile])
+		var door := doors[tile]
+		if tile != door.tile:
+			placement_error = "Door at %s is indexed at %s." % [door.tile, tile]
+			continue
+		if _register(door, bounds):
+			door.occupied = _occupancy.occupied
+			passages[tile] = door
 	for target in targets:
-		_register(target)
-	grid = GridGraph.new(cells, doors, walls, _solids, bounds)
+		_register(target, bounds)
+	grid = GridGraph.new(cells, passages, walls, _solids, bounds)
 
 
-func _register(target: Interactable) -> void:
+func _register(target: Interactable, bounds: Rect2i) -> bool:
 	if _targets.has(target):
-		return
-	_targets[target] = true
-	if target.solid:
-		_solids[target.tile] = _solids.get(target.tile, 0) + 1
-	target.actions_changed.connect(_wake, CONNECT_APPEND_SOURCE_OBJECT)
-	_wake(target)
-	for tile in target.context_cells():
+		return false
+	if target.facing.length_squared() != 1 or not bounds.has_point(target.tile):
+		placement_error = "%s needs an in-bounds anchor and cardinal facing, got %s facing %s." % [
+			target.title, target.tile, target.facing]
+		return false
+	var cells := target.footprint_cells()
+	for tile in cells:
+		if not bounds.has_point(tile):
+			placement_error = "%s at %s covers %s outside the map." % [target.title, target.tile, tile]
+			return false
+	# An edge door also offers actions on the other side of the boundary.
+	for tile in target.extra_context_cells():
+		if not cells.has(tile) and bounds.has_point(tile):
+			if cells.is_read_only():
+				cells = cells.duplicate()
+			cells[tile] = false
+	cells.make_read_only()
+	_targets[target] = cells
+	for tile in cells:
+		if cells[tile]:
+			_solids[tile] = _solids.get(tile, 0) + 1
 		if not _at.has(tile):
 			_at[tile] = []
 		_at[tile].append(target)
+	target.actions_changed.connect(_wake, CONNECT_APPEND_SOURCE_OBJECT)
+	_wake(target)
+	return true
 
 
 func _wake(target: Interactable) -> void:
@@ -55,22 +80,24 @@ func _actor_snapshot() -> Array[InteractionController]:
 
 
 func remove_target(target: Interactable) -> void:
-	if not _targets.erase(target):
+	if not _targets.has(target):
 		return
+	var cells := _targets[target]
+	_targets.erase(target)
 	target.actions_changed.disconnect(_wake)
 	_active.erase(target)
-	for tile in target.context_cells():
+	for tile: Vector2i in cells:
 		_at[tile].erase(target)
 		if _at[tile].is_empty():
 			_at.erase(tile)
+		if cells[tile]:
+			_solids[tile] -= 1
+			if _solids[tile] == 0:
+				_solids.erase(tile)
+				grid.clear_solid(tile)
 	if target is Door:
 		target.occupied = Callable()
 		grid.remove_door(target)
-	if target.solid:
-		_solids[target.tile] -= 1
-		if _solids[target.tile] == 0:
-			_solids.erase(target.tile)
-			grid.clear_solid(target.tile)
 	target.removed.emit()
 
 
@@ -99,7 +126,11 @@ func has_target(target: Interactable) -> bool:
 
 
 func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
-	if hit and (not has_target(hit) or hit.primary_action().is_empty()):
+	if hit and has_target(hit):
+		tile = hit.nearest_cell(tile)
+		if hit.primary_action().is_empty():
+			hit = null
+	else:
 		hit = null
 	var selection := WorldPick.new(tile, grid.has_floor(tile), hit)
 	for candidate: Interactable in _at.get(tile, []):

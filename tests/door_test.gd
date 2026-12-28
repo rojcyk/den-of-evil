@@ -3,7 +3,7 @@ extends SceneTree
 
 const Game := preload("res://game/main.gd")
 const MainScene := preload("res://game/main.tscn")
-const Yard := preload("res://game/world/test_yard.gd")
+const Yard := preload("res://game/world/map_instance.gd")
 const Walk := preload("res://game/world/grid_walk.gd")
 const World := preload("res://game/world/world_simulation.gd")
 const Interactable := preload("res://game/world/interactable.gd")

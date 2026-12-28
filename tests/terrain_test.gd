@@ -5,7 +5,7 @@ const Game := preload("res://game/main.gd")
 const MainScene := preload("res://game/main.tscn")
 const Ground := preload("res://game/world/ground.gd")
 const Terrain := preload("res://game/world/terrain.glb")
-const TestYard := preload("res://game/world/test_yard.gd")
+const MapInstance := preload("res://game/world/map_instance.gd")
 const YardScene := preload("res://game/world/test_yard.tscn")
 const World := preload("res://game/world/world_simulation.gd")
 const Chest := preload("res://game/world/chest.gd")
@@ -61,8 +61,8 @@ func _check_imported_terrain() -> void:
 
 
 func _check_yard_instances() -> void:
-	var first := YardScene.instantiate() as TestYard
-	var second := YardScene.instantiate() as TestYard
+	var first := YardScene.instantiate() as MapInstance
+	var second := YardScene.instantiate() as MapInstance
 	var first_ground := first.get_node("Ground") as Ground
 	var second_ground := second.get_node("Ground") as Ground
 	var first_shape := _terrain_shape(first_ground)
@@ -91,20 +91,20 @@ func _terrain_shape(terrain: Node) -> ConcavePolygonShape3D:
 
 
 func _check_yard_spawn() -> void:
-	var yard := YardScene.instantiate() as TestYard
+	var yard := YardScene.instantiate() as MapInstance
 	var ground := yard.get_node("Ground") as Ground
 	var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets, ground.bounds)
 	_record(yard.startup_error(world.grid).is_empty(), "The authored yard spawn passes validation")
 	for sample: Array in [
 		[ground.bounds.end, "outside the map"],
-		[TestYard.LAYOUT.rocks[0], "on a rock"],
+		[yard.placements[&"east_rock"].tile, "on a rock"],
 		[yard.chest.tile, "on the chest"],
-		[TestYard.LAYOUT.stone_door, "in the closed stone doorway"],
+		[yard.placements[&"stone_door"].tile, "in the closed stone doorway"],
 	]:
 		yard.spawn = sample[0]
 		_record(yard.startup_error(world.grid).contains("spawn"),
 			"Yard validation rejects a spawn %s" % sample[1])
-	yard.spawn = TestYard.LAYOUT.house_door
+	yard.spawn = yard.placements[&"house_door"].tile
 	_record(yard.startup_error(world.grid).is_empty(), "A thin house door leaves its tile available for spawning")
 	yard.free()
 

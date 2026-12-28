@@ -38,8 +38,8 @@ func hint() -> String:
 
 func action_cells(action: StringName) -> Array[Vector2i]:
 	if action == &"Examine":
-		return [tile + facing, tile + Vector2i(facing.y, -facing.x)]
-	return [tile + facing]
+		return world_cells([Vector2i.DOWN, Vector2i.RIGHT])
+	return [world_cell(Vector2i.DOWN)]
 
 
 func perform(action: StringName) -> Result:

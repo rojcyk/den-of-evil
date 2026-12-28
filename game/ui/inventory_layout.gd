@@ -4,10 +4,10 @@ extends RefCounted
 
 const Slots := preload("res://game/ui/inventory_panel.gd")
 const WindowHeader := preload("res://game/ui/window_header.gd")
-const STRIP := 64
 
 signal moved
 
+var left_edge := 0.0
 var bag_header: WindowHeader
 var container_header: WindowHeader
 var dragging: bool:
@@ -16,7 +16,6 @@ var dragging: bool:
 var _bag: Slots
 var _container: Slots
 var _bounds: Rect2
-var _toolbar_corner: Vector2
 var _margin := 8
 
 
@@ -40,12 +39,11 @@ func cancel() -> void:
 	container_header.cancel()
 
 
-func fit(size: Vector2, toolbar_bottom: float) -> void:
+func fit(size: Vector2) -> void:
 	cancel()
-	_toolbar_corner = Vector2(STRIP, toolbar_bottom)
 	# The inset sizes and spaces the default layout only.
-	_margin = 20 if size.x - STRIP > 800 and size.y > 480 else 8
-	_bounds = Rect2(Vector2(STRIP, 0), size - Vector2(STRIP, 0)).grow(-_margin)
+	_margin = 20 if size.x - left_edge > 800 and size.y > 480 else 8
+	_bounds = Rect2(Vector2(left_edge, 0), Vector2(size.x - left_edge, size.y)).grow(-_margin)
 	var side := _slot_size(false)
 	var vertical := _slot_size(true) if _container.visible else 0
 	_bag.fit(maxi(side, vertical))
@@ -64,9 +62,9 @@ func fit(size: Vector2, toolbar_bottom: float) -> void:
 		bag = bag_header.preferred
 	if container_header.preferred != Vector2.INF:
 		container = container_header.preferred
-	bag_header.place(bag, _toolbar_corner)
+	bag_header.place(bag, left_edge)
 	if _container.visible:
-		container_header.place(container, _toolbar_corner)
+		container_header.place(container, left_edge)
 	moved.emit()
 
 
@@ -89,5 +87,5 @@ func _slot_size(stacked: bool) -> int:
 
 
 func _place(origin: Vector2, header: WindowHeader) -> void:
-	header.place(origin, _toolbar_corner)
+	header.place(origin, left_edge)
 	moved.emit()

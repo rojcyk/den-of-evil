@@ -1,20 +1,127 @@
 [gd_resource type="Resource" format=3]
 
-[ext_resource type="Script" path="res://game/world/yard_layout.gd" id="1_layout"]
+[ext_resource type="Script" path="res://game/world/map_definition.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/world/map_placement.gd" id="2_placement"]
+[ext_resource type="PackedScene" path="res://game/world/terrain.glb" id="3_floor"]
+
+[sub_resource type="Resource" id="Placement_crossroads"]
+script = ExtResource("2_placement")
+id = &"crossroads"
+kind = 0
+tile = Vector2i(0, 0)
+
+[sub_resource type="Resource" id="Placement_west_wing"]
+script = ExtResource("2_placement")
+id = &"west_wing"
+kind = 1
+tile = Vector2i(-7, -4)
+size = Vector2i(1, 5)
+
+[sub_resource type="Resource" id="Placement_east_wing"]
+script = ExtResource("2_placement")
+id = &"east_wing"
+kind = 1
+tile = Vector2i(-3, -4)
+size = Vector2i(1, 5)
+
+[sub_resource type="Resource" id="Placement_cross_wall"]
+script = ExtResource("2_placement")
+id = &"cross_wall"
+kind = 1
+tile = Vector2i(-6, -2)
+size = Vector2i(3, 1)
+
+[sub_resource type="Resource" id="Placement_north_wall"]
+script = ExtResource("2_placement")
+id = &"north_wall"
+kind = 1
+tile = Vector2i(-1, -7)
+size = Vector2i(5, 1)
+
+[sub_resource type="Resource" id="Placement_south_wall"]
+script = ExtResource("2_placement")
+id = &"south_wall"
+kind = 1
+tile = Vector2i(-1, -3)
+size = Vector2i(5, 1)
+
+[sub_resource type="Resource" id="Placement_west_wall"]
+script = ExtResource("2_placement")
+id = &"west_wall"
+kind = 1
+tile = Vector2i(-1, -6)
+size = Vector2i(1, 3)
+
+[sub_resource type="Resource" id="Placement_east_wall"]
+script = ExtResource("2_placement")
+id = &"east_wall"
+kind = 1
+tile = Vector2i(3, -6)
+size = Vector2i(1, 3)
+
+[sub_resource type="Resource" id="Placement_stone_door"]
+script = ExtResource("2_placement")
+id = &"stone_door"
+kind = 3
+tile = Vector2i(1, -3)
+facing = 2
+
+[sub_resource type="Resource" id="Placement_house"]
+script = ExtResource("2_placement")
+id = &"house"
+kind = 2
+tile = Vector2i(-6, 2)
+size = Vector2i(4, 4)
+
+[sub_resource type="Resource" id="Placement_house_door"]
+script = ExtResource("2_placement")
+id = &"house_door"
+kind = 4
+tile = Vector2i(-3, 4)
+facing = 1
+
+[sub_resource type="Resource" id="Placement_west_pillar"]
+script = ExtResource("2_placement")
+id = &"west_pillar"
+kind = 6
+tile = Vector2i(-1, 3)
+
+[sub_resource type="Resource" id="Placement_east_pillar"]
+script = ExtResource("2_placement")
+id = &"east_pillar"
+kind = 6
+tile = Vector2i(1, 3)
+
+[sub_resource type="Resource" id="Placement_east_rock"]
+script = ExtResource("2_placement")
+id = &"east_rock"
+kind = 7
+tile = Vector2i(3, -1)
+
+[sub_resource type="Resource" id="Placement_road_rock"]
+script = ExtResource("2_placement")
+id = &"road_rock"
+kind = 7
+tile = Vector2i(4, 0)
+
+[sub_resource type="Resource" id="Placement_courtyard_chest"]
+script = ExtResource("2_placement")
+id = &"courtyard_chest"
+kind = 5
+tile = Vector2i(0, -6)
+facing = 2
+starting_coins = 100
+
+[sub_resource type="Resource" id="Placement_house_rope"]
+script = ExtResource("2_placement")
+id = &"house_rope"
+kind = 8
+tile = Vector2i(-5, 2)
+offset = Vector2(-0.32, -0.3)
 
 [resource]
-script = ExtResource("1_layout")
-spawn = Vector2i(0, 0)
-wall_runs = Array[Rect2i]([Rect2i(-7, -4, 1, 5), Rect2i(-3, -4, 1, 5), Rect2i(-6, -2, 3, 1), Rect2i(-1, -7, 5, 1), Rect2i(-1, -3, 5, 1), Rect2i(-1, -6, 1, 3), Rect2i(3, -6, 1, 3)])
-stone_door = Vector2i(1, -3)
-stone_door_facing = 2
-house = Rect2i(-6, 2, 4, 4)
-house_door = Vector2i(-3, 4)
-house_door_facing = 1
-pillars = Array[Vector2i]([Vector2i(-1, 3), Vector2i(1, 3)])
-rocks = Array[Vector2i]([Vector2i(3, -1), Vector2i(4, 0)])
-chest_tile = Vector2i(0, -6)
-chest_facing = 2
-starting_coins = 100
-rope_tile = Vector2i(-5, 2)
-rope_offset = Vector2(-0.32, -0.3)
+script = ExtResource("1_map")
+map_id = &"test_yard"
+terrain = ExtResource("3_floor")
+spawn_id = &"crossroads"
+placements = Array[ExtResource("2_placement")]([SubResource("Placement_crossroads"), SubResource("Placement_west_wing"), SubResource("Placement_east_wing"), SubResource("Placement_cross_wall"), SubResource("Placement_north_wall"), SubResource("Placement_south_wall"), SubResource("Placement_west_wall"), SubResource("Placement_east_wall"), SubResource("Placement_stone_door"), SubResource("Placement_house"), SubResource("Placement_house_door"), SubResource("Placement_west_pillar"), SubResource("Placement_east_pillar"), SubResource("Placement_east_rock"), SubResource("Placement_road_rock"), SubResource("Placement_courtyard_chest"), SubResource("Placement_house_rope")])

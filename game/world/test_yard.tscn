@@ -1,15 +1,6 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://game/world/test_yard.gd" id="1_yard"]
-[ext_resource type="PackedScene" path="res://game/world/terrain.glb" id="2_terrain"]
-[ext_resource type="Shader" path="res://game/world/grid.gdshader" id="3_grid"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
-resource_local_to_scene = true
-shader = ExtResource("3_grid")
+[ext_resource type="Script" path="res://game/world/map_instance.gd" id="1_map"]
 
 [node name="TestYard" type="Node3D"]
-script = ExtResource("1_yard")
-
-[node name="Ground" parent="." instance=ExtResource("2_terrain")]
-grid = SubResource("ShaderMaterial_grid")
+script = ExtResource("1_map")

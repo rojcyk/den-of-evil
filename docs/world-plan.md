@@ -1,0 +1,44 @@
+# World implementation plan · #16
+
+The [planned world](world.md#planned-world) has one continuous surface map and smaller dungeon instances. **Save and Exit** is part of this work. The current yard still loads in full and resets gameplay on restart. The steps below describe proposed implementation order and acceptance checks.
+
+## Milestone 1 · World state and saving
+
+| Step | Work | Acceptance check |
+| --- | --- | --- |
+| 16.1 | [x] Generalize authored map definitions. Give maps, placements and entrances stable IDs. | Load two layouts through the same game code. Reordering objects preserves their identities. Reject duplicate IDs. |
+| 16.2 | Identify locations by map, instance, walkable surface and tile. | Identical tile coordinates on different floors or in different instances stay independent. |
+| 16.3 | Separate the player session from loaded maps. Give the world manager responsibility for their lifetime. | Replace a map without replacing the bag or leaving a stale interaction or duplicate actor behind. |
+| 16.4a | Track changes independently of scene nodes. | Remove and recreate the yard. A looted chest stays empty and locked doors stay locked. |
+| 16.4b | Write and restore a versioned player and world snapshot. | Restart the process and restore the same player, inventory, objects and location. Loading twice has the same result. |
+| 16.4c | Implement **Save and Exit** and recovery. | Interrupt writes, exhaust storage and damage the newest save. Verify the failure and recovery behavior below. |
+
+### Save and Exit
+
+1. **Finish the current operation.** Accept the command once and block new gameplay input. Complete an accepted transfer or other indivisible action. Cancel an uncommitted drag. At a safe simulation boundary, pause gameplay and capture a consistent snapshot. If travel is in progress, use a complete departure or arrival state with a valid standing tile. Never save half a transition.
+2. **Capture player and world together.** Include inventory, progression, location, dungeon instance and return point, plus changes to loaded and unloaded areas. Track changes as gameplay happens so a region can release its assets before the player saves. Preserve spawned and removed objects, explicit empty containers and changed locks. Store one record per object even when it spans regions.
+3. **Commit safely.** Write a new version separately, finish and verify the writes, then publish the complete save as one unit. Keep the previous good save available through the commit. If unchanged regions reuse earlier data, retain every record needed by either save. Serialize save requests so an older write cannot replace a newer one.
+4. **Exit only on success.** Show progress while saving. On failure, keep the current session and previous save intact, explain the failure and offer **Retry** or **Return to game**. A repeated click or close request must not bypass the pending save.
+5. **Restore before resuming play.** Validate the format, content IDs and locations before replacing live state. Migrate supported older versions on a copy. Preserve incompatible saves and explain the problem. If the latest write is incomplete or corrupt, offer recovery from a verified previous save when available. Never silently start over or overwrite the only copy.
+
+Use the authored map as the starting point and apply saved changes before objects become interactive. Rebuild navigation, collision and views for nearby content. Leave distant regions unloaded. Discard pending commands, open container access and animation progress on restore. Keep [player settings](settings-and-debug.md) separate.
+
+**First end-to-end check.** Start with 100 coins in the yard chest. Use **Take All**, close and lock it, then choose **Save and Exit**. Restart and confirm the bag contains 100 coins and the chest is locked and empty. Repeat after unloading the chest's region. If a save is interrupted, recovery must produce one complete checkpoint. The bag and chest must never come from different checkpoints.
+
+## Milestone 2 · Surface streaming
+
+| Step | Work | Acceptance check |
+| --- | --- | --- |
+| 16.5 | Split the surface into regions using stable world coordinates. Load a small set together first. | Walk across boundaries without seams or duplicated objects. A building spanning two regions keeps one state. |
+| 16.6 | Attach and detach local navigation data. Distinguish unloaded tiles from blocked ones. | Cross a boundary, reverse direction and route around a locked door without rebuilding unrelated regions. |
+| 16.7 | Stream assets in the background and [batch creation and removal](architecture.md#removing-objects) with #14. | Save during loading or unloading. A stale completion cannot change the saved position or resurrect a removed object. |
+| 16.8 | Measure frame times, memory, live objects and save costs over repeated journeys. | Memory stabilizes after warm-up. Saving and restoring do not instantiate every visited region. |
+
+## Milestone 3 · Multiple surfaces and dungeons
+
+| Step | Work | Acceptance check |
+| --- | --- | --- |
+| 16.9 | Connect walkable surfaces through authored stairs, ramps and other legal routes. | Save on a bridge and beneath it at the same coordinates. Restore each on the correct surface with correct picking and routing. |
+| 16.10 | Add independent dungeon instances and entry and return transitions. | Save inside a changed dungeon, restart there and exit to the correct surface location after its region unloaded. A second instance retains its own contents. |
+
+Autosave timing, the number of save slots and dungeon reset rules remain separate decisions.

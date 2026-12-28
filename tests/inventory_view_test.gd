@@ -37,6 +37,7 @@ func _run() -> void:
 	await _check_medium_container()
 	await _check_window_edges()
 	await _check_moved_settings()
+	await _check_legacy_window_positions()
 	await _check_long_press_during_settings_drag()
 	await _unmount()
 	if FileAccess.file_exists(_settings_path):
@@ -47,6 +48,7 @@ func _run() -> void:
 
 func _check_standalone_and_settings() -> void:
 	await _mount()
+	_record(_menu_positioned(), "Inventory sits at the top of the left menu and Settings sits at the bottom")
 	var count := [0]
 	_items.opened.connect(func() -> void: count[0] += 1)
 	var destination := Vector2i(2, 1)
@@ -377,14 +379,10 @@ func _check_item_touch_ownership() -> void:
 func _check_moved_window() -> void:
 	await _mount()
 	_viewport_click(_items.backpack)
-	var strip := _game.hud.get_node("Strip") as Control
 	var header := _items.bag.get_node("Header") as Control
 	for dimensions: Vector2i in [Vector2i(320, 568), Vector2i(375, 667), Vector2i(390, 844)]:
 		await _resize(dimensions)
-		var available := root.get_visible_rect()
-		var strip_end := strip.get_global_rect().end.x
-		available.position.x += strip_end
-		available.size.x -= strip_end
+		var available := _window_bounds()
 		var capacity := _game.items.bag.capacity
 		var fits := _items.bag.is_visible_in_tree() and available.encloses(_items.bag.get_global_rect())
 		fits = fits and header.is_visible_in_tree() and available.encloses(header.get_global_rect())
@@ -394,6 +392,7 @@ func _check_moved_window() -> void:
 			fits = fits and available.encloses(slot) and _items.bag.slot_at(slot.get_center()) == index
 		_record(fits and capacity == 20,
 			"All 20 slots, the title and close are reachable beside the side menu in portrait %s" % dimensions)
+		_record(_menu_positioned(), "Inventory and Settings stay at opposite menu ends in portrait %s" % dimensions)
 	await _resize(DESKTOP)
 	var desired := Vector2(520, 115)
 	var from := _center(_items.bag.get_node("Header"))
@@ -619,20 +618,22 @@ func _check_window_edges() -> void:
 		return
 	var bag := _items.bag
 	var chest := _items.container
-	var viewport := root.get_visible_rect()
-	var bag_corner := Vector2(viewport.position.x, viewport.end.y - bag.size.y)
-	_move_panel(bag, _items.layout.bag_header, bag_corner + Vector2(-6, 6))
-	_record(bag.position == bag_corner and _saved_position() == bag_corner and _pair_fits(),
-		"Mouse drag places Inventory flush against the left and bottom viewport edges")
+	var available := _window_bounds()
+	var bag_corner := Vector2(available.position.x, available.end.y - bag.size.y)
+	var from := _center(_items.layout.bag_header)
+	var beyond_strip := from + Vector2(0, bag_corner.y + 6) - bag.position
+	ViewportInput.mouse_button(root, from, MOUSE_BUTTON_LEFT, true)
+	_mouse_motion(beyond_strip, from)
+	var held_at_edge := bag.position == bag_corner and _pair_fits() and _items.layout.bag_header.dragging
+	ViewportInput.mouse_button(root, beyond_strip, MOUSE_BUTTON_LEFT, false)
+	_record(held_at_edge and bag.position == bag_corner and _saved_position() == bag_corner,
+		"Mouse drag keeps Inventory beside the menu while held and saves that position on release")
 
-	_move_panel(chest, _items.layout.container_header, viewport.position - Vector2.ONE * 6, true)
-	var chest_rect := chest.get_global_rect()
-	_record(chest_rect.position.y == viewport.position.y and viewport.encloses(chest_rect)
-		and not chest_rect.intersects(_game.hud.gear.get_global_rect())
-		and not chest_rect.intersects(_items.backpack.get_global_rect()),
-		"Dragging Chest into the upper-left corner keeps Gear and Backpack accessible")
+	_move_panel(chest, _items.layout.container_header, Vector2(0, 100), true)
+	_record(chest.position == Vector2(available.position.x, 100) and _pair_fits(),
+		"Touch drag keeps Chest outside the middle of the left menu")
 
-	var chest_corner := Vector2(viewport.end.x - chest.size.x, viewport.position.y)
+	var chest_corner := Vector2(available.end.x - chest.size.x, available.position.y)
 	_move_panel(chest, _items.layout.container_header, chest_corner + Vector2(6, -6), true)
 	_record(chest.position == chest_corner and _saved_position("container_position") == chest_corner
 		and _pair_fits() and _at_front(),
@@ -641,7 +642,7 @@ func _check_window_edges() -> void:
 	await _mount(false)
 	if await _open_chest():
 		_record(_items.bag.position == bag_corner and _items.container.position == chest_corner,
-			"Reload restores Inventory and Chest directly against the viewport edges")
+			"Reload restores Inventory beside the menu and Chest at the opposite edge")
 
 
 func _check_moved_settings() -> void:
@@ -675,7 +676,7 @@ func _check_moved_settings() -> void:
 		_record(button.size == _items.close.size and is_equal_approx(button.end.x, row.end.x)
 			and is_equal_approx(button.position.y - frame.position.y, row.position.x - frame.position.x),
 			"Settings Close matches Inventory Close and aligns with the rows at %s" % dimensions)
-		var fits := not panel.get_global_rect().intersects(_game.hud.gear.get_global_rect())
+		var fits := _window_bounds().encloses(frame)
 		var controls: Array[Control] = [panel, close, header, _game.hud.grid_toggle,
 			_game.hud.fps_counter, _game.hud.route_line]
 		if OS.is_debug_build():
@@ -694,11 +695,14 @@ func _check_moved_settings() -> void:
 		"Fresh scene restores Settings origin and opens it as a modal")
 	await _ticks(2)
 	panel = _game.hud.panel
-	var floor_corner := Vector2(0, root.get_visible_rect().end.y - panel.size.y)
-	_move_panel(panel, _game.hud.settings_header, floor_corner + Vector2(-6, 6), true)
-	_record(panel.position == floor_corner and _saved_position("settings_position") == floor_corner
-		and not panel.get_global_rect().intersects(_game.hud.gear.get_global_rect()) and paused,
-		"Touch drag moves Settings to the left and bottom edges with Gear still accessible")
+	var available := _window_bounds()
+	var floor_corner := Vector2(available.position.x, available.end.y - panel.size.y)
+	_move_panel(panel, _game.hud.settings_header, Vector2(0, floor_corner.y + 6), true)
+	_record(panel.position == floor_corner and _saved_position("settings_position") == floor_corner and paused,
+		"Touch drag moves Settings flush to the menu and bottom edge while keeping gameplay paused")
+	_viewport_click(_game.hud.gear)
+	_record(not paused and not panel.visible, "The bottom gear closes Settings when the panel is dragged beside it")
+	_viewport_click(_game.hud.gear)
 	await _resize(Vector2i(633, 520))
 	var viewport := root.get_visible_rect()
 	var right_edge := viewport.end.x - panel.size.x
@@ -706,6 +710,33 @@ func _check_moved_settings() -> void:
 	_record(is_equal_approx(panel.get_global_rect().end.x, viewport.end.x) and paused,
 		"Settings fits flush against the right edge at 633 by 520")
 	_escape()
+
+
+func _check_legacy_window_positions() -> void:
+	await _mount()
+	var preferences := ConfigFile.new()
+	var legacy := Vector2(0, 200)
+	for key in ["inventory_position", "container_position", "settings_position"]:
+		preferences.set_value("display", key, legacy)
+	if not _record(preferences.save(_settings_path) == OK, "Set up legacy window positions in the left strip"):
+		return
+	await _mount(false)
+	if not await _open_chest():
+		return
+	_record(_pair_fits() and _items.bag.position.y == legacy.y and _items.container.position.y == legacy.y,
+		"Opening Inventory and Chest clamps legacy positions beside the menu")
+	_viewport_click(_game.hud.gear)
+	var panel := _game.hud.panel
+	_record(paused and panel.visible and _window_bounds().encloses(panel.get_global_rect())
+		and panel.position.y == legacy.y,
+		"Opening Settings clamps a legacy position beside the menu")
+	await _resize(Vector2i(320, 568))
+	var portrait_fits := paused and _window_bounds().encloses(panel.get_global_rect())
+	_viewport_click(_game.hud.gear)
+	_record(portrait_fits and not paused and _pair_fits()
+		and _saved_position() == legacy and _saved_position("container_position") == legacy
+		and _saved_position("settings_position") == legacy,
+		"Resizing keeps restored windows beside the menu and preserves legacy preferences")
 
 
 func _move_panel(panel: Control, header: Control, origin: Vector2, use_touch := false) -> void:
@@ -816,11 +847,29 @@ func _resize(dimensions: Vector2i) -> void:
 
 
 func _pair_fits() -> bool:
-	var bounds := root.get_visible_rect()
-	for control: Control in [_items.bag, _items.container, _items.close, _items.container_close, _items.take_all, _items.backpack]:
+	var bounds := _window_bounds()
+	for control: Control in [_items.bag, _items.container, _items.close, _items.container_close, _items.take_all]:
 		if not control.is_visible_in_tree() or not bounds.encloses(control.get_global_rect()):
 			return false
-	return true
+	return _menu_positioned()
+
+
+func _window_bounds() -> Rect2:
+	var viewport := root.get_visible_rect()
+	var strip := _game.hud.get_node("Strip") as Control
+	var left := Vector2(strip.get_global_rect().end.x, viewport.position.y)
+	return Rect2(left, viewport.end - left)
+
+
+func _menu_positioned() -> bool:
+	var strip := _game.hud.get_node("Strip") as Control
+	var menu := strip.get_global_rect()
+	var inventory := _items.backpack.get_global_rect()
+	var settings := _game.hud.gear.get_global_rect()
+	return _items.backpack.is_visible_in_tree() and _game.hud.gear.is_visible_in_tree() \
+		and menu.encloses(inventory) and menu.encloses(settings) \
+		and inventory.position.y - menu.position.y < inventory.size.y \
+		and menu.end.y - settings.end.y < settings.size.y
 
 
 func _panels_overlap() -> bool:

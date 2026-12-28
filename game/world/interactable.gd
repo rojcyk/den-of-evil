@@ -6,6 +6,9 @@ signal changed
 signal actions_changed
 signal removed
 
+const SINGLE_CELL: Dictionary[Vector2i, bool] = {}
+const NO_CONTEXT: Array[Vector2i] = []
+
 class Result:
 	var success: bool
 	var message: String
@@ -18,14 +21,31 @@ var tile: Vector2i
 var facing: Vector2i
 var center: Vector2
 var title: String
+# Only the default one-tile placement uses this flag.
 var solid := false
+var _footprint: Dictionary[Vector2i, bool] = SINGLE_CELL
+var _pick_anchor: Vector2i
+var _last_query: Vector2i
+var _last_owner: Vector2i
 
 
-func _init(cell: Vector2i, axis: Vector2i, label: String) -> void:
+# Local offsets map to whether they block movement. Omitted offsets are holes.
+func _init(cell: Vector2i, axis: Vector2i, label: String,
+		footprint: Dictionary[Vector2i, bool] = SINGLE_CELL) -> void:
 	tile = cell
 	center = Vector2(cell)
 	facing = axis
 	title = label
+	_pick_anchor = tile
+	if not footprint.is_empty():
+		_footprint = {}
+		for offset in footprint:
+			_footprint[world_cell(offset)] = footprint[offset]
+		_footprint.make_read_only()
+		if not _footprint.has(tile):
+			_pick_anchor = _footprint.keys()[0]
+		_last_query = _pick_anchor
+		_last_owner = _pick_anchor
 
 
 @abstract func actions() -> Array[StringName]
@@ -46,12 +66,56 @@ func hint() -> String:
 	return "%s %s" % [primary_action(), title.to_lower()]
 
 
+# Local +Y is the front. Rotate approaches with the same basis as the model.
+func world_cell(offset: Vector2i) -> Vector2i:
+	return tile + Vector2i(facing.y, -facing.x) * offset.x + facing * offset.y
+
+
+func world_cells(offsets: Array[Vector2i]) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for offset in offsets:
+		result.append(world_cell(offset))
+	return result
+
+
 func face_from(cell: Vector2i) -> Vector2i:
-	return (tile - cell).sign()
+	return (nearest_cell(cell) - cell).sign()
 
 
-func context_cells() -> Array[Vector2i]:
-	return [tile]
+func nearest_cell(cell: Vector2i) -> Vector2i:
+	if _footprint.size() <= 1:
+		return _pick_anchor
+	if _footprint.has(cell):
+		return cell
+	# A stationary pointer can hit the same overhang on every render frame.
+	if cell == _last_query:
+		return _last_owner
+	var nearest := _pick_anchor
+	var distance := cell.distance_squared_to(nearest)
+	for covered in _footprint:
+		var candidate := cell.distance_squared_to(covered)
+		if candidate < distance:
+			nearest = covered
+			distance = candidate
+	_last_query = cell
+	_last_owner = nearest
+	return nearest
+
+
+func hint_center(cell: Vector2i) -> Vector2:
+	# Single-tile models can be offset, for example a door on a tile edge.
+	return center if _footprint.is_empty() else Vector2(nearest_cell(cell))
+
+
+func footprint_cells() -> Dictionary[Vector2i, bool]:
+	if _footprint.is_empty():
+		return {tile: solid}
+	return _footprint
+
+
+# Additional menu locations outside the owned footprint. These never block.
+func extra_context_cells() -> Array[Vector2i]:
+	return NO_CONTEXT
 
 
 func claims_floor() -> bool:

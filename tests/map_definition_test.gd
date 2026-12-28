@@ -1,0 +1,306 @@
+extends SceneTree
+## Run with Godot --headless --script res://tests/run.gd -- map_definition.
+
+const Main := preload("res://game/main.tscn")
+const YardScene := preload("res://game/world/test_yard.tscn")
+const Game := preload("res://game/main.gd")
+const MapInstance := preload("res://game/world/map_instance.gd")
+const Definition := preload("res://game/world/map_definition.gd")
+const Placement := preload("res://game/world/map_placement.gd")
+const Catalog := preload("res://game/world/map_catalog.gd")
+const MapEntry := preload("res://game/world/map_file.gd")
+const Chest := preload("res://game/world/chest.gd")
+const World := preload("res://game/world/world_simulation.gd")
+const InputScript := preload("res://tests/viewport_input.gd")
+const SuiteResult := preload("res://tests/suite_result.gd")
+const Kind := Placement.Kind
+const YARD := "res://game/world/test_yard_layout.tres"
+const FORK := "res://game/world/toll_fork.tres"
+
+var _passed := 0
+var _failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if "--map=toll_fork" in OS.get_cmdline_user_args():
+		await _check_toll_fork()
+	else:
+		await _check_default()
+		_check_selected_fork_process()
+		_check_catalog()
+		_check_identities()
+		_check_bad_layouts()
+	print("Map definition tests: %d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed else 0)
+
+
+func _check_default() -> void:
+	var initially_lazy := not ResourceLoader.has_cached(YARD) and not ResourceLoader.has_cached(FORK)
+	var game := _mount()
+	_record(game.actor != null and game.yard.definition.map_id == &"test_yard"
+		and game.walk.tile == Vector2i.ZERO and game.yard.entrances[&"crossroads"] == game.walk.tile,
+		"The normal game starts at the yard's authored crossroads")
+	_record(initially_lazy and ResourceLoader.has_cached(YARD) and not ResourceLoader.has_cached(FORK),
+		"Starting the yard leaves the other map definition unloaded")
+	await _unmount(game)
+
+
+func _check_selected_fork_process() -> void:
+	# The command-line selector and resource cache are process-wide.
+	var output: Array = []
+	var code := OS.execute(OS.get_executable_path(), [
+		"--headless", "--path", ProjectSettings.globalize_path("res://"), "--fixed-fps", "60",
+		"--quit-after", "1000", "--script", "res://tests/map_definition_test.gd", "--", "--map=toll_fork",
+	], output, true)
+	var log := String(output[0]) if not output.is_empty() else ""
+	var result := SuiteResult.new(log, code)
+	_record(result.error.is_empty(),
+		"The same game scene loads only Toll Fork when selected, redirects a chest approach and reaches its exit")
+	if not result.error.is_empty():
+		# Prefix child lines so the runner counts only this suite's assertions.
+		for line in log.strip_edges().split("\n"):
+			print("Child ", line)
+
+
+func _check_toll_fork() -> void:
+	var game := _mount()
+	var started := (game.actor != null and game.yard.definition.map_id == &"toll_fork"
+		and game.walk.tile == Vector2i(1, 2) and game.walk.tile == game.yard.entrances[&"south_road"])
+	_record(started, "Toll Fork starts at its authored south road entrance")
+	_record(ResourceLoader.has_cached(FORK) and not ResourceLoader.has_cached(YARD),
+		"Selecting Toll Fork leaves the default map definition unloaded")
+	if not started:
+		await _unmount(game)
+		return
+	var road := game.yard.targets_by_id.get(&"road_box") as Chest
+	var toll := game.yard.targets_by_id.get(&"toll_box") as Chest
+	for tick in 4:
+		await physics_frame
+	var approaching := _click_chest(game, road)
+	for tick in 4:
+		await physics_frame
+	approaching = approaching and game.walk.is_moving() and not road.is_open
+	var redirected := _click_chest(game, toll)
+	var arrived := await _wait_at(game, Vector2i(0, -1))
+	_record(approaching and redirected and arrived and toll.is_open and not road.is_open
+		and game.items.container == toll and road.contents.quantity_at(0) == 17
+		and toll.contents.quantity_at(0) == 43,
+		"Redirecting to the toll chest opens only that chest and grants access to its 43 coins")
+	var north: Vector2i = game.yard.entrances[&"north_road"]
+	var requested := game.actor.move_to(north)
+	arrived = await _wait_at(game, north)
+	_record(requested and arrived and game.items.container == null,
+		"Walking to the authored north entrance dismisses container access")
+	await _unmount(game)
+
+
+func _check_catalog() -> void:
+	var catalog := Catalog.new()
+	var yard := MapEntry.new()
+	yard.map_id = &"test_yard"
+	yard.path = YARD
+	var fork := MapEntry.new()
+	fork.map_id = &"toll_fork"
+	fork.path = FORK
+	catalog.default_id = yard.map_id
+	catalog.maps = [fork, yard]
+	_record(catalog.validation_error().is_empty() and catalog.path_for(&"test_yard") == YARD
+		and catalog.path_for(&"toll_fork") == FORK and catalog.path_for(&"missing").is_empty(),
+		"The catalog resolves stable map IDs independently of order")
+	fork.map_id = yard.map_id
+	_record(catalog.validation_error().contains("Duplicate map ID"),
+		"The catalog rejects duplicate map IDs even when they name different files")
+	fork.map_id = &" "
+	_record(not catalog.validation_error().is_empty(), "A catalog entry requires an explicit map ID")
+
+
+func _check_identities() -> void:
+	for path: String in [YARD, FORK]:
+		var definition := load(path) as Definition
+		var first := MapInstance.new(definition)
+		var reordered := _copy_definition(definition)
+		reordered.placements.reverse()
+		var second := MapInstance.new(reordered)
+		var match_layout := (first.load_error.is_empty() and second.load_error.is_empty()
+			and first.definition.map_id == second.definition.map_id and first.entrances == second.entrances
+			and first.spawn == second.spawn and first.cells == second.cells and first.walls == second.walls
+			and first.placements.size() == second.placements.size()
+			and first.targets_by_id.size() == second.targets_by_id.size())
+		for id in first.placements:
+			var other: Placement = second.placements.get(id)
+			match_layout = match_layout and other != null and other.tile == first.placements[id].tile
+		for id in first.targets_by_id:
+			var before := first.targets_by_id[id]
+			var after = second.targets_by_id.get(id)
+			match_layout = (match_layout and after != null and after != before and after.tile == before.tile
+				and after.facing == before.facing and first.ids_by_target[before] == id
+				and second.ids_by_target[after] == id)
+		_record(match_layout, "%s reverses placement order without changing identities or door cuts" % definition.map_id)
+		first.free()
+		second.free()
+
+	var original := MapInstance.new(load(FORK) as Definition)
+	var edited := _copy_definition(original.definition)
+	for placement in edited.placements:
+		if placement.id == &"road_box":
+			placement.tile = Vector2i(-2, 1)
+		elif placement.id == &"south_road":
+			placement.tile = Vector2i(2, 2)
+	var moved := MapInstance.new(edited)
+	var road := original.targets_by_id[&"road_box"] as Chest
+	var other := moved.targets_by_id[&"road_box"] as Chest
+	_record(road.tile == Vector2i(-1, 1) and other.tile == Vector2i(-2, 1)
+		and original.ids_by_target[road] == &"road_box" and moved.ids_by_target[other] == &"road_box"
+		and original.spawn == Vector2i(1, 2) and moved.spawn == Vector2i(2, 2)
+		and moved.entrances[&"south_road"] == moved.spawn,
+		"Moving a chest and spawn entrance preserves both IDs")
+	var fresh := MapInstance.new(original.definition)
+	var fresh_road := fresh.targets_by_id[&"road_box"] as Chest
+	road.contents.add(&"coins", 5)
+	road.perform(&"Lock")
+	_record(road.locked and not fresh_road.locked and road.contents.quantity_at(0) == 22
+		and fresh_road.contents.quantity_at(0) == 17, "Instances sharing one definition isolate chest state")
+	var world := World.new(original.cells, original.doors, original.walls, original.targets, original.ground.bounds)
+	world.remove_target(road)
+	_record(not original.targets_by_id.has(&"road_box") and not original.ids_by_target.has(road)
+		and not original.targets.has(road) and original.placements.has(&"road_box") and world.grid.has_floor(road.tile)
+		and fresh.targets_by_id[&"road_box"] == fresh_road,
+		"Removing one live target clears both lookups without changing authored identity or another instance")
+	var different_definition := _copy_definition(edited)
+	different_definition.map_id = &"another_map"
+	var different_map := MapInstance.new(different_definition)
+	_record(different_map.load_error.is_empty() and different_map.definition.map_id != original.definition.map_id
+		and different_map.targets_by_id[&"road_box"] != fresh_road,
+		"Separately identified maps can reuse local placement IDs independently")
+	original.free()
+	moved.free()
+	fresh.free()
+	different_map.free()
+
+
+func _check_bad_layouts() -> void:
+	var definition := _test_definition()
+	definition.placements.append_array([
+		_placement(&"box", Kind.CHEST, Vector2i(2, 0)),
+		_placement(&"box", Kind.CHEST, Vector2i(3, 0)),
+	])
+	_reject(definition, "Duplicate placement or entrance ID", "Duplicate object IDs reject the whole layout")
+	definition.placements[2].kind = Kind.ENTRANCE
+	_reject(definition, "Duplicate placement or entrance ID", "An entrance ID cannot collide with an object ID")
+	definition.placements[2].id = &"entry"
+	_reject(definition, "Duplicate placement or entrance ID", "Two entrances cannot share an ID")
+	definition.placements[2].id = &""
+	_reject(definition, "needs an ID", "Placements require explicitly authored IDs")
+	definition.placements[2].id = &"unreachable"
+	definition.placements[2].tile = Vector2i(40, 0)
+	_reject(definition, "outside the map", "An out-of-bounds entrance rejects the whole layout")
+	definition.placements[2].tile = definition.placements[1].tile
+	_reject(definition, "blocked", "An entrance on a chest fails even after a target has been built")
+	definition = _test_definition()
+	definition.spawn_id = &"missing"
+	_reject(definition, "Missing spawn entrance", "A map requires a valid default entrance")
+	definition.spawn_id = &"entry"
+	definition.map_id = &""
+	_reject(definition, "map needs an ID", "A map requires an explicit ID")
+	definition = _test_definition()
+	definition.terrain = YardScene
+	_reject(definition, "imported terrain", "A map scene cannot be used as its own terrain")
+
+	definition = _test_definition()
+	definition.placements.append(_placement(&"house", Kind.HOUSE, Vector2i(10, 8), Vector2i(2, 2)))
+	definition.placements.append(_placement(&"neighbor", Kind.HOUSE, Vector2i(8, 8), Vector2i(2, 2)))
+	_reject(definition, "overlaps", "Opposite sides of the same thin wall reject the arrangement")
+	definition.placements.pop_back()
+	definition.placements.append(_placement(&"wall", Kind.WALL, Vector2i(9, 8)))
+	var door := _placement(&"door", Kind.STONE_DOOR, Vector2i(9, 8))
+	door.facing = Placement.Facing.EAST
+	definition.placements.append(door)
+	_reject(definition, "crosses a house wall", "A stone doorway cannot route through an uncut thin wall")
+
+
+func _reject(definition: Definition, message: String, description: String) -> void:
+	var instance := MapInstance.new(definition)
+	_record(instance.load_error.contains(message) and instance.get_child_count() == 0
+		and instance.ground == null and instance.placements.is_empty() and instance.entrances.is_empty()
+		and instance.targets_by_id.is_empty() and instance.ids_by_target.is_empty()
+		and instance.cells.is_empty() and instance.walls.is_empty() and instance.doors.is_empty()
+		and instance.targets.is_empty(), description)
+	instance.free()
+
+
+func _test_definition() -> Definition:
+	var definition := Definition.new()
+	definition.map_id = &"fixture_map"
+	definition.terrain = load("res://game/world/terrain.glb")
+	definition.spawn_id = &"entry"
+	definition.placements = [_placement(&"entry", Kind.ENTRANCE, Vector2i.ZERO)]
+	return definition
+
+
+func _copy_definition(source: Definition) -> Definition:
+	var copy := source.duplicate() as Definition
+	var placements: Array[Placement] = []
+	for placement in source.placements:
+		placements.append(placement.duplicate() as Placement)
+	copy.placements = placements
+	return copy
+
+
+func _placement(id: StringName, kind: Placement.Kind, tile: Vector2i, size := Vector2i.ONE) -> Placement:
+	var placement := Placement.new()
+	placement.id = id
+	placement.kind = kind
+	placement.tile = tile
+	placement.size = size
+	return placement
+
+
+func _mount() -> Game:
+	var game := Main.instantiate() as Game
+	game.get_node("HUD").settings_path = "user://den-of-evil-map-test-%d.cfg" % OS.get_process_id()
+	root.size = Vector2i(1280, 720)
+	root.add_child(game)
+	current_scene = game
+	return game
+
+
+func _unmount(game: Game) -> void:
+	var path: String = game.hud.settings_path
+	current_scene = null
+	game.queue_free()
+	await process_frame
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+
+
+func _click_chest(game: Game, chest: Chest) -> bool:
+	if not chest:
+		return false
+	var center := Vector3(chest.center.x, game.ground.height_at(chest.center) + 0.45, chest.center.y)
+	var screen := game.camera.unproject_position(center)
+	var target := game._pick(screen)
+	if not target or target.primary != chest:
+		return false
+	InputScript.click(root, screen)
+	return true
+
+
+func _wait_at(game: Game, tile: Vector2i) -> bool:
+	for tick in 240:
+		if not game.walk.is_moving():
+			return game.walk.tile == tile
+		await physics_frame
+	return false
+
+
+func _record(passed: bool, label: String) -> void:
+	if passed:
+		_passed += 1
+		print("PASS ", label)
+	else:
+		_failed += 1
+		printerr("FAIL ", label)

@@ -39,7 +39,8 @@ Automation uses `--fixed-fps 60`. Elapsed times measure the test run only. For r
 | [Equipment](items-and-loot.md) | Equipping, validation, stat application | Weapons, armor, modifiers | — |
 | [Loot](items-and-loot.md) | Dropping, spawning, placement | Loot tables, rarity distributions | — |
 | Characters | Entity lifecycle, attributes, movement | Enemies, NPCs, character classes | — |
-| [World](world.md) | Loading, transitions, persistence | Maps, dungeons, locations | Procedural generation |
+| [World](world.md) | Region streaming, instance lifetime, transitions, persistence | Surface regions, dungeons, locations | Procedural generation |
+| [Game saves](world-plan.md#save-and-exit) | Consistent player and world snapshots, storage and recovery | State owned by each gameplay system | — |
 | [Rendering](graphics.md) | Base rendering and visual representation | Materials, shaders, visual effects | Enhanced graphics |
 | [Camera](controls-and-camera.md) | Following, rotation, zoom | Camera behaviors | Camera shake |
 | [Audio](audio.md) | Playback infrastructure | Sounds, music, ambience | Advanced audio effects |
@@ -57,9 +58,25 @@ Optional entries describe where these features belong if added. They do not comm
 
 ## Map data and live state
 
-The [yard scene](../game/world/test_yard.tscn) combines the imported terrain with the [authored layout](world.md#playable-test-yard). Each yard reads the shared layout and creates its own doors, chest and inventory. Simulation tests can construct the yard from its script without instantiating the 3D scene.
+The [map catalog](../game/world/maps.tres) holds stable IDs and file paths. The [map scene](../game/world/test_yard.tscn) resolves the default or requested ID, loads one [authored definition](world.md#author-a-map) synchronously and verifies its ID. Unknown or duplicate map IDs stop startup. When exporting selected resources only, explicitly include the map files and prop scenes loaded by string paths.
 
-At startup, [the game](../game/main.gd) passes the terrain's tile bounds to `WorldSimulation` and registers the player at the yard's spawn. Picking and navigation use the same bounds. Godot loads the [collision shape and heights baked at import](graphics.md#yard-terrain). `Ground.height_at()` interpolates the triangle under a point to place the player, props, route and interaction hints.
+[MapInstance](../game/world/map_instance.gd) checks the packed terrain's root script before instantiating it. Construction creates the ground, grid material and live objects even in tests that call `MapInstance.new(definition)` directly. Prop and interaction views are added in `_ready()`. Each instance has independent doors, chests and inventories. Treat the shared definition as read-only.
+
+Pair `definition.map_id` with a local placement ID to identify authored content across edits. Use `placements[id]` for its definition, `entrances[id]` for an arrival tile, `targets_by_id[id]` for a live door or chest and `ids_by_target[target]` for the reverse lookup. [Removing a target](#removing-objects) clears both live lookups and leaves the authored placement intact.
+
+At startup, [the game](../game/main.gd) passes the terrain's tile bounds to `WorldSimulation` and registers the player at the selected map's spawn. Picking and navigation use the same bounds. Godot loads the [collision shape and heights baked at import](graphics.md#yard-terrain). `Ground.height_at()` interpolates the triangle under a point to place the player, props, route and interaction hints.
+
+### World streaming
+
+The [implementation plan for #16](world-plan.md) includes **Save and Exit**. Streaming and saving share the same gameplay state. Unloading frees resources during play. A successful save records a consistent point in the game that survives a restart. Player preferences remain separate.
+
+The current test yard loads in full. Design new systems for the [planned world](world.md#planned-world), where only a working set of surface regions or dungeon content needs to be in memory. The world system owns loading and unloading. Size active simulation and rendering work around nearby content so the cost of ordinary movement stays independent of the total authored map size.
+
+- **Location and state.** Keep surface coordinates stable across region boundaries. Include the map or dungeon instance and walkable surface when identifying a location across maps or floors. Use stable IDs and compact state for changes that outlive a loaded scene, such as a chest's remaining contents. Two instances can share authored data while keeping their changes separate.
+- **Loading.** Prepare upcoming regions in the background. Stage scene creation and navigation updates across frames. Make collision, navigation and picking agree before allowing entry. Keep the current area usable if a load fails or the player reverses course. Ignore stale load completions.
+- **Unloading.** Keep content needed by an active crossing or interaction until it finishes or cancels safely. A multi-tile object spanning regions has one owner and remains available from either side. Unregister actors, objects and navigation data, remove views and release references to unused assets. Avoid global preloads or caches that keep every region's resources alive. Assets still used elsewhere can stay loaded.
+
+When implementing streaming, repeat a route through several regions, enter a dungeon and return. Check state and collision on both sides of each boundary. Track frame times, live object counts and memory over repeated trips. After warm-up, unused regions and expired instances should be released and memory should stabilize. Apply the [batching guidance](#removing-objects) to region changes.
 
 ## Shared interactions
 
@@ -69,7 +86,28 @@ A `WorldPick` retains the tile, primary target and context candidates for a gest
 
 While approaching, the controller listens for `actions_changed` on its pending target. If the chosen action disappears even briefly between simulation ticks, the controller rejects it on the next tick. Locking and immediately unlocking a chest cancels a pending **Open**. A pending **Examine** stays valid because the chest offers it in both states.
 
-To add an interactive object, extend [Interactable](../game/world/interactable.gd) or its [ItemContainer subclass](#external-containers) for objects with inventory. Supply `actions()`, `action_cells()` and `perform()`, which returns a result with success and an optional message. The first action is the default unless overridden. Set `solid` for a blocking footprint. Emit `actions_changed` when choices change and `changed` to update the view. Register the object with the world and place its [view](graphics.md#interactive-models) in the scene. Only objects that control passage need gate logic.
+To add an interactive object, extend [Interactable](../game/world/interactable.gd) or its [ItemContainer subclass](#external-containers) for objects with inventory. Supply `actions()`, `action_cells()` and `perform()`, which returns a result with success and an optional message. The first action is the default unless overridden. Emit `actions_changed` when choices change and `changed` to update the view. Register the object with the world and place its [view](graphics.md#interactive-models) in the scene. Only objects that control passage need gate logic.
+
+### Object footprints
+
+An omitted or empty footprint uses one tile. Set `solid = true` before registration to block it. For an [irregular footprint](grid-and-occupancy.md#irregular-footprints), pass a dictionary of local offsets to `super()`. Use `true` for a blocker and `false` for a passable tile. Omitted offsets are holes. For example, an arch with an **Examine** action can offer an approach in front of either pillar.
+
+```gdscript
+const ARCH: Dictionary[Vector2i, bool] = {
+    Vector2i(-2, 0): true, Vector2i(-1, 0): false, Vector2i.ZERO: false,
+    Vector2i(1, 0): false, Vector2i(2, 0): true,
+}
+
+func _init(anchor: Vector2i, axis: Vector2i) -> void:
+    super(anchor, axis, "Arch", ARCH)
+
+func action_cells(_action: StringName) -> Array[Vector2i]:
+    return world_cells([Vector2i(-2, 1), Vector2i(2, 1)])
+```
+
+Local `Vector2i.DOWN` faces forward. Use `world_cell()` or `world_cells()` to rotate approach offsets with the shape. The anchor and every covered tile must be inside the map. A noncardinal facing or out-of-bounds placement sets `world.placement_error` and leaves the entire object unregistered. An off-map approach still allows another reachable approach.
+
+Placements are fixed for the object's lifetime. The world indexes one target across all its tiles and retains the original cells for [removal](#removing-objects). Override `extra_context_cells()` to offer actions on additional world tiles without occupying them, as the house door does. Actor occupancy is separate.
 
 ### Actor lifetime
 
@@ -101,9 +139,17 @@ At the next tile center, each walker checks whether a route through a changed ti
 
 An actor blocking the unlocked route cannot redirect a command to an unrelated lock. If a door swing forces a new route while a distant destination is occupied, the walker can keep approaching along a valid terrain route. It still checks each step for other actors before moving.
 
+### Route line
+
+The [Route line setting](settings-and-debug.md#display-switches) shows the remaining walk. Hiding it preserves the destination marker and the cached mesh. Both indicators disappear on arrival.
+
+[`GridWalk`](../game/world/grid_walk.gd) increments `route_revision` when it replaces, shortens or clears a plan. Ordinary steps only advance the cursor. The [route view](../game/world/route_line.gd) checks the walker and ground instance IDs alongside the revision. It rebuilds the ribbon from [terrain heights](graphics.md#yard-terrain) when the ground or planned steps change.
+
+During movement, the view updates the leading edge at the player's interpolated position. The [vertex shader](../game/world/route_line.gdshader) collapses completed sections onto that edge. CPU work per movement update stays constant. Building the mesh and processing its vertices still scale with route length.
+
 ### Removing objects
 
-Use `WorldSimulation.remove_target()` to unregister an object. The world drops empty tile entries and the test yard releases its initial references. A pending action reports the removal on the next tick and the actor finishes any step already underway.
+Use `WorldSimulation.remove_target()` to unregister an object. The world drops empty tile entries and the map instance releases its references to the live object. A pending action reports the removal on the next tick and the actor finishes any step already underway.
 
 Walkers release their route and its door reference on arrival, including when the actor starts in range. During a [stop at a lock](navigation.md#doorways), the walker listens for the door's `removed` signal until arrival or a new command. Removing the door clears the feedback reference immediately and leaves the planned stop in place.
 
@@ -123,7 +169,7 @@ Lowering a stack limit preserves existing quantities. A stack at or above the ne
 
 ### External containers
 
-Extend [ItemContainer](../game/world/item_container.gd) and pass the tile, facing, title, slot count and access action to `super()`. Each instance owns its `contents` inventory. Supply an optional close action if dismissing the window should also operate the object.
+Extend [ItemContainer](../game/world/item_container.gd) and pass the tile, facing, title, slot count and access action to `super()`. Each instance owns its `contents` inventory. Supply an optional close action if dismissing the window should also operate the object. An optional [footprint](#object-footprints) follows the close action. Pass `&""` for a container without a close action.
 
 By default, a successful access action starts a session. Override `grants_access(action)` to accept additional actions. The [chest](../game/world/chest.gd) uses **Search** for continued access, also accepts **Open** and shuts its lid on **Close**. The [yard layout](../game/world/test_yard_layout.tres) sets the starting coin count.
 

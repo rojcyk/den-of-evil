@@ -17,6 +17,8 @@ var tile: Vector2i
 var destination: Vector2i
 var position: Vector2
 var direction := Vector2i.ZERO
+# A plan changes on replacement or truncation. Taking a step only advances its cursor.
+var route_revision := 0
 # The route already ends before the lock. Only arrival feedback needs its identity.
 var barrier: Door:
 	set(value):
@@ -59,10 +61,14 @@ func is_moving() -> bool:
 	return _next < _path.size()
 
 
-func remaining_route() -> Array[Vector2i]:
+func steps_left() -> int:
+	return maxi(0, _path.size() - _next)
+
+
+func remaining_route(include_start := false) -> Array[Vector2i]:
 	if not is_moving():
 		return []
-	return _path.slice(_next)
+	return _path.slice(_next - 1 if include_start else _next)
 
 
 func occupies(cell: Vector2i) -> bool:
@@ -94,10 +100,14 @@ func _end_route() -> void:
 	_recheck = false
 	if _traveled > 0.0:
 		# A rejected replacement still needs to finish the step underway.
-		_path.resize(_next + 1)
+		if _path.size() > _next + 1:
+			_path.resize(_next + 1)
+			route_revision += 1
 		destination = _path[_next]
 	else:
-		_path.clear()
+		if not _path.is_empty():
+			_path.clear()
+			route_revision += 1
 		_remaining = 0.0
 		destination = tile
 
@@ -238,6 +248,7 @@ func follow(goals: Array[Vector2i], operating: Door = null, approach_locks := tr
 			_operating = null
 			break
 	_path = route
+	route_revision += 1
 	_next = 1
 	_remaining = _length(route)
 	destination = route.back()

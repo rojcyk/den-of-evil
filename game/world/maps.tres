@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/world/map_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://game/world/map_file.gd" id="2_file"]
+
+[sub_resource type="Resource" id="Map_yard"]
+script = ExtResource("2_file")
+map_id = &"test_yard"
+path = "res://game/world/test_yard_layout.tres"
+
+[sub_resource type="Resource" id="Map_fork"]
+script = ExtResource("2_file")
+map_id = &"toll_fork"
+path = "res://game/world/toll_fork.tres"
+
+[resource]
+script = ExtResource("1_catalog")
+default_id = &"test_yard"
+maps = Array[ExtResource("2_file")]([SubResource("Map_yard"), SubResource("Map_fork")])

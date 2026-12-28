@@ -9,7 +9,7 @@ signal resolved(target: Interactable, action: StringName, result: Interactable.R
 signal removed
 
 var walk: GridWalk
-var _targets: Dictionary[Interactable, bool]
+var _targets: Dictionary[Interactable, Dictionary]
 var _action: StringName
 var _invalidated := false
 var _target: Interactable:
@@ -22,7 +22,7 @@ var _target: Interactable:
 			_target.actions_changed.connect(_check_pending)
 
 
-func _init(movement: GridWalk, registry: Dictionary[Interactable, bool]) -> void:
+func _init(movement: GridWalk, registry: Dictionary[Interactable, Dictionary]) -> void:
 	walk = movement
 	_targets = registry
 

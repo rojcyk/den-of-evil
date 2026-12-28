@@ -121,7 +121,7 @@ func _fit() -> void:
 	if not is_node_ready() or not bag.visible:
 		return
 	_cancel()
-	layout.fit(size, backpack.get_rect().end.y)
+	layout.fit(size)
 
 
 func _input(event: InputEvent) -> void:
@@ -268,7 +268,7 @@ func _show_detail(text: String, rect: Rect2) -> void:
 		y = rect.end.y + 6
 	var limit := size - _detail.size - Vector2.ONE * 4
 	limit.x = maxf(4, limit.x)
-	var left := minf(InventoryLayout.STRIP + 4, limit.x)
+	var left := minf(layout.left_edge + 4, limit.x)
 	_detail.position = Vector2(rect.get_center().x - _detail.size.x / 2.0, y).clamp(
 		Vector2(left, 4), limit).floor()
 	_detail.show()

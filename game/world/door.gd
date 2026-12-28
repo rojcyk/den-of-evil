@@ -33,10 +33,10 @@ func action_cells(action: StringName) -> Array[Vector2i]:
 	return approaches
 
 
-func context_cells() -> Array[Vector2i]:
+func extra_context_cells() -> Array[Vector2i]:
 	if is_edge:
-		return approaches
-	return [tile]
+		return [tile + facing]
+	return NO_CONTEXT
 
 
 func claims_floor() -> bool:

@@ -2,7 +2,7 @@
 
 ## Inventory and chest contents
 
-Select the backpack below Settings to open **Inventory**. The starter bag has 20 slots in four columns and five rows. It starts empty. Open the [chest in the test yard](interactions.md#test-yard) to see both panels. Its eight slots start with one stack of 100 coins.
+Select the backpack at the top of the left menu to open **Inventory**. The starter bag has 20 slots in four columns and five rows. It starts empty. Open the [chest in the test yard](interactions.md#test-yard) to see both panels. Its eight slots start with one stack of 100 coins.
 
 | Action | How to use it |
 | --- | --- |
@@ -19,7 +19,7 @@ Only the finger that pressed a stack can drag or drop it. Moving another finger 
 
 Drag either title bar to [move Inventory or Chest](settings-and-debug.md#window-positions). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
 
-**Session limits.** Closing or locking the chest preserves the contents of both containers. Restarting the game resets the items and the chest lock. Coins are the only playable item. Purchasing extra bags to expand capacity is a future option. Ground pickups, drops and equipment are outside the current yard.
+**Current yard.** Closing or locking the chest preserves the contents of both containers. Restarting the game currently resets the items and the chest lock. The planned [Save and Exit](world-plan.md#save-and-exit) feature will restore the bag, chest contents and lock state together. Coins are the only playable item. Purchasing extra bags to expand capacity is a future option. Ground pickups, drops and equipment are outside the current yard.
 
 ## Responsibilities
 

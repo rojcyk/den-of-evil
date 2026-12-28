@@ -14,9 +14,9 @@ script = ExtResource("1_view")
 
 [node name="Backpack" type="Button" parent="."]
 offset_left = 10.0
-offset_top = 62.0
+offset_top = 10.0
 offset_right = 54.0
-offset_bottom = 106.0
+offset_bottom = 54.0
 tooltip_text = "Inventory"
 focus_mode = 0
 mouse_force_pass_scroll_events = false

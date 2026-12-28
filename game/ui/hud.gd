@@ -10,6 +10,7 @@ signal settings_opened
 
 @export_file("*.cfg") var settings_path := "user://settings.cfg"
 
+@onready var _window_left: float = $Strip.get_rect().end.x
 @onready var gear: Button = $Gear
 @onready var panel: PanelContainer = $Settings
 @onready var settings_header: WindowHeader = $Settings/Rows/Header/Drag
@@ -33,6 +34,7 @@ func _ready() -> void:
 	actor_collision.visible = OS.is_debug_build()
 	$Settings/Rows/RouteDivider.visible = actor_collision.visible
 	gear.toggled.connect(_set_open)
+	items.layout.left_edge = _window_left
 	items.opened.connect(action_menu.hide)
 	settings_header.panel = panel
 	settings_header.dragged.connect(_place_settings)
@@ -99,9 +101,8 @@ func _fit_settings() -> void:
 		return
 	settings_header.cancel()
 	var size := get_viewport().get_visible_rect().size
-	var width := roundf(size.x * 0.8)
-	if size.y < panel.custom_maximum_size.y + 120.0:
-		width = minf(width, size.x - 120.0)
+	# Center on the viewport when the themed controls fit between equal margins.
+	var width := minf(roundf(size.x * 0.8), size.x - 2.0 * _window_left)
 	panel.size = Vector2(width, size.y - 32.0).min(panel.custom_maximum_size)
 	var origin := settings_header.preferred
 	if origin == Vector2.INF:
@@ -110,7 +111,7 @@ func _fit_settings() -> void:
 
 
 func _place_settings(origin: Vector2) -> void:
-	settings_header.place(origin, gear.get_rect().end + Vector2(6, 6))
+	settings_header.place(origin, _window_left)
 
 
 func _close_settings() -> void:

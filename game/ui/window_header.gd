@@ -28,17 +28,10 @@ func restore(value: Variant) -> void:
 		preferred = value
 
 
-func place(origin: Vector2, toolbar_corner: Vector2) -> void:
-	var limit := (get_viewport_rect().size - panel.size).max(Vector2.ZERO)
-	var pos := origin.clamp(Vector2.ZERO, limit).round()
-	# Slide to the nearer free side of the toolbar if the window fits there.
-	var overlap := toolbar_corner - pos
-	if overlap.x > 0 and overlap.y > 0:
-		if limit.x >= toolbar_corner.x and (limit.y < toolbar_corner.y or overlap.x <= overlap.y):
-			pos.x = toolbar_corner.x
-		else:
-			pos.y = minf(toolbar_corner.y, limit.y)
-	panel.position = pos
+func place(origin: Vector2, left_edge: float) -> void:
+	var minimum := Vector2(left_edge, 0)
+	var maximum := (get_viewport_rect().size - panel.size).max(minimum)
+	panel.position = origin.round().clamp(minimum, maximum)
 
 
 func cancel() -> void:

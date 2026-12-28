@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## The HUD remains interactive while Settings pauses the world.
 
+const DoorMenu := preload("res://game/ui/door_menu.gd")
+
 signal preferences_changed
 signal settings_opened
 
@@ -11,6 +13,8 @@ signal settings_opened
 @onready var grid_toggle: Button = %Grid
 @onready var fps_counter: Button = %FpsCounter
 @onready var route_line: Button = %RouteLine
+@onready var door_menu: DoorMenu = $DoorMenu
+@onready var door_hint: Label = $DoorHint
 
 var _config := ConfigFile.new()
 var _last_fps := -1
@@ -43,6 +47,8 @@ func _save_option(enabled: bool, key: String) -> void:
 
 func _set_open(open: bool) -> void:
 	if open:
+		door_menu.hide()
+		door_hint.hide()
 		settings_opened.emit()
 	$Backdrop.visible = open
 	panel.visible = open

@@ -312,34 +312,40 @@ func _check_yard_and_settings() -> void:
 	_record(stayed and reversed and _at_rest(walk, Vector2i(1, 1)),
 		"Blocked clicks can stay put, and a mid-step fallback pays the partial cost without snapping")
 
+	var sealed := blockers.duplicate()
+	sealed[Vector2i(1, -3)] = &"wall"
+	var sealed_walk := GridWalk.new(sealed)
+	var near := Vector2i(1, -2)
+	sealed_walk.move_to(Vector2i(1, -5))
+	sealed_walk.advance(10.0)
+	_record(_at_rest(sealed_walk, near), "Sealed center picks the nearest exterior by distance and shortest walk")
+	sealed_walk.move_to(Vector2i(1, -3))
+	_record(_at_rest(sealed_walk, near), "Clicking the wall while at its nearest tile stays put")
+
+	var far := Vector2i(1, -8)
+	var far_interior := Vector2i(1, -6)
+	var from_spawn := GridWalk.new(sealed)
+	from_spawn.move_to(far_interior)
+	from_spawn.advance(10.0)
+	sealed_walk.move_to(far_interior)
+	var cost := _route_cost(near, sealed_walk.remaining_route(), sealed)
+	sealed_walk.advance(10.0)
+	_record(_at_rest(from_spawn, far) and is_equal_approx(cost, 12.0) and _at_rest(sealed_walk, far),
+		"Far interior click favors the closer opposite edge even though it requires a longer walk")
+
 	root.size = Vector2i(600, 400)
 	await process_frame
 	var pointer := root.get_visible_rect().get_center()
 	_drag(pointer, Vector2(0, 1000))
 	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_DOWN, true, 9.0)
-	var near := Vector2i(1, -2)
-	_click_tile(game, Vector2i(1, -5))
-	var to_near := game.walk.destination == near and game.route.visible
-	_record(to_near and _ribbon_matches_route(game),
-		"Sealed center picks the nearest exterior by distance and shortest walk, with route geometry")
-	await _check_settings(game, near)
+	var target := Vector2i(2, -1)
+	var accepted := _click_tile(game, target)
+	_record(accepted and game.route.visible and _ribbon_matches_route(game),
+		"Ground click starts a route with matching ribbon geometry")
+	await _check_settings(game, target)
 	await _wait_for_walk(game)
-	_record(_at_rest(game.walk, near) and not game.route.visible,
-		"Near fallback arrives outside the wall and clears the route ribbon")
-	_click_tile(game, Vector2i(1, -3))
-	_record(_at_rest(game.walk, near), "Clicking the wall while at its nearest tile stays put")
-
-	var far := Vector2i(1, -8)
-	var far_interior := Vector2i(1, -6)
-	var from_spawn := GridWalk.new(blockers)
-	from_spawn.move_to(far_interior)
-	from_spawn.advance(10.0)
-	_click_tile(game, far_interior)
-	var to_far := game.walk.destination == far
-	var cost := _route_cost(near, game.walk.remaining_route(), blockers)
-	await _wait_for_walk(game)
-	_record(_at_rest(from_spawn, far) and to_far and is_equal_approx(cost, 12.0) and _at_rest(game.walk, far),
-		"Far interior click favors the closer opposite edge even though it requires a longer walk")
+	_record(_at_rest(game.walk, target) and not game.route.visible,
+		"Resumed walk arrives at its destination and clears the route ribbon")
 
 	game = await _reload_game()
 	_record(legacy.load(_settings_path) == OK and legacy.get_value("display", "debug_overlay") == false

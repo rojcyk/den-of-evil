@@ -36,3 +36,7 @@ These are examples of supported combinations. The action list is specific to eac
 | Locked | Approach the door and stop on the near side. The player must unlock it before crossing. |
 
 The same rules apply when approaching an object beyond the door. A player cannot open a chest through a locked door. A particular lock's requirements belong to the [world content](world.md).
+
+### Test yard
+
+Both doors start closed and unlocked. Click or tap the visible door to approach and open or close it from either side. To walk through, select the floor beyond it. Right-click or press and hold the door for available actions. In the yard, **Lock** and **Unlock** need no key.

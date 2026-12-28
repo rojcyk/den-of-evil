@@ -18,6 +18,14 @@ Track each of these questions separately.
 
 Character collision has a [debug override](settings-and-debug.md). It does not change object collision, the number of ground items allowed or door state. [Loot placement](items-and-loot.md) uses the ground slot independently of character occupancy.
 
+## Walls in the test yard
+
+Each thick stone wall block occupies a tile. The [door](interactions.md#test-yard) replaces one block, and its threshold and full swing fit within that tile.
+
+Each thin house wall anchors to an interior tile and blocks crossing one edge. The tile stays walkable and keeps its ground item slot. The player can stand beside the coil of rope on the same tile as the wall.
+
+The house door swings inward. From inside, the player steps clear of the swing before opening or closing it. While the door is open, routes go around the leaf and all 16 floor tiles remain usable.
+
 ## Irregular footprints
 
 A footprint describes the tiles that belong to an object, with individual collision and walkability rules. It can have any size or shape. A model's visible extent and its rectangular bounds do not determine the footprint.

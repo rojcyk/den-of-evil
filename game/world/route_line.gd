@@ -34,9 +34,14 @@ func trace(start: Vector2, steps: Array[Vector2i], ground: Ground) -> void:
 		var next := normal
 		if i + 1 < steps.size():
 			next = point.direction_to(Vector2(steps[i + 1])).orthogonal()
-		# Join consecutive edges without leaving a gap on the outside of a turn.
-		var join := (normal + next).normalized()
-		_add_pair(point, join * HALF_WIDTH / maxf(join.dot(next), 0.25), ground)
+		if normal.is_equal_approx(-next):
+			# A reversal has no bisector. Restart the strip with the edges swapped.
+			_add_pair(point, normal * HALF_WIDTH, ground)
+			_add_pair(point, next * HALF_WIDTH, ground)
+		else:
+			# Join consecutive edges without leaving a gap on the outside of a turn.
+			var join := (normal + next).normalized()
+			_add_pair(point, join * HALF_WIDTH / maxf(join.dot(next), 0.25), ground)
 		normal = next
 	_ribbon.surface_end()
 

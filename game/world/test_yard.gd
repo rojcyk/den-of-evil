@@ -26,6 +26,8 @@ var _shapes: Dictionary[StringName, Shape3D] = {}
 
 
 func _init() -> void:
+	chest.contents.add(&"coins", 100)
+
 	# H with two open bays.
 	_wall(Rect2i(-7, -4, 1, 5))
 	_wall(Rect2i(-3, -4, 1, 5))

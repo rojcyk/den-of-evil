@@ -11,6 +11,8 @@ The working bindings follow the Old School RuneScape interaction model. The same
 | Move to a tile | Left click on the ground | Tap the ground |
 | Perform a target's default action | Left click the target | Tap the target |
 | Show contextual actions | Right click | Long press |
+| Open or close [Inventory](items-and-loot.md#inventory-and-chest-contents) | Click the backpack | Tap the backpack |
+| Move the inventory window | Drag the title bar | Drag the title bar with one finger |
 | Orbit the player | Hold the middle mouse button and drag horizontally, or use the Left and Right arrows | Horizontal swipe |
 | Tilt the view | Hold the middle mouse button and drag vertically, or use the Up and Down arrows | Vertical swipe |
 | Zoom in or out | Scroll wheel | Pinch |

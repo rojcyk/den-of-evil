@@ -1,6 +1,22 @@
 # Items, equipment and loot
 
-One tile can hold **one ground object**. That object can be a single item or a bag containing multiple items. The contents of a bag do not consume additional ground slots.
+## Inventory and chest contents
+
+Select the backpack below Settings to open **Inventory**. The starter bag has 20 slots in four columns and five rows. It starts empty. Open the [chest in the test yard](interactions.md#test-yard) to see both panels. Its eight slots start with one stack of 100 coins.
+
+| Action | How to use it |
+| --- | --- |
+| Inspect | Hover, right-click or press and hold a stack to see its name, quantity and description. With only Inventory open, a click or tap also inspects. |
+| Take or deposit | With both panels open, click or tap a stack to move it to the other panel. |
+| Choose a slot | Drag a stack with the mouse or one finger and release it over a slot in either panel. This also rearranges items within one panel. |
+| Take All | Move as much as fits from the chest into Inventory. The button disables when the chest is empty. |
+| Close | Select × or the backpack, or press Escape on desktop. Closing the pair at the chest also closes the lid. |
+
+The header counts occupied slots. Coins stack to **9,999 per slot**. Automatic transfers fill matching stacks before empty slots. A drag targets only the chosen slot. Anything that cannot fit stays at the source. Dropping outside the slots cancels the drag.
+
+Drag the **Inventory** title bar to [move the window](settings-and-debug.md#inventory-window). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
+
+**Session limits.** Closing and reopening the chest keeps the contents of both containers. Restarting the game resets them. Coins are the only playable item. Purchasing extra bags to expand capacity is a future option. Ground pickups, drops and equipment are outside the current yard.
 
 ## Responsibilities
 
@@ -14,6 +30,8 @@ One tile can hold **one ground object**. That object can be a single item or a b
 Inventory decides whether a transfer succeeds. A loot table decides what drops. Changing a table should have no effect on inventory capacity, stacking or where the bag can land.
 
 ## Placing enemy loot
+
+One tile can hold **one ground object**. That object can be a single item or a bag containing multiple items. The contents of a bag do not consume additional ground slots.
 
 1. If an enemy leaves loot, put the items together in a single bag.
 2. Try the enemy's tile first. Check that the surface can hold a drop and that its ground slot is free.

@@ -85,7 +85,7 @@ func _check_tap_pause_and_actions() -> void:
 	var chose_examine := await _choose("Examine")
 	_record(portrait_open and fits and chose_examine and _at_rest(SIDE) and chest.is_open
 		and _successes(chest, &"Examine") == 1 and _game.hud.action_hint.visible
-		and _game.hud.action_hint.text == "The chest is empty.",
+		and _game.hud.action_hint.text == "There are items inside.",
 		"Portrait Examine does not click through and leaves the chest open at the side position")
 	root.size = DESKTOP
 	root.min_size = Vector2i(600, 400)

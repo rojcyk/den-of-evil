@@ -39,7 +39,11 @@ The same rules apply when approaching an object beyond the door. A player cannot
 
 ### Test yard
 
-From the starting position, click or tap the chest inside the thick stone walls. The player walks through the unlocked door, faces the chest and opens it. Click or tap again to close it. The chest occupies `(0, -6)`. **Open** and **Close** use the front tile `(0, -5)`. **Examine** also works from the right tile `(1, -6)` and displays a short description without moving the lid. The chest is empty. The yard has no loot transfers or NPCs.
+From the starting position, click or tap the chest inside the thick stone walls. The player walks through the unlocked door, faces the chest and opens it. The [chest contents and inventory](items-and-loot.md#inventory-and-chest-contents) appear together. The chest starts with 100 coins.
+
+Walking away ends access and dismisses both panels, leaving the lid open. Right-click or press and hold the open chest and choose **Search** to return and resume transfers. Clicking or tapping the open chest directly closes it.
+
+The chest occupies `(0, -6)`. **Open**, **Search** and **Close** use the front tile `(0, -5)`. **Examine** also works from the right tile `(1, -6)`. It describes a closed chest or reports whether an open chest contains items without moving the lid or granting access.
 
 Right-click or press and hold a target to see its current actions. When targets overlap, the menu identifies each object's actions. **Walk here** selects the floor where available. Opening the menu leaves the world running. [Settings](settings-and-debug.md#player-controls-and-pause) pauses both movement and object animations.
 

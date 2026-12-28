@@ -1,6 +1,7 @@
 extends Node3D
 
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
+const ItemSession := preload("res://game/items/item_session.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractableView := preload("res://game/world/interactable_view.gd")
@@ -20,6 +21,7 @@ var _notice_time := 0.0
 @onready var yard: TestYard = $TestYard
 @onready var world := WorldSimulation.new(yard.cells, yard.doors, yard.walls, yard.targets)
 @onready var actor := world.add_actor()
+@onready var items := ItemSession.new(actor)
 @onready var walk := actor.walk
 @onready var hud: HUD = $HUD
 @onready var terrain_switch: Button = hud.get_node("%UnevenTerrain")
@@ -37,6 +39,7 @@ func _ready() -> void:
 	if not OS.has_feature("mobile"):
 		get_window().min_size = MIN_WINDOW_SIZE
 	hud.preferences_changed.connect(_apply_preferences)
+	hud.items.bind(items)
 	hud.settings_opened.connect(grid.set_shader_parameter.bind("hover_tile", NO_HOVER))
 	hud.action_menu.chosen.connect(_interact)
 	hud.action_menu.ground_chosen.connect(_walk_to)
@@ -50,7 +53,7 @@ func _ready() -> void:
 
 func _set_terrain(enabled: bool) -> void:
 	ground.set_uneven(enabled)
-	elevation.visible = enabled
+	hud.refresh_status()
 	# Settings pauses the game. Keep the current rendered XZ and pending walk.
 	_place_player(Vector2(player.position.x, player.position.z))
 	_update_route()
@@ -145,6 +148,7 @@ func _physics_process(delta: float) -> void:
 			_notice = ""
 	_previous_position = walk.position
 	world.advance(delta)
+	items.check_access()
 
 
 func _process(_delta: float) -> void:
@@ -186,4 +190,5 @@ func _update_hint(target: Interactable) -> void:
 	var bounds := get_viewport().get_visible_rect().grow(-6)
 	label.position = (anchor - Vector2(label.size.x / 2.0, label.size.y)).clamp(
 		bounds.position, bounds.end - label.size)
-	label.visible = not camera.is_position_behind(point)
+	# Only a resolved command may temporarily draw over the inventory.
+	label.visible = not camera.is_position_behind(point) and (not _notice.is_empty() or not hud.covered_by_items(label))

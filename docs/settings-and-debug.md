@@ -10,6 +10,12 @@ The player can switch between walking and running during play. Graphics and audi
 
 Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
 
+## Inventory window
+
+Drag the [Inventory](items-and-loot.md#inventory-and-chest-contents) title bar with the mouse or one finger. Releasing it saves the preferred position with display settings across restarts. Item quantities last only for the current game session.
+
+The panels fit beside the left strip and can exchange sides or stack vertically to stay accessible. On narrow portrait screens the standalone bag defaults to the bottom. Temporary adjustments during resizing or rotation preserve the saved position. If a panel covers the FPS or elevation readout, the readout hides until there is room again.
+
 ## Display switches
 
 Each switch takes effect immediately and saves independently between sessions. Changing the display leaves movement and collision unchanged.

@@ -46,6 +46,12 @@ A `WorldPick` retains the tile, primary target and context candidates for a gest
 
 To add another object like the chest, extend [Interactable](../game/world/interactable.gd). Supply `actions()`, `action_cells()` and `perform()`, which returns a result with success and an optional message. The first action is the default unless overridden. Set `solid` for a blocking footprint. Emit `actions_changed` when choices change and `changed` to update the view. Register the object with the world and place its [view](graphics.md#interactive-models) in the scene. Only objects that control passage need gate logic.
 
+## Item storage
+
+The [catalog](../game/items/catalog.gd) maps stable item IDs to names, descriptions, icons and stack limits. A limit of one gives each item its own slot. The player bag and chest each use [Inventory](../game/items/inventory.gd) with their own capacity. Transfers report the quantity moved and notify observers after both sides agree.
+
+[ItemSession](../game/items/item_session.gd) grants chest access after a successful **Open** or **Search**. It rechecks target registration, action availability and the actor's position before a transfer. The [inventory UI](../game/ui/inventory_view.gd) previews drags and submits commands through that session. The [yard](../game/world/test_yard.gd) supplies the starting coins.
+
 ## Integrating an internal module
 
 Give each module the information and Godot facilities it needs. Graphics can configure the viewport and environment directly, share resources and budget lights across the scene. Gameplay code should not check which graphics options are active.

@@ -42,6 +42,13 @@ func _valid() -> bool:
 	return _targets.has(_target) and _target.allows(_action)
 
 
+# Continued access (for example to an open container) cannot outlive the
+# interaction's target, allowed positions or a replacement command.
+func in_reach(target: Interactable, action: StringName) -> bool:
+	return not _target and not walk.is_moving() and _targets.has(target) \
+		and target.allows(action) and walk.tile in target.action_cells(action)
+
+
 func _refuse(message: String) -> bool:
 	walk.stop()
 	var target := _target

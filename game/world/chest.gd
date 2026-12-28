@@ -1,8 +1,10 @@
 extends "res://game/world/interactable.gd"
-## An empty chest. Only its front gives access to the lid.
+## Only the front gives access to the lid and contents.
 
+const Inventory := preload("res://game/items/inventory.gd")
 const LID_TIME := 0.30
 
+var contents := Inventory.new(8)
 var is_open := false
 var progress := 0.0
 
@@ -13,7 +15,9 @@ func _init(cell: Vector2i, axis := Vector2i.DOWN) -> void:
 
 
 func actions() -> Array[StringName]:
-	return [&"Close" if is_open else &"Open", &"Examine"]
+	if is_open:
+		return [&"Close", &"Search", &"Examine"]
+	return [&"Open", &"Examine"]
 
 
 func action_cells(action: StringName) -> Array[Vector2i]:
@@ -25,8 +29,12 @@ func action_cells(action: StringName) -> Array[Vector2i]:
 func perform(action: StringName) -> Result:
 	if not allows(action):
 		return Result.new(false, "Action unavailable")
+	if action == &"Search":
+		return Result.new(true)
 	if action == &"Examine":
-		return Result.new(true, "The chest is empty." if is_open else "An iron-bound chest.")
+		if not is_open:
+			return Result.new(true, "An iron-bound chest.")
+		return Result.new(true, "There are items inside." if contents.used() else "The chest is empty.")
 	is_open = action == &"Open"
 	actions_changed.emit()
 	changed.emit()

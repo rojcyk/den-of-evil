@@ -409,6 +409,10 @@ func _check_yard_and_settings() -> void:
 		and game.hud.fps_counter.button_pressed and not game.hud.route_line.button_pressed
 		and _displays_match(game, true, true, false),
 		"Saved Grid preference takes precedence over the legacy value and other toggles reload independently")
+	if OS.is_debug_build():
+		var collision := game.hud.get_node_or_null("%ActorCollision") as CheckButton
+		_record(collision != null and collision.button_pressed and game.walk.block_actors,
+			"Reloading the game restores actor collision for the new session")
 
 
 func _check_settings(game: Game, destination: Vector2i) -> void:
@@ -450,6 +454,22 @@ func _check_settings(game: Game, destination: Vector2i) -> void:
 	_click_control(game.hud.fps_counter)
 	_record(grid_on and grid_off and fps_independent and route_independent and route_reenabled
 		and _displays_match(game, true, true, false), "Grid, FPS counter and Route line act independently")
+
+	if OS.is_debug_build():
+		var collision := game.hud.get_node_or_null("%ActorCollision") as CheckButton
+		var enabled := collision != null and collision.is_visible_in_tree() and collision.button_pressed \
+			and game.walk.block_actors
+		if enabled:
+			_click_control(collision)
+			var disabled := not collision.button_pressed and not game.walk.block_actors \
+				and _displays_match(game, true, true, false)
+			_click_control(game.hud.grid_toggle)
+			var grid_independent := _displays_match(game, false, true, false) and not game.walk.block_actors
+			_click_control(game.hud.grid_toggle)
+			_record(disabled and grid_independent and _displays_match(game, true, true, false),
+				"The debug Actor collision switch and Grid act independently")
+		else:
+			_record(false, "The debug Actor collision switch is visible and enabled at first use")
 
 	var desktop_size := root.size
 	var desktop_min := root.min_size

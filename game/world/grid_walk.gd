@@ -2,27 +2,54 @@ extends RefCounted
 ## One actor's movement and passage checks on a shared grid.
 
 const GridGraph := preload("res://game/world/grid_graph.gd")
+const ActorOccupancy := preload("res://game/world/actor_occupancy.gd")
 const Door := preload("res://game/world/door.gd")
 const BOUNDS := GridGraph.BOUNDS
 const SPEED := 4.0
+const NO_GOALS: Array[Vector2i] = []
+const LOCAL_RADIUS := 3
+
+enum Search { NORMAL, GROUND_PROBE, TOPOLOGY_RECHECK }
+
+static var _offsets_by_distance := _group_offsets()
 
 var tile: Vector2i
 var destination: Vector2i
 var position: Vector2
 var direction := Vector2i.ZERO
-var barrier: Door
+# The route already ends before the lock. Only arrival feedback needs its identity.
+var barrier: Door:
+	set(value):
+		if barrier:
+			barrier.removed.disconnect(_clear_barrier)
+		barrier = value
+		if barrier:
+			barrier.removed.connect(_clear_barrier)
 var grid: GridGraph
+var block_actors: bool:
+	get: return _footprint.block_actors
+	set(value):
+		if _footprint.block_actors != value:
+			_footprint.block_actors = value
+			_recheck = is_moving()
 
+var _footprint: ActorOccupancy.Footprint
+var _recheck := false
 var _path: Array[Vector2i] = []
 var _next := 1
 var _traveled := 0.0
-var _goals: Array[Vector2i] = []
+var _goals: Array[Vector2i] = NO_GOALS
 var _operating: Door
+var _approach_locks := true
 var _revision := 0
+var _remaining := 0.0
 
 
-func _init(topology: GridGraph, start := Vector2i.ZERO) -> void:
+func _init(topology: GridGraph, start := Vector2i.ZERO, occupancy: ActorOccupancy = null) -> void:
 	grid = topology
+	if not occupancy:
+		occupancy = ActorOccupancy.new()
+	_footprint = occupancy.place(start)
 	tile = start
 	destination = tile
 	position = Vector2(tile)
@@ -39,43 +66,82 @@ func remaining_route() -> Array[Vector2i]:
 
 
 func occupies(cell: Vector2i) -> bool:
-	if _traveled == 0.0:
-		return tile == cell
-	# Reserve the started step, including the corners needed by a diagonal.
-	var a := _path[_next - 1]
-	var b := _path[_next]
-	return cell in [a, b, Vector2i(a.x, b.y), Vector2i(b.x, a.y)]
+	return _footprint.occupies(cell)
+
+
+func _clear_barrier() -> void:
+	barrier = null
+
+
+func _detach() -> void:
+	# Removal releases even the step in progress. Keep the last position for readers.
+	_footprint.detach()
+	_traveled = 0.0
+	stop()
+	grid = null
 
 
 func stop() -> void:
-	# A rejected replacement still cancels the last command. Finish only the
-	# step already underway so the actor comes to rest at a legal center.
 	barrier = null
-	_goals = []
+	_end_route()
+
+
+func _end_route() -> void:
+	# Arrival and cancellation both end replanning. The target can own the
+	# original array of approaches, so drop the reference without clearing it.
+	_goals = NO_GOALS
 	_operating = null
+	_recheck = false
 	if _traveled > 0.0:
+		# A rejected replacement still needs to finish the step underway.
 		_path.resize(_next + 1)
 		destination = _path[_next]
 	else:
-		_path = []
+		_path.clear()
+		_remaining = 0.0
 		destination = tile
 
 
+static func _group_offsets() -> Array[Array]:
+	var groups: Array[Array] = []
+	for i in LOCAL_RADIUS * LOCAL_RADIUS + 1:
+		groups.append([])
+	for x in range(-LOCAL_RADIUS, LOCAL_RADIUS + 1):
+		for y in range(-LOCAL_RADIUS, LOCAL_RADIUS + 1):
+			var offset := Vector2i(x, y)
+			var distance := offset.length_squared()
+			if distance < groups.size():
+				groups[distance].append(offset)
+	return groups
+
+
 func move_to(target: Vector2i) -> bool:
-	if not BOUNDS.has_point(target):
+	if not grid or not grid.bounds.has_point(target):
 		return false
-	if follow([target]):
+	_footprint.exhausted = false
+	if follow([target], null, true, Search.GROUND_PROBE):
 		return true
 
-	# All cardinal neighbors tie for the minimum possible distance. Try
-	# them together before asking for the entire reachable component.
+	# Terrain regions are cached. Actor-specific regions are not, so try
+	# nearby ties before mapping the entire floor around a crowded doorway.
+	var local_limit := LOCAL_RADIUS * LOCAL_RADIUS if _footprint.active() else 1
+	var tried := -1 if _footprint.exhausted and _traveled > 0.0 else 0
 	var goals: Array[Vector2i] = []
-	for side: Vector2i in [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN]:
-		var cell := target + side
-		var door: Door = grid.doors.get(cell)
-		if grid.has_floor(cell) and not (door and door.claims_floor()):
-			goals.append(cell)
-	if not goals.is_empty() and follow(goals, null, false):
+	for distance in range(1, local_limit + 1):
+		if _footprint.exhausted:
+			break
+		goals.clear()
+		for offset: Vector2i in _offsets_by_distance[distance]:
+			var cell := target + offset
+			var door: Door = grid.doors.get(cell)
+			if grid.has_floor(cell) and not (door and door.claims_floor()):
+				goals.append(cell)
+		if goals.is_empty() or not follow(goals, null, false, Search.GROUND_PROBE):
+			# The flood still needs to compare untried ties at this distance.
+			if _footprint.exhausted:
+				break
+			tried = distance
+			continue
 		# A later unlock must not add another side of the obstacle to
 		# this command. Keep ties rejected only by a projected swing.
 		for i in range(_goals.size() - 1, -1, -1):
@@ -83,38 +149,64 @@ func move_to(target: Vector2i) -> bool:
 				_goals.remove_at(i)
 		return true
 
-	goals.clear()
-	var nearest := BOUNDS.size.length_squared()
-	for cell in grid.reachable(tile):
-		var distance := cell.distance_squared_to(target)
-		if distance == 0 or distance > nearest:
-			continue
-		var door: Door = grid.doors.get(cell)
-		if door and door.claims_floor():
-			continue
-		if distance == 1:
-			# Already tried above. A projected swing can rule out every tie.
-			return false
-		if distance < nearest:
-			nearest = distance
-			goals.clear()
-		goals.append(cell)
-	return follow(goals, null, false)
+	var reachable := grid.reachable(tile, _footprint)
+	# A projected swing can invalidate every tie in the nearest group.
+	# Try the next group once without repeating the flood or testing every tile.
+	for attempt in 2:
+		goals.clear()
+		var nearest := grid.bounds.size.length_squared()
+		for cell in reachable:
+			var distance := cell.distance_squared_to(target)
+			if distance <= tried or distance > nearest:
+				continue
+			var door: Door = grid.doors.get(cell)
+			if distance > 0 and door and door.claims_floor():
+				continue
+			if distance < nearest:
+				nearest = distance
+				goals.clear()
+			goals.append(cell)
+		if goals.is_empty():
+			break
+		if follow(goals, null, false):
+			return true
+		tried = nearest
+	return false
 
 
-func follow(goals: Array[Vector2i], operating: Door = null, approach_locks := true) -> bool:
+func follow(goals: Array[Vector2i], operating: Door = null, approach_locks := true,
+		search := Search.NORMAL) -> bool:
+	if not grid:
+		return false
 	var between := _traveled > 0.0
 	var forward := _path[_next] if between else tile
 	var back := _path[_next - 1] if between else tile
-	var route := _best_path(forward, goals, operating, false)
+	var probing := search == Search.GROUND_PROBE
+	var route := _best_path(forward, goals, operating, false, _footprint, probing)
 	var reverse: Array[Vector2i] = []
-	if between:
-		reverse = _best_path(back, goals, operating, false)
-	if route.is_empty() and reverse.is_empty() and approach_locks and grid.has_locks():
-		# Only consider a lock if there is no ordinary way to reach any goal.
-		route = _best_path(forward, goals, operating, true)
-		if between:
-			reverse = _best_path(back, goals, operating, true)
+	if between and not (probing and _footprint.exhausted):
+		reverse = _best_path(back, goals, operating, false, _footprint, probing)
+	if probing and _footprint.exhausted and not approach_locks:
+		# An incomplete group cannot decide which tied approach is shorter.
+		stop()
+		return false
+	if route.is_empty() and reverse.is_empty():
+		var topology_recheck := search == Search.TOPOLOGY_RECHECK
+		var try_locks := approach_locks and grid.has_locks()
+		if (try_locks or topology_recheck) and _footprint.active():
+			# An actor temporarily blocking the ordinary route doesn't make
+			# an unrelated lock the destination of this command.
+			var physical := _best_path(forward, goals, operating, false, null)
+			if not physical.is_empty() or (between and not _best_path(back, goals, operating, false, null).is_empty()):
+				try_locks = false
+			# A topology change can force a new plan while a distant goal
+			# is occupied. Keep moving only while the next step stays free.
+			if topology_recheck and physical.size() > 1 and not _footprint.blocks_step(forward, physical[1]):
+				route = physical
+		if try_locks:
+			route = _best_path(forward, goals, operating, true, _footprint)
+			if between:
+				reverse = _best_path(back, goals, operating, true, _footprint)
 	if route.is_empty() and reverse.is_empty():
 		stop()
 		return false
@@ -132,6 +224,8 @@ func follow(goals: Array[Vector2i], operating: Door = null, approach_locks := tr
 
 	_goals = goals
 	_operating = operating
+	_approach_locks = approach_locks
+	_recheck = false
 	_revision = grid.revision
 	barrier = null
 	# Never truncate a step we already paid movement toward.
@@ -145,18 +239,27 @@ func follow(goals: Array[Vector2i], operating: Door = null, approach_locks := tr
 			break
 	_path = route
 	_next = 1
+	_remaining = _length(route)
 	destination = route.back()
+	if not is_moving():
+		_end_route()
 	return true
 
 
-func _best_path(start: Vector2i, goals: Array[Vector2i], operating: Door, through_locks: bool) -> Array[Vector2i]:
+func _best_path(start: Vector2i, goals: Array[Vector2i], operating: Door, through_locks: bool,
+		footprint: ActorOccupancy.Footprint, probing := false) -> Array[Vector2i]:
 	var best: Array[Vector2i] = []
 	for goal in goals:
-		var candidate := grid.path(start, goal, operating, through_locks)
+		var candidate := grid.path(start, goal, operating, through_locks, footprint)
 		if candidate.is_empty():
+			if probing and footprint.exhausted:
+				break
+			continue
+		if best.is_empty():
+			best = candidate
 			continue
 		var difference := _length(candidate) - _length(best)
-		if best.is_empty() or difference < 0 or (difference == 0 and goal < best.back()):
+		if difference < 0 or (difference == 0 and goal < best.back()):
 			best = candidate
 	return best
 
@@ -169,16 +272,24 @@ func _length(route: Array[Vector2i]) -> float:
 
 
 func advance(delta: float) -> bool:
+	if not grid:
+		return false
 	var distance := SPEED * delta
 	while distance > 0.0 and is_moving():
-		if _traveled == 0.0 and _revision != grid.revision:
-			var first_lock := barrier
-			if not follow(_goals, _operating):
-				return false
-			if not barrier:
-				barrier = first_lock
-			if not is_moving():
-				break
+		if _traveled == 0.0:
+			# Earlier actors may have claimed this step. Only a conflict on
+			# the next step requires a new route, never distant movement.
+			var changed := _revision != grid.revision and grid.affects_route(_revision, tile, _goals, _remaining)
+			_revision = grid.revision
+			if changed or _recheck or _footprint.blocks_step(tile, _path[_next]):
+				var first_lock := barrier
+				var search := Search.TOPOLOGY_RECHECK if changed and not _recheck else Search.NORMAL
+				if not follow(_goals, _operating, _approach_locks, search):
+					return false
+				if not barrier:
+					barrier = first_lock
+				if not is_moving():
+					break
 		var start := _path[_next - 1]
 		var end := _path[_next]
 		direction = end - start
@@ -188,17 +299,24 @@ func advance(delta: float) -> bool:
 				return false
 			if not _can_step(start, end):
 				return is_moving()  # Waiting on a swing, or stopped at an occupied gate.
+			_footprint.begin_step(start, end)
 		var length := direction.length()
 		_traveled += distance
-		if _traveled < length and not is_equal_approx(_traveled, length):
+		var at_center := is_equal_approx(_traveled, length)
+		if _traveled < length and not at_center:
 			position = Vector2(start).lerp(Vector2(end), _traveled / length)
 			return true
 
-		distance = _traveled - length
+		# Roundoff at a center must not claim the next step a tick early.
+		distance = 0.0 if at_center else _traveled - length
+		_remaining -= length
 		tile = end
+		_footprint.arrive(tile)
 		position = Vector2(tile)
 		_next += 1
 		_traveled = 0.0
+		if not is_moving():
+			_end_route()
 	return true
 
 
@@ -216,8 +334,11 @@ func _can_step(start: Vector2i, end: Vector2i) -> bool:
 			if _sweeping(Vector2i(start.x, end.y)) or _sweeping(Vector2i(end.x, start.y)):
 				return false
 		return not _sweeping(end)
-	if not gate.is_open and not gate.perform(&"Open").success:
-		stop()
+	if not gate.is_open:
+		if not gate.perform(&"Open").success:
+			stop()
+		# A swing can trigger callbacks that change the route or occupancy.
+		# Recheck the step after opening before claiming its cells.
 		return false
 	return not gate.swinging()
 

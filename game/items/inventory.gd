@@ -55,7 +55,27 @@ func add(item: StringName, quantity: int) -> int:
 
 
 func transfer_to(index: int, destination, slot := AUTO) -> int:
-	if not destination or item_at(index) == &"" or (destination == self and slot in [index, AUTO]):
+	if not destination or (destination == self and slot in [index, AUTO]):
+		return 0
+	var moved := _move_stack(index, destination, slot)
+	if moved > 0:
+		_notify_transfer(destination)
+	return moved
+
+
+func transfer_all_to(destination) -> int:
+	if not destination or destination == self:
+		return 0
+	var moved := 0
+	for index in capacity:
+		moved += _move_stack(index, destination, AUTO)
+	if moved > 0:
+		_notify_transfer(destination)
+	return moved
+
+
+func _move_stack(index: int, destination, slot: int) -> int:
+	if item_at(index) == &"":
 		return 0
 	var source := _slots[index]
 	var moved: int = destination._place(source.item, source.quantity, slot)
@@ -63,17 +83,13 @@ func transfer_to(index: int, destination, slot := AUTO) -> int:
 		source.quantity -= moved
 		if source.quantity == 0:
 			_slots[index] = null
-		changed.emit()
-		if destination != self:
-			destination.changed.emit()
 	return moved
 
 
-func transfer_all_to(destination) -> int:
-	var moved := 0
-	for index in capacity:
-		moved += transfer_to(index, destination)
-	return moved
+func _notify_transfer(destination) -> void:
+	changed.emit()
+	if destination != self:
+		destination.changed.emit()
 
 
 func _place(item: StringName, quantity: int, slot: int) -> int:
@@ -102,7 +118,7 @@ func _fill(index: int, item: StringName, quantity: int, limit: int) -> int:
 	if not stack:
 		stack = Stack.new(item, 0)
 		_slots[index] = stack
-	if stack.item != item:
+	if stack.item != item or stack.quantity >= limit:
 		return 0
 	var moved := mini(quantity, limit - stack.quantity)
 	stack.quantity += moved

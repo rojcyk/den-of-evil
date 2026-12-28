@@ -1,6 +1,10 @@
 extends Node3D
-## A tile can have walls on its edges and an item on its floor without being solid.
+## Handcrafted yard. The imported floor defines its tile bounds and elevations.
 
+const Ground := preload("res://game/world/ground.gd")
+const GridGraph := preload("res://game/world/grid_graph.gd")
+const YardLayout := preload("res://game/world/yard_layout.gd")
+const LAYOUT: YardLayout = preload("res://game/world/test_yard_layout.tres")
 const Interactable := preload("res://game/world/interactable.gd")
 const Chest := preload("res://game/world/chest.gd")
 const ChestView := preload("res://game/world/chest_view.gd")
@@ -16,38 +20,60 @@ const MODELS := {
 	&"rock": preload("res://game/world/obstacles/rock.glb"),
 }
 
+var spawn := LAYOUT.spawn
+@onready var ground: Ground = $Ground
+
 var cells: Dictionary[Vector2i, StringName] = {}
 var walls: Dictionary[Vector2i, Array] = {}  # Outward normals on each owning tile.
 var ground_items: Dictionary[Vector2i, Node3D] = {}
 var doors: Dictionary[Vector2i, Door] = {}
-var chest := Chest.new(Vector2i(0, -6))
+var chest := Chest.new(LAYOUT.chest_tile, YardLayout.DIRECTIONS[LAYOUT.chest_facing])
 var targets: Array[Interactable] = [chest]
+var _chest_error := ""
 
 
 func _init() -> void:
-	chest.contents.add(&"coins", 100)
-
-	# H with two open bays.
-	_wall(Rect2i(-7, -4, 1, 5))
-	_wall(Rect2i(-3, -4, 1, 5))
-	_wall(Rect2i(-6, -2, 3, 1))
-
-	# The near wall of the square has one door.
-	_wall(Rect2i(-1, -7, 5, 1))
-	_wall(Rect2i(-1, -3, 5, 1))
-	_wall(Rect2i(-1, -6, 1, 3))
-	_wall(Rect2i(3, -6, 1, 3))
-	var entrance := Door.new(Vector2i(1, -3))
+	var placed := chest.contents.add(&"coins", LAYOUT.starting_coins)
+	if placed != LAYOUT.starting_coins:
+		_chest_error = "%s: starting_coins is %d. The chest can hold %d of these coins." % [
+			LAYOUT.resource_path, LAYOUT.starting_coins, placed]
+	for run in LAYOUT.wall_runs:
+		_wall(run)
+	var entrance := Door.new(LAYOUT.stone_door, YardLayout.DIRECTIONS[LAYOUT.stone_door_facing])
 	cells.erase(entrance.tile)
 	doors[entrance.tile] = entrance
 
-	_house(Rect2i(-6, 2, 4, 4), Door.new(Vector2i(-3, 4), Vector2i.RIGHT, true))
+	_house(LAYOUT.house, Door.new(LAYOUT.house_door, YardLayout.DIRECTIONS[LAYOUT.house_door_facing], true))
 
-	cells[Vector2i(-1, 3)] = &"pillar"
-	cells[Vector2i(1, 3)] = &"pillar"
-	cells[Vector2i(3, -1)] = &"rock"
-	cells[Vector2i(4, 0)] = &"rock"
+	for tile in LAYOUT.pillars:
+		cells[tile] = &"pillar"
+	for tile in LAYOUT.rocks:
+		cells[tile] = &"rock"
 	cells.make_read_only()
+
+	_watch_removal(chest)
+	for tile in doors:
+		_watch_removal(doors[tile])
+
+
+func startup_error(grid: GridGraph) -> String:
+	var door: Door = grid.doors.get(spawn)
+	if not grid.has_floor(spawn) or (door and door.claims_floor()):
+		return "%s: move spawn %s to a clear floor tile inside the map." % [LAYOUT.resource_path, spawn]
+	return _chest_error
+
+
+func _watch_removal(target: Interactable) -> void:
+	target.removed.connect(_forget, CONNECT_ONE_SHOT | CONNECT_APPEND_SOURCE_OBJECT)
+
+
+func _forget(target: Interactable) -> void:
+	if doors.get(target.tile) == target:
+		doors.erase(target.tile)
+	else:
+		targets.erase(target)
+		if target == chest:
+			chest = null
 
 
 func _wall(rect: Rect2i) -> void:
@@ -61,7 +87,7 @@ func _house(rect: Rect2i, entrance: Door) -> void:
 	for x in range(rect.position.x, rect.end.x):
 		for z in range(rect.position.y, rect.end.y):
 			var tile := Vector2i(x, z)
-			for facing: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			for facing in YardLayout.DIRECTIONS:
 				if rect.has_point(tile + facing) or (tile == entrance.tile and facing == entrance.facing):
 					continue
 				if not walls.has(tile):
@@ -70,27 +96,34 @@ func _house(rect: Rect2i, entrance: Door) -> void:
 
 
 func _ready() -> void:
-	add_child(ChestView.new(chest))
+	if chest:
+		_place(ChestView.new(chest), chest.center)
+	for target in targets:
+		if target != chest:
+			_watch_removal(target)
 	for tile in doors:
-		add_child(DoorView.new(doors[tile]))
+		_place(DoorView.new(doors[tile]), doors[tile].center)
 	for tile in cells:
 		_place_obstacle(cells[tile], Vector2(tile))
 	for tile in walls:
 		for facing: Vector2i in walls[tile]:
 			_place_obstacle(&"house_wall", Vector2(tile) + Vector2(facing) * 0.5, facing)
-	_place_item(ROPE, Vector2i(-5, 2), Vector2(-0.32, -0.30))
+	_place_item(ROPE, LAYOUT.rope_tile, LAYOUT.rope_offset)
 
 
 func _place_obstacle(kind: StringName, center: Vector2, facing := Vector2i.DOWN) -> void:
 	var model: Node3D = MODELS[kind].instantiate()
-	model.position = Vector3(center.x, 0, center.y)
 	model.rotation.y = atan2(facing.x, facing.y)
-	add_child(model)
+	_place(model, center)
 
 
 func _place_item(scene: PackedScene, tile: Vector2i, offset: Vector2) -> void:
 	# No picker or movement blocker. The ground beneath receives the click.
 	var item := scene.instantiate() as Node3D
-	item.position = Vector3(tile.x + offset.x, 0, tile.y + offset.y)
 	ground_items[tile] = item
-	add_child(item)
+	_place(item, Vector2(tile) + offset)
+
+
+func _place(model: Node3D, center: Vector2) -> void:
+	model.position = Vector3(center.x, ground.height_at(center), center.y)
+	add_child(model)

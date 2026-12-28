@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://game/ui/inventory_panel.gd" id="2_grid"]
 [ext_resource type="Texture2D" path="res://game/ui/icons/backpack.svg" id="3_pack"]
 [ext_resource type="PackedScene" path="res://game/ui/inventory_header.tscn" id="4_header"]
+[ext_resource type="PackedScene" path="res://game/ui/inventory_close.tscn" id="5_close"]
 
 [node name="Items" type="Control"]
 anchor_right = 1.0
@@ -25,15 +26,17 @@ icon = ExtResource("3_pack")
 icon_alignment = 1
 expand_icon = true
 
-[node name="Chest" type="Panel" parent="."]
+[node name="Container" type="Panel" parent="."]
 visible = false
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"InventoryPanel"
 script = ExtResource("2_grid")
 
-[node name="Header" parent="Chest" instance=ExtResource("4_header")]
+[node name="Header" parent="Container" instance=ExtResource("4_header")]
 
-[node name="TakeAll" type="Button" parent="Chest"]
+[node name="Close" parent="Container" instance=ExtResource("5_close")]
+
+[node name="TakeAll" type="Button" parent="Container"]
 anchor_right = 1.0
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -53,20 +56,9 @@ theme_type_variation = &"InventoryPanel"
 script = ExtResource("2_grid")
 
 [node name="Header" parent="Inventory" instance=ExtResource("4_header")]
-offset_right = -48.0
 
-[node name="Close" type="Button" parent="Inventory"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -48.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = 48.0
-focus_mode = 0
-mouse_force_pass_scroll_events = false
-tooltip_text = "Close"
-theme_type_variation = &"WindowClose"
-text = "×"
+[node name="Close" parent="Inventory" instance=ExtResource("5_close")]
+tooltip_text = "Close Inventory"
 
 [node name="Preview" type="TextureRect" parent="."]
 visible = false

@@ -6,6 +6,23 @@ Den of Evil uses Godot 4 and ships its own modules with defined interfaces. Plug
 
 Open `project.godot` at the repository root. The game starts in `game/main.tscn`. Organize runtime files by feature under `game/`, keeping each feature's scenes, scripts and assets together. Keep [editable Blender sources](graphics.md#blender-to-godot) in `art/blender/` and automated tests in `tests/`.
 
+### Automated tests
+
+Run the [test runner](../tests/run.gd) from the repository root with Godot 4.8. The first command runs all suites. The second selects suites by filename without `_test.gd`.
+
+```sh
+godot --headless --script res://tests/run.gd
+godot --headless --script res://tests/run.gd -- terrain inventory
+```
+
+The runner imports assets once, then runs each suite in a separate process. An import failure stops the run. If Godot still marks a corrected asset invalid, select it in the editor and click **Reimport**. The import and each suite have a 120-second timeout.
+
+The runner prints diagnostics for failed suites, continues with the remaining suites and reports totals. It exits with `0` on success or `1` for unknown suites, import failures, timeouts, Godot errors, failed or skipped checks, empty runs or inconsistent reports.
+
+To add a suite, place a `SceneTree` script named `<name>_test.gd` directly in `tests/`. Print one `PASS` or `FAIL` line per check with a description, then exactly one matching summary such as `Inventory tests: 3 passed, 0 failed`. Call `quit(1)` on failure and `quit(0)` on success.
+
+Automation uses `--fixed-fps 60`. Elapsed times measure the test run only. For real-time debugging after import, run a suite directly with `godot --headless --script res://tests/terrain_test.gd`.
+
 ## Where a feature belongs
 
 - **Core** owns the rules the game relies on. Navigation and combat are core systems even when their implementation is split into modules.
@@ -38,6 +55,12 @@ Optional entries describe where these features belong if added. They do not comm
 3. **Presentation** reads state and responds to events. Rendering, animation, audio and UI can show a successful pickup only once the simulation has accepted the transfer.
 4. **Infrastructure** handles saves, settings and debug tools. A debug override affects the rule it names. For example, disabling character collision leaves terrain collision intact.
 
+## Map data and live state
+
+The [yard scene](../game/world/test_yard.tscn) combines the imported terrain with the [authored layout](world.md#playable-test-yard). Each yard reads the shared layout and creates its own doors, chest and inventory. Simulation tests can construct the yard from its script without instantiating the 3D scene.
+
+At startup, [the game](../game/main.gd) passes the terrain's tile bounds to `WorldSimulation` and registers the player at the yard's spawn. Picking and navigation use the same bounds. Godot loads the [collision shape and heights baked at import](graphics.md#yard-terrain). `Ground.height_at()` interpolates the triangle under a point to place the player, props, route and interaction hints.
+
 ## Shared interactions
 
 The [yard interactions](interactions.md#test-yard) use one `WorldSimulation` for the target registry, shared `GridGraph` and fixed-step clock. Each actor has an `InteractionController` for its pending command and a `GridWalk` for route progress. Advance the world once per physics tick so adding another actor leaves door and lid timing unchanged.
@@ -46,15 +69,43 @@ A `WorldPick` retains the tile, primary target and context candidates for a gest
 
 While approaching, the controller listens for `actions_changed` on its pending target. If the chosen action disappears even briefly between simulation ticks, the controller rejects it on the next tick. Locking and immediately unlocking a chest cancels a pending **Open**. A pending **Examine** stays valid because the chest offers it in both states.
 
-To add another object like the chest, extend [Interactable](../game/world/interactable.gd). Supply `actions()`, `action_cells()` and `perform()`, which returns a result with success and an optional message. The first action is the default unless overridden. Set `solid` for a blocking footprint. Emit `actions_changed` when choices change and `changed` to update the view. Register the object with the world and place its [view](graphics.md#interactive-models) in the scene. Only objects that control passage need gate logic.
+To add an interactive object, extend [Interactable](../game/world/interactable.gd) or its [ItemContainer subclass](#external-containers) for objects with inventory. Supply `actions()`, `action_cells()` and `perform()`, which returns a result with success and an optional message. The first action is the default unless overridden. Set `solid` for a blocking footprint. Emit `actions_changed` when choices change and `changed` to update the view. Register the object with the world and place its [view](graphics.md#interactive-models) in the scene. Only objects that control passage need gate logic.
+
+### Actor lifetime
+
+The world owns each controller returned by `world.add_actor(start)`. Call `world.remove_actor(actor)` when the actor leaves. Dropping a local reference leaves the actor registered. Use `world.has_actor(actor)` to check membership.
+
+Removal immediately releases the actor's tile and any step in progress, cancels pending commands without a result and emits `removed` once. Chest access ends without closing the lid or changing either inventory. A removed controller rejects new commands. Repeated removal and removal from the wrong world have no effect.
+
+Actors advance in registration order. During a tick, callbacks can remove actors before their turn. New actors start on the next tick.
+
+### Actor occupancy
+
+Each world has an [occupancy index](../game/world/actor_occupancy.gd) for [actors and their reserved steps](grid-and-occupancy.md#actors-sharing-a-map). `world.add_actor(start)` returns `null` if an actor already holds that tile. Use `world.add_actor(start, true)` only for intentional overlap. The index counts each occupant so one actor leaving cannot clear another's reservation.
+
+Door clearance reads the tile count directly. Each walker excludes its own footprint from route searches and checks the next step before moving. Setting `actor.walk.block_actors = false` bypasses actor blocking for that walker alone. Movement leaves the shared navigation graph and its cached terrain regions intact.
 
 ### Route searches
 
 The [navigation graph](../game/world/grid_graph.gd) checks Godot's shortest path against the current restrictions. A lock or door leaf off that path costs no per-neighbor filtering. When the path crosses a blocked link, a search from both sides can find a detour or identify a disconnected region. Walkers share complete regions and confirmed detours across blocked links. Routes that approach a lock use separate reachability results. A projected door swing or the position needed to operate a door applies only to the current query. Changes to locks, leaves or occupied floor invalidate these results.
 
-For a [blocked destination](navigation.md#destinations-and-actions), the walker first compares all four neighboring tiles together. If none works, it uses the reachable region to find the nearest floor. The walker still compares legal walking distances, including any part of a step already taken.
+For a [blocked destination](navigation.md#destinations-and-actions), the walker compares nearby tiles in order of distance. If an actor blocks a large region and a filtered search exhausts the reachable floor, the walker maps that region once for the command and skips further local probes. Ties use legal walking distance, including any part of a step already taken. These fallback routes keep avoiding locks when they change.
+
+### Changes during a walk
+
+Setting `door.locked` uses the same checks as **Lock** and **Unlock**. A successful change updates navigation, available actions and the view once each. Repeated or rejected assignments leave the door unchanged. Use `door.perform(&"Lock")` or `door.perform(&"Unlock")` when the caller needs the result.
+
+Opening or closing an unlocked stone door leaves routes intact. Walkers still check each step and wait for the swing to finish. Locks, swinging house doors and obstacle removals can block a route or reveal a shortcut.
+
+At the next tile center, each walker checks whether a route through a changed tile to any of its current goals could fit within the remaining walk. It uses the shortest eight-direction distance without obstacles, allowing for a diagonal that cuts the changed corner. This conservative check can trigger an extra search nearby. Distant changes outside that distance require no search. The graph remembers the last 64 changes. A walker that missed more than 64 replans once at the next center.
+
+An actor blocking the unlocked route cannot redirect a command to an unrelated lock. If a door swing forces a new route while a distant destination is occupied, the walker can keep approaching along a valid terrain route. It still checks each step for other actors before moving.
 
 ### Removing objects
+
+Use `WorldSimulation.remove_target()` to unregister an object. The world drops empty tile entries and the test yard releases its initial references. A pending action reports the removal on the next tick and the actor finishes any step already underway.
+
+Walkers release their route and its door reference on arrival, including when the actor starts in range. During a [stop at a lock](navigation.md#doorways), the walker listens for the door's `removed` signal until arrival or a new command. Removing the door clears the feedback reference immediately and leaves the planned stop in place.
 
 The [navigation graph](../game/world/grid_graph.gd) omits fixed obstacles and disables the AStar2D points under removable solids. [WorldSimulation](../game/world/world_simulation.gd) counts overlapping solids. Removing the last one restores the floor and any legal diagonals. Removing a door restores local connections while respecting walls and other gates. Walkers keep the same graph and recheck a changed route at a tile center.
 
@@ -64,9 +115,21 @@ When adding dynamic spawning, batch occupancy changes and spread large batches o
 
 To add an item, create an [item definition](../game/items/item_definition.gd) resource like [coins.tres](../game/items/coins.tres) and register it in the [catalog](../game/items/catalog.gd) under its unique, stable ID. The resource holds the name, description, icon texture and stack limit. A limit of one gives each item its own slot.
 
-The player bag and chest share definitions. Each [Inventory](../game/items/inventory.gd) owns its capacity and stores item IDs and quantities per stack. Transfers report the quantity moved and notify observers after both sides agree.
+The player bag and external containers share definitions. Each [Inventory](../game/items/inventory.gd) owns its capacity and stores item IDs and quantities per stack. Transfers report the quantity moved and notify observers after both sides agree.
 
-[ItemSession](../game/items/item_session.gd) grants chest access after a successful **Open** or **Search**. It rechecks target registration, action availability and the actor's position before a transfer. The [inventory UI](../game/ui/inventory_view.gd) reuses one container panel, binds it to the active chest and submits transfers through that session. Each chest keeps its own contents and lock state. The [yard](../game/world/test_yard.gd) supplies the starting coins.
+**Take All** processes every stack in the active container and moves as much as fits in the bag before notifying listeners. Each affected inventory emits `changed` once before the command returns. If nothing moves, neither inventory emits a signal.
+
+Lowering a stack limit preserves existing quantities. A stack at or above the new limit can still supply items but accepts no more. Automatic placement skips it and uses other available slots.
+
+### External containers
+
+Extend [ItemContainer](../game/world/item_container.gd) and pass the tile, facing, title, slot count and access action to `super()`. Each instance owns its `contents` inventory. Supply an optional close action if dismissing the window should also operate the object.
+
+By default, a successful access action starts a session. Override `grants_access(action)` to accept additional actions. The [chest](../game/world/chest.gd) uses **Search** for continued access, also accepts **Open** and shuts its lid on **Close**. The [yard layout](../game/world/test_yard_layout.tres) sets the starting coin count.
+
+[ItemSession](../game/items/item_session.gd) checks that the container is registered and its access action is available and in reach before granting access and before each transfer. Emit `actions_changed` to trigger an immediate recheck. Removing the actor or container ends access.
+
+When the active container changes, the session emits `container_changed`. The [inventory UI](../game/ui/inventory_view.gd) reuses one panel for the current container's `title` and `contents`, cancels unfinished gestures and submits transfers through the session. All containers share one [saved window position](settings-and-debug.md#window-positions).
 
 ## Integrating an internal module
 

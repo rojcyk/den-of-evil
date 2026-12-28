@@ -16,7 +16,11 @@ Release a [window's title bar](platforms-and-ui.md#movable-windows) after draggi
 
 ### Inventory window
 
-Inventory and the container fit beside the left strip. They can exchange sides or stack vertically to avoid overlap. If their saved positions conflict, the last window moved takes priority. Temporary adjustments preserve both preferences. On narrow portrait screens the standalone bag defaults to the bottom. A covered FPS or elevation readout hides until there is room again.
+Inventory and the container start side by side or one above the other, depending on the available space. Drag either window over the other without moving its neighbor. A newly opened container comes to the front. Click or tap a visible part of either window to bring it forward. If one window completely covers the other, drag the front window aside.
+
+You can drag either window flush with the screen edges. At the top left, windows stay clear of the gear and backpack. Below those controls, you can drag a window all the way to the left edge.
+
+Resizing keeps each window on screen and preserves its saved position. On narrow portrait screens the standalone bag defaults to the bottom. A covered FPS or elevation readout hides until there is room again.
 
 ## Display switches
 
@@ -30,10 +34,8 @@ Each switch takes effect immediately and saves independently between sessions. C
 
 ## Debug collision override
 
-| Control | Default | Effect |
-| --- | --- | --- |
-| Block movement through NPCs and enemies | On | Turning this off lets the player pass through those characters. Turning it back on restores normal collision. |
+In a debug build, open **Settings** and turn off **Actor collision** to let the player walk through NPCs and enemies. Collision resets to **On** when you restart the game. Other actors keep their own collision rules.
 
-The collision override leaves walls, terrain, doors, footprint rules and ground-item capacity intact. Both route planning and actual movement must use the current setting.
+New routes use the current setting. If you change it during a walk, the player finishes the step underway and rechecks the route at the next tile center. Walls, terrain, doors, object footprints and ground-item capacity keep their usual rules. A character in a doorway still prevents the door from closing.
 
 **Check the result.** Place an NPC over a dropped item in a narrow passage. With collision on, the NPC blocks the player. With collision off, the player can enter the tile. The item still occupies the ground slot and the passage walls still block movement. Hiding the grid must leave these results unchanged.

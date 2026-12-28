@@ -7,6 +7,7 @@ const HudItems := preload("res://game/ui/inventory_view.gd")
 const ViewportInput := preload("res://tests/viewport_input.gd")
 const Chest := preload("res://game/world/chest.gd")
 const ChestView := preload("res://game/world/chest_view.gd")
+const StorageFixture := preload("res://tests/storage_fixture.gd")
 const WindowHeader := preload("res://game/ui/window_header.gd")
 const DESKTOP := Vector2i(1280, 720)
 const FRONT := Vector2i(0, -5)
@@ -27,10 +28,14 @@ func _run() -> void:
 	_settings_path = "user://den-of-evil-inventory-test-%d-%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	await _check_standalone_and_settings()
 	await _check_mouse_transfers()
+	await _check_overlapping_item_input()
 	await _check_touch_and_rotation()
+	await _check_item_touch_ownership()
 	await _check_moved_window()
 	await _check_covered_labels()
 	await _check_container_window()
+	await _check_medium_container()
+	await _check_window_edges()
 	await _check_moved_settings()
 	await _check_long_press_during_settings_drag()
 	await _unmount()
@@ -51,7 +56,7 @@ func _check_standalone_and_settings() -> void:
 	_tap_with_mouse_emulation(_center(_items.backpack))
 	var before := _game.walk.position
 	await _ticks(5)
-	_record(count[0] == 1 and _items.bag.visible and not _items.chest.visible and not paused
+	_record(count[0] == 1 and _items.bag.visible and not _items.container.visible and not paused
 		and _game.items.bag.capacity == 20 and _game.items.bag.used() == 0
 		and _game.walk.destination == destination and _game.walk.position.distance_to(before) > 0.05,
 		"One native and emulated backpack tap opens the bag once and leaves movement running")
@@ -81,8 +86,26 @@ func _check_mouse_transfers() -> void:
 	await _mount()
 	if not await _open_chest():
 		return
+	var frame := _items.bag.get_global_rect()
+	var close := _items.close.get_global_rect()
+	var left_slot := _items.bag.slot_rect(0)
+	var right_slot := _items.bag.slot_rect(_items.bag.COLUMNS - 1)
+	var inset := left_slot.position.x - frame.position.x
+	_record(is_equal_approx(close.position.y - frame.position.y, inset)
+		and is_equal_approx(close.end.x, right_slot.end.x) and close.end.y <= left_slot.position.y
+		and close.size.x < _items.backpack.size.x and close.size.y < _items.backpack.size.y,
+		"Inventory Close is smaller than the toolbar and aligned with the slot grid padding")
+	var chest_frame := _items.container.get_global_rect()
+	var chest_close := _items.container_close.get_global_rect()
+	_record(chest_close.size == close.size
+		and is_equal_approx(chest_close.position.y - chest_frame.position.y, close.position.y - frame.position.y)
+		and is_equal_approx(chest_frame.end.x - chest_close.end.x, frame.end.x - close.end.x),
+		"Chest Close matches Inventory Close size and window padding")
+	_record(_visible_header_labels(_items.bag) == ["Inventory"]
+		and _visible_header_labels(_items.container) == ["Chest"],
+		"Inventory and Chest headers display only their titles with a populated chest")
 	await _resize(Vector2i(600, 440))
-	ViewportInput.hover(root, _items.chest.slot_rect(0).get_center())
+	ViewportInput.hover(root, _items.container.slot_rect(0).get_center())
 	await _ticks(2)
 	var detail: Label = _items.get_node("Detail")
 	var bounds := detail.get_global_rect()
@@ -93,7 +116,7 @@ func _check_mouse_transfers() -> void:
 	await _resize(DESKTOP)
 	var bag := _game.items.bag
 	var stock := _game.yard.chest.contents
-	var origin := _items.chest.slot_rect(0).get_center()
+	var origin := _items.container.slot_rect(0).get_center()
 	var dest := _items.bag.slot_rect(4).get_center()
 	var preview := _items.get_node("Preview") as Control
 	var world_point := _game.camera.unproject_position(Vector3(0, 0, -4))
@@ -118,6 +141,15 @@ func _check_mouse_transfers() -> void:
 	ViewportInput.click(root, rearranged)
 	_record(bag.used() == 0 and stock.quantity_at(0) == 100 and _at_front(),
 		"Click deposits a stack into available chest space without a world command")
+	_viewport_click(_items.container_close)
+	await _ticks(22)
+	_record(not _items.container.visible and not _game.yard.chest.is_open
+		and is_zero_approx(_game.yard.chest.progress) and _game.items.container == null
+		and _items.bag.is_visible_in_tree() and _items.backpack.button_pressed
+		and stock.quantity_at(0) == 100 and bag.used() == 0 and not paused and _at_front(),
+		"Clicking Chest Close closes the lid and leaves Inventory open and contents intact")
+	if not await _open_chest():
+		return
 	_viewport_click(_items.take_all)
 	_viewport_click(_items.take_all)
 	_record(stock.used() == 0 and bag.quantity_at(0) == 100 and _items.take_all.disabled and _at_front(),
@@ -126,16 +158,84 @@ func _check_mouse_transfers() -> void:
 	_game.actor.interact(_game.yard.chest, &"Examine")
 	await _ticks(2)
 	_record(_game.hud.action_hint.visible and _game.hud.action_hint.text == "The chest is empty."
-		and _game.yard.chest.is_open and _items.chest.visible and _at_front(),
+		and _game.yard.chest.is_open and _items.container.visible and _at_front(),
 		"Examine reflects empty contents after looting without closing the lid")
 	_viewport_click(_items.close)
 	await _ticks(22)
-	_record(not _items.bag.visible and not _items.chest.visible and not _game.yard.chest.is_open
+	_record(not _items.bag.visible and not _items.container.visible and not _game.yard.chest.is_open
 		and bag.quantity_at(0) == 100 and _at_front(),
 		"The close control closes the lid and preserves the looted bag contents")
-	if await _open_chest():
-		_record(stock.used() == 0 and bag.quantity_at(0) == 100 and _items.take_all.disabled,
-			"Reopening a looted chest in the same scene keeps it empty")
+	if not await _open_chest():
+		return
+	_record(stock.used() == 0 and bag.quantity_at(0) == 100 and _items.take_all.disabled,
+		"Reopening a looted chest in the same scene keeps it empty")
+	_viewport_click(_items.backpack)
+	await _ticks(22)
+	_record(not _items.bag.visible and not _items.container.visible and not _game.yard.chest.is_open,
+		"The backpack still closes both panels and the chest lid")
+	if not await _open_chest():
+		return
+	_escape()
+	await _ticks(22)
+	_record(not _items.bag.visible and not _items.container.visible and not _game.yard.chest.is_open,
+		"Escape still closes both panels and the chest lid")
+
+
+func _check_overlapping_item_input() -> void:
+	var preferences := ConfigFile.new()
+	preferences.set_value("display", "inventory_position", Vector2(380, 140))
+	preferences.set_value("display", "container_position", Vector2(460, 230))
+	if not _record(preferences.save(_settings_path) == OK, "Save an overlapping pair for the input test"):
+		return
+	await _mount(false)
+	if not await _open_chest():
+		return
+
+	var inventory := _items.bag
+	var chest := _items.container
+	var stock := chest.storage
+	var bag := inventory.storage
+	var preview := _items.get_node("Preview") as Control
+	var shared := chest.slot_rect(0).get_center()
+	var covered_slot := inventory.slot_at(shared)
+	if not _record(covered_slot > 0, "The overlapping panels put a bag slot behind the first chest slot"):
+		return
+
+	ViewportInput.hover(root, shared)
+	var hovered_chest := chest.highlighted == 0 and inventory.highlighted == -1
+	ViewportInput.click(root, shared)
+	_record(hovered_chest and stock.used() == 0 and bag.quantity_at(0) == 100 and _at_front(),
+		"Opening a chest puts it in front for hover and click at a shared slot")
+
+	var exposed_bag := inventory.slot_rect(0).get_center()
+	_touch(exposed_bag, true)
+	_touch_drag(shared, exposed_bag)
+	var highlights_bag := preview.visible and inventory.highlighted == covered_slot and chest.highlighted == -1
+	_touch(shared, false)
+	_record(highlights_bag and not preview.visible and stock.used() == 0
+		and bag.quantity_at(0) == 0 and bag.quantity_at(covered_slot) == 100 and _at_front(),
+		"Touching exposed Inventory raises it and drops onto its visible slot")
+
+	ViewportInput.click(root, shared)
+	var exposed_chest := chest.slot_rect(chest.COLUMNS - 1).get_center()
+	ViewportInput.click(root, exposed_chest)
+	ViewportInput.hover(root, shared)
+	var raised_chest := chest.highlighted == 0 and inventory.highlighted == -1
+	_record(raised_chest and stock.quantity_at(0) == 100 and bag.used() == 0 and _at_front(),
+		"Clicking the exposed chest raises it after depositing through the front Inventory")
+
+	var take_all := _center(_items.take_all)
+	ViewportInput.mouse_button(root, shared, MOUSE_BUTTON_LEFT, true)
+	_mouse_motion(take_all, shared)
+	var blocked := inventory.slot_at(take_all) >= 0 and preview.visible
+	blocked = blocked and inventory.highlighted == -1 and chest.highlighted == -1
+	ViewportInput.mouse_button(root, take_all, MOUSE_BUTTON_LEFT, false)
+	_record(blocked and not preview.visible and stock.quantity_at(0) == 100
+		and bag.used() == 0 and _at_front(),
+		"Dragging onto the front Take All button leaves the covered slot and stack alone")
+	_mouse_drop(shared, exposed_bag)
+	_record(stock.used() == 0 and bag.quantity_at(0) == 100 and _at_front(),
+		"A subsequent drop onto an exposed slot works with the panels still overlapping")
 
 
 func _check_touch_and_rotation() -> void:
@@ -147,8 +247,9 @@ func _check_touch_and_rotation() -> void:
 	var preview := _items.get_node("Preview") as Control
 	var details := _items.get_node("Detail") as Label
 	await _resize(Vector2i(320, 568))
-	_record(_pair_fits(), "The active chest, bag, and controls fit in phone portrait")
-	var origin := _items.chest.slot_rect(0).get_center()
+	_record(_pair_fits() and not _panels_overlap(),
+		"The default layout keeps the chest and bag separate in phone portrait")
+	var origin := _items.container.slot_rect(0).get_center()
 	_touch(origin, true)
 	await _ticks(31)
 	var showed_details := details.visible and "Gold coins" in details.text
@@ -170,7 +271,7 @@ func _check_touch_and_rotation() -> void:
 	_record(stock.used() == 0 and bag.quantity_at(0) == 100 and _at_front(), "Touch tap takes the coins")
 
 	origin = _items.bag.slot_rect(0).get_center()
-	var dest := _items.chest.slot_rect(2).get_center()
+	var dest := _items.container.slot_rect(2).get_center()
 	_touch(origin, true)
 	_touch_drag(dest, origin)
 	_touch(dest, false, true)
@@ -196,9 +297,10 @@ func _check_touch_and_rotation() -> void:
 	_touch(origin, true)
 	_touch_drag(dest, origin)
 	await _resize(Vector2i(568, 320))
-	dest = _items.chest.slot_rect(2).get_center()
+	dest = _items.container.slot_rect(2).get_center()
 	_touch(dest, false)
-	_record(_pair_fits() and not preview.visible and bag.quantity_at(0) == 100 and stock.used() == 0
+	_record(_pair_fits() and not _panels_overlap()
+		and not preview.visible and bag.quantity_at(0) == 100 and stock.used() == 0
 		and not paused and _at_front(), "Rotation refits both panels and cancels pending touch drop")
 	origin = _items.bag.slot_rect(0).get_center()
 	_touch(origin, true)
@@ -214,6 +316,62 @@ func _check_touch_and_rotation() -> void:
 	_tap_with_mouse_emulation(take)
 	_record(stock.used() == 0 and bag.quantity_at(0) == 100 and _items.take_all.disabled and _at_front(),
 		"One native and emulated Take All gesture collects the stack exactly once")
+	_tap_with_mouse_emulation(_center(_items.container_close))
+	await _ticks(22)
+	_record(not _items.container.visible and not _game.yard.chest.is_open
+		and is_zero_approx(_game.yard.chest.progress) and _game.items.container == null
+		and _items.bag.is_visible_in_tree() and _items.backpack.button_pressed
+		and bag.quantity_at(0) == 100 and stock.used() == 0 and not paused and _at_front(),
+		"Tapping Chest Close after rotation closes the lid and leaves the looted bag open")
+
+
+func _check_item_touch_ownership() -> void:
+	await _mount()
+	if not await _open_chest():
+		return
+	var bag := _game.items.bag
+	var stock := _game.yard.chest.contents
+	var preview := _items.get_node("Preview") as Control
+	var origin := _items.container.slot_rect(0).get_center()
+	var other := origin + Vector2(52, 4)
+	_press_with_held_finger(origin)
+	_touch_drag(other, origin, 1)
+	var stayed_tap := not preview.visible and _items.container.highlighted == 0
+	_touch(origin, false)
+	_touch(other, false, false, 1)
+	_record(stayed_tap and not preview.visible and stock.used() == 0
+		and bag.quantity_at(0) == 100 and _at_front(),
+		"An already-held second finger cannot turn an item tap into a drag")
+	# Restore the input for the drag case if the previous tap was swallowed.
+	if stock.quantity_at(0) == 100:
+		_tap(origin)
+
+	origin = _items.bag.slot_rect(0).get_center()
+	var dest := _items.container.slot_rect(2).get_center()
+	other = _items.container.slot_rect(3).get_center()
+	_press_with_held_finger(origin)
+	_touch_drag(dest, origin)
+	var position := preview.position
+	var started := preview.visible and _items.container.highlighted == 2
+	_touch_drag(other, origin, 1)
+	_touch(other, false, false, 1)
+	var kept_drag := preview.visible and preview.position == position and _items.container.highlighted == 2
+	kept_drag = kept_drag and bag.quantity_at(0) == 100 and stock.used() == 0
+	_touch(dest, false)
+	_record(started and kept_drag and not preview.visible and bag.used() == 0
+		and stock.quantity_at(2) == 100 and stock.used() == 1 and _at_front(),
+		"Only the initiating finger steers the item preview and completes the exact-slot drop")
+
+	_touch(dest, true)
+	_touch_drag(origin, dest)
+	started = preview.visible
+	_touch(other, true, false, 1)
+	var canceled := not preview.visible
+	_touch(origin, false)
+	_touch(other, false, false, 1)
+	_record(started and canceled and not preview.visible and bag.used() == 0
+		and stock.quantity_at(2) == 100 and stock.used() == 1 and _at_front(),
+		"A new second finger cancels the active item drag without transferring the stack")
 
 
 func _check_moved_window() -> void:
@@ -262,6 +420,7 @@ func _check_moved_window() -> void:
 	_viewport_click(_items.take_all)
 	await _resize(Vector2i(568, 320))
 	var rect_before := _items.bag.get_global_rect()
+	var chest_before := _items.container.position
 	var slot := _items.bag.slot_rect(0).get_center()
 	var detail := _items.get_node("Detail") as Label
 	_touch(slot, true)
@@ -275,9 +434,10 @@ func _check_moved_window() -> void:
 	_touch_drag(dest, from)
 	var moving := _items.bag.position.distance_to(rect_before.position) > 200 and _pair_fits()
 	_touch(dest, false)
-	_record(inspected and moving and not detail.visible and _game.items.bag.quantity_at(0) == 100
+	_record(inspected and moving and _items.container.position == chest_before
+		and not detail.visible and _game.items.bag.quantity_at(0) == 100
 		and _game.yard.chest.contents.used() == 0 and _at_front(),
-		"Touch title drag dismisses inspection, keeps contents and reflows both panels")
+		"Touch title drag dismisses inspection and moves only Inventory without changing the contents")
 	var touch_saved := _saved_position()
 	_record(touch_saved == _items.bag.position and touch_saved != desired, "Touch title drag saves its final position")
 
@@ -301,9 +461,10 @@ func _check_covered_labels() -> void:
 	if not await _open_chest():
 		return
 	await _resize(Vector2i(500, 320))
-	_record(_pair_fits() and _game.hud.fps_counter.button_pressed and _game.terrain_switch.button_pressed
+	_record(_pair_fits() and not _panels_overlap()
+		and _game.hud.fps_counter.button_pressed
 		and not _game.fps_label.visible and not _game.elevation.visible,
-		"A short paired layout hides both enabled labels if their rectangles intersect the panels")
+		"A short paired layout hides both status labels if their rectangles intersect the panels")
 	_viewport_click(_items.close)
 	await _ticks(20)
 	_record(_game.fps_label.visible and _game.elevation.visible and not _items.bag.visible,
@@ -324,43 +485,48 @@ func _check_covered_labels() -> void:
 func _check_container_window() -> void:
 	var second := Chest.new(Vector2i(2, -6))
 	second.contents.add(&"coins", 37)
-	await _mount(true, second)
+	# These containers share a front tile so switching needs no walking.
+	var supply := StorageFixture.new(second.tile)
+	supply.contents.add(&"coins", 37)
+	await _mount(true, second, supply)
 	if not await _open_chest():
 		return
 	var first := _game.yard.chest
-	var header := _items.layout.chest_header
+	var header := _items.layout.container_header
 	var bag_position := _items.bag.position
-	_record(_ignore_held_finger(header, _items.chest, "container_position"),
+	_record(_ignore_held_finger(header, _items.container, "container_position"),
 		"A secondary finger already on the chest header cannot move or save it")
 	var chest_position := Vector2(500, 285)
-	_move_panel(_items.chest, header, chest_position)
-	_record(_items.chest.position == chest_position and _items.bag.position == bag_position
-		and _items.chest.get_global_rect().has_point(root.get_visible_rect().get_center())
+	_move_panel(_items.container, header, chest_position)
+	_record(_items.container.position == chest_position and _items.bag.position == bag_position
+		and _items.container.get_global_rect().has_point(root.get_visible_rect().get_center())
 		and _saved_position("container_position") == chest_position and _saved_position() == Vector2.INF,
 		"Mouse moves a chest across the player and saves only the shared container origin")
 
 	bag_position = Vector2(940, 48)
 	_move_panel(_items.bag, _items.layout.bag_header, bag_position, true)
 	var from := _center(header)
-	var dest := from + bag_position - _items.chest.position
+	var overlap_position := bag_position + Vector2(-80, 69)
+	var dest := from + overlap_position - _items.container.position
 	ViewportInput.mouse_button(root, from, MOUSE_BUTTON_LEFT, true)
 	_mouse_motion(dest, from)
-	var separated := _pair_fits() and _items.chest.position == bag_position and _items.bag.position != bag_position
+	var overlapped := _panels_overlap() and _items.container.position == overlap_position
+	overlapped = overlapped and _items.bag.position == bag_position
 	root.focus_exited.emit()
 	ViewportInput.mouse_button(root, dest, MOUSE_BUTTON_LEFT, false)
-	_record(separated and _items.chest.position == chest_position and _items.bag.position == bag_position
+	_record(overlapped and _items.container.position == chest_position and _items.bag.position == bag_position
 		and _saved_position("container_position") == chest_position and _saved_position() == bag_position,
-		"Overlapping drag temporarily shifts the neighboring window and focus loss restores both origins")
+		"An overlapping drag moves only Chest and focus loss restores its prior position")
 
-	_move_panel(_items.chest, header, bag_position, true)
-	_record(_pair_fits() and _items.chest.position == bag_position and _items.bag.position != bag_position
-		and _saved_position("container_position") == bag_position and _saved_position() == bag_position,
-		"Touch chest drag wins the committed overlap while the bag's preferred origin stays saved")
-	_move_panel(_items.chest, header, chest_position, true)
+	_move_panel(_items.container, header, overlap_position, true)
+	_record(_panels_overlap() and _items.container.position == overlap_position and _items.bag.position == bag_position
+		and _saved_position("container_position") == overlap_position and _saved_position() == bag_position,
+		"A touch drag saves Chest at an overlapping position without moving Inventory")
 	for dimensions: Vector2i in [Vector2i(600, 400), Vector2i(320, 568), Vector2i(568, 320)]:
 		await _resize(dimensions)
-		_record(_pair_fits() and _saved_position("container_position") == chest_position and _saved_position() == bag_position,
-			"Window reflow keeps saved origins and both item panels reachable at %s" % dimensions)
+		_record(_pair_fits() and _saved_position("container_position") == overlap_position
+			and _saved_position() == bag_position,
+			"Resizing clamps both item windows and preserves their saved origins at %s" % dimensions)
 	_tap(_center(_items.take_all))
 	_record(first.contents.used() == 0 and _game.items.bag.quantity_at(0) == 100
 		and second.contents.quantity_at(0) == 37 and _at_front(),
@@ -369,15 +535,113 @@ func _check_container_window() -> void:
 	_tap(_center(_items.close))
 	await _ticks(20)
 	if await _open_chest(second):
-		_record(_items.chest.position == chest_position and _items.bag.position == bag_position
-			and _items.chest.storage == second.contents and second.contents.quantity_at(0) == 37
+		_record(_panels_overlap() and _items.container.position == overlap_position and _items.bag.position == bag_position
+			and _items.container.storage == second.contents and second.contents.quantity_at(0) == 37
 			and _game.items.bag.quantity_at(0) == 100,
 			"Opening a different chest uses the same saved container position and that chest's own contents")
+		var point := _center(_items.container_close)
+		var queued := _game.actor.interact(supply, &"Browse")
+		_touch(point, true)
+		var held := _items.container_close.button_pressed and _game.items.container == second
+		await _ticks(2)
+		var switched := _game.items.container == supply and _items.container.visible
+		_touch(point, false)
+		_record(queued and held and switched and _game.items.container == supply
+			and _items.container.visible and second.is_open and supply.contents.quantity_at(0) == 37,
+			"Releasing a Close press from Chest cannot dismiss a different container after switching")
+	await _check_storage_panel(supply, overlap_position, bag_position)
 	await _mount(false)
 	if await _open_chest():
-		_record(_items.chest.position == chest_position and _items.bag.position == bag_position
+		_record(_panels_overlap() and _items.container.position == overlap_position and _items.bag.position == bag_position
 			and _game.items.bag.used() == 0 and _game.yard.chest.contents.quantity_at(0) == 100,
-			"Fresh world restores both window origins while resetting session contents")
+			"Fresh world restores the overlapping window origins while resetting session contents")
+
+
+func _check_storage_panel(crate: StorageFixture, origin: Vector2, bag_origin: Vector2) -> void:
+	_game.actor.interact(crate, &"Browse")
+	await _wait_for_walk()
+	var panel := _items.container
+	if not _record(_game.items.container == crate and panel.storage == crate.contents
+		and panel.visible and _items.bag.visible and _pair_fits() and not paused,
+		"Browsing a supply crate binds its storage to the existing external panel"):
+		return
+	_record(panel.position == origin and _items.bag.position == bag_origin and _panels_overlap()
+		and _saved_position("container_position") == origin
+		and _visible_header_labels(panel) == ["Supply crate"]
+		and _items.container_close.tooltip_text == "Close Supply crate" and panel.rows() == 1,
+		"The supply crate uses its own title, tooltip and slot count at the saved container position")
+
+	_tap(_center(_items.take_all))
+	_record(crate.contents.used() == 0 and _game.items.bag.quantity_at(0) == 137 and _items.take_all.disabled,
+		"Tapping Take All collects the supply crate's contents")
+	_viewport_click(_items.container_close)
+	await _ticks(2)
+	_record(not _game.items.container and not panel.visible and panel.storage == null and _items.bag.visible,
+		"Closing the supply crate releases its panel and leaves Inventory open")
+
+	crate.contents.add(&"coins", 19)
+	_game.actor.interact(crate, &"Browse")
+	await _wait_for_walk()
+	var from := panel.slot_rect(0).get_center()
+	var destination := _items.bag.slot_rect(12).get_center()
+	var preview := _items.get_node("Preview") as Control
+	ViewportInput.mouse_button(root, from, MOUSE_BUTTON_LEFT, true)
+	_mouse_motion(destination, from)
+	var started := preview.visible
+	_game.world.remove_target(crate)
+	ViewportInput.mouse_button(root, destination, MOUSE_BUTTON_LEFT, false)
+	_record(started and not preview.visible and not panel.visible and panel.storage == null
+		and not _items.bag.visible and crate.contents.quantity_at(0) == 19
+		and _game.items.bag.quantity_at(0) == 137 and _game.items.bag.used() == 1,
+		"Removing the supply crate during a drag cancels the gesture without transferring items")
+
+
+func _check_medium_container() -> void:
+	var supply := StorageFixture.new(Vector2i(2, -2), 20)
+	supply.contents.add(&"coins", 9999 * 19 + 1)
+	await _mount(true, null, supply)
+	await _resize(Vector2i(600, 400))
+	_game.actor.interact(supply, &"Browse")
+	await _wait_for_walk()
+	var last_slot := _items.container.slot_rect(19)
+	_record(_items.container.storage == supply.contents and _pair_fits()
+		and root.get_visible_rect().encloses(last_slot) and _items.container.slot_at(last_slot.get_center()) == 19,
+		"Twenty external slots and Take All fit in a 600 by 400 landscape viewport")
+	_viewport_click(_items.take_all)
+	_record(supply.contents.used() == 0 and _game.items.bag.used() == 20
+		and _game.items.bag.quantity_at(19) == 1 and _items.take_all.disabled,
+		"Take All remains usable with both twenty-slot windows visible")
+
+
+func _check_window_edges() -> void:
+	await _mount()
+	if not await _open_chest():
+		return
+	var bag := _items.bag
+	var chest := _items.container
+	var viewport := root.get_visible_rect()
+	var bag_corner := Vector2(viewport.position.x, viewport.end.y - bag.size.y)
+	_move_panel(bag, _items.layout.bag_header, bag_corner + Vector2(-6, 6))
+	_record(bag.position == bag_corner and _saved_position() == bag_corner and _pair_fits(),
+		"Mouse drag places Inventory flush against the left and bottom viewport edges")
+
+	_move_panel(chest, _items.layout.container_header, viewport.position - Vector2.ONE * 6, true)
+	var chest_rect := chest.get_global_rect()
+	_record(chest_rect.position.y == viewport.position.y and viewport.encloses(chest_rect)
+		and not chest_rect.intersects(_game.hud.gear.get_global_rect())
+		and not chest_rect.intersects(_items.backpack.get_global_rect()),
+		"Dragging Chest into the upper-left corner keeps Gear and Backpack accessible")
+
+	var chest_corner := Vector2(viewport.end.x - chest.size.x, viewport.position.y)
+	_move_panel(chest, _items.layout.container_header, chest_corner + Vector2(6, -6), true)
+	_record(chest.position == chest_corner and _saved_position("container_position") == chest_corner
+		and _pair_fits() and _at_front(),
+		"Touch drag places Chest flush against the top and right viewport edges")
+
+	await _mount(false)
+	if await _open_chest():
+		_record(_items.bag.position == bag_corner and _items.container.position == chest_corner,
+			"Reload restores Inventory and Chest directly against the viewport edges")
 
 
 func _check_moved_settings() -> void:
@@ -405,9 +669,18 @@ func _check_moved_settings() -> void:
 	var close := _game.hud.get_node("%Close") as Button
 	for dimensions: Vector2i in [Vector2i(320, 568), Vector2i(568, 320)]:
 		await _resize(dimensions)
+		var frame := panel.get_global_rect()
+		var button := close.get_global_rect()
+		var row := _game.hud.grid_toggle.get_global_rect()
+		_record(button.size == _items.close.size and is_equal_approx(button.end.x, row.end.x)
+			and is_equal_approx(button.position.y - frame.position.y, row.position.x - frame.position.x),
+			"Settings Close matches Inventory Close and aligns with the rows at %s" % dimensions)
 		var fits := not panel.get_global_rect().intersects(_game.hud.gear.get_global_rect())
-		for control: Control in [panel, close, header, _game.hud.grid_toggle,
-				_game.hud.fps_counter, _game.hud.route_line, _game.terrain_switch]:
+		var controls: Array[Control] = [panel, close, header, _game.hud.grid_toggle,
+			_game.hud.fps_counter, _game.hud.route_line]
+		if OS.is_debug_build():
+			controls.append(_game.hud.actor_collision)
+		for control in controls:
 			fits = fits and control.is_visible_in_tree() and root.get_visible_rect().encloses(control.get_global_rect())
 		_record(fits and paused and _saved_position("settings_position") == origin,
 			"Settings controls stay reachable and preserve preference at %s" % dimensions)
@@ -419,6 +692,19 @@ func _check_moved_settings() -> void:
 	_viewport_click(_game.hud.gear)
 	_record(_game.hud.panel.visible and _game.hud.panel.position == origin and paused,
 		"Fresh scene restores Settings origin and opens it as a modal")
+	await _ticks(2)
+	panel = _game.hud.panel
+	var floor_corner := Vector2(0, root.get_visible_rect().end.y - panel.size.y)
+	_move_panel(panel, _game.hud.settings_header, floor_corner + Vector2(-6, 6), true)
+	_record(panel.position == floor_corner and _saved_position("settings_position") == floor_corner
+		and not panel.get_global_rect().intersects(_game.hud.gear.get_global_rect()) and paused,
+		"Touch drag moves Settings to the left and bottom edges with Gear still accessible")
+	await _resize(Vector2i(633, 520))
+	var viewport := root.get_visible_rect()
+	var right_edge := viewport.end.x - panel.size.x
+	_move_panel(panel, _game.hud.settings_header, Vector2(right_edge + 6, 82), true)
+	_record(is_equal_approx(panel.get_global_rect().end.x, viewport.end.x) and paused,
+		"Settings fits flush against the right edge at 633 by 520")
 	_escape()
 
 
@@ -460,18 +746,22 @@ func _check_long_press_during_settings_drag() -> void:
 func _ignore_held_finger(header: WindowHeader, panel: Control, preference: String) -> bool:
 	var start := _center(header)
 	var dest := start + Vector2(70, 40)
-	var neutral := Vector2(58, 135)
 	var original := panel.position
 	var saved := _saved_position(preference)
-	_touch(neutral, true)
-	_touch(start, true, false, 1)
-	_touch(neutral, false)
-	_touch(start, true)
+	_press_with_held_finger(start)
 	var grabbed := header.dragging
 	_touch_drag(dest, start, 1)
 	_touch(start, false)
 	_touch(dest, false, false, 1)
 	return grabbed and panel.position == original and _saved_position(preference) == saved
+
+
+func _press_with_held_finger(point: Vector2) -> void:
+	var neutral := Vector2(58, 135)
+	_touch(neutral, true)
+	_touch(point, true, false, 1)
+	_touch(neutral, false)
+	_touch(point, true)
 
 
 func _open_chest(alternate: Chest = null) -> bool:
@@ -487,21 +777,23 @@ func _open_chest(alternate: Chest = null) -> bool:
 			await _wait_for_walk()
 			await _ticks(2)
 			var arrived := _game.walk.tile == chest.tile + chest.facing and not _game.walk.is_moving()
-			return _record(arrived and chest.is_open and not paused and _items.bag.visible and _items.chest.visible,
+			return _record(arrived and chest.is_open and not paused and _items.bag.visible and _items.container.visible,
 				"Open resolves by visible chest selection and shows both non-pausing panels")
 	return _record(false, "The chest is reachable through the visible world")
 
 
-func _mount(reset_preferences := true, alternate: Chest = null) -> void:
+func _mount(reset_preferences := true, alternate: Chest = null, supply: StorageFixture = null) -> void:
 	await _unmount()
 	if reset_preferences and FileAccess.file_exists(_settings_path):
 		DirAccess.remove_absolute(_settings_path)
 	root.size = DESKTOP
 	_game = MainScene.instantiate() as Game
+	var yard = _game.get_node("TestYard")
 	if alternate:
-		var yard = _game.get_node("TestYard")
 		yard.targets.append(alternate)
 		yard.add_child(ChestView.new(alternate))
+	if supply:
+		yard.targets.append(supply)
 	_game.get_node("HUD").settings_path = _settings_path
 	root.add_child(_game)
 	current_scene = _game
@@ -525,10 +817,22 @@ func _resize(dimensions: Vector2i) -> void:
 
 func _pair_fits() -> bool:
 	var bounds := root.get_visible_rect()
-	for control: Control in [_items.bag, _items.chest, _items.close, _items.take_all, _items.backpack]:
+	for control: Control in [_items.bag, _items.container, _items.close, _items.container_close, _items.take_all, _items.backpack]:
 		if not control.is_visible_in_tree() or not bounds.encloses(control.get_global_rect()):
 			return false
-	return not _items.bag.get_global_rect().intersects(_items.chest.get_global_rect())
+	return true
+
+
+func _panels_overlap() -> bool:
+	return _items.bag.get_global_rect().intersects(_items.container.get_global_rect())
+
+
+func _visible_header_labels(panel: Control) -> Array[String]:
+	var labels: Array[String] = []
+	for label: Label in panel.get_node("Header").find_children("*", "Label"):
+		if label.is_visible_in_tree():
+			labels.append(label.text)
+	return labels
 
 
 func _saved_position(preference := "inventory_position") -> Vector2:

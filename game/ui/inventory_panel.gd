@@ -4,12 +4,11 @@ extends Panel
 const Inventory := preload("res://game/items/inventory.gd")
 const COLUMNS := 4
 const PADDING := 12
-const HEADER := 52
+const HEADER := 60
 const GAP := 5
 const FOOTER := 54
 
 @onready var _title: Label = $Header/Title
-@onready var _counter: Label = $Header/Counter
 
 var storage: Inventory
 var external := false
@@ -21,24 +20,14 @@ var highlighted := -1:
 			queue_redraw()
 
 
-func bind(inventory: Inventory) -> void:
+func bind(inventory: Inventory, title: String) -> void:
 	if storage:
-		storage.changed.disconnect(_refresh)
+		storage.changed.disconnect(queue_redraw)
 	storage = inventory
 	highlighted = -1
 	if storage:
-		storage.changed.connect(_refresh)
-	_title.text = "Chest" if external else "Inventory"
-	_counter.offset_right = -PADDING if external else -4
-	_refresh()
-
-
-func _refresh() -> void:
-	if storage:
-		_counter.text = "%d / %d" % [storage.used(), storage.capacity]
-		# Keep the count clear of the title and close button on narrow panels.
-		var available := _counter.size.x - _title.position.x - GAP
-		_counter.visible = _title.get_minimum_size().x + _counter.get_minimum_size().x <= available
+		storage.changed.connect(queue_redraw)
+	_title.text = title
 	queue_redraw()
 
 
@@ -52,8 +41,7 @@ func fit(side: int) -> void:
 		HEADER + rows() * (side + GAP) - GAP + PADDING + (FOOTER if external else 0))
 	_title.theme_type_variation = &"WindowTitle" if side >= 54 else (
 		&"CompactWindowTitle" if size.x >= 220 else &"SmallWindowTitle")
-	_counter.theme_type_variation = &"InventoryCounter" if side >= 54 else &"CompactCounter"
-	_refresh()
+	queue_redraw()
 
 
 func slot_rect(index: int) -> Rect2:
@@ -78,7 +66,7 @@ func _draw() -> void:
 	var focus := get_theme_stylebox(&"highlighted_slot")
 	var badge := get_theme_stylebox(&"stack_count")
 	var font := get_theme_font(&"stack_count")
-	var pixels := get_theme_font_size(&"stack_count" if slot_size >= 54 else &"compact_stack_count")
+	var count_size := get_theme_font_size(&"stack_count" if slot_size >= 54 else &"compact_stack_count")
 	var ink := get_theme_color(&"stack_count")
 	for i in storage.capacity:
 		var rect := slot_rect(i)
@@ -92,8 +80,17 @@ func _draw() -> void:
 			var origin := rect.position + Vector2(floorf((slot_size - side) / 2.0), 1)
 			draw_texture_rect(icon, Rect2(origin, Vector2.ONE * side), false)
 			if count > 1:
-				var width := ceilf(font.get_string_size(str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x)
+				var text := str(count)
+				var pixels := count_size
+				var width := ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x)
+				var badge_width := width + 6
 				var end := rect.end - Vector2(3, 3)
-				draw_style_box(badge, Rect2(end - Vector2(width + 6, pixels + 3), Vector2(width + 6, pixels + 3)))
-				draw_string(font, end - Vector2(width + 3, 3), str(count),
-					HORIZONTAL_ALIGNMENT_LEFT, -1, pixels, ink)
+				if badge_width > slot_size - 3:
+					# Keep every digit inside a compact slot, even for a full stack.
+					end.x = rect.end.x - 1
+					badge_width = maxi(1, slot_size - 2)
+					pixels = clampi(floori(count_size * (badge_width - 3) / width), 1, count_size)
+				var badge_size := Vector2(badge_width, pixels + 3)
+				draw_style_box(badge, Rect2(end - badge_size, badge_size))
+				draw_string(font, end - Vector2(badge_width, 3), text,
+					HORIZONTAL_ALIGNMENT_CENTER, badge_width, pixels, ink)

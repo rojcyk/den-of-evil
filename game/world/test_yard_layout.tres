@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/world/yard_layout.gd" id="1_layout"]
+
+[resource]
+script = ExtResource("1_layout")
+spawn = Vector2i(0, 0)
+wall_runs = Array[Rect2i]([Rect2i(-7, -4, 1, 5), Rect2i(-3, -4, 1, 5), Rect2i(-6, -2, 3, 1), Rect2i(-1, -7, 5, 1), Rect2i(-1, -3, 5, 1), Rect2i(-1, -6, 1, 3), Rect2i(3, -6, 1, 3)])
+stone_door = Vector2i(1, -3)
+stone_door_facing = 2
+house = Rect2i(-6, 2, 4, 4)
+house_door = Vector2i(-3, 4)
+house_door_facing = 1
+pillars = Array[Vector2i]([Vector2i(-1, 3), Vector2i(1, 3)])
+rocks = Array[Vector2i]([Vector2i(3, -1), Vector2i(4, 0)])
+chest_tile = Vector2i(0, -6)
+chest_facing = 2
+starting_coins = 100
+rope_tile = Vector2i(-5, 2)
+rope_offset = Vector2(-0.32, -0.3)

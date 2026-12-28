@@ -29,8 +29,7 @@ func trace(start: Vector2, steps: Array[Vector2i], ground: Ground) -> void:
 	for i in steps.size():
 		var previous := point
 		point = Vector2(steps[i])
-		if ground.uneven:
-			_trace_slope(previous, point, normal * HALF_WIDTH, ground)
+		_trace_slope(previous, point, normal * HALF_WIDTH, ground)
 		var next := normal
 		if i + 1 < steps.size():
 			next = point.direction_to(Vector2(steps[i + 1])).orthogonal()

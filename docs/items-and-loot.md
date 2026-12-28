@@ -8,11 +8,14 @@ Select the backpack below Settings to open **Inventory**. The starter bag has 20
 | --- | --- |
 | Inspect | Hover, right-click or press and hold a stack to see its name, quantity and description. With only Inventory open, a click or tap also inspects. |
 | Take or deposit | With both panels open, click or tap a stack to move it to the other panel. |
-| Choose a slot | Drag a stack with the mouse or one finger and release it over a slot in either panel. This also rearranges items within one panel. |
+| Choose a slot | Drag a stack with the mouse or one finger to a visible slot in the same panel or the other panel. A window covering a slot blocks drops onto it. |
 | Take All | Move as much as fits from the chest into Inventory. The button disables when the chest is empty. |
-| Close | Select × or the backpack, or press Escape on desktop. Closing the pair at the chest also closes the lid. |
+| Close Chest | Select × on Chest to shut the lid and leave Inventory open. |
+| Close Inventory | Select × on Inventory or the backpack, or press Escape on desktop. This also closes any open chest and its lid. |
 
-The header counts occupied slots. Coins stack to **9,999 per slot**. Automatic transfers fill matching stacks before empty slots. A drag targets only the chosen slot. Anything that cannot fit stays at the source. Dropping outside the slots cancels the drag.
+Coins stack to **9,999 per slot**. Stacks of two or more show their quantity in the slot. Automatic transfers fill matching stacks before empty slots. A drag targets only the chosen slot. Anything that cannot fit stays at the source. Dropping outside the slots cancels the drag.
+
+Only the finger that pressed a stack can drag or drop it. Moving another finger already on the screen leaves the gesture intact. Putting another finger down during the gesture cancels it without moving any items.
 
 Drag either title bar to [move Inventory or Chest](settings-and-debug.md#window-positions). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
 

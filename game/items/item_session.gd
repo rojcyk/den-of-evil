@@ -4,52 +4,69 @@ extends RefCounted
 
 const Inventory := preload("res://game/items/inventory.gd")
 const Interactable := preload("res://game/world/interactable.gd")
-const Chest := preload("res://game/world/chest.gd")
+const ItemContainer := preload("res://game/world/item_container.gd")
 const Actor := preload("res://game/world/interaction_controller.gd")
 const STARTER_SLOTS := 20
 
 signal container_changed
 
 var bag := Inventory.new(STARTER_SLOTS)
-var chest: Chest
+var container: ItemContainer:
+	get: return _container
+
+var _container: ItemContainer
 var _actor: Actor
 
 
 func _init(actor: Actor) -> void:
 	_actor = actor
 	_actor.resolved.connect(_on_result)
+	_actor.removed.connect(_detach, CONNECT_ONE_SHOT)
+
+
+func _detach() -> void:
+	_actor.resolved.disconnect(_on_result)
+	_actor = null
+	_set_container(null)
 
 
 func _on_result(target: Interactable, action: StringName, result: Interactable.Result) -> void:
-	if target is Chest and result.success and action in [&"Open", &"Search"]:
-		if not _actor.in_reach(target, &"Search") or chest == target:
-			return
-		_release()
-		chest = target
-		chest.actions_changed.connect(check_access)
-		chest.removed.connect(_release)
-		container_changed.emit()
+	var storage := target as ItemContainer
+	if not result.success or not storage or not storage.grants_access(action):
+		return
+	if _actor and _actor.in_reach(storage, storage.access_action):
+		_set_container(storage)
 
 
-func check_access() -> void:
-	if chest and not _actor.in_reach(chest, &"Search"):
-		_release()
+func _set_container(target: ItemContainer) -> void:
+	if target == _container:
+		return
+	if _container:
+		_container.actions_changed.disconnect(check_access)
+		_container.removed.disconnect(check_access)
+	_container = target
+	if _container:
+		_container.actions_changed.connect(check_access)
+		_container.removed.connect(check_access)
+	container_changed.emit()
 
 
-func _release() -> void:
-	if chest:
-		chest.actions_changed.disconnect(check_access)
-		chest.removed.disconnect(_release)
-		chest = null
-		container_changed.emit()
+func check_access() -> ItemContainer:
+	if _container and not _actor.in_reach(_container, _container.access_action):
+		_set_container(null)
+		return null
+	return _container
 
 
 func close() -> void:
-	check_access()
-	if chest:
-		var target := chest
-		_release()
-		_actor.interact(target, &"Close")
+	var target := check_access()
+	if not target:
+		return
+	_set_container(null)
+	# A listener can issue a new command or remove the actor during dismissal.
+	if _actor and not _container and not target.close_action.is_empty() \
+			and _actor.in_reach(target, target.close_action):
+		_actor.interact(target, target.close_action)
 
 
 func transfer(source: Inventory, index: int, destination: Inventory, slot := Inventory.AUTO) -> int:
@@ -60,9 +77,9 @@ func transfer(source: Inventory, index: int, destination: Inventory, slot := Inv
 
 
 func take_all() -> int:
-	check_access()
-	return chest.contents.transfer_all_to(bag) if chest else 0
+	var target := check_access()
+	return target.contents.transfer_all_to(bag) if target else 0
 
 
 func _available(storage: Inventory) -> bool:
-	return storage == bag or (chest and storage == chest.contents)
+	return storage == bag or (_container and storage == _container.contents)

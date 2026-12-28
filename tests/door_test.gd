@@ -667,8 +667,8 @@ func _check_house_viewport() -> void:
 
 	var courtyard := Rect2i(0, -6, 3, 3)
 	var level := _level_room(HOUSE) and _level_room(courtyard)
-	_record(_game.ground.uneven and level and is_equal_approx(_game.player.position.y,
-		_game.ground.height_at(Vector2(ROPE_TILE))), "Uneven terrain keeps both enclosures level")
+	_record(level and is_equal_approx(_game.player.position.y, _game.ground.height_at(Vector2(ROPE_TILE))),
+		"The authored terrain keeps both enclosures level")
 
 	var click_close := _click_leaf(house)
 	await _wait_for_walk()

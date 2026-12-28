@@ -18,6 +18,14 @@ Track each of these questions separately.
 
 Character collision has a [debug override](settings-and-debug.md). It does not change object collision, the number of ground items allowed or door state. [Loot placement](items-and-loot.md) uses the ground slot independently of character occupancy.
 
+## Actors sharing a map
+
+An actor holds its current tile. Starting a step also reserves the destination and, for a diagonal, both tiles beside the crossing. These reservations stay in place through a reversal or cancellation until the actor reaches a tile center. Removing the actor releases them immediately.
+
+Actors take turns in registration order within each simulation tick. If two actors try to enter the same free tile, the first to start the step claims it. The other actor tries a detour or stops safely. Actors cannot swap places through each other or cut a corner through a moving character. A blocked interaction needs a valid approach before it can run.
+
+The [collision override](settings-and-debug.md#debug-collision-override) lets the player ignore other actors while planning and stepping. Doors still check everyone's reservations. Restoring collision honors a step already underway and permits leaving a shared tile.
+
 ## Walls in the test yard
 
 Each thick stone wall block occupies a tile. The [door](interactions.md#test-yard) replaces one block, and its threshold and full swing fit within that tile.

@@ -27,12 +27,13 @@ class Results:
 		actor.resolved.connect(_receive)
 
 	func _receive(target: Interactable, action: StringName, result: Interactable.Result) -> void:
-		events.append([target, action, result.success, result.message])
+		var target_id := target.get_instance_id() if target else 0
+		events.append([target_id, action, result.success, result.message])
 
 	func count(target: Interactable, action: StringName, success: bool) -> int:
 		var matches := 0
 		for event in events:
-			if event[0] == target and event[1] == action and event[2] == success:
+			if event[0] == target.get_instance_id() and event[1] == action and event[2] == success:
 				matches += 1
 		return matches
 
@@ -55,13 +56,26 @@ func _run() -> void:
 	_check_two_rooms()
 	_check_world_clock()
 	_check_changed_lock()
+	_check_lock_updates_live_route()
 	_check_occupied_passage()
+	_check_lock_write_clearance()
 	_check_removed_solids()
 	_check_removed_doors()
 	_check_shared_gate_removal()
 	_check_shared_gate_swing()
 	_check_facing_gate_projection()
 	_check_perpendicular_door_removal()
+	_check_operated_door_lifetime()
+	_check_pending_door_removal()
+	_check_actor_removal_in_doorway()
+	_check_removed_actor_reservations()
+	_check_removed_actor_lock_stop()
+	_check_actor_removal_during_tick()
+	_check_actor_step_contention()
+	_check_actor_ground_fallback()
+	_check_actor_blocks_interaction()
+	_check_actor_reservation_lifetime()
+	_check_actor_collision_override()
 	_check_lifetime()
 	print("Interaction simulation tests: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
@@ -235,6 +249,7 @@ func _check_changed_lock() -> void:
 		var chest: Chest = yard.chest
 		door.locked = true
 		var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+		yard.free()
 		var actor := world.add_actor()
 		var results := Results.new()
 		results.observe(actor)
@@ -244,7 +259,11 @@ func _check_changed_lock() -> void:
 		if change == "unlock":
 			door.perform(&"Unlock")
 		elif change == "remove":
+			var removed_door: WeakRef = weakref(door)
 			world.remove_target(door)
+			door = null
+			_record(removed_door.get_ref() == null and actor.walk.is_moving(),
+				"A removed lock is released while the actor still approaches the original stop")
 		_finish(world, actor)
 		var expected := ["Door locked"] if change == "none" else []
 		var stopped := planned_stop and _resting(actor, NEAR) and not chest.is_open and results.messages() == expected
@@ -258,7 +277,61 @@ func _check_changed_lock() -> void:
 		_record(stopped and no_ghost and _resting(actor, FRONT) and chest.is_open
 			and results.count(chest, &"Open", true) == 1,
 			"Lock state %s preserves the original stop and requires a fresh chest command" % change)
-		yard.free()
+
+
+func _check_lock_updates_live_route() -> void:
+	for direct: bool in [true, false]:
+		var door := Door.new(SPAWN)
+		var world := World.new({}, {SPAWN: door})
+		var graph := world.grid
+		var start := Vector2i(0, 3)
+		var goal := Vector2i(0, -3)
+		var actor := world.add_actor(start)
+		var signals := _count_door_signals(door)
+		var revision := graph.revision
+		var through := actor.move_to(goal) and SPAWN in actor.walk.remaining_route()
+		_ticks(world, 6)
+		var position := actor.walk.position
+		if direct:
+			door.locked = true
+		else:
+			door.perform(&"Lock")
+		var locked := door.locked and door.title == "Locked door" \
+			and not graph.connected(SPAWN, Vector2i.DOWN) and graph.revision == revision + 1 \
+			and signals == [1, 1, 1] and actor.walk.position == position and position != Vector2(start)
+		door.locked = true
+		locked = locked and signals == [1, 1, 1] and graph.revision == revision + 1
+		_ticks(world, 12)
+		var detoured := actor.walk.is_moving() and SPAWN not in actor.walk.remaining_route()
+		_finish(world, actor)
+		var method := "property write" if direct else "menu action"
+		_record(through and locked and detoured and _resting(actor, goal) and not door.is_open,
+			"Lock by %s updates navigation once and detours a walk already underway" % method)
+
+		world.remove_actor(actor)
+		actor = world.add_actor(start)
+		var avoiding := actor.move_to(goal) and SPAWN not in actor.walk.remaining_route()
+		if direct:
+			door.locked = false
+		else:
+			door.perform(&"Unlock")
+		door.locked = false
+		var unlocked := not door.locked and door.title == "Door" \
+			and graph.connected(SPAWN, Vector2i.DOWN) and graph.revision == revision + 2 \
+			and signals == [2, 2, 2]
+		_ticks(world, 1)
+		var shortcut := SPAWN in actor.walk.remaining_route()
+		_finish(world, actor)
+		_record(avoiding and unlocked and shortcut and _resting(actor, goal) and door.is_open,
+			"Unlock by %s updates navigation once and restores the shorter route" % method)
+
+
+func _count_door_signals(door: Door) -> Array[int]:
+	var counts: Array[int] = [0, 0, 0]
+	door.topology_changed.connect(func() -> void: counts[0] += 1)
+	door.actions_changed.connect(func() -> void: counts[1] += 1)
+	door.changed.connect(func() -> void: counts[2] += 1)
+	return counts
 
 
 func _check_occupied_passage() -> void:
@@ -316,6 +389,34 @@ func _check_occupied_passage() -> void:
 		"Lock refuses to secure a closed stone threshold occupied by a second actor")
 
 
+func _check_lock_write_clearance() -> void:
+	for edge: bool in [false, true]:
+		var door := Door.new(SPAWN, Vector2i.DOWN, edge)
+		var world := World.new({}, {SPAWN: door})
+		world.add_actor(SPAWN)
+		var signals := _count_door_signals(door)
+		var revision := world.grid.revision
+		door.locked = true
+		var expected := 1 if edge else 0
+		_record(door.locked == edge and door.title == ("Locked door" if edge else "Door")
+			and not door.is_open and not door.swinging()
+			and world.grid.connected(SPAWN, Vector2i.DOWN) != edge
+			and world.grid.revision == revision + expected and signals == [expected, expected, expected],
+			"A direct lock %s the occupied %s door without swinging it"
+			% ["secures" if edge else "leaves unlocked", "edge" if edge else "stone"])
+
+		var opened := Door.new(SPAWN, Vector2i.DOWN, edge)
+		world = World.new({}, {SPAWN: opened})
+		opened.perform(&"Open")
+		_ticks(world, 14)
+		signals = _count_door_signals(opened)
+		revision = world.grid.revision
+		opened.locked = true
+		_record(opened.is_open and not opened.locked and opened.title == "Door"
+			and world.grid.connected(SPAWN, Vector2i.DOWN) and world.grid.revision == revision
+			and signals == [0, 0, 0], "A direct lock leaves the open %s door unlocked" % ("edge" if edge else "stone"))
+
+
 func _check_removed_solids() -> void:
 	var blocked := Vector2i.RIGHT
 	var fixed := Vector2i(2, 1)
@@ -334,12 +435,16 @@ func _check_removed_solids() -> void:
 
 	world.remove_target(first)
 	world.remove_target(on_rock)
+	_record(world.pick(blocked).targets == [second] and not world._at.has(fixed),
+		"Removing one overlapping target leaves the other selectable and prunes a vacant tile")
 	_record(blocked_before and world.grid == graph and not graph.has_floor(blocked)
 		and not graph.has_floor(fixed) and not graph.connected(SPAWN, goal)
 		and graph.revision == original_revision,
 		"Removing one overlapping object or an object over a rock leaves the occupied floor and corner blocked")
 
 	world.remove_target(second)
+	_record(world.pick(blocked).targets.is_empty() and not world._at.has(blocked),
+		"Removing the last overlapping target prunes its context bucket")
 	var floors := (world.grid == graph and actor.walk.grid == graph and graph.has_floor(blocked)
 		and graph.reachable(SPAWN).has(blocked) and graph.path(SPAWN, blocked) == [SPAWN, blocked]
 		and not graph.has_floor(fixed))
@@ -499,6 +604,347 @@ func _check_perpendicular_door_removal() -> void:
 			_record(world.grid == graph and expected,
 				"Removing the perpendicular door at %s with %s registered first keeps only legal approaches"
 				% [removed.tile, first_tile])
+
+
+func _check_operated_door_lifetime() -> void:
+	for start: Vector2i in [NEAR, NEAR + Vector2i.DOWN * 3]:
+		var door := Door.new(STONE)
+		var world := World.new({}, {STONE: door})
+		var actor := world.add_actor(start)
+		var results := Results.new()
+		results.observe(actor)
+		var accepted := actor.interact(door, &"Open")
+		_finish(world, actor)
+		var opened := accepted and door.is_open and _resting(actor, NEAR) and results.count(door, &"Open", true) == 1
+		var removed: WeakRef = weakref(door)
+		world.remove_target(door)
+		door = null
+		_ticks(world, 200)
+		_record(opened and removed.get_ref() == null and _resting(actor, NEAR) and results.events.size() == 1,
+			"Removing a door operated from %s releases it while the actor stays idle" % start)
+
+
+func _check_pending_door_removal() -> void:
+	var door := Door.new(STONE)
+	var world := World.new({}, {STONE: door})
+	var start := NEAR + Vector2i.DOWN * 3
+	var actor := world.add_actor(start)
+	var results := Results.new()
+	results.observe(actor)
+	var accepted := actor.interact(door, &"Open")
+	_ticks(world, 7)
+	var committed := start + Vector2i.UP
+	var mid_step := actor.walk.tile == start and actor.walk.position != Vector2(start) \
+		and actor.walk.occupies(committed) and not door.is_open
+	var target_id := door.get_instance_id()
+	var removed: WeakRef = weakref(door)
+	world.remove_target(door)
+	door = null
+	_ticks(world, 100)
+	var refused := results.events == [[target_id, &"Open", false, "Action unavailable"]]
+	_record(accepted and mid_step and refused and _resting(actor, committed) and removed.get_ref() == null,
+		"Removing a pending door cancels Open once and releases it after the committed step")
+	actor.move_to(STONE)
+	_finish(world, actor)
+	_record(_resting(actor, STONE) and refused and results.events.size() == 1,
+		"A fresh command can walk through the former doorway without reviving Open")
+
+
+func _check_actor_removal_in_doorway() -> void:
+	var yard := Yard.new()
+	var door: Door = yard.doors[STONE]
+	var chest: Chest = yard.chest
+	var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+	yard.free()
+	var graph := world.grid
+	door.perform(&"Open")
+	_ticks(world, 14)
+
+	var actor := world.add_actor(NEAR)
+	var results := Results.new()
+	results.observe(actor)
+	var removals: Array[int] = [0]
+	actor.removed.connect(func() -> void: removals[0] += 1)
+	var listeners := chest.actions_changed.get_connections().size()
+	var accepted := actor.interact(chest, &"Open")
+	_ticks(world, 6)
+	var crossing := actor.walk.tile == NEAR and actor.walk.position != Vector2(NEAR) \
+		and not door.perform(&"Close").success and not chest.is_open
+	var foreign_world := World.new()
+	foreign_world.remove_actor(actor)
+	_record(accepted and crossing and not door.perform(&"Close").success
+		and chest.actions_changed.get_connections().size() == listeners + 1
+		and world.has_actor(actor) and not foreign_world.has_actor(actor) and removals[0] == 0,
+		"A foreign world cannot release the occupied doorway or cancel a pending Open")
+
+	world.remove_actor(actor)
+	world.remove_actor(actor)
+	var closed := door.perform(&"Close").success
+	var detached := not actor.walk.is_moving() and actor.walk.remaining_route().is_empty() \
+		and chest.actions_changed.get_connections().size() == listeners \
+		and not world.has_actor(actor) and removals[0] == 1
+	var position := actor.walk.position
+	var rejected := not actor.move_to(NEAR + Vector2i.DOWN) and not actor.interact(chest, &"Open") \
+		and not actor.walk.move_to(NEAR + Vector2i.DOWN) and not actor.walk.follow([NEAR + Vector2i.DOWN])
+	actor.advance(STEP)
+	actor.walk.advance(STEP)
+	_ticks(world, 150)
+	_record(closed and detached and rejected and actor.walk.position == position and not chest.is_open
+		and results.events.is_empty() and world.grid == graph and not door.is_open,
+		"Removing an actor mid-crossing clears the doorway and silently cancels its pending action")
+
+	var removed: WeakRef = weakref(actor)
+	actor = null
+	var next := world.add_actor(NEAR)
+	results.observe(next)
+	next.interact(chest, &"Open")
+	_finish(world, next)
+	_record(removed.get_ref() == null and world.has_actor(next) and _resting(next, FRONT) and chest.is_open
+		and results.count(chest, &"Open", true) == 1,
+		"The live world releases the removed actor and a replacement can traverse the same doorway")
+
+
+func _check_removed_actor_reservations() -> void:
+	var door := Door.new(STONE)
+	var world := World.new({}, {STONE: door})
+	var actor := world.add_actor()
+	var cells := [SPAWN, Vector2i.ONE, Vector2i.DOWN, Vector2i.RIGHT]
+	var accepted := actor.move_to(Vector2i.ONE)
+	_ticks(world, 6)
+	var reserved := true
+	for cell: Vector2i in cells:
+		reserved = reserved and door.occupied.call(cell)
+	world.remove_actor(actor)
+	var clear := true
+	for cell: Vector2i in cells:
+		clear = clear and not door.occupied.call(cell) and not actor.walk.occupies(cell)
+	_record(accepted and reserved and clear,
+		"Removing an actor immediately releases both ends and both corners of a diagonal step")
+
+
+func _check_removed_actor_lock_stop() -> void:
+	var yard := Yard.new()
+	var door: Door = yard.doors[STONE]
+	var chest: Chest = yard.chest
+	door.locked = true
+	var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+	yard.free()
+	var actor := world.add_actor()
+	var results := Results.new()
+	results.observe(actor)
+	var listeners := door.removed.get_connections().size()
+	var accepted := actor.interact(chest, &"Open")
+	_ticks(world, 6)
+	var approaching := actor.walk.is_moving() and actor.walk.barrier == door
+	world.remove_actor(actor)
+	_ticks(world, 120)
+	_record(accepted and approaching and not actor.walk.barrier and not actor.walk.is_moving()
+		and door.removed.get_connections().size() == listeners and results.events.is_empty()
+		and door.locked and not chest.is_open,
+		"Removing an actor on the way to a lock discards the stop and its feedback")
+
+	var refs := [weakref(world.grid), weakref(door), weakref(chest)]
+	world = null
+	door = null
+	chest = null
+	_record(not actor.walk.is_moving() and refs.all(func(ref: WeakRef) -> bool: return ref.get_ref() == null),
+		"A retained removed actor does not keep its old navigation graph or targets alive")
+
+
+func _check_actor_removal_during_tick() -> void:
+	var chest := Chest.new(CHEST_TILE)
+	var world := World.new({}, {}, {}, [chest])
+	var first := world.add_actor(FRONT)
+	var removed := world.add_actor(FRONT, true)
+	var remaining := world.add_actor(FRONT, true)
+	var results := Results.new()
+	for actor: Actor in [first, removed, remaining]:
+		results.observe(actor)
+	first.resolved.connect(_remove_actors_on_result.bind(weakref(world), weakref(first), weakref(removed)))
+	first.interact(chest, &"Examine")
+	removed.interact(chest, &"Open")
+	remaining.interact(chest, &"Examine")
+	world.advance(STEP)
+	_record(results.events.size() == 2 and results.count(chest, &"Examine", true) == 2 and not chest.is_open,
+		"Removing the acting actor and the next actor during a result skips only the removed turn")
+
+
+func _remove_actors_on_result(_target: Interactable, _action: StringName, _result: Interactable.Result,
+		world_ref: WeakRef, first_ref: WeakRef, next_ref: WeakRef) -> void:
+	var world := world_ref.get_ref() as World
+	world.remove_actor(first_ref.get_ref() as Actor)
+	world.remove_actor(next_ref.get_ref() as Actor)
+
+
+func _check_actor_step_contention() -> void:
+	var world := _lane(-1, 1)
+	var first := world.add_actor(Vector2i.LEFT)
+	var second := world.add_actor(Vector2i.RIGHT)
+	var queued := second.move_to(SPAWN) and first.move_to(SPAWN)
+	world.advance(STEP)
+	var began := first.walk.position != Vector2(Vector2i.LEFT) and _resting(second, Vector2i.RIGHT)
+	_ticks(world, 20)
+	_record(queued and began and _resting(first, SPAWN) and _resting(second, Vector2i.RIGHT),
+		"The first registered actor wins a contested step even when it receives its command second")
+
+	first.move_to(Vector2i.RIGHT)
+	second.move_to(SPAWN)
+	world.advance(1.0)
+	_record(_resting(first, SPAWN) and _resting(second, Vector2i.RIGHT),
+		"Actors in adjacent corridor cells cannot swap places")
+
+	world = _lane(-2, 4)
+	first = world.add_actor(Vector2i(-2, 0))
+	second = world.add_actor(Vector2i(4, 0))
+	first.move_to(Vector2i(2, 0))
+	second.move_to(Vector2i.RIGHT)
+	world.advance(2.0)
+	_record(_resting(first, Vector2i(2, 0)) and second.walk.tile.x > first.walk.tile.x,
+		"A tick long enough for several steps cannot walk an actor through a new blocker")
+
+	world = World.new()
+	first = world.add_actor()
+	second = world.add_actor(Vector2i(2, 1))
+	var other_goal := Vector2i(1, 2)
+	var diagonals := first.move_to(Vector2i.ONE) and second.move_to(other_goal) \
+		and first.walk.remaining_route() == [Vector2i.ONE] and second.walk.remaining_route() == [other_goal]
+	world.advance(STEP)
+	var gave_way := second.walk.position.x == 2.0
+	_ticks(world, 65)
+	_record(diagonals and gave_way and _resting(first, Vector2i.ONE) and _resting(second, other_goal),
+		"A second diagonal detours when the first move reserves its corner")
+
+
+func _check_actor_ground_fallback() -> void:
+	var world := _lane(-2, 3)
+	var revision := world.grid.revision
+	var blocker := world.add_actor()
+	var actor := world.add_actor(Vector2i(-2, 0))
+	var goal := Vector2i(3, 0)
+	actor.move_to(goal)
+	_ticks(world, 90)
+	_record(_resting(actor, Vector2i.LEFT) and _resting(blocker, SPAWN),
+		"A blocked corridor command stops at the closest reachable free tile")
+
+	world.remove_actor(blocker)
+	actor.move_to(goal)
+	_ticks(world, 90)
+	_record(_resting(actor, goal) and world.grid.revision == revision,
+		"A fresh command uses the cleared corridor without changing terrain navigation")
+
+
+func _check_actor_blocks_interaction() -> void:
+	var chest := Chest.new(SPAWN)
+	var world := World.new({}, {}, {}, [chest])
+	var actor := world.add_actor(Vector2i(0, 5))
+	var blocker := world.add_actor(Vector2i.ONE)
+	var results := Results.new()
+	results.observe(actor)
+	var queued := actor.interact(chest, &"Open")
+	blocker.move_to(Vector2i.DOWN)
+	_ticks(world, 100)
+	_record(queued and _resting(blocker, Vector2i.DOWN) and actor.walk.tile != Vector2i.DOWN
+		and not actor.walk.is_moving() and not chest.is_open and results.messages() == ["Can't reach it"],
+		"An actor taking the approach tile cancels a pending Open exactly once")
+
+	var examined := actor.interact(chest, &"Examine")
+	_ticks(world, 100)
+	_record(examined and _resting(actor, Vector2i.RIGHT) and not chest.is_open
+		and results.count(chest, &"Examine", true) == 1,
+		"A chest interaction can use another legal approach while its front is occupied")
+
+	world.remove_actor(blocker)
+	actor.interact(chest, &"Open")
+	_ticks(world, 55)
+	_record(_resting(actor, Vector2i.DOWN) and chest.is_open and results.count(chest, &"Open", true) == 1
+		and results.events.size() == 3, "A new Open succeeds once after the approach clears")
+
+
+func _check_actor_reservation_lifetime() -> void:
+	var probe := Door.new(STONE)
+	var world := World.new({}, {probe.tile: probe})
+	var actor := world.add_actor()
+	var occupied_rejected := world.add_actor() == null
+	var shared := world.add_actor(SPAWN, true)
+	actor.move_to(Vector2i.ONE)
+	_ticks(world, 4)
+	var position := actor.walk.position
+	var committed: bool = position != Vector2.ZERO and world.add_actor(Vector2i.RIGHT) == null \
+		and world.add_actor(Vector2i.ONE) == null and probe.occupied.call(Vector2i.DOWN)
+	# Free the restart tile before asking to reverse, then verify the swept cells.
+	world.remove_actor(shared)
+	var reversed := actor.move_to(SPAWN) and actor.walk.position == position
+	var held: bool = probe.occupied.call(SPAWN) and probe.occupied.call(Vector2i.ONE) \
+		and probe.occupied.call(Vector2i.RIGHT) and probe.occupied.call(Vector2i.DOWN)
+	_ticks(world, 24)
+	_record(occupied_rejected and shared != null and committed and reversed and held and _resting(actor, SPAWN)
+		and not probe.occupied.call(Vector2i.ONE) and not probe.occupied.call(Vector2i.RIGHT)
+		and not probe.occupied.call(Vector2i.DOWN),
+		"Shared spawns can separate and a reversed diagonal retains its reservation until arrival")
+
+	actor.move_to(Vector2i.ONE)
+	_ticks(world, 4)
+	var refused := not actor.interact(Chest.new(Vector2i(7, 7)), &"Open")
+	var protected: bool = probe.occupied.call(SPAWN) and probe.occupied.call(Vector2i.ONE) \
+		and probe.occupied.call(Vector2i.RIGHT) and probe.occupied.call(Vector2i.DOWN)
+	_ticks(world, 30)
+	_record(refused and protected and _resting(actor, Vector2i.ONE) and probe.occupied.call(Vector2i.ONE)
+		and not probe.occupied.call(SPAWN) and not probe.occupied.call(Vector2i.RIGHT)
+		and not probe.occupied.call(Vector2i.DOWN),
+		"A rejected replacement releases only the completed diagonal step")
+
+	var overlap := world.add_actor(Vector2i.ONE, true)
+	world.remove_actor(actor)
+	var retained: bool = overlap != null and probe.occupied.call(Vector2i.ONE)
+	world.remove_actor(overlap)
+	_record(retained and not probe.occupied.call(Vector2i.ONE),
+		"Removing one shared occupant leaves the other indexed until it also departs")
+
+	var walker := world.add_actor(Vector2i(2, 0))
+	var goal := Vector2i(4, 0)
+	walker.move_to(goal)
+	world.advance(0.1)
+	# A small positive time remainder can leave us at the center within precision.
+	world.advance(0.15000000000000005)
+	var at_center: bool = walker.walk.position == Vector2(3, 0) and not probe.occupied.call(goal)
+	world.advance(STEP)
+	_record(at_center and walker.walk.position != Vector2(3, 0) and probe.occupied.call(goal),
+		"A step finishing on the tick boundary reserves the next tile only when movement starts")
+
+
+func _check_actor_collision_override() -> void:
+	var passage := Door.new(SPAWN, Vector2i.RIGHT)
+	var locked := Door.new(Vector2i(3, 0), Vector2i.RIGHT)
+	locked.locked = true
+	var world := _lane(-2, 4, {passage.tile: passage, locked.tile: locked})
+	passage.perform(&"Open")
+	var blocker := world.add_actor(SPAWN)
+	var actor := world.add_actor(Vector2i(-2, 0))
+	_ticks(world, 14)
+
+	actor.walk.block_actors = false
+	var planned := actor.move_to(Vector2i(4, 0)) and actor.walk.destination == Vector2i(2, 0)
+	actor.walk.block_actors = true
+	_ticks(world, 90)
+	_record(planned and actor.walk.tile.x < 0 and _resting(actor, actor.walk.tile)
+		and not passage.perform(&"Close").success,
+		"Restoring actor collision rechecks queued steps and preserves doorway clearance")
+
+	actor.walk.block_actors = false
+	actor.move_to(Vector2i(4, 0))
+	_ticks(world, 90)
+	_record(_resting(actor, Vector2i(2, 0)) and _resting(blocker, SPAWN)
+		and locked.locked and not locked.is_open and not passage.perform(&"Close").success,
+		"Collision override lets the walker pass an actor while doors still enforce locks and clearance")
+
+
+func _lane(left: int, right: int, doors: Dictionary[Vector2i, Door] = {}) -> World:
+	var walls := {}
+	for x in range(left, right + 1):
+		walls[Vector2i(x, 0)] = [Vector2i.UP, Vector2i.DOWN]
+	walls[Vector2i(left, 0)].append(Vector2i.LEFT)
+	walls[Vector2i(right, 0)].append(Vector2i.RIGHT)
+	return World.new({}, doors, walls)
 
 
 func _check_lifetime() -> void:

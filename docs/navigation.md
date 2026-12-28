@@ -18,7 +18,7 @@ Commands do not wait for an OSRS-style 600 ms action cycle. Movement speed, atta
 
 ## Destinations and actions
 
-For a ground command, walk to the selected tile if reachable. If a solid object blocks it or walls seal it off, choose the reachable tile closest to it by straight-line distance between tile centers. Break ties with the shortest legal walk. When redirecting between centers, include the distance to finish or retrace the current step. Stay put if already at the closest tile.
+For a ground command, walk to the selected tile if reachable. If an actor, solid object or wall blocks it, choose the reachable tile closest to it by straight-line distance between tile centers. Break ties with the shortest legal walk. When redirecting between centers, include the distance to finish or retrace the current step. Stay put if already at the closest tile.
 
 The destination marker shows where the player will stop. The optional [route line](settings-and-debug.md) traces the remaining steps to that tile. Both disappear on arrival. The game shows no warning when it selects the closest reachable tile. Clicking the sky or beyond the map leaves the current route intact.
 
@@ -26,9 +26,13 @@ For an [interaction](interactions.md), route to a position from which the action
 
 If the route changes while the player is moving, use a legal alternative or stop safely. Never execute an action from an invalid position.
 
+Routes avoid other actors' occupied and reserved tiles, including the two corners beside a diagonal step. If another actor claims the next step, the walker checks for a detour at the tile center. An interaction still requires a valid approach. For example, if someone blocks the space needed to open an inward-swinging door, the walker can use a second exit to reach the chest.
+
 ### Doorways
 
 Plan for each [door](interactions.md#doors-on-a-route) along the route, including the edges and diagonals its open leaf will block. Check the next step at each tile center. Keep an already started step clear of the swing. A door cannot close on someone standing in or crossing its doorway.
+
+To leave through a closed inward-swinging door, the player needs room to stand one tile back and a clear step to the threshold. If that approach is blocked, try another route to the selected destination or action. The same door can still open from outside.
 
 If a lock blocks every route to the goal, stop on the near side of the first blocking door. Even if someone unlocks or removes it during the approach, the player must issue a new command to continue. Show **Door locked** only if the same door is still locked on arrival.
 

@@ -94,7 +94,7 @@ icon_alignment = 1
 
 [node name="Settings" type="PanelContainer" parent="."]
 visible = false
-custom_maximum_size = Vector2(620, 368)
+custom_maximum_size = Vector2(620, 316)
 mouse_filter = 0
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"WindowFrame"
@@ -124,18 +124,19 @@ text = "Settings"
 
 [node name="Close" type="Button" parent="Settings/Rows/Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(44, 44)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 tooltip_text = "Close Settings"
 theme_type_variation = &"WindowClose"
 text = "×"
 
 [node name="Divider" type="HSeparator" parent="Settings/Rows"]
+custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 
 [node name="Grid" type="CheckButton" parent="Settings/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_vertical = 3
 tooltip_text = "Show grid lines"
@@ -148,7 +149,7 @@ theme_type_variation = &"RowDivider"
 
 [node name="FpsCounter" type="CheckButton" parent="Settings/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
@@ -160,7 +161,7 @@ theme_type_variation = &"RowDivider"
 
 [node name="RouteLine" type="CheckButton" parent="Settings/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
@@ -170,12 +171,12 @@ text = "Route line"
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="UnevenTerrain" type="CheckButton" parent="Settings/Rows"]
+[node name="ActorCollision" type="CheckButton" parent="Settings/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_vertical = 3
-tooltip_text = "Compare with the flat yard for this session"
+tooltip_text = "Turn off to walk through other characters for this session"
 theme_type_variation = &"SettingSwitch"
 button_pressed = true
-text = "Uneven terrain"
+text = "Actor collision"

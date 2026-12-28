@@ -16,6 +16,7 @@ signal settings_opened
 @onready var grid_toggle: CheckButton = %Grid
 @onready var fps_counter: CheckButton = %FpsCounter
 @onready var route_line: CheckButton = %RouteLine
+@onready var actor_collision: CheckButton = %ActorCollision
 @onready var action_menu: ActionMenu = $ActionMenu
 @onready var action_hint: Label = $ActionHint
 @onready var items: InventoryView = $Items
@@ -29,6 +30,8 @@ func _ready() -> void:
 	_bind(grid_toggle, "grid", _config.get_value("display", "debug_overlay", OS.is_debug_build()))
 	_bind(fps_counter, "fps_counter", true)
 	_bind(route_line, "route_line", true)
+	actor_collision.visible = OS.is_debug_build()
+	$Settings/Rows/RouteDivider.visible = actor_collision.visible
 	gear.toggled.connect(_set_open)
 	items.opened.connect(action_menu.hide)
 	settings_header.panel = panel
@@ -36,11 +39,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_settings)
 	_bind_window(settings_header, "settings_position")
 	_bind_window(items.layout.bag_header, "inventory_position")
-	_bind_window(items.layout.chest_header, "container_position")
-	items.layout.prefer_chest = _config.get_value("display", "last_item_window", "") == "container_position"
+	_bind_window(items.layout.container_header, "container_position")
 	items.layout.moved.connect(refresh_status)
 	items.bag.visibility_changed.connect(refresh_status)
-	items.chest.visibility_changed.connect(refresh_status)
+	items.container.visibility_changed.connect(refresh_status)
 	refresh_status()
 	%Close.pressed.connect(_close_settings)
 
@@ -52,15 +54,7 @@ func _bind(button: CheckButton, key: String, default_value: bool) -> void:
 
 func _bind_window(header: WindowHeader, key: String) -> void:
 	header.restore(_config.get_value("display", key, Vector2.INF))
-	header.committed.connect(_save_window.bind(key))
-
-
-func _save_window(origin: Vector2, key: String) -> void:
-	if key != "settings_position":
-		# If saved rectangles overlap, honor the last one the player moved.
-		_config.set_value("display", "last_item_window", key)
-		items.layout.prefer_chest = key == "container_position"
-	_save_display(origin, key)
+	header.committed.connect(_save_display.bind(key))
 
 
 func _save_option(enabled: bool, key: String) -> void:
@@ -78,11 +72,11 @@ func _save_display(value: Variant, key: String) -> void:
 
 func refresh_status() -> void:
 	$FPS.visible = fps_counter.button_pressed and not covered_by_items($FPS)
-	$Elevation.visible = %UnevenTerrain.button_pressed and not covered_by_items($Elevation)
+	$Elevation.visible = not covered_by_items($Elevation)
 
 
 func covered_by_items(label: Label) -> bool:
-	for window: Panel in [items.bag, items.chest]:
+	for window: Panel in [items.bag, items.container]:
 		if window.is_visible_in_tree() and window.get_global_rect().intersects(label.get_global_rect()):
 			return true
 	return false
@@ -105,7 +99,7 @@ func _fit_settings() -> void:
 		return
 	settings_header.cancel()
 	var size := get_viewport().get_visible_rect().size
-	var width := size.x * 0.8
+	var width := roundf(size.x * 0.8)
 	if size.y < panel.custom_maximum_size.y + 120.0:
 		width = minf(width, size.x - 120.0)
 	panel.size = Vector2(width, size.y - 32.0).min(panel.custom_maximum_size)
@@ -116,17 +110,7 @@ func _fit_settings() -> void:
 
 
 func _place_settings(origin: Vector2) -> void:
-	var limit := get_viewport().get_visible_rect().size - panel.size
-	var pos := origin.clamp(Vector2.ZERO, limit).round()
-	# Keep the gear available even when a narrow screen leaves no room
-	# for a full-width strip beside the modal.
-	var corner := gear.get_rect().end + Vector2(6, 6)
-	if pos.x < corner.x and pos.y < corner.y:
-		if limit.x >= corner.x and (limit.y < corner.y or pos.x >= pos.y):
-			pos.x = corner.x
-		else:
-			pos.y = corner.y
-	panel.position = pos
+	settings_header.place(origin, gear.get_rect().end + Vector2(6, 6))
 
 
 func _close_settings() -> void:

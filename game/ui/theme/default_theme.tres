@@ -13,10 +13,10 @@ _source = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='22' viewBo
 </svg>"
 
 [sub_resource type="StyleBoxFlat" id="Frame"]
-content_margin_left = 24.0
-content_margin_top = 22.0
-content_margin_right = 24.0
-content_margin_bottom = 16.0
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
 bg_color = Color(0.097, 0.13, 0.169, 1)
 border_width_left = 1
 border_width_top = 1
@@ -27,8 +27,6 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.4)
-shadow_size = 16
 
 [sub_resource type="StyleBoxFlat" id="Backdrop"]
 bg_color = Color(0.015, 0.025, 0.045, 0.64)
@@ -75,9 +73,7 @@ corner_radius_bottom_left = 6
 color = Color(0.29, 0.35, 0.405, 0.45)
 
 [sub_resource type="StyleBoxEmpty" id="SwitchRow"]
-content_margin_left = 4.0
 content_margin_top = 4.0
-content_margin_right = 6.0
 content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="Primary"]
@@ -159,12 +155,8 @@ AccentLabel/base_type = &"Label"
 AccentLabel/colors/font_color = Color(1, 0.82, 0.56, 1)
 ActionHint/base_type = &"AccentLabel"
 ActionHint/styles/normal = SubResource("Hint")
-CompactCounter/base_type = &"InventoryCounter"
-CompactCounter/font_sizes/font_size = 14
 CompactWindowTitle/base_type = &"WindowTitle"
 CompactWindowTitle/font_sizes/font_size = 18
-InventoryCounter/base_type = &"Label"
-InventoryCounter/colors/font_color = Color(0.6901961, 0.7568627, 0.8117647, 1)
 InventoryPanel/base_type = &"Panel"
 InventoryPanel/colors/stack_count = Color(1, 0.9529412, 0.8117647, 1)
 InventoryPanel/font_sizes/compact_stack_count = 13
@@ -226,7 +218,7 @@ TooltipLabel/font_sizes/font_size = 15
 TooltipPanel/base_type = &"PanelContainer"
 TooltipPanel/styles/panel = SubResource("Detail")
 WindowClose/base_type = &"ToolbarButton"
-WindowClose/font_sizes/font_size = 28
+WindowClose/font_sizes/font_size = 24
 WindowFrame/base_type = &"PanelContainer"
 WindowFrame/styles/panel = SubResource("Frame")
 WindowHeader/base_type = &"Control"

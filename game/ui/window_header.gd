@@ -1,8 +1,6 @@
 extends Control
-## A persistent window commits only completed header drags. Its owner
-## decides where the window can fit and how its neighbors should respond.
+## A persistent window commits only completed header drags.
 
-signal started
 signal dragged(origin: Vector2)
 signal canceled
 signal committed(origin: Vector2)
@@ -28,6 +26,19 @@ func _ready() -> void:
 func restore(value: Variant) -> void:
 	if value is Vector2 and value.is_finite() and value.x >= 0 and value.y >= 0:
 		preferred = value
+
+
+func place(origin: Vector2, toolbar_corner: Vector2) -> void:
+	var limit := (get_viewport_rect().size - panel.size).max(Vector2.ZERO)
+	var pos := origin.clamp(Vector2.ZERO, limit).round()
+	# Slide to the nearer free side of the toolbar if the window fits there.
+	var overlap := toolbar_corner - pos
+	if overlap.x > 0 and overlap.y > 0:
+		if limit.x >= toolbar_corner.x and (limit.y < toolbar_corner.y or overlap.x <= overlap.y):
+			pos.x = toolbar_corner.x
+		else:
+			pos.y = minf(toolbar_corner.y, limit.y)
+	panel.position = pos
 
 
 func cancel() -> void:
@@ -62,7 +73,6 @@ func _gui_input(event: InputEvent) -> void:
 		_grab = event.position
 		dragging = true
 		set_process_input(true)
-		started.emit()
 	elif not event.pressed and dragging and _touch == (event is InputEventScreenTouch):
 		if event.canceled:
 			cancel()

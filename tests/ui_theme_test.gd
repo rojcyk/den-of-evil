@@ -29,8 +29,10 @@ func _run() -> void:
 		"Settings gets its frame from the project Theme")
 	_check(hud.action_menu.get_theme_stylebox(&"panel") == frame
 		and hud.items.bag.get_theme_stylebox(&"panel") == frame
-		and hud.items.chest.get_theme_stylebox(&"panel") == frame,
+		and hud.items.container.get_theme_stylebox(&"panel") == frame,
 		"Settings, the action menu, inventory and chest use the same frame")
+	_check(frame is StyleBoxFlat and frame.shadow_size == 0,
+		"The shared window frame has no shadow")
 
 	var settings_title: Label = hud.get_node("Settings/Rows/Header/Drag/Title")
 	var title_size := theme.get_font_size(&"font_size", settings_title.theme_type_variation)
@@ -39,7 +41,7 @@ func _run() -> void:
 		and settings_title.get_theme_font_size(&"font_size") == title_size,
 		"Settings gets its title typography from the project Theme")
 	for title: Label in [hud.action_menu.get_node("Rows/Title"),
-			hud.items.bag.get_node("Header/Title"), hud.items.chest.get_node("Header/Title")]:
+			hud.items.bag.get_node("Header/Title"), hud.items.container.get_node("Header/Title")]:
 		_check(title.get_theme_color(&"font_color") == title_color
 			and title.get_theme_font_size(&"font_size") == title_size,
 			"%s uses the shared window title typography" % title.get_parent().get_path())
@@ -54,20 +56,22 @@ func _run() -> void:
 	_check(gear.icon != null, "Settings uses the toolbar button icon for its gear")
 	var checked := theme.get_icon(&"checked", &"SettingSwitch")
 	var unchecked := theme.get_icon(&"unchecked", &"SettingSwitch")
-	for toggle: Button in [hud.grid_toggle, hud.fps_counter, hud.route_line, hud.get_node("%UnevenTerrain")]:
+	for toggle: Button in [hud.grid_toggle, hud.fps_counter, hud.route_line, hud.actor_collision]:
 		_check(toggle is CheckButton and toggle.toggle_mode and toggle.focus_mode == Control.FOCUS_ALL
 			and checked != null and unchecked != null and checked != unchecked
 			and toggle.get_theme_icon(&"checked") == checked and toggle.get_theme_icon(&"unchecked") == unchecked,
 			"%s uses the shared native switch icons and can take keyboard focus" % toggle.text)
 
 	var settings_close: Button = hud.get_node("%Close")
-	var inventory_close: Button = hud.items.close
 	_check(theme.has_font_size(&"font_size", settings_close.theme_type_variation)
 		and settings_close.get_theme_font_size(&"font_size") ==
-			theme.get_font_size(&"font_size", settings_close.theme_type_variation)
-		and settings_close.get_theme_font_size(&"font_size") == inventory_close.get_theme_font_size(&"font_size")
-		and settings_close.get_theme_stylebox(&"normal") == inventory_close.get_theme_stylebox(&"normal"),
-		"Both close buttons use the same project Theme typography and frame")
+			theme.get_font_size(&"font_size", settings_close.theme_type_variation),
+		"Settings Close gets its typography from the project Theme")
+	for close: Button in [hud.items.close, hud.items.container_close]:
+		_check(close.theme_type_variation == settings_close.theme_type_variation
+			and close.get_theme_font_size(&"font_size") == settings_close.get_theme_font_size(&"font_size")
+			and close.get_theme_stylebox(&"normal") == settings_close.get_theme_stylebox(&"normal"),
+			"%s Close uses the shared close button typography and frame" % close.get_parent().name)
 
 	hud.queue_free()
 	await process_frame

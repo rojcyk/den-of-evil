@@ -16,9 +16,9 @@ Edit [default_theme.tres](../game/ui/theme/default_theme.tres) in Godot's Theme 
 
 | To change | Edit in the Theme |
 | --- | --- |
-| Window background, border, corners and shadow | The `panel` StyleBox shared by `WindowFrame` and `InventoryPanel`. Edit the existing resource so Settings, the action menu, Inventory and Chest stay in sync. |
+| Window background, border and corners | The `panel` StyleBox shared by `WindowFrame` and `InventoryPanel`. Settings, the action menu, Inventory and Chest all use this frame without a drop shadow. |
 | Window headings | `WindowTitle` for the standard size and `AccentLabel` for the shared gold text. Narrow item panels use `CompactWindowTitle` and `SmallWindowTitle`. |
-| Buttons | `ToolbarButton` for the gear and backpack frames, `SettingsButton` for gear icon colors, `WindowClose` for both close buttons and `PrimaryButton` for Take All. |
+| Buttons | `ToolbarButton` for the gear and backpack frames, `SettingsButton` for gear icon colors, `WindowClose` for the Settings, Inventory and Chest close buttons and `PrimaryButton` for Take All. |
 | Settings switches | `SettingSwitch` for the full-row CheckButton style, font size and checked and unchecked icons. The icons are embedded DPITexture resources so the project Theme loads before the first asset import. |
 | Inventory slots, highlights and stack counts | The custom styles, colors and font sizes on `InventoryPanel`. |
 

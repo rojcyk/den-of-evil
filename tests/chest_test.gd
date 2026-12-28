@@ -43,8 +43,10 @@ func _run() -> void:
 	await _check_paused_hold()
 	await _check_notice_lifetime()
 	await _check_overlap_menu()
+	await _check_removed_target_during_hold()
 	await _check_chest_lock_menu()
 	await _check_chest_picking_shapes()
+	await _check_removed_mounted_targets()
 	if FileAccess.file_exists(_settings_path):
 		DirAccess.remove_absolute(_settings_path)
 	print("Chest viewport tests: %d passed, %d failed" % [_passed, _failed])
@@ -269,13 +271,17 @@ func _check_overlap_menu() -> void:
 	var fits := _game.hud.action_menu.visible and root.get_visible_rect().encloses(_game.hud.action_menu.get_global_rect())
 	_record(ordered and fits and _at_rest(SPAWN),
 		"An overlapping context keeps distinct ordered targets, offers floor, and fits a short viewport")
+	selection = null
+	var removed: WeakRef = weakref(alternate)
 	_game.world.remove_target(alternate)
 	_record(not _game.hud.action_menu.visible and not _game.world.has_target(alternate) and not alternate.is_open,
 		"Removing an overlapping target immediately dismisses the stale menu")
+	alternate = null
 
 	root.size = DESKTOP
 	root.min_size = Vector2i(600, 400)
 	await _ticks(3)
+	_record(removed.get_ref() == null, "The mounted yard releases the removed overlapping target")
 	point = _point_for(house, HOUSE_FACE)
 	if point == Vector2.INF:
 		_record(false, "Remaining door is clickable after removing its neighbor")
@@ -285,8 +291,34 @@ func _check_overlap_menu() -> void:
 	var current := _choice_names() == ["Open", "Lock", "Walk here"]
 	var walked := await _choose("Walk here")
 	await _wait_for_walk()
-	_record(current and walked and _at_rest(HOUSE) and house.is_open and not alternate.is_open and _events.is_empty(),
+	_record(current and walked and _at_rest(HOUSE) and house.is_open and _events.is_empty(),
 		"Walk here issues a floor route, with only automatic door passage and no stale object action")
+
+
+func _check_removed_target_during_hold() -> void:
+	var chest := Chest.new(HOUSE)
+	chest.solid = false
+	await _mount(false, chest)
+	var house := _game.yard.doors[HOUSE]
+	var point := _point_for(house, HOUSE_FACE)
+	if not _record(point != Vector2.INF, "The overlapping door can be targeted before a long press"):
+		return
+	var removed: WeakRef = weakref(house)
+	ViewportInput.touch(root, point, true)
+	await _ticks(3)
+	var early := not _game.hud.action_menu.visible
+	_game.world.remove_target(house)
+	house = null
+	await _ticks(31)
+	ViewportInput.touch(root, point, false)
+	await _ticks(2)
+	var chest_menu := _game.hud.action_menu.visible and _choice_names() == ["Open", "Lock", "Examine", "Walk here"]
+	_record(early and chest_menu and removed.get_ref() == null and _at_rest(SPAWN) and _events.is_empty(),
+		"A hold releases its removed door while the surviving chest menu is open")
+	var examined := await _choose("Examine")
+	await _wait_for_walk()
+	_record(examined and _successes(chest, &"Examine") == 1 and not chest.is_open,
+		"The surviving chest can be examined after the held door disappears")
 
 
 func _check_chest_lock_menu() -> void:
@@ -301,7 +333,7 @@ func _check_chest_lock_menu() -> void:
 	var chose_lock := await _choose("Lock")
 	await _wait_for_walk()
 	_record(lock_offered and chose_lock and _at_rest(FRONT) and chest.locked and not chest.is_open
-		and _successes(chest, &"Lock") == 1 and not _game.hud.items.chest.visible,
+		and _successes(chest, &"Lock") == 1 and not _game.hud.items.container.visible,
 		"Lock is chosen in context, walks to the front and cannot open the lid")
 
 	_game.actor.move_to(SIDE)
@@ -314,7 +346,7 @@ func _check_chest_lock_menu() -> void:
 	await _ticks(3)
 	_record(chest.locked and _at_rest(SIDE) and _successes(chest, &"Examine") == 1
 		and _game.hud.action_hint.visible and _game.hud.action_hint.text == "The chest is locked."
-		and _game.items.bag.used() == 0 and not _game.hud.items.chest.visible,
+		and _game.items.bag.used() == 0 and not _game.hud.items.container.visible,
 		"Tapping a locked chest examines it from the side without opening or taking stock")
 	ViewportInput.click(root, point, MOUSE_BUTTON_RIGHT)
 	await _ticks(2)
@@ -327,7 +359,7 @@ func _check_chest_lock_menu() -> void:
 	var chose_unlock := await _choose("Unlock")
 	await _wait_for_walk()
 	_record(chose_unlock and _at_rest(FRONT) and not chest.locked and not chest.is_open
-		and _successes(chest, &"Unlock") == 1 and not _game.hud.items.chest.visible,
+		and _successes(chest, &"Unlock") == 1 and not _game.hud.items.container.visible,
 		"Explicit context Unlock walks from the side to the front and leaves the lid closed")
 	point = _point_for(chest, CHEST_FACE)
 	if not _record(point != Vector2.INF, "Unlocked chest is available for a fresh Open"):
@@ -335,7 +367,7 @@ func _check_chest_lock_menu() -> void:
 	ViewportInput.click(root, point)
 	await _wait_for_walk()
 	_record(chest.is_open and _successes(chest, &"Open") == 1
-		and _game.hud.items.chest.visible and chest.contents.quantity_at(0) == 100,
+		and _game.hud.items.container.visible and chest.contents.quantity_at(0) == 100,
 		"Only a fresh Open reveals the original chest stock")
 
 
@@ -402,6 +434,33 @@ func _check_chest_picking_shapes() -> void:
 		"Removing one chest releases its view while the other retains shared shape and picking")
 
 
+func _check_removed_mounted_targets() -> void:
+	await _mount()
+	var gate := _game.yard.doors[STONE]
+	var chest := _game.yard.chest
+	_game.actor.interact(gate, &"Open")
+	await _wait_for_walk()
+	var gate_opened := _at_rest(NEAR) and gate.is_open and _successes(gate, &"Open") == 1
+	var removed_gate: WeakRef = weakref(gate)
+	_game.world.remove_target(gate)
+	gate = null
+	await _ticks(2)
+	_record(gate_opened and removed_gate.get_ref() == null and _at_rest(NEAR),
+		"The mounted yard releases an operated door while the actor stays idle")
+
+	_game.actor.interact(chest, &"Open")
+	await _wait_for_walk()
+	var chest_opened := _at_rest(FRONT) and chest.is_open and _successes(chest, &"Open") == 1 \
+		and _game.items.container == chest and _game.hud.items.container.visible
+	var removed_chest: WeakRef = weakref(chest)
+	_game.world.remove_target(chest)
+	chest = null
+	await _ticks(2)
+	_record(chest_opened and removed_chest.get_ref() == null and _at_rest(FRONT)
+		and _game.items.container == null and not _game.hud.items.container.visible,
+		"Removing the active chest releases it and closes its container panel in the mounted yard")
+
+
 func _colliders(view: ChestView) -> Array[CollisionShape3D]:
 	var parts: Array[CollisionShape3D] = []
 	for child: Node in view.get_children():
@@ -433,13 +492,14 @@ func _mount(locked := false, alternate: Chest = null, show_alternate := false) -
 
 
 func _on_result(target: Interactable, action: StringName, result: Interactable.Result) -> void:
-	_events.append([target, action, result.success])
+	var target_id := target.get_instance_id() if target else 0
+	_events.append([target_id, action, result.success])
 
 
 func _successes(target: Interactable, action: StringName) -> int:
 	var count := 0
 	for event in _events:
-		if event[0] == target and event[1] == action and event[2]:
+		if event[0] == target.get_instance_id() and event[1] == action and event[2]:
 			count += 1
 	return count
 

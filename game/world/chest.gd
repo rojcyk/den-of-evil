@@ -1,10 +1,8 @@
-extends "res://game/world/interactable.gd"
+extends "res://game/world/item_container.gd"
 ## Only the front gives access to the lid and contents.
 
-const Inventory := preload("res://game/items/inventory.gd")
 const LID_TIME := 0.30
 
-var contents := Inventory.new(8)
 var is_open := false
 var progress := 0.0
 var locked := false:
@@ -18,8 +16,12 @@ var locked := false:
 
 
 func _init(cell: Vector2i, axis := Vector2i.DOWN) -> void:
-	super(cell, axis, "Chest")
+	super(cell, axis, "Chest", 8, &"Search", &"Close")
 	solid = true
+
+
+func grants_access(action: StringName) -> bool:
+	return action == &"Open" or super(action)
 
 
 func actions() -> Array[StringName]:

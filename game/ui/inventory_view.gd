@@ -12,16 +12,18 @@ signal opened
 
 @onready var backpack: Button = $Backpack
 @onready var bag: Slots = $Inventory
-@onready var chest: Slots = $Chest
-@onready var layout := InventoryLayout.new(bag, chest)
+@onready var container: Slots = $Container
+@onready var layout := InventoryLayout.new(bag, container)
 @onready var close: Button = $Inventory/Close
-@onready var take_all: Button = $Chest/TakeAll
+@onready var container_close: Button = $Container/Close
+@onready var take_all: Button = $Container/TakeAll
 @onready var _detail: Label = $Detail
 @onready var _preview: TextureRect = $Preview
 @onready var _hold: Timer = $Hold
 @onready var _message: Timer = $Message
 
 var _session: Session
+var _closing_container_only := false
 var _source: Slots
 var _index := -1
 var _origin: Vector2
@@ -30,11 +32,13 @@ var _inspecting := false
 
 
 func _ready() -> void:
-	chest.external = true
-	for panel: Slots in [bag, chest]:
+	container.external = true
+	for panel: Slots in [bag, container]:
+		for control: Control in [panel] + panel.get_children():
+			control.gui_input.connect(_raise_on_press.bind(panel))
 		panel.gui_input.connect(_slot_input.bind(panel))
 		panel.mouse_exited.connect(_clear_highlight)
-	for button: Button in [backpack, close, take_all]:
+	for button: Button in [backpack, close, container_close, take_all]:
 		button.pressed.connect(_activate.bind(button))
 	_hold.timeout.connect(_inspect)
 	_message.timeout.connect(_detail.hide)
@@ -45,32 +49,43 @@ func _ready() -> void:
 
 
 func bind(session: Session) -> void:
+	if _session:
+		_session.container_changed.disconnect(_change_container)
+		bag.storage.changed.disconnect(_refresh)
 	_session = session
-	bag.bind(session.bag)
+	bag.bind(session.bag, "Inventory")
 	bag.storage.changed.connect(_refresh)
 	session.container_changed.connect(_change_container)
+	_change_container()
 
 
 func _change_container() -> void:
-	if chest.storage:
-		chest.storage.changed.disconnect(_refresh)
-	var container := _session.chest
-	chest.bind(container.contents if container else null)
-	chest.visible = container != null
-	if container:
-		container.contents.changed.connect(_refresh)
-	_set_open(chest.visible)
+	if container.storage:
+		container.storage.changed.disconnect(_refresh)
+		# Drop GUI presses on the old window before reusing its buttons.
+		container.hide()
+	var target := _session.container
+	container.bind(target.contents if target else null, target.title if target else "")
+	container_close.tooltip_text = "Close %s" % target.title if target else ""
+	container.visible = target != null
+	if target:
+		_raise_panel(container)
+		target.contents.changed.connect(_refresh)
+	elif _closing_container_only:
+		_refresh()
+		_fit()
+		return
+	_set_open(container.visible)
 
 
 func _set_open(show_items: bool) -> void:
-	_cancel()
+	_refresh()
 	backpack.set_pressed_no_signal(show_items)
 	bag.visible = show_items
 	if show_items:
 		opened.emit()
-		_refresh()
 		_fit()
-	elif _session.chest:
+	elif _session.container:
 		_session.close()
 
 
@@ -82,26 +97,31 @@ func dismiss() -> void:
 
 
 func _activate(button: Button) -> void:
-	if not is_visible_in_tree() or button.disabled or _source or layout.dragging:
+	if not button.is_visible_in_tree() or button.disabled or _source or layout.dragging:
 		return
 	if button == take_all:
 		_session.take_all()
-		if chest.storage and chest.storage.used():
+		if container.storage and container.storage.used():
 			_show_detail("Inventory full", take_all.get_global_rect())
+	elif button == container_close:
+		# Only this button keeps the bag open during the session's container_changed signal.
+		_closing_container_only = true
+		_session.close()
+		_closing_container_only = false
 	else:
 		_set_open(button == backpack and not bag.visible)
 
 
 func _refresh() -> void:
 	_cancel()
-	take_all.disabled = not chest.storage or chest.storage.used() == 0
+	take_all.disabled = not container.storage or container.storage.used() == 0
 
 
 func _fit() -> void:
 	if not is_node_ready() or not bag.visible:
 		return
 	_cancel()
-	layout.fit(size)
+	layout.fit(size, backpack.get_rect().end.y)
 
 
 func _input(event: InputEvent) -> void:
@@ -112,8 +132,34 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _raise_on_press(event: InputEvent, panel: Slots) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if (event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]) or (
+			event is InputEventScreenTouch and event.pressed and event.index == 0):
+		_raise_panel(panel)
+
+
+func _raise_panel(panel: Slots) -> void:
+	_clear_highlight()
+	# Keep GUI picking and drawing in the same order, below Preview and Detail.
+	move_child(panel, maxi(bag.get_index(), container.get_index()))
+
+
+func _panel_at(point: Vector2) -> Slots:
+	# A drag keeps GUI focus on its source. Hit the front window before
+	# testing slots so its header, buttons and gaps also block the back grid.
+	var panels := [bag, container] if bag.get_index() > container.get_index() else [container, bag]
+	for panel: Slots in panels:
+		if panel.visible and panel.get_global_rect().has_point(point):
+			return panel
+	return null
+
+
 func _slot_input(event: InputEvent, panel: Slots) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventScreenDrag and event.index != 0:
 		return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
 		var point: Vector2 = panel.global_position + event.position
@@ -167,21 +213,24 @@ func _drag(point: Vector2) -> void:
 		_preview.texture = _source.storage.definition_at(_index).icon
 		_preview.show()
 	_preview.position = point - _preview.size / 2.0 - Vector2(0, 40 if _touch else 20)
-	for panel: Slots in [bag, chest]:
-		panel.highlighted = panel.slot_at(point)
+	var target := _panel_at(point)
+	for panel: Slots in [bag, container]:
+		panel.highlighted = panel.slot_at(point) if panel == target else -1
 
 
 func _drop(point: Vector2) -> void:
-	var destination := bag if _source == chest else chest
+	var destination := bag if _source == container else container
 	var slot := Inventory.AUTO
 	if _is_drag(point):
-		destination = chest if chest.slot_at(point) != -1 else bag
+		destination = _panel_at(point)
+		if not destination:
+			return
 		slot = destination.slot_at(point)
 		if slot == -1 or (destination == _source and slot == _index):
 			return
 	elif _source.slot_at(point) != _index:
 		return
-	elif not chest.visible:
+	elif not container.visible:
 		_inspect()
 		return
 	var rect := _source.slot_rect(_index)
@@ -229,7 +278,7 @@ func _show_detail(text: String, rect: Rect2) -> void:
 func _clear_highlight() -> void:
 	if not _source:
 		bag.highlighted = -1
-		chest.highlighted = -1
+		container.highlighted = -1
 		_detail.hide()
 
 
@@ -245,4 +294,4 @@ func _end_press() -> void:
 	_hold.stop()
 	_preview.hide()
 	bag.highlighted = -1
-	chest.highlighted = -1
+	container.highlighted = -1

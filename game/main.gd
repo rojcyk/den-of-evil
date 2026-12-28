@@ -1,6 +1,8 @@
 extends Node3D
 
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
+const InteractionController := preload("res://game/world/interaction_controller.gd")
+const GridWalk := preload("res://game/world/grid_walk.gd")
 const ItemSession := preload("res://game/items/item_session.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
 const Interactable := preload("res://game/world/interactable.gd")
@@ -13,29 +15,38 @@ const Ground := preload("res://game/world/ground.gd")
 const MIN_WINDOW_SIZE := Vector2i(600, 400)
 const NO_HOVER := Vector2(1e6, 1e6)
 
+var actor: InteractionController
+var items: ItemSession
+var walk: GridWalk
 var _previous_position := Vector2.ZERO
 var _notice := ""
 var _notice_center: Vector2
 
 @onready var yard: TestYard = $TestYard
-@onready var world := WorldSimulation.new(yard.cells, yard.doors, yard.walls, yard.targets)
-@onready var actor := world.add_actor()
-@onready var items := ItemSession.new(actor)
-@onready var walk := actor.walk
+@onready var ground: Ground = yard.ground
+@onready var world := WorldSimulation.new(yard.cells, yard.doors, yard.walls, yard.targets, ground.bounds)
 @onready var hud: HUD = $HUD
-@onready var terrain_switch: CheckButton = hud.get_node("%UnevenTerrain")
 @onready var elevation: Label = $HUD/Elevation
-@onready var ground: Ground = $Ground
 @onready var route: RouteLine = $RouteLine
 @onready var player: Node3D = $Player
 @onready var camera: OrbitCamera = $Player/Camera3D
 @onready var mannequin: Node3D = $Player/Mannequin
-@onready var grid: ShaderMaterial = $Ground.material_override
+@onready var grid: ShaderMaterial = ground.grid
 @onready var fps_label: Label = $HUD/FPS
 @onready var _notice_timer: Timer = $Notice
 
 
 func _ready() -> void:
+	var layout_error := yard.startup_error(world.grid)
+	if not layout_error.is_empty():
+		process_mode = PROCESS_MODE_DISABLED
+		hud.process_mode = PROCESS_MODE_DISABLED
+		hud.hide()
+		push_error(layout_error)
+		return
+	actor = world.add_actor(yard.spawn)
+	items = ItemSession.new(actor)
+	walk = actor.walk
 	if not OS.has_feature("mobile"):
 		get_window().min_size = MIN_WINDOW_SIZE
 	hud.preferences_changed.connect(_apply_preferences)
@@ -47,21 +58,16 @@ func _ready() -> void:
 	_notice_timer.timeout.connect(_clear_notice)
 	$WorldPointer.pick = _pick
 	$WorldPointer.selected.connect(_select)
-	terrain_switch.toggled.connect(_set_terrain)
-	_set_terrain(terrain_switch.button_pressed)
+	if OS.is_debug_build():
+		hud.actor_collision.toggled.connect(func(enabled: bool) -> void: walk.block_actors = enabled)
+	_previous_position = walk.position
+	_place_player(walk.position)
 	_apply_preferences()
-
-
-func _set_terrain(enabled: bool) -> void:
-	ground.set_uneven(enabled)
-	hud.refresh_status()
-	# Settings pauses the game. Keep the current rendered XZ and pending walk.
-	_place_player(Vector2(player.position.x, player.position.z))
-	_update_route()
 
 
 func _place_player(pos: Vector2) -> void:
 	player.position = Vector3(pos.x, ground.height_at(pos), pos.y)
+	grid.set_shader_parameter("player_position", pos)
 	elevation.text = "Elevation %+.2f" % player.position.y
 
 
@@ -86,6 +92,8 @@ func _select(selection: WorldPick, screen: Vector2, context: bool) -> void:
 		for candidate in selection.targets.duplicate():
 			if not world.has_target(candidate) or candidate.actions().is_empty():
 				selection.targets.erase(candidate)
+				if selection.primary == candidate:
+					selection.primary = null
 		hud.action_menu.show_for(selection, screen)
 	elif selection.primary:
 		_interact(selection.primary, selection.primary.primary_action())
@@ -146,7 +154,7 @@ func _ray_target(screen: Vector2) -> WorldPick:
 		var target: Interactable = hit.collider.target
 		return world.pick(target.tile, target)
 	var tile := Vector2i((Vector2(hit.position.x, hit.position.z) + Vector2(0.5, 0.5)).floor())
-	return world.pick(tile)
+	return world.pick(tile) if ground.bounds.has_point(tile) else null
 
 
 func _physics_process(delta: float) -> void:
@@ -174,7 +182,6 @@ func _process(_delta: float) -> void:
 				hover = Vector2(selection.tile)
 	_update_hint(hint)
 	grid.set_shader_parameter("hover_tile", hover)
-	grid.set_shader_parameter("player_position", pos)
 	grid.set_shader_parameter("moving", walk.is_moving())
 	grid.set_shader_parameter("destination", Vector2(walk.destination))
 	_update_route()
@@ -187,7 +194,7 @@ func _update_hint(target: Interactable) -> void:
 		return
 	# An action result always takes priority over a different hovered target.
 	var center := _notice_center if not _notice.is_empty() else target.center
-	var point := Vector3(center.x, 1.85, center.y)
+	var point := Vector3(center.x, ground.height_at(center) + 1.85, center.y)
 	label.text = _notice if not _notice.is_empty() else target.hint()
 	label.reset_size()
 	var anchor := camera.unproject_position(point)

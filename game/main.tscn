@@ -1,13 +1,11 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_game"]
-[ext_resource type="Shader" path="res://game/world/grid.gdshader" id="2_grid"]
 [ext_resource type="PackedScene" path="res://game/characters/mannequin.tscn" id="3_figure"]
 [ext_resource type="Script" path="res://game/camera/orbit_camera.gd" id="4_camera"]
-[ext_resource type="Script" path="res://game/world/test_yard.gd" id="5_yard"]
+[ext_resource type="PackedScene" path="res://game/world/test_yard.tscn" id="5_yard"]
 [ext_resource type="Script" path="res://game/world/route_line.gd" id="6_route"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="7_hud"]
-[ext_resource type="Script" path="res://game/world/ground.gd" id="8_ground"]
 [ext_resource type="Script" path="res://game/world/world_pointer.gd" id="9_pointer"]
 [ext_resource type="Script" path="res://game/touch_filter.gd" id="10_touch"]
 
@@ -17,13 +15,6 @@ background_color = Color(0.055, 0.075, 0.105, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.84, 0.91, 1, 1)
 ambient_light_energy = 0.6
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
-resource_local_to_scene = true
-shader = ExtResource("2_grid")
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
-size = Vector2(65, 65)
 
 [node name="Game" type="Node3D"]
 script = ExtResource("1_game")
@@ -36,23 +27,7 @@ rotation_degrees = Vector3(-50, -22, 0)
 light_color = Color(1, 0.944, 0.868, 1)
 light_energy = 0.62
 
-[node name="Ground" type="MeshInstance3D" parent="."]
-cast_shadow = 0
-material_override = SubResource("ShaderMaterial_grid")
-mesh = SubResource("PlaneMesh_ground")
-script = ExtResource("8_ground")
-
-[node name="Hills" type="StaticBody3D" parent="Ground"]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/Hills"]
-
-[node name="Flat" type="StaticBody3D" parent="Ground"]
-collision_layer = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/Flat"]
-
-[node name="TestYard" type="Node3D" parent="."]
-script = ExtResource("5_yard")
+[node name="TestYard" parent="." instance=ExtResource("5_yard")]
 
 [node name="WorldPointer" type="Node" parent="."]
 script = ExtResource("9_pointer")

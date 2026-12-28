@@ -6,7 +6,6 @@ uniform bool moving = false;
 uniform vec2 destination = vec2(0.0);
 uniform vec2 hover_tile = vec2(1000000.0);
 uniform bool show_grid = true;
-uniform bool uneven = false;
 
 varying vec2 world_xz;
 
@@ -19,7 +18,7 @@ void fragment() {
 	vec2 tile = floor(world_xz + 0.5);
 	vec2 local = abs(world_xz - tile);
 	vec2 pixel = fwidth(world_xz);
-	vec3 slate = uneven ? COLOR.rgb : vec3(0.048, 0.068, 0.092);
+	vec3 slate = COLOR.rgb;
 	if (show_grid) {
 		vec2 edge = (0.5 - local) / pixel;
 		float seam = 1.0 - smoothstep(0.0, 0.95, min(edge.x, edge.y));
@@ -29,7 +28,7 @@ void fragment() {
 	// Keep the light near the player while the paving slides underneath.
 	vec2 offset = world_xz - player_position;
 	float pool = 1.0 - smoothstep(0.0, 10.0, length(offset + vec2(1.0, 0.0)));
-	slate *= mix(uneven ? 0.70 : 0.38, 1.0, pool);
+	slate *= mix(0.70, 1.0, pool);
 	if (moving) {
 		slate += vec3(0.0, 0.017, 0.020) * (1.0 - smoothstep(0.3, 2.3, length(offset)));
 	}

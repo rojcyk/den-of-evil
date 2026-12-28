@@ -27,6 +27,13 @@ Use **Blender** to block out, model, shade, rig and animate 3D assets. Use **God
 2. Export glTF Binary (`.glb`) beside the Godot scene that uses it. For example, export `art/blender/world/lantern.blend` to `game/world/lantern.glb`. Track the source, export and Godot's `.glb.import` settings together so the game can run without Blender.
 3. Instance the export in a Godot scene. Keep gameplay nodes and scripts in that scene so re-exporting preserves them. Check scale, facing, pivot, materials and any attachments or animation clips from the game camera.
 
+### Yard terrain
+
+1. Edit [terrain.blend](../art/blender/world/terrain.blend) and re-export it to [game/world/terrain.glb](../game/world/terrain.glb). Keep one mesh named `Terrain` with transforms applied and one indexed triangle surface.
+2. Keep the outer edges on half-integer tile boundaries. Sample one height every half tile along both axes, including the edges. The [current yard](world.md#playable-test-yard) has 131 × 131 samples. Split every quad along the same diagonal, from its minimum X and Z corner to its maximum X and Z corner in Godot coordinates.
+3. Keep mesh compression and LOD generation off. In Advanced Import Settings, enable **Generate Physics** on `Terrain` with a static body and triangle mesh shape for picking. The [import script](../game/world/import_terrain.gd) validates the mesh and stores the tile bounds and heights in the imported scene. No separate height file is needed. After changing only the import script, select `terrain.glb` and click **Reimport**.
+4. Check for import errors. Walk across slopes and click near each boundary. Verify the player, route line and destination marker follow the surface, and that walls, doorways and the chest sit level on their pads.
+
 ### Interactive models
 
 For the yard's static walls, pillars and rocks, enable **Generate Physics** in the mesh's advanced import settings with a static body and triangle mesh shape. This supplies the picking geometry. The grid still determines movement and which edges block passage. Leave decorative items such as the rope free of picking shapes so clicks reach the ground.

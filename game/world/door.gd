@@ -7,12 +7,15 @@ const SWING_TIME := 0.20
 var is_edge: bool
 var approaches: Array[Vector2i]
 var occupied: Callable
-var locked := false:
+var locked: bool:
+	get: return _locked
 	set(value):
-		locked = value
-		title = "Locked door" if locked else "Door"
+		if value != _locked:
+			perform(&"Lock" if value else &"Unlock")
 var is_open := false
 var progress := 0.0
+
+var _locked := false
 
 
 func _init(cell: Vector2i, axis := Vector2i.DOWN, on_edge := false) -> void:
@@ -81,8 +84,12 @@ func perform(action: StringName) -> Result:
 		&"Open", &"Close":
 			is_open = action == &"Open"
 		&"Lock", &"Unlock":
-			locked = action == &"Lock"
-	topology_changed.emit()
+			_locked = action == &"Lock"
+			title = "Locked door" if locked else "Door"
+	# An unlocked stone door can always be crossed. Its swing only affects
+	# the wait at the threshold. An edge door also changes the route.
+	if is_edge or action in [&"Lock", &"Unlock"]:
+		topology_changed.emit()
 	actions_changed.emit()
 	changed.emit()
 	return Result.new(true)

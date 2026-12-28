@@ -6,6 +6,7 @@ const GridWalk := preload("res://game/world/grid_walk.gd")
 const Door := preload("res://game/world/door.gd")
 
 signal resolved(target: Interactable, action: StringName, result: Interactable.Result)
+signal removed
 
 var walk: GridWalk
 var _targets: Dictionary[Interactable, bool]
@@ -26,14 +27,23 @@ func _init(movement: GridWalk, registry: Dictionary[Interactable, bool]) -> void
 	_targets = registry
 
 
+func _detach() -> void:
+	_target = null
+	_targets = {}
+	walk._detach()
+	removed.emit()
+
+
 func move_to(tile: Vector2i) -> bool:
-	if not GridWalk.BOUNDS.has_point(tile):
+	if not walk.grid or not walk.grid.bounds.has_point(tile):
 		return false
 	_target = null
 	return walk.move_to(tile)
 
 
 func interact(target: Interactable, action: StringName) -> bool:
+	if not walk.grid:
+		return false
 	_action = action
 	_target = target
 	if not _valid():
@@ -49,7 +59,7 @@ func interact(target: Interactable, action: StringName) -> bool:
 # A command that disappeared between ticks stays canceled even if it is
 # available again before advance(). Only the simulation tick resolves it.
 func _check_pending() -> void:
-	if not _target.allows(_action):
+	if _target and not _target.allows(_action):
 		_invalidated = true
 
 
@@ -76,7 +86,10 @@ func advance(delta: float) -> void:
 	if _target and not _valid():
 		_refuse("Action unavailable")
 	if not walk.advance(delta):
-		_refuse("Can't reach it")
+		# A blocked walk stops silently. Only a pending interaction needs
+		# a refusal, and detaching an actor already cleared its command.
+		if _target:
+			_refuse("Can't reach it")
 		return
 	if walk.barrier:
 		_target = null
@@ -97,4 +110,6 @@ func advance(delta: float) -> void:
 		var action := _action
 		_target = null
 		walk.direction = target.face_from(walk.tile)
-		resolved.emit(target, action, target.perform(action))
+		var result := target.perform(action)
+		if walk.grid:
+			resolved.emit(target, action, result)

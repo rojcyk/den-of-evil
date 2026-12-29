@@ -1,6 +1,6 @@
 ---
 name: visual-design
-description: "Design, model or review Den of Evil characters, creatures, equipment, props, vegetation, architecture and terrain. Use for visual briefs, Blender work, materials and in-game reviews. Match Ashwick's Pixel finish on realistically proportioned low-poly forms."
+description: "Design, model or review Den of Evil characters, creatures, equipment, props, vegetation, architecture and terrain. Use for visual briefs, Blender work, materials, action feedback and in-game reviews. Match Ashwick's Pixel finish on realistically proportioned low-poly forms."
 ---
 
 # Visual Design

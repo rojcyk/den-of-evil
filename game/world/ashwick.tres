@@ -53,6 +53,18 @@ sound = "res://game/audio/ashwick/oak_latch.ogg"
 music_action = 1
 track = "res://game/audio/ashwick/hearth.ogg"
 
+[sub_resource type="Resource" id="OpenByreBedroom"]
+script = ExtResource("5_cue")
+event = &"Open"
+source = &"byre_bedroom"
+sound = "res://game/audio/ashwick/oak_latch.ogg"
+
+[sub_resource type="Resource" id="OpenSpinneyBedroom"]
+script = ExtResource("5_cue")
+event = &"Open"
+source = &"spinney_bedroom"
+sound = "res://game/audio/ashwick/oak_latch.ogg"
+
 [sub_resource type="Resource" id="commons"]
 script = ExtResource("3_region")
 id = &"commons"
@@ -88,6 +100,6 @@ script = ExtResource("1_map")
 map_id = &"ashwick"
 music = ExtResource("4_music")
 ambience_path = "res://game/audio/ashwick/ambience.tscn"
-audio_cues = Array[ExtResource("5_cue")]([SubResource("OpenChapel"), SubResource("OpenCottage"), SubResource("OpenWeaver"), SubResource("OpenCroft"), SubResource("OpenByre"), SubResource("OpenSpinney")])
+audio_cues = Array[ExtResource("5_cue")]([SubResource("OpenChapel"), SubResource("OpenCottage"), SubResource("OpenWeaver"), SubResource("OpenCroft"), SubResource("OpenByre"), SubResource("OpenSpinney"), SubResource("OpenByreBedroom"), SubResource("OpenSpinneyBedroom")])
 regions = Array[ExtResource("3_region")]([SubResource("commons"), SubResource("north_wood"), SubResource("east_wood"), SubResource("south_wood"), SubResource("west_wood")])
 spawn_id = &"square"

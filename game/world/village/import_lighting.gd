@@ -3,6 +3,7 @@ extends "res://game/world/import_interactable.gd"
 ## Light positions in the local coordinates of the Blender exports. Baking the
 ## nodes into the scene lets a streamed model own its entire lighting lifetime.
 
+const Ground := preload("res://game/world/ground.gd")
 const Firelight := preload("res://game/world/village/firelight.gd")
 
 
@@ -19,6 +20,10 @@ func _post_import(scene: Node) -> Object:
 			_table_candle(scene, Vector3(0, 1.062, -0.128), 0.62)
 		"table_long.glb":
 			_table_candle(scene, Vector3(-0.156, 1.070, -0.310), 0.62)
+		"forge.glb":
+			# The painted coal bed needs no extra light.
+			scene.set_script(Firelight)
+			scene.set(&"flame_height", 0.31)
 		"altar.glb":
 			super._post_import(scene)
 			for side in [-1, 1]:
@@ -42,20 +47,21 @@ func _post_import(scene: Node) -> Object:
 	return scene
 
 
-# Keep the light on the meal. Its bounds clear the commons terrain, which
-# already receives the Mobile renderer's eight omni lights per mesh.
+# Keep the light on the meal and reserve the terrain’s eight omni lights for larger sources.
 func _table_candle(scene: Node, at: Vector3, radius: float) -> void:
 	super._post_import(scene)
-	_ember(scene, at, radius, 1.35)
+	var candle := _ember(scene, at, radius, 1.35)
+	candle.light_cull_mask &= ~Ground.TERRAIN_MASK
 	scene.set_script(Firelight)
 	scene.set(&"flame_height", 0.14)
 
 
-func _ember(scene: Node, at: Vector3, radius: float, energy: float) -> void:
+func _ember(scene: Node, at: Vector3, radius: float, energy: float) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.omni_range = radius
 	light.omni_attenuation = 0.7
 	_mount(scene, light, at, energy)
+	return light
 
 
 # Hooded lanterns cast down towards the sill. The commons mesh can receive

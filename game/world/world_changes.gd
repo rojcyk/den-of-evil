@@ -155,22 +155,44 @@ func snapshot() -> Dictionary:
 static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 	if version in [2, 3] and map_id == &"ashwick":
 		return Rect2i(-32, -32, 65, 65)
-	if version == 4 and map_id == &"ashwick":
+	if version in [4, 5, 6, 7] and map_id == &"ashwick":
 		return Rect2i(-48, -48, 97, 97)
-	if version in [4, 5, 6] and map_id == &"asset_map":
+	if version in [4, 5, 6, 7] and map_id == &"asset_map":
 		# The gallery widened during v4, before the next save version.
 		return Rect2i(-41, -44, 83, 89)
 	return Rect2i()
 
 
-# Both arrivals and drops may move only where a later exhibit covered open floor.
+# Versions 5 through 7 can only move positions that were open in those layouts.
+# Exclude the old briar and fence under the smithy, the thorn beneath the
+# grave's spoil pile and the byre table tiles that used to hold the hearth.
 static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
-	if version in [5, 6] and map_id == &"asset_map":
-		# The church front was added in v6 and the tree row changed in v7.
+	if version not in [5, 6, 7]:
+		return previous_bounds(version, map_id).has_point(tile)
+	if map_id == &"ashwick":
+		return tile in [
+			Vector2i(10, 2), Vector2i(11, 2), Vector2i(13, 2), Vector2i(14, 2),
+			Vector2i(14, 3), Vector2i(14, 4), Vector2i(14, 5), Vector2i(12, 4),
+			Vector2i(-14, 8), Vector2i(-14, 9), Vector2i(-11, 8), Vector2i(-11, 9),
+			Vector2i(-14, 13), Vector2i(-14, 14), Vector2i(-14, 15), Vector2i(-14, 16),
+			Vector2i(-12, 16), Vector2i(-12, 15), Vector2i(-10, 15),
+			Vector2i(-13, -11), Vector2i(-12, -11),
+			Vector2i(-14, -10), Vector2i(-13, -10), Vector2i(-12, -10),
+			Vector2i(-14, -9), Vector2i(-13, -9), Vector2i(-12, -9),
+			Vector2i(14, 16), Vector2i(14, 17), Vector2i(13, 17), Vector2i(12, 17), Vector2i(14, 14),
+		]
+	if map_id == &"asset_map":
+		if version < 7 and tile.y == -18 and tile.x in [-16, -9, -3, 4, 10, 16]:
+			return true  # The tree row moved in version 7.
+		if Rect2i(10, 7, 3, 3).has_point(tile):
+			return true  # Fresh grave display.
 		if version == 5 and Rect2i(11, 34, 3, 1).has_point(tile):
-			return true
-		return tile.y == -18 and tile.x in [-16, -9, -3, 4, 10, 16]
-	return previous_bounds(version, map_id).has_point(tile)
+			return true  # The church front was added in version 6.
+		return tile in [
+			Vector2i(17, 18), Vector2i(21, 18), Vector2i(17, 21), Vector2i(21, 21),
+			Vector2i(25, 20), Vector2i(26, 20), Vector2i(30, 20), Vector2i(34, 20),
+		]
+	return false
 
 
 # Validate all saved IDs against catalog resources, without instantiating

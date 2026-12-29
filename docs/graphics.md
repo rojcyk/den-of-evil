@@ -39,11 +39,11 @@ The [Pixel textures switch](settings-and-debug.md#display-switches) sets the glo
 
 ### Local lights
 
-The terrain and model shaders emit their painted base color and receive diffuse light from nearby sources. The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at all three house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, dining tables, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and candle flames together with their light. Pausing freezes the effect.
+The terrain and model shaders emit their painted base color and receive diffuse light from nearby sources. The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at all three house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, dining tables, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and candle flames together with their light. The forge uses the same flame animation without an additional light. Pausing freezes the effect.
 
 Extinguishing a fixture stops its clock and hides its lights. The altar has one light for each group of three candles. Both switch together. The [paint shader](../game/world/paint.gdshaderinc) collapses the flame triangles at zero energy. Only the hearth has painted embers to cool. Keep a positive phase in `UV2.y` on all three vertices of every flame triangle and zero on the surrounding model.
 
-When moving a light source in Blender, adjust its local mounting point in the importer and reimport the affected model. Keep the table lights above the terrain bounds so the commons mesh stays within its budget of eight omni lights. Check the meal, lit floor, nearby traveller and door motion in [Ashwick and the Asset Map](ashwick.md#asset-map). The same importer also bakes the picking shapes on doors, stairs, tables, altars and fireplaces.
+When moving a light source in Blender, adjust its local mounting point in the importer and reimport the affected model. Keep table lights on the furnishings by excluding the terrain render layer from their light masks. This reserves the eight omni lights per terrain mesh for larger sources even on sloping ground. Check the meal, lit floor, nearby traveller and door motion in [Ashwick and the Asset Map](ashwick.md#asset-map). The same importer also bakes the picking shapes on doors, stairs, tables, altars and fireplaces.
 
 ### Terrain
 
@@ -88,7 +88,7 @@ For chests and [fixture doors and stairs](#vault-models), assign [import_interac
 
 Static props need no animation. Door and chest views sample a non-looping `Open` clip on the model's `AnimationPlayer` using simulation progress, reversing it to close.
 
-The chest export has sibling meshes `Body` and `Lid`. The lid pivots at its hinge over 0.30 seconds. Each of the four village door exports has a `Leaf` mesh with a `Leaf/Lock` child and a 0.20-second swing. The lock is visible and pickable only while locked.
+The chest export has sibling meshes `Body` and `Lid`. The lid pivots at its hinge over 0.30 seconds. Each of the five village door exports has a `Leaf` mesh with a `Leaf/Lock` child and a 0.20-second swing. The lock is visible and pickable only while locked.
 
 ### Vault models
 

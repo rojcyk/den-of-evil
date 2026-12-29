@@ -20,7 +20,7 @@ const EXHIBIT_LONG_TABLE := &"table_long"
 const CHURCH_ALTAR := &"high_altar"
 const EXHIBIT_ALTAR := &"altar"
 const HOUSE_TABLES: Array[StringName] = [
-	COTTAGE_TABLE, WEAVER_TABLE, &"croft_table", &"byre_table", &"spinney_table",
+	COTTAGE_TABLE, WEAVER_TABLE, &"croft_table", &"byre_table", &"spinney_table", &"spinney_bedside",
 ]
 const EXHIBIT_TABLES: Array[StringName] = [&"table_small", &"table", EXHIBIT_LONG_TABLE]
 const ACTIONS := {
@@ -245,7 +245,6 @@ func _open_table_sides(table: Target) -> Array[Vector2i]:
 
 func _check_candle_light_clearance() -> void:
 	var terrain := _game.ground.regions[&"commons"].get_node("Terrain") as MeshInstance3D
-	var top := (terrain.global_transform * terrain.get_aabb()).end.y
 	var cleared := true
 	for id in HOUSE_TABLES:
 		var table := _target(id)
@@ -255,7 +254,9 @@ func _check_candle_light_clearance() -> void:
 			cleared = false
 			continue
 		var light := lights[0] as OmniLight3D
-		cleared = cleared and light.global_position.y - light.omni_range > top
+		var meshes := view.model.find_children("*", "MeshInstance3D", true, false)
+		cleared = cleared and (light.light_cull_mask & terrain.layers) == 0 and not meshes.is_empty() \
+			and meshes.all(func(mesh: MeshInstance3D) -> bool: return (light.light_cull_mask & mesh.layers) != 0)
 	_check(cleared, "Every candle light clears the shared commons terrain mesh's light budget")
 
 

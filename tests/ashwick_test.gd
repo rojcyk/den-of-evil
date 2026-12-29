@@ -15,6 +15,7 @@ const LightFixture := preload("res://tests/village_light_fixture.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 const Kind := Placement.Kind
 const MAP := &"ashwick"
+const BEDROOM_DOORS := [&"byre_bedroom", &"spinney_bedroom"]
 const SELECT := "--map=ashwick"
 const STEP := 1.0 / 60.0
 const WALK_LIMIT := 900
@@ -82,6 +83,7 @@ func _check_village() -> void:
 		await _check_permanent_pixel()
 		_check_terrain_and_props()
 		_check_doors()
+		_check_l_shaped_houses()
 		await _check_shared_finish()
 	await _unmount(settings)
 	# Manual simulation can finish four door swings before the dummy mixer
@@ -197,7 +199,7 @@ func _has_shared_finish() -> bool:
 
 
 func _village_lights() -> bool:
-	return LightFixture.local_lights(_game, _game.yard, 13, 8)
+	return LightFixture.local_lights(_game, _game.yard, 14, 8)
 
 
 func _no_lights() -> bool:
@@ -256,6 +258,7 @@ func _check_terrain_and_props() -> void:
 	_record(valid_heights and _game.world.grid.has_floor(_game.yard.spawn),
 		"Village terrain has finite height samples and a walkable square")
 	_check_church_rise()
+	_check_undulating_commons()
 	_check_church_silhouette()
 	var blocked := 0
 	var passable := false
@@ -331,20 +334,49 @@ func _check_church_rise() -> void:
 	var square := ground.height_at(Vector2.ZERO)
 	var threshold := ground.height_at(Vector2(0, -7))
 	var change := threshold - square
-	_record(change >= 0.20 and change <= 0.55, "The church rises a small distance above the village square")
+	_record(change >= 0.75 and change <= 0.95, "The church rises visibly above the village square")
 	var same_level := true
 	for sample in [Vector2(-4, -8), Vector2(4, -8), Vector2(-4, -18), Vector2(4, -18), Vector2(0, -11)]:
 		same_level = same_level and absf(ground.height_at(sample) - threshold) < 0.02
 	_record(same_level, "The church floor and doorway share one level surface")
 
+	var grave_count := 0
+	var graves_level := true
+	for p: Placement in _game.yard.definition.placements:
+		if p.model_path.get_file().begins_with("headstone"):
+			grave_count += 1
+			graves_level = graves_level and absf(ground.height_at(Vector2(p.tile)) - threshold) < 0.02
+	_record(grave_count > 0 and graves_level, "The church and its cemetery share the raised ground")
+
 	var last := square
 	var continuous := true
 	for step in range(1, 29):
 		var height := ground.height_at(Vector2(0, -0.25 * step))
-		continuous = continuous and height - last <= 0.08 and height - last >= -0.005
+		continuous = continuous and height - last <= 0.11 and height - last >= -0.005
 		last = height
 	_record(continuous and absf(last - threshold) < 0.02,
 		"The main approach rises continuously from the square to the church door")
+
+
+func _check_undulating_commons() -> void:
+	var ground := _game.ground
+	var level := true
+	for door: Door in _game.yard.doors.values():
+		var sill := ground.height_at(Vector2(door.tile))
+		var approach := ground.height_at(Vector2(door.tile + door.facing))
+		var inside := ground.height_at(Vector2(door.tile - door.facing))
+		level = level and absf(sill - approach) < 0.02 and absf(sill - inside) < 0.02
+	_record(level and not _game.yard.doors.is_empty(),
+		"Each entrance has a level threshold and approach")
+
+	var low := INF
+	var high := -INF
+	for x in range(-23, 24, 2):
+		for z in range(20, 29, 2):
+			var height := ground.height_at(Vector2(x, z))
+			low = minf(low, height)
+			high = maxf(high, height)
+	_record(high - low > 0.15, "Ground beyond the house pads undulates")
 
 
 func _check_church_silhouette() -> void:
@@ -375,13 +407,14 @@ func _check_church_silhouette() -> void:
 
 func _check_doors() -> void:
 	var tiles := _game.yard.doors.keys()
-	if not _record(tiles.size() == 6, "The church and each of the five cottages have a door"):
+	if not _record(tiles.size() == 8,
+		"All six exterior doors and the two bedroom doors are present"):
 		return
 	var edge_doors := 0
 	for door in _game.yard.doors.values():
 		if door.is_edge and not door.is_open and _game.world.grid.has_floor(door.tile):
 			edge_doors += 1
-	_record(edge_doors == 5, "All five closed cottage doors leave their threshold tiles usable")
+	_record(edge_doors == 7, "Closed house and bedroom doors leave their threshold tiles usable")
 	var models := {}
 	for view in _game.yard.find_children("*", "StaticBody3D", true, false):
 		if view is DoorView:
@@ -400,7 +433,132 @@ func _check_doors() -> void:
 			"The church, plaster cottage, timber cottage and stone cottage have distinct door models"):
 		return
 	for tile in tiles:
-		_check_round_trip(tile, models[tile])
+		if _game.yard.doors[tile].placement_id not in BEDROOM_DOORS:
+			_check_round_trip(tile, models[tile])
+
+
+func _check_l_shaped_houses() -> void:
+	var door := _game.yard.targets_by_id.get(&"byre_entry") as Door
+	_record(door != null and door.tile == Vector2i(-8, 14) and door.facing == Vector2i.RIGHT,
+		"The rotated byre keeps its entrance and opens to the eastern footpath")
+	_check_house_wing(&"byre_roof", &"byre_bedroom", Vector2i(-11, 14), Vector2i(-12, 10),
+		Vector2i(-9, 10), Vector2i(-12, 12), Vector2i.UP, Vector2i(-11, 10), Vector2i.RIGHT,
+		"plank_partition.glb", 2)
+	_check_house_wing(&"spinney_roof", &"spinney_bedroom", Vector2i(8, 14), Vector2i(13, 15),
+		Vector2i(13, 12), Vector2i(10, 15), Vector2i.RIGHT, Vector2i(12, 14), Vector2i.UP,
+		"stone_partition.glb", 1)
+	_check_byre_corner_view()
+
+
+func _check_house_wing(id: StringName, door_id: StringName, hall: Vector2i, bedroom: Vector2i,
+		notch: Vector2i, seam: Vector2i, direction: Vector2i,
+		wall_inside: Vector2i, wall_direction: Vector2i,
+		partition_model: String, expected_beds: int) -> void:
+	var placement := _game.yard.placements.get(id) as Placement
+	var roof := _find_prop(placement) if placement else null
+	var door := _game.yard.targets_by_id.get(door_id) as Door
+	if not _record(roof != null and door != null, "Mount the %s and its bedroom door" % id):
+		return
+
+	var grid := _game.world.grid
+	var wall_outside := wall_inside + wall_direction
+	_record(grid.has_floor(wall_inside) and grid.has_floor(wall_outside)
+		and not grid.connected(wall_inside, wall_outside),
+		"The %s outer wing wall blocks movement through its edge" % id)
+	var bedroom_side := seam + direction
+	_record(door.tile == seam and door.facing == direction and door.is_edge and not door.locked
+		and not door.is_open and grid.gate(seam, bedroom_side) == door,
+		"The bedroom of %s has a closed, unlocked door on its boundary" % id)
+
+	var partitions := _game.yard.definition.placements.filter(func(p: Placement) -> bool:
+		return p.roof_id == id and p.interior_wall)
+	var solid_partition := partitions.size() == 3
+	for panel: Placement in partitions:
+		var outer := panel.tile + direction
+		solid_partition = solid_partition and panel.kind == Kind.EDGE_WALL and panel.tile != seam \
+			and Placement.DIRECTIONS[panel.facing] == direction and grid.has_floor(panel.tile) \
+			and grid.has_floor(outer) and not grid.connected(panel.tile, outer)
+	_record(solid_partition, "Three %s partition panels block the shared wall edges beside the door" % id)
+	_record(partitions.size() == 3 and partitions.all(func(panel: Placement) -> bool:
+		return panel.model_path.get_file() == partition_model),
+		"The %s partition uses %s to match the house" % [id, partition_model])
+	_check_bedroom_beds(placement, bedroom, expected_beds)
+
+	var entered := _walk_to(hall) and not roof.is_visible_in_tree() and _game.ground.sheltered
+	var explored := entered and _walk_to(bedroom) and not roof.is_visible_in_tree() and _game.ground.sheltered
+	_record(explored and door.is_open and is_equal_approx(door.progress, 1.0),
+		"Walking into the %s bedroom opens its door and keeps the roof cut away" % id)
+	if explored:
+		_check_bedroom_cutaway(id, partitions, direction)
+		var closing := _walk_to(bedroom_side) and _game.actor.interact(door, &"Close")
+		for tick in 16:
+			_advance()
+		var closed := closing and not door.is_open and not door.swinging()
+		_record(closed and _walk_to(hall) and door.is_open and is_equal_approx(door.progress, 1.0),
+			"The %s bedroom door can close behind the player and opens again on the way out" % id)
+
+	var outside := _walk_to(notch) and roof.is_visible_in_tree() and not _game.ground.sheltered
+	_record(outside and _walk_to(_game.yard.spawn),
+		"The exterior corner of the %s stays open to the sky and has a route to the well" % id)
+
+
+func _check_bedroom_beds(roof: Placement, bedroom: Vector2i, expected: int) -> void:
+	var beds_in_house := 0
+	var beds_in_room := 0
+	for section: Rect2i in roof.roof_sections:
+		section.position += roof.tile
+		for p: Placement in _game.yard.definition.placements:
+			if p.model_path.get_file() in ["bed.glb", "bed_quilt.glb"] \
+					and section.encloses(p.footprint()):
+				beds_in_house += 1
+				if section.has_point(bedroom):
+					beds_in_room += 1
+	_record(beds_in_house == expected and beds_in_room == expected,
+		"All %d beds under the %s sit in its bedroom" % [expected, roof.id])
+
+
+func _check_bedroom_cutaway(id: StringName, panels: Array[Placement], direction: Vector2i) -> void:
+	var saved_camera := _game.camera.position
+	var far := Vector3(direction.x * 12.0, 8.0, direction.y * 12.0)
+	_game.camera.position = far
+	_advance()
+	var same_side := _wall_state()
+	_game.camera.position = Vector3(-far.x, far.y, -far.z)
+	_advance()
+	var across := _wall_state()
+	_game.camera.position = saved_camera
+	var correctly_cut := not panels.is_empty()
+	for panel in panels:
+		correctly_cut = correctly_cut and same_side.get(panel.id) == false and across.get(panel.id) == true
+	_record(correctly_cut, "The %s partition cuts away and stops intercepting clicks only across the room" % id)
+
+	_game.camera.position = far
+	_advance()
+	var wing_view := _wall_state()
+	_game.camera.position = saved_camera
+	_record(_game.yard.definition.placements.any(func(panel: Placement) -> bool:
+		return (panel.roof_id == id and not panel.interior_wall
+			and Placement.DIRECTIONS[panel.facing] == direction and wing_view.get(panel.id, false))),
+		"The camera-facing outer walls of the %s wing still cut away from inside" % id)
+
+
+func _check_byre_corner_view() -> void:
+	if not _record(_walk_to(Vector2i(-10, 12)), "Reach the byre hall beside its recessed exterior corner"):
+		return
+	var saved_camera := _game.camera.position
+	_game.camera.position = Vector3(-4, 4, -8)
+	_advance()
+	var blocked_view := _wall_state()
+	_game.camera.position = Vector3(-8, 4, -2)
+	_advance()
+	var clear_view := _wall_state()
+	_game.camera.position = saved_camera
+	_record(_game.yard.definition.placements.any(func(panel: Placement) -> bool:
+		return (panel.roof_id == &"byre_roof" and panel.facing == Placement.Facing.EAST
+			and panel.footprint().has_point(Vector2i(-11, 11)) and blocked_view.get(panel.id) == true
+			and clear_view.get(panel.id) == false)),
+		"The byre wing wall cuts away where it crosses a low view into the hall and restores after orbiting")
+	_record(_walk_to(_game.yard.spawn), "The byre hall has a clear return to the well")
 
 
 func _check_round_trip(tile: Vector2i, model: Node3D) -> void:

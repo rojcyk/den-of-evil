@@ -25,10 +25,10 @@ func _grow() -> void:
 	var area := region.bounds
 	for z in range(area.position.y, area.end.y, PATCH_SIZE):
 		for x in range(area.position.x, area.end.x, PATCH_SIZE):
-			_fill(area.intersection(Rect2i(x, z, PATCH_SIZE, PATCH_SIZE)), samples)
+			_fill(region, area.intersection(Rect2i(x, z, PATCH_SIZE, PATCH_SIZE)), samples)
 
 
-func _fill(area: Rect2i, samples: Array[MeshInstance3D]) -> void:
+func _fill(region: Ground, area: Rect2i, samples: Array[MeshInstance3D]) -> void:
 	var batches := [[], [], []]
 	for z in range(area.position.y, area.end.y):
 		var row: String = Woods.GROUND[z + 48]
@@ -45,7 +45,8 @@ func _fill(area: Rect2i, samples: Array[MeshInstance3D]) -> void:
 				sample = 2
 				turn = CORNERS.find(mark)
 			var facing := Basis(Vector3.UP, turn * PI * 0.5)
-			batches[sample].append(Transform3D(facing, Vector3(x, 0, z) - position))
+			var height := region.height_at(Vector2(x, z))
+			batches[sample].append(Transform3D(facing, Vector3(x, height, z) - position))
 
 	for i in samples.size():
 		var transforms: Array = batches[i]

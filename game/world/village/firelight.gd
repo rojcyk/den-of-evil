@@ -15,7 +15,8 @@ func _ready() -> void:
 			_mesh = child
 		elif child is OmniLight3D:
 			_lights.append(child)
-	_energy = _lights.front().light_energy
+	if not _lights.is_empty():
+		_energy = _lights.front().light_energy
 	if _mesh.name == &"Hearth":
 		flame_height = 0.58
 		_mesh.set_instance_shader_parameter(&"has_embers", true)

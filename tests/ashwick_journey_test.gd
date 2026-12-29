@@ -3,6 +3,7 @@ extends SceneTree
 
 const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
+const Ground := preload("res://game/world/ground.gd")
 const Catalog := preload("res://game/world/maps.tres")
 const Placement := preload("res://game/world/map_placement.gd")
 const Door := preload("res://game/world/door.gd")
@@ -36,9 +37,10 @@ const CHURCH_WALLS := [&"quoin", &"buttress", &"barred_wall", &"lancet_wall",
 	&"chapel_wing", &"chapel_front"]
 const REMOVED_GALLERY := [&"house_door", &"door", &"vault_west", &"vault_east"]
 const GRAVES := [&"headstone", &"headstone_leaning", &"headstone_sunken", &"headstone_ivy"]
-const DOORS := [&"plank_door", &"cottage_door", &"chapel_door", &"stone_door"]
+const DOORS := [&"plank_door", &"cottage_door", &"chapel_door", &"stone_door", &"bedroom_door"]
 const FURNITURE := [&"bed", &"bed_quilt", &"chair", &"table_small", &"table", &"table_long",
 	&"pew", &"hearth", &"altar"]
+const SMITHY_TOOLS := [&"forge", &"anvil", &"crates"]
 const RETIRED := [&"test_yard", &"toll_fork", &"watch_vault", &"west_vault", &"east_vault"]
 const STEP := 1.0 / 60.0
 
@@ -63,6 +65,8 @@ func _run() -> void:
 			and _game.yard.entrances[&"square"] == _game.walk.tile,
 			"A fresh game without a selector starts by Ashwick's well"):
 			await _check_village()
+			await _check_smithy()
+			await _check_bedroom_saves()
 			await _check_woodland()
 			await _check_gallery()
 			await _check_cellar()
@@ -149,9 +153,13 @@ func _check_village() -> void:
 			return roof.footprint().encloses(bed.footprint()))
 	_check(spaced and roof_models.size() == roofs.size(), "Cottages have separated footprints and varied roofs")
 	_check(furnished, "Each of the five cottages has a bed under its own roof")
-	_check(stones.size() > 6 and grave_models.size() == 4 and stones.filter(
+	_check(stones.size() == 13 and grave_models.size() == 4 and stones.filter(
 		func(stone: Placement) -> bool: return overgrowth.has(stone.tile)).size() >= 2,
-		"The cemetery has more stones than the original six, four variants and grass on some graves")
+		"The cemetery keeps thirteen headstones in four variants and grass on some graves")
+	_check(stones.any(func(stone: Placement) -> bool:
+		return stone.tile == Vector2i(-13, -12) and stone.facing == Placement.Facing.SOUTH),
+		"The fresh grave keeps its leaning headstone facing the plot")
+	_check_fresh_grave(Vector2i(-13, -10), Vector2i(-13, -12), "churchyard")
 	_check(_game.ground.bounds.size.x > 65 and _game.ground.bounds.size.y > 65
 		and tree_count > 539 and outer_tree_count > 0 and not _game.world.grid.is_region_loaded(&"north_wood"),
 		"The larger woods extend beyond the village and distant trees begin off-screen")
@@ -184,10 +192,8 @@ func _check_square_and_lanes() -> void:
 				nearby_tufts += 1
 	_check(nearby_tufts <= 5, "The surroundings of the well square retain only sparse plants")
 
-	var byre: Array[Vector2i] = []
-	for step in range(1, 10):
-		byre.append(Vector2i(-step, step))
-	byre.append(Vector2i(-10, 9))
+	var byre := [Vector2i(-1, 6), Vector2i(-5, 7), Vector2i(-6, 8),
+		Vector2i(-7, 10), Vector2i(-7, 12), Vector2i(-7, 14)]
 	var lanes := {
 		"church": [Vector2i(0, -4), Vector2i(0, -5), Vector2i(0, -6)],
 		"western cottage": [Vector2i(-4, 1), Vector2i(-5, 1), Vector2i(-6, 1), Vector2i(-7, 1)],
@@ -226,6 +232,77 @@ func _bare_route(goal: Vector2i, vegetation: Dictionary) -> bool:
 
 func _bare_lane_tile(tile: Vector2i, vegetation: Dictionary) -> bool:
 	return not vegetation.has(tile) and Woods.GROUND[tile.y + 48][tile.x + 48] == "."
+
+
+func _check_fresh_grave(center: Vector2i, reference: Vector2i, label: String) -> void:
+	var plots := _game.yard.definition.placements.filter(func(p: Placement) -> bool:
+		return p.model_path.get_file() == "fresh_grave.glb")
+	if not _check(plots.size() == 1 and plots[0].kind == Placement.Kind.SCENERY
+		and plots[0].footprint() == Rect2i(center - Vector2i.ONE, Vector2i(3, 3)),
+		"The %s has a three-tile-wide open grave plot" % label):
+		return
+	var grid := _game.world.grid
+	var blocked := true
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			blocked = blocked and not grid.has_floor(center + Vector2i(dx, dz))
+	var open_side := grid.has_floor(center + Vector2i.DOWN * 2)
+	_check(blocked and open_side, "The %s grave blocks the pit and leaves the path beside it walkable" % label)
+	var depth := _game.ground.height_at(Vector2(reference)) - _game.ground.height_at(Vector2(center))
+	_check(depth > 1.0 and depth < 1.6, "The %s grave is sunk into its terrain" % label)
+
+
+func _check_smithy() -> void:
+	var props: Array[Placement] = _game.yard.definition.placements
+	var covers := props.filter(func(p: Placement) -> bool:
+		return p.model_path.get_file() == "pergola.glb")
+	if not _check(covers.size() == 1 and covers[0].kind == Placement.Kind.DECORATION,
+			"The weaver's outdoor smithy has an open pergola overhead"):
+		return
+	var footprint: Rect2i = covers[0].footprint()
+	var tally := {"forge.glb": 0, "anvil.glb": 0, "crates.glb": 0, "cask.glb": 0,
+		"pergola_post.glb": 0}
+	var blocked := true
+	for prop in props:
+		var file := prop.model_path.get_file()
+		var occupied := prop.footprint()
+		if not tally.has(file) or not footprint.encloses(occupied):
+			continue
+		tally[file] += 1
+		for x in range(occupied.position.x, occupied.end.x):
+			for z in range(occupied.position.y, occupied.end.y):
+				blocked = blocked and not _game.world.grid.has_floor(Vector2i(x, z))
+	_check(blocked and tally == {"forge.glb": 1, "anvil.glb": 1, "crates.glb": 1, "cask.glb": 2,
+		"pergola_post.glb": 4}, "The forge, anvil, crates, casks and supports fit under the pergola and block their own tiles")
+	var approach := Vector2i(11, 3)
+	_check(footprint.has_point(approach) and await _walk_to(approach)
+		and not _game.ground.sheltered and await _walk_to(_game.yard.spawn),
+		"The player walks under the pergola to the forge and returns to the well")
+
+
+func _check_bedroom_saves() -> void:
+	var doors := {&"byre_bedroom": Vector2i(-12, 10), &"spinney_bedroom": Vector2i(13, 15)}
+	for id: StringName in doors:
+		var door := _game.yard.targets_by_id.get(id) as Door
+		if not _check(door != null and not door.is_open and await _walk_to(doors[id]) and door.is_open,
+			"The bedroom door %s opens on approach during the save journey" % id):
+			return
+
+	var manager := _game.manager
+	var path := _folder.path_join("bedrooms.doe")
+	var snapshot := manager.snapshot()
+	var records: Dictionary = snapshot.changes.get([ASHWICK, &""], {})
+	var saved := manager.write_snapshot(path).is_empty()
+	var reloaded := saved and manager.load_snapshot(path).is_empty()
+	_check(reloaded and _playing(ASHWICK) and manager.snapshot() == snapshot
+		and _game.walk.tile == doors[&"spinney_bedroom"] and _game.ground.sheltered,
+		"Reloading the bedroom save restores the standing tile, cutaway and checkpoint exactly")
+	for id: StringName in doors:
+		var door := _game.yard.targets_by_id.get(id) as Door
+		var record: Dictionary = records.get(id, {})
+		_check(reloaded and door != null and door.is_open and not door.swinging() and record.get("is_open") == true,
+			"Reloading settles the saved %s door in its open state" % id)
+	_check(await _walk_to(_game.yard.spawn), "A player restored in the bedroom can return to the well")
 
 
 func _check_understory() -> void:
@@ -278,8 +355,33 @@ func _check_woodland() -> void:
 	_check(crossed and _game.world.grid.is_region_loaded(&"north_wood")
 		and _game.yard.surface.map_id == ASHWICK,
 		"Walking from the square crosses into the streamed woods on the same map")
+	if crossed:
+		_check_woodland_heights()
 	_check(await _walk_to(Vector2i(-15, -27)) and await _walk_to(_game.yard.spawn),
 		"The loaded woodland route leads back into the village square")
+
+
+func _check_woodland_heights() -> void:
+	var commons: Ground = _game.ground.regions[&"commons"]
+	var woods := _game.ground.regions.get(&"north_wood") as Ground
+	if not _check(woods != null, "The north woods have arrived for the terrain checks"):
+		return
+	var z := woods.bounds.end.y - 0.5
+	var seam_matches := true
+	for x in range(commons.bounds.position.x, commons.bounds.end.x):
+		var edge := Vector2(x, z)
+		seam_matches = seam_matches and absf(woods.height_at(edge) - commons.height_at(edge)) < 0.002
+	_check(seam_matches, "The commons and north woods share the same heights along their seam")
+	var low := INF
+	var high := -INF
+	for sample_x in range(-27, 21, 2):
+		for sample_z in range(-45, -35, 2):
+			var height := woods.height_at(Vector2(sample_x, sample_z))
+			low = minf(low, height)
+			high = maxf(high, height)
+	var standing_height := woods.height_at(Vector2(_game.walk.tile))
+	_check(high - low > 0.15 and absf(_game.player.position.y - standing_height) < 0.005,
+		"The streamed woods undulate and the player follows their height")
 
 
 func _walk_to(tile: Vector2i) -> bool:
@@ -299,10 +401,11 @@ func _check_gallery() -> void:
 	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
 		and _game.yard.doors.size() == DOORS.size()
 		and _row([&"cellar_steps", &"cellar_exit"]) != null,
-		"The gallery keeps all four village doors, hatch and ladder and drops the historical doors and vault arches")
-	_check(_row(PLANK_WALLS) != null and _row(STONE_WALLS) != null
+		"The gallery keeps all five village door models, hatch and ladder and drops the historical doors and vault arches")
+	_check(_row(PLANK_WALLS + [&"plank_partition"]) != null and _row(STONE_WALLS + [&"stone_partition"]) != null
 		and _row(CHURCH_WALLS) != null and _row(ROOFS, true) != null,
-		"Plank, stone and church walls and all seven roofs have horizontal displays with clear gaps")
+		"Plank, stone and church walls, both partitions and all seven roofs have horizontal displays with clear gaps")
+	_check_gallery_partitions()
 	_check(LightFixture.local_lights(_game, _game.yard, 8, 6),
 		"The gallery runs the same native fire and lantern lighting as the world")
 	await _check_gallery_flames()
@@ -315,12 +418,16 @@ func _check_gallery() -> void:
 		"Trees, bushes and grass occupy separate horizontal rows with at least two clear tiles")
 	_check(_space_between_models(TREES) and _space_between_models(BUSHES)
 		and _space_between_models(ROOFS), "Branches and roof eaves leave two clear tiles between exhibits")
-	_check(_row(DOORS) != null and _row(FURNITURE) != null and _row(GRAVES) != null
+	_check(_row(DOORS) != null and _row(FURNITURE) != null
 		and _row([&"provisions", &"grain_sacks", &"cask", &"chest"]) != null,
-		"Doors, furniture, gravestones and storage items each share one grouped row")
+		"Doors, furniture and storage items each share one grouped row")
+	var grave_samples := GRAVES + [&"fresh_grave"]
+	_check(_row(grave_samples, true) != null and _space_between_models(grave_samples),
+		"The fresh grave joins the grave marker row with two clear tiles between samples")
+	_check_fresh_grave(Vector2i(11, 8), Vector2i(11, 10), "Asset Map")
 	for id in DOORS:
 		var door := _game.yard.targets_by_id.get(id) as Door
-		var point_and_click: bool = id in [&"plank_door", &"stone_door"]
+		var point_and_click: bool = id in [&"plank_door", &"stone_door", &"bedroom_door"]
 		var opened := false
 		if door != null and not door.is_open:
 			opened = await _click_gallery_leaf(door) if point_and_click else _game.actor.interact(door, &"Open")
@@ -333,6 +440,7 @@ func _check_gallery() -> void:
 		await _settle()
 		_check(closing and not door.is_open and is_zero_approx(door.progress),
 			"%s can close again and returns to the closed pose" % id)
+	await _check_smithy_gallery()
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)
@@ -340,6 +448,31 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+
+
+func _check_gallery_partitions() -> void:
+	var samples := {&"plank_partition": Vector2i(-17, 29), &"stone_partition": Vector2i(37, 29)}
+	var grid := _game.world.grid
+	for id: StringName in samples:
+		var panel := _game.yard.placements.get(id) as Placement
+		var tile: Vector2i = samples[id]
+		var far := tile + Vector2i.DOWN
+		_check(panel != null and panel.model_path.get_file() == "%s.glb" % id
+			and panel.tile == tile and panel.facing == Placement.Facing.SOUTH
+			and panel.kind == Placement.Kind.EDGE_WALL and panel.roof_id.is_empty() and not panel.interior_wall
+			and grid.has_floor(tile) and grid.has_floor(far) and not grid.connected(tile, far),
+			"The Asset Map displays %s as a standalone panel with a walkable tile on each side" % id)
+
+
+func _check_smithy_gallery() -> void:
+	var cover := _game.yard.placements.get(&"pergola") as Placement
+	var clearance := cover != null and _row(SMITHY_TOOLS) != null \
+		and _space_between_models([&"pergola"] + SMITHY_TOOLS)
+	var center := Vector2i.ZERO
+	if cover:
+		center = cover.tile + cover.size / 2
+	_check(clearance and _game.world.grid.has_floor(center) and await _walk_to(center),
+		"The smithy display leaves two clear tiles between samples and room to walk under the pergola")
 
 
 func _click_gallery_leaf(door: Door) -> bool:
@@ -396,39 +529,50 @@ func _check_gallery_inventory() -> void:
 
 
 func _check_gallery_flames() -> void:
-	for filename in ["hearth.glb", "altar.glb", "table_small.glb", "table.glb", "table_long.glb"]:
+	for filename: String in ["hearth.glb", "altar.glb", "forge.glb", "table_small.glb", "table.glb", "table_long.glb"]:
 		var model: Node3D
 		for candidate: Node3D in _game.yard.find_children("*", "Node3D", true, false):
 			if candidate.scene_file_path.get_file() == filename:
 				model = candidate
 				break
-		if not _check(model != null, "Load the lit %s into the gallery" % filename):
+		if not _check(model != null, "Load %s into the gallery" % filename):
 			continue
 		var lights := model.find_children("*", "OmniLight3D", true, false)
-		var meshes := model.find_children("*", "MeshInstance3D", true, false)
-		if not _check(not lights.is_empty() and not meshes.is_empty(), "%s owns light and mesh nodes" % filename):
+		var mesh: MeshInstance3D
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var flame: Variant = part.get_instance_shader_parameter(&"flame")
+			if flame is Vector3 and flame.y > 0.0:
+				mesh = part
+				break
+		var expects_light := filename != "forge.glb"
+		if not _check(mesh != null and expects_light != lights.is_empty(),
+			"%s has an animated flame surface and the expected light count" % filename):
 			continue
-		var mesh := meshes.front() as MeshInstance3D
-		var light := lights.front() as OmniLight3D
-		if filename != "hearth.glb":
+		if expects_light and filename != "hearth.glb":
 			var flame_count := 6 if filename == "altar.glb" else 1
 			_check(_has_candle_geometry(mesh.mesh as ArrayMesh, flame_count),
 				"%s has %d separately tagged candle flames and untagged solid geometry" % [filename, flame_count])
-		var before: Variant = mesh.get_instance_shader_parameter(&"flame")
-		var energy := light.light_energy
+		var light := lights.front() as OmniLight3D if expects_light else null
+		var before: Vector3 = mesh.get_instance_shader_parameter(&"flame")
+		var energy := light.light_energy if light else 0.0
 		for i in 12:
 			await process_frame
-		var during: Variant = mesh.get_instance_shader_parameter(&"flame")
-		var changed_energy := light.light_energy
-		_check(before is Vector3 and during is Vector3 and during.x > before.x
-			and changed_energy > 0.0 and not is_equal_approx(changed_energy, energy),
-			"The %s flame phase and native light energy advance together" % filename)
+		var during: Vector3 = mesh.get_instance_shader_parameter(&"flame")
+		var changed_energy := light.light_energy if light else 0.0
+		_check(during.x > before.x
+			and (not light or (changed_energy > 0.0 and not is_equal_approx(changed_energy, energy))),
+			"The %s flame advances with its light when present" % filename)
 		paused = true
 		for i in 12:
 			await process_frame
 		_check(during == mesh.get_instance_shader_parameter(&"flame")
-			and changed_energy == light.light_energy, "%s flame and light stop changing during pause" % filename)
+			and (not light or changed_energy == light.light_energy),
+			"The %s flame and any light stop changing during pause" % filename)
 		paused = false
+		await process_frame
+		await process_frame
+		var resumed: Vector3 = mesh.get_instance_shader_parameter(&"flame")
+		_check(resumed.x > during.x, "The %s flame resumes after unpausing" % filename)
 
 
 func _has_candle_geometry(mesh: ArrayMesh, flame_count: int) -> bool:
@@ -746,6 +890,8 @@ func _check_legacy_saves() -> void:
 	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
 		"An obsolete destination in a new checkpoint does not invoke legacy migration")
 	_check_first_expansion_checkpoints(data.bag)
+	for version in [6, 7]:
+		_check_layout_checkpoints(data.bag, version)
 	await _unmount()
 	await _check_folder_warning(data)
 	await _check_same_map_notice(data.bag)
@@ -814,6 +960,65 @@ func _check_first_expansion_checkpoints(bag: Array) -> void:
 	current.version = Snapshot.VERSION
 	_check(not manager.restore(current).is_empty() and manager.snapshot() == now,
 		"A blocked current checkpoint is rejected without migrating or replacing the live session")
+
+
+func _check_layout_checkpoints(bag: Array, version: int) -> void:
+	# These tiles were open in versions 6 and 7. The controls were already blocked.
+	var cases := [
+		[ASHWICK, Vector2i(11, 2), 1, Vector2i(12, 2), "Ashwick forge"],
+		[GALLERY, Vector2i(25, 20), 1, Vector2i(-6, 3), "Asset Map forge"],
+		[ASHWICK, Vector2i(-14, 8), 1, Vector2i(-11, 16), "rotated byre"],
+		[ASHWICK, Vector2i(13, 17), 1, Vector2i(2, -1), "spinney bedroom table"],
+		[ASHWICK, Vector2i(-13, -10), 4, Vector2i(-14, -11), "churchyard grave"],
+		[GALLERY, Vector2i(11, 8), 4, Vector2i(-6, 3), "Asset Map grave"],
+	]
+	var manager := _game.manager
+	for scenario: Array in cases:
+		var map: StringName = scenario[0]
+		var tile: Vector2i = scenario[1]
+		var nearest_distance: int = scenario[2]
+		var already_blocked: Vector2i = scenario[3]
+		var label: String = scenario[4]
+		var scope := [map, &""]
+		var old := {
+			"version": version,
+			"location": [map, &"before_layout_update", &"ground", tile],
+			"return_point": [],
+			"bag": bag.duplicate(true),
+			"changes": {scope: {[&"ground", tile]: [[&"coins", 23]]}},
+		}
+		var original := old.duplicate(true)
+		var loaded := manager.restore(old).is_empty()
+		var current := manager.snapshot()
+		if not _check(loaded and _playing(map) and _game.walk.tile == _game.yard.spawn
+			and manager.relocated_on_load and current.version == Snapshot.VERSION
+			and current.bag == bag and old == original,
+			"A version %d player covered by the %s resumes at the entrance with their bag" % [version, label]):
+			continue
+		var drops: Dictionary = current.changes.get(scope, {})
+		var keys := drops.keys()
+		_check(keys.size() == 1 and keys[0] is Array and keys[0][1].distance_squared_to(tile) == nearest_distance
+			and _game.world.grid.has_floor(keys[0][1]) and drops[keys[0]] == [[&"coins", 23]],
+			"A version %d drop covered by the %s moves once to a nearest open tile" % [version, label])
+		_check(manager.restore(current).is_empty() and manager.snapshot() == current
+			and not manager.relocated_on_load,
+			"The player and drop displaced by the %s can reload without replaying migration" % label)
+
+		var stale_position := old.duplicate(true)
+		stale_position.version = Snapshot.VERSION
+		_check(not manager.restore(stale_position).is_empty() and manager.snapshot() == current,
+			"A current save rejects the blocked %s tile without replacing the live session" % label)
+
+		var previously_invalid := old.duplicate(true)
+		previously_invalid.location[3] = already_blocked
+		previously_invalid.changes = {}
+		_check(not manager.restore(previously_invalid).is_empty() and manager.snapshot() == current,
+			"Version %d still rejects players at already blocked locations during the %s check" % [version, label])
+		var invalid_drop := old.duplicate(true)
+		invalid_drop.location[3] = _game.yard.spawn
+		invalid_drop.changes = {scope: {[&"ground", already_blocked]: [[&"coins", 23]]}}
+		_check(not manager.restore(invalid_drop).is_empty() and manager.snapshot() == current,
+			"Version %d still rejects drops at already blocked locations during the %s check" % [version, label])
 
 
 func _check_folder_warning(data: Dictionary) -> void:

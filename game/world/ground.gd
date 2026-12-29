@@ -3,6 +3,7 @@ extends Node3D
 ## The imported map owns both its picking mesh and its row-major height samples.
 
 const SAMPLE_SPACING := 0.5
+const TERRAIN_MASK := 1 << 1
 
 var layer := 0
 @export var grid: ShaderMaterial

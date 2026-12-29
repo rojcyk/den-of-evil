@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/audio/local_loop.gd" id="1_loop"]
+
+[node name="Crackle" type="AudioStreamPlayer3D"]
+position = Vector3(0, 0.4, 0.28)
+volume_db = -6.0
+unit_size = 1.5
+max_distance = 6.0
+panning_strength = 0.55
+bus = &"Ambience"
+playback_type = 1
+script = ExtResource("1_loop")
+sound = "res://game/audio/ashwick/fireplace.ogg"

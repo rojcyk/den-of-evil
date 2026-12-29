@@ -40,7 +40,7 @@ script = ExtResource("2_manager")
 script = ExtResource("12_cues")
 music = NodePath("../Music")
 
-[node name="Ambience" type="Node" parent="." node_paths=PackedStringArray("music")]
+[node name="Ambience" type="AudioListener3D" parent="." node_paths=PackedStringArray("music")]
 script = ExtResource("13_ambience")
 music = NodePath("../Music")
 

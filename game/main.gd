@@ -400,7 +400,7 @@ func _place_player(pos: Vector2) -> void:
 	figure.pose(walk.direction, actor.resting)
 	_update_outline_floor(pos, walk.upper_step_layer())
 	ground.follow(player.position, layer)
-	$Ambience.set_sheltered(ground.sheltered)
+	$Ambience.follow(point, camera.basis, ground.sheltered)
 	elevation.text = "Elevation %+.2f" % player.position.y
 
 
@@ -518,7 +518,7 @@ func _play_interaction(target: Interactable, action: StringName) -> void:
 	var fallback := &""
 	if target is GroundItem and action == &"Take":
 		fallback = _pickup_sound(target.item)
-	if target is MapInstance.LightFixture and target.kind != MapInstance.Kind.HEARTH:
+	if target is MapInstance.LightFixture:
 		fallback = &"CandleLit" if action == &"Light" else &"CandleOut"
 	var travel := target is InteractionController.Passage
 	$Cues.trigger(action, source, manager.map_changed if travel else Signal(), fallback)

@@ -35,7 +35,7 @@ Select the same chair or bed to **Stand up**. Choosing another destination or in
 
 Click or tap a dining table to **Extinguish** its candle or **Light** it again. Inside the church, select either group of candles or the altar itself to put out or relight all six together. You approach a table or the altar from any clear side. A fireplace offers the same actions from either tile in front of the firebox.
 
-In Ashwick a wisp of smoke rises from each extinguished wick. Relighting the candles clears the smoke and briefly brightens their light. The altar makes one sound for all six candles. The fireplace burns independently.
+In Ashwick a wisp of smoke rises from each extinguished wick. The altar makes one sound for all six candles. Putting out a fireplace stops the crackling and sends a wider puff of smoke up from the logs. Relighting either a candle or a fireplace clears any remaining smoke and briefly brightens the flame.
 
 Candles and fireplaces start lit and need no fuel. Each table, altar and fireplace remembers its own state across travel and restart.
 

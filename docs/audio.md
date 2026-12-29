@@ -20,11 +20,15 @@ After 2–5 seconds in town the first piece fades in. The [scheduler](../game/au
 
 The distant wolf waits 4–9 minutes before its first call and between calls. Inside a building the outdoor sounds fall by about 8 dB over a second. Stepping outside restores the current breeze or lull without restarting the wind. Open-sided roofs such as the smithy pergola leave the outdoor sounds at full volume.
 
+Each lit [fireplace](../game/audio/ashwick/fireplace.tscn) crackles within six metres of the traveller. The sound fades with distance and follows the camera's left and right as you orbit. Zooming leaves the level unchanged. The [local player](../game/audio/local_loop.gd) starts the loop at a random point and releases it when you leave earshot, put out the fire or mute **Effects**.
+
 Opening the church door, any of the five house entrances or either bedroom door plays a short wooden latch sound. Bedroom doors leave the music schedule unchanged. The church favors *Before the Last Amen* and the houses favor *A Place Kept Warm* at the next opening if the piece still has a turn. Closing and reopening a door cannot keep restarting its theme. An existing rest continues. Loading a save with an open door does not sound the latch again.
 
 ### Interaction sounds
 
 In Settings, turn **Music** down and leave **Effects** up to hear the [village interactions](ashwick.md#walk-the-village). Try the church lock, the altar candles and the [cellar chest](ashwick.md#storage-cellar). Locking, unlocking and trying a locked door have distinct sounds. **Open** moves the lid and **Close** seats it. **Search** leaves the open lid quiet. Listen for the puff as the candles go out and the flicker as they catch. All six altar wicks share one sound.
+
+Try the fireplace in the western cottage or on the Asset Map. Putting it out cuts off the crackle with the same puff you hear from a candle. Relighting it plays the ignition sound once and brings back the crackle.
 
 Reverse a door or chest lid mid-swing and the new movement cuts off that object's previous sound. A partly open door or lid takes less time to close, so its closing impact comes sooner. Other objects keep sounding and the door's music request stands. Changing maps stops swing sounds. Restoring a saved state plays no interaction sounds.
 

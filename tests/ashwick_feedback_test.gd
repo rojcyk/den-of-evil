@@ -13,7 +13,9 @@ const Inputs := preload("res://tests/viewport_input.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 const STEP := 1.0 / 60.0
 const CELLAR := &"ashwick_cellar"
+const COTTAGE_FIRE := &"cottage_hearth"
 const VAULT_AMBIENCE := "res://game/audio/cellar/vault.ogg"
+const FIREPLACE_CRACKLE := "res://game/audio/ashwick/fireplace.ogg"
 
 var _game: Game
 var _folder: String
@@ -50,15 +52,24 @@ func _run() -> void:
 		await process_frame
 		if _check(_game.phase == Game.Phase.PLAYING and _game.yard.definition.map_id == &"ashwick",
 				"Mount the production Ashwick scene"):
+			_check(await _crackle_is_quiet(), "Distant lit hearths are quiet at the square")
 			await _doors_and_candles()
+			await _fireplace_feedback()
 			if _check(await _enter_cellar(), "Reach Ashwick's storage cellar through its stairs"):
+				_check(await _crackle_is_quiet(), "Descending into the cellar stops the cottage crackle")
+				# Fixed-step commands can resolve faster than the mixer finishes their one-shots.
+				paused = true
+				await process_frame
+				await process_frame
+				paused = false
 				await _chest_and_pickups()
 		_game.hud.effects_volume.value = 0.0
 		_last_target = null
 		_game.queue_free()
 		await process_frame
 		paused = false
-		_check(await AudioFixture.wait_for_release(self, AudioFixture.ASHWICK_AMBIENCE + [VAULT_AMBIENCE]),
+		_check(await AudioFixture.wait_for_release(self, AudioFixture.ASHWICK_AMBIENCE
+			+ [VAULT_AMBIENCE, FIREPLACE_CRACKLE]),
 			"Leaving the game releases the ambience recordings")
 		for filename in DirAccess.get_files_at(_folder):
 			DirAccess.remove_absolute(_folder.path_join(filename))
@@ -84,12 +95,7 @@ func _doors_and_candles() -> void:
 	var altar := _game.yard.targets_by_id.get(&"high_altar") as LightFixture
 	if not _check(altar and _walk(Vector2i(1, -17)) and altar.lit, "Reach the lit altar"):
 		return
-	var view: LightView
-	for piece in _game.yard.content.values():
-		for candidate in piece.views:
-			if candidate is LightView and candidate.target == altar:
-				view = candidate
-				break
+	var view := _fixture_view(altar)
 	if not _check(view != null, "The altar owns a live fixture view"):
 		return
 	_heard.clear()
@@ -116,6 +122,107 @@ func _doors_and_candles() -> void:
 	bedroom = _game.yard.targets_by_id.get(&"byre_bedroom") as Door
 	_check(bedroom and _use(bedroom, &"Open") and bedroom.is_open and _heard == ["oak_latch.ogg"],
 		"Bedroom Open resolves through the shared latch cue")
+
+
+func _fireplace_feedback() -> void:
+	var hearth := _game.yard.targets_by_id.get(COTTAGE_FIRE) as LightFixture
+	if not _check(hearth and hearth.lit and _walk(hearth.action_cells(&"Extinguish")[0]),
+			"Reach the lit cottage hearth"):
+		return
+	var view := _fixture_view(hearth)
+	if not _check(view != null, "The cottage hearth owns a live fixture view"):
+		return
+	_check(await _wait_for_crackle(), "The lit cottage hearth plays one nearby crackle on Ambience with Music muted")
+	var prior_effects := _game.hud.effects_volume.value
+	_game.hud.effects_volume.value = 0.0
+	_check(await _crackle_is_quiet(), "Muting Effects silences the lit hearth")
+	_game.hud.effects_volume.value = prior_effects
+	_check(await _wait_for_crackle(), "Restoring Effects makes the lit hearth audible again")
+	# Positional playback is installed on a physics tick.
+	await physics_frame
+	await physics_frame
+	paused = true
+	_check(await _crackle_is_quiet(), "Pausing silences the lit hearth")
+	paused = false
+	_check(await _wait_for_crackle(), "Resuming play restores the hearth crackle")
+	root.focus_exited.emit()
+	_check(await _crackle_is_quiet(), "Losing window focus silences the lit hearth")
+	root.focus_entered.emit()
+	_check(await _wait_for_crackle(), "Regaining window focus restores the hearth crackle")
+	_heard.clear()
+	var snuffed := _use(hearth, &"Extinguish")
+	var plumes := view.find_children("*", "CPUParticles3D", true, false)
+	_check(snuffed and not hearth.lit and not plumes.is_empty() and _heard == ["snuff.ogg"],
+		"Extinguishing the hearth creates smoke and plays one snuff")
+	_check(await _crackle_is_quiet(), "Extinguishing the hearth stops its crackle")
+	_heard.clear()
+	var relit := _use(hearth, &"Light")
+	await process_frame
+	await process_frame
+	_check(relit and hearth.lit and not plumes.any(is_instance_valid)
+		and _heard == ["light.ogg"], "Relighting the hearth clears its smoke and plays one ignition")
+	_check(await _wait_for_crackle(), "Relighting the hearth restarts its crackle")
+	if not _check(_walk(Vector2i.ZERO) and await _crackle_is_quiet(),
+			"Walking away silences the hearth while it remains lit"):
+		return
+	if not _check(_walk(hearth.action_cells(&"Extinguish")[0]) and await _wait_for_crackle(),
+			"Returning to the lit hearth restores the nearby crackle"):
+		return
+	if not _check(_use(hearth, &"Extinguish"), "Extinguish the hearth before taking a snapshot"):
+		return
+	var saved := _game.manager.snapshot()
+	_heard.clear()
+	if not _check(_game.manager.restore(saved).is_empty(), "Restore an Ashwick snapshot near the extinguished hearth"):
+		return
+	hearth = _game.yard.targets_by_id.get(COTTAGE_FIRE) as LightFixture
+	view = _fixture_view(hearth)
+	_check(hearth and not hearth.lit and view and await _crackle_is_quiet()
+		and view.find_children("*", "CPUParticles3D", true, false).is_empty() and _heard.is_empty(),
+		"Restoring an extinguished hearth leaves it quiet without replaying smoke or snuff")
+	_check(hearth and _use(hearth, &"Light") and await _wait_for_crackle(),
+		"The restored fireplace can be lit and crackles again")
+
+
+func _fixture_view(target: LightFixture) -> LightView:
+	for piece in _game.yard.content.values():
+		for candidate in piece.views:
+			if candidate is LightView and candidate.target == target:
+				return candidate
+	return null
+
+
+func _crackle_players() -> Array[AudioStreamPlayer3D]:
+	var playing: Array[AudioStreamPlayer3D] = []
+	for voice: AudioStreamPlayer3D in _game.find_children("*", "AudioStreamPlayer3D", true, false):
+		if voice.playing and not voice.stream_paused and voice.stream and voice.stream.resource_path == FIREPLACE_CRACKLE:
+			playing.append(voice)
+	return playing
+
+
+func _wait_for_crackle() -> bool:
+	for frame in 180:
+		_game._place_player(_game.walk.position)
+		var players := _crackle_players()
+		if players.size() == 1 and players[0].has_stream_playback():
+			var voice := players[0]
+			var stream := voice.stream as AudioStreamOggVorbis
+			return voice.bus == &"Ambience" and stream and stream.loop
+		if frame % 20 == 0:
+			OS.delay_usec(1000)
+		await process_frame
+	return false
+
+
+func _crackle_is_quiet() -> bool:
+	# Check across frames so a stale request cannot start after travel or restore.
+	await process_frame
+	for frame in 12:
+		if not paused:
+			_game._place_player(_game.walk.position)
+		await process_frame
+		if not _crackle_players().is_empty():
+			return false
+	return true
 
 
 func _check_reversals(target: Target, open_sound: String, close_sound: String, label: String) -> void:

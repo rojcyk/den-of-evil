@@ -56,8 +56,11 @@ func _run() -> void:
 		for file in DirAccess.get_files_at(_folder):
 			DirAccess.remove_absolute(_folder.path_join(file))
 		_check(DirAccess.remove_absolute(_folder) == OK, "Remove the isolated profile")
-	_check(await AudioFixture.wait_for_release(self, AudioFixture.ASHWICK_AMBIENCE),
-		"Release the village's ambient audio before stopping the test")
+	_check(await AudioFixture.wait_for_release(self, AudioFixture.ASHWICK_AMBIENCE + [
+		"res://game/audio/ashwick/fireplace.ogg",
+		"res://game/audio/interaction/snuff.ogg",
+		"res://game/audio/interaction/light.ogg",
+	]), "Release the village ambience and fixture sounds before stopping the test")
 	print("Furniture and hearth tests: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
 

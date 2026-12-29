@@ -796,6 +796,22 @@ func _check_cellar() -> void:
 		return
 	await _settle()
 	var bag := _game.items.bag
+	var original_bag := bag.snapshot()
+	if not _check(_game.items.container == chest and chest.contents.used() == 2
+		and chest.contents.item_at(0) == &"coins" and chest.contents.quantity_at(0) == 3
+		and chest.contents.item_at(1) == &"rope" and chest.contents.quantity_at(1) == 1,
+		"A fresh cellar chest contains three coins and one rope"):
+		return
+	if not _check(_game.items.take_all() == 4 and chest.contents.used() == 0,
+		"Take All moves the complete starting stock out of the cellar chest"):
+		return
+	var empty_path := _folder.path_join("cellar-empty.doe")
+	var empty_snapshot := manager.snapshot()
+	if not _check(manager.write_snapshot(empty_path).is_empty(), "Save the emptied cellar chest"):
+		return
+	# Reset the isolated bag to exercise the exact deposit from the existing round trip.
+	if not _check(bag.restore(original_bag), "Reset the bag for the deposit scenario"):
+		return
 	if not _check(_game.items.container == chest and bag.add(&"coins", 11) == 11
 		and _game.items.transfer(bag, 0, chest.contents, 0) == 11,
 		"Store one stack using the cellar's live inventory"):
@@ -820,6 +836,12 @@ func _check_cellar() -> void:
 	_check(await _use_passage(_game.yard.targets_by_id.get(&"stairs") as Passage, ASHWICK)
 		and _game.walk.tile == _game.yard.entrances[&"cellar_return"],
 		"A restored cellar still has a functioning Exit")
+	var empty_restored := manager.load_snapshot(empty_path).is_empty()
+	var empty_chest := _game.yard.targets_by_id.get(&"stores_chest") as Chest
+	_check(empty_restored and _playing(CELLAR) and manager.snapshot() == empty_snapshot
+		and empty_chest != null and empty_chest.contents.used() == 0
+		and bag.quantity_at(0) == 3 and bag.item_at(1) == &"rope" and bag.quantity_at(1) == 1,
+		"Restoring an emptied cellar chest keeps its exact stock in the bag without duplicating it")
 
 
 func _check_legacy_saves() -> void:

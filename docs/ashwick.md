@@ -13,13 +13,21 @@ Coordinates give X then Z. North is decreasing Z. Click or tap the ground to wal
 - **South** — Two side paths lead off the main trail to the L-shaped houses. Turn west to the east-facing timber door at (−8, 14). A plank partition separates the long table from a bedroom with two beds in the north wing. The eastern path leads to the stone house at (8, 11). Its east wing holds a single bed, a table and a chair behind a stone partition. The plain wooden bedroom doors open from either side. Both rooms share the roof cutaway, and the recessed yard stays outdoors.
 - **Beyond the lanes** — Keep going south between the two houses. The trail bends west past the birches and fades into the woodland track near (0, 37). The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 823 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. The ground rises and falls gently between the level house floors and through the surrounding woods.
 
-Step inside any house to [sit at the table, lie down or tend the fire](interactions.md#chairs-beds-candles-and-fireplaces). In the western cottage, sit beside the quilted bed, then select the table to put out the candle. The fire across the room keeps burning.
+At the church, listen for the latch and watch the lanterns dip as the door opens. Close it, then right-click or hold and choose **Lock**. Select the door again. The lock shakes and rattles while the door stays shut. Choose **Unlock** from the menu, then walk into the church to open the door automatically.
+
+Step inside any house to [sit at the table, lie down or tend the fire](interactions.md#chairs-beds-candles-and-fireplaces). In the western cottage, sit beside the quilted bed, then select the table to put out the candle. Watch the smoke rise from the wick. Select the table again to see the flame flare and settle. The fire across the room keeps burning.
 
 The [three village themes](audio.md#ashwick) play in changing order with quiet stretches between them. Adjust **Music** and **Effects** separately in Settings.
 
 ## Storage cellar
 
 From the well, follow the paving west to the east-facing cottage door at (−8, 1). Inside, look beside the cask on the north wall. Click or tap the hatch at (−10, −1) to **Enter**. You approach from (−10, 0) and arrive at (0, −1) in the 9 × 7 storeroom. The chest is west of the ladder, among shelves, sacks and barrels.
+
+Select the chest to **Open** it. A little dust lifts from the rim as the lid rises. Walk away to leave the lid up, then right-click or hold the chest and choose **Search**. The panels reopen without moving the lid or raising more dust.
+
+The previously empty chest (`stores_chest`) starts with **three coins and one coil of rope** if it has no saved record. A saved empty chest stays empty, and any items you stored keep their slots. A removed chest stays removed.
+
+Click or tap the coins, then drag the rope into Inventory. Watch the receiving slots and listen for the different sounds. You can also use **Take All**. Close the chest and [drop the rope](items-and-loot.md#ground-items-and-pickups), then select the coil on the floor to **Take** it again.
 
 Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](settings-and-debug.md#save-and-exit) inside to resume downstairs with the same chest contents and return route. Choosing **Ashwick** through Maps takes you to the square instead.
 

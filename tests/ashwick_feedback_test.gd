@@ -1,0 +1,327 @@
+extends SceneTree
+## Confirm that Ashwick's interaction presentation follows committed results.
+
+const Main := preload("res://game/main.tscn")
+const Game := preload("res://game/main.gd")
+const Target := preload("res://game/world/interactable.gd")
+const Door := preload("res://game/world/door.gd")
+const Chest := preload("res://game/world/chest.gd")
+const GroundItem := preload("res://game/world/ground_item.gd")
+const LightFixture := preload("res://game/world/light_fixture.gd")
+const LightView := preload("res://game/world/light_fixture_view.gd")
+const Inputs := preload("res://tests/viewport_input.gd")
+const AudioFixture := preload("res://tests/audio_fixture.gd")
+const STEP := 1.0 / 60.0
+const CELLAR := &"ashwick_cellar"
+const VAULT_AMBIENCE := "res://game/audio/cellar/vault.ogg"
+
+var _game: Game
+var _folder: String
+var _cues: Node
+var _heard: Array[String] = []
+var _resolution_count := 0
+var _last_target: Target
+var _last_action: StringName
+var _last_success := false
+var _passed := 0
+var _failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_folder = ProjectSettings.globalize_path("user://ashwick-feedback-%d-%d" % [
+		OS.get_process_id(), Time.get_ticks_usec()])
+	if _check(DirAccess.make_dir_absolute(_folder) == OK, "Isolate the feedback test profile"):
+		root.size = Vector2i(1280, 720)
+		_game = Main.instantiate() as Game
+		_game.saves.directory = _folder
+		_game.get_node("HUD").settings_path = _folder.path_join("settings.cfg")
+		root.add_child(_game)
+		_game.set_process(false)
+		_game.set_physics_process(false)
+		_game.hud.music_volume.value = 0.0
+		root.focus_entered.emit()
+		_cues = _game.get_node("Cues")
+		_cues.child_entered_tree.connect(_hear)
+		_game.manager.session.resolved.connect(_resolved)
+		await process_frame
+		if _check(_game.phase == Game.Phase.PLAYING and _game.yard.definition.map_id == &"ashwick",
+				"Mount the production Ashwick scene"):
+			await _doors_and_candles()
+			if _check(await _enter_cellar(), "Reach Ashwick's storage cellar through its stairs"):
+				await _chest_and_pickups()
+		_game.hud.effects_volume.value = 0.0
+		_last_target = null
+		_game.queue_free()
+		await process_frame
+		paused = false
+		_check(await AudioFixture.wait_for_release(self, AudioFixture.ASHWICK_AMBIENCE + [VAULT_AMBIENCE]),
+			"Leaving the game releases the ambience recordings")
+		for filename in DirAccess.get_files_at(_folder):
+			DirAccess.remove_absolute(_folder.path_join(filename))
+		_check(DirAccess.remove_absolute(_folder) == OK, "Remove the isolated feedback profile")
+	print("Ashwick feedback tests: %d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed else 0)
+
+
+func _doors_and_candles() -> void:
+	var chapel := _game.yard.targets_by_id.get(&"chapel_entry") as Door
+	if not _check(chapel != null and _game.actor.interact(chapel, &"Open"),
+			"Queue the chapel approach from the square"):
+		return
+	_advance(1)
+	var before := _resolution_count
+	_check(_game.actor.move_to(Vector2i(-1, 0)) and _settle_at(Vector2i(-1, 0))
+		and _resolution_count == before and not chapel.is_open and _heard.is_empty(),
+		"Redirecting the approach leaves the door shut without feedback")
+	if not _check(_walk(chapel.action_cells(&"Open")[0]), "Reach the chapel threshold"):
+		return
+	_check_reversals(chapel, "oak_latch.ogg", "door_close.ogg", "Chapel door")
+
+	var altar := _game.yard.targets_by_id.get(&"high_altar") as LightFixture
+	if not _check(altar and _walk(Vector2i(1, -17)) and altar.lit, "Reach the lit altar"):
+		return
+	var view: LightView
+	for piece in _game.yard.content.values():
+		for candidate in piece.views:
+			if candidate is LightView and candidate.target == altar:
+				view = candidate
+				break
+	if not _check(view != null, "The altar owns a live fixture view"):
+		return
+	_heard.clear()
+	var snuffed := _use(altar, &"Extinguish")
+	var plumes := view.find_children("*", "CPUParticles3D", true, false)
+	_check(snuffed and not altar.lit and plumes.size() == 6 and _heard == ["snuff.ogg"],
+		"Extinguishing the altar creates six wisps and one confirmed sound")
+	_heard.clear()
+	var relit := _use(altar, &"Light")
+	await process_frame
+	await process_frame
+	_check(relit and altar.lit and not plumes.any(is_instance_valid)
+		and _heard == ["light.ogg"], "Relighting promptly retires the smoke and plays one ignition")
+
+	var bedroom := _game.yard.targets_by_id.get(&"byre_bedroom") as Door
+	if not _check(bedroom != null, "Find the Ashwick bedroom door"):
+		return
+	var save := _game.manager.snapshot()
+	save.location[3] = bedroom.action_cells(&"Open")[0]
+	_heard.clear()
+	if not _check(_game.manager.restore(save).is_empty() and _heard.is_empty(),
+			"Restoring an Ashwick snapshot creates no interaction cues"):
+		return
+	bedroom = _game.yard.targets_by_id.get(&"byre_bedroom") as Door
+	_check(bedroom and _use(bedroom, &"Open") and bedroom.is_open and _heard == ["oak_latch.ogg"],
+		"Bedroom Open resolves through the shared latch cue")
+
+
+func _check_reversals(target: Target, open_sound: String, close_sound: String, label: String) -> void:
+	_heard.clear()
+	if not _check(_use(target, &"Open", true, 1) and _heard == [open_sound], label + " starts one opening cue"):
+		return
+	var opening := _live_voice(open_sound)
+	_advance(5)
+	var progress := float(target.get("progress"))
+	_check(progress > 0.0 and progress < 1.0 and opening and opening.playing
+		and _use(target, &"Close", true, 1) and not opening.playing and _live_voice(close_sound)
+		and _heard == [open_sound, close_sound], label + " replaces an opening cue when reversed mid-swing")
+	_advance(24)
+	if not _check(is_zero_approx(float(target.get("progress"))) and _use(target, &"Open", true, 1),
+			label + " seats and can be reopened"):
+		return
+	_advance(24)
+	_heard.clear()
+	if not _check(_use(target, &"Close", true, 1) and _heard == [close_sound], label + " starts one closing cue"):
+		return
+	var closing := _live_voice(close_sound)
+	_advance(5)
+	progress = float(target.get("progress"))
+	_check(progress > 0.0 and progress < 1.0 and closing and closing.playing
+		and _use(target, &"Open", true, 1) and not closing.playing and _live_voice(open_sound)
+		and _heard == [close_sound, open_sound], label + " replaces a closing cue when reversed mid-swing")
+	_advance(24)
+	_check(is_equal_approx(float(target.get("progress")), 1.0) and _heard == [close_sound, open_sound],
+		label + " reaches open with no stale cue replay")
+
+
+func _enter_cellar() -> bool:
+	var stairs := _game.yard.targets_by_id.get(&"cellar_steps") as Target
+	if not stairs or not _game.actor.interact(stairs, &"Enter"):
+		return false
+	for tick in 1800:
+		_advance(1)
+		if _game.yard.definition.map_id == CELLAR:
+			return true
+		if tick % 16 == 0:
+			await process_frame
+	return false
+
+
+func _chest_and_pickups() -> void:
+	var chest := _game.yard.targets_by_id.get(&"stores_chest") as Chest
+	if not _check(chest and _walk(chest.action_cells(&"Open")[0]), "Reach the cellar chest from its front"):
+		return
+	_check_reversals(chest, "chest_open.ogg", "chest_close.ogg", "Cellar chest")
+	_heard.clear()
+	if not _check(_walk(Vector2i(0, 0)) and not _game.items.container and chest.is_open
+		and _walk(chest.action_cells(&"Search")[0]) and _use(chest, &"Search")
+		and chest.is_open and _game.items.container == chest and _heard.is_empty(),
+			"Returning to Search an open chest grants fresh access without repeating a lid cue"):
+		return
+	await process_frame
+	var bag := _game.items.bag
+	var items := _game.hud.items
+	var detail := items.get_node("Detail") as Label
+	var take_all := items.take_all.get_global_rect().get_center()
+	Inputs.click(root, take_all)
+	_check(chest.contents.used() == 0 and bag.quantity_at(0) == 3 and bag.item_at(1) == &"rope"
+		and items.bag.arrivals == PackedInt32Array([0, 1]) and _heard == ["cloth.ogg"],
+		"Mixed Take All accents both receiving slots and uses one general pickup sound")
+	if not _check(chest.contents.add(&"coins", 11) == 11 and bag.restore(_almost_full()),
+			"Prepare a chest stack when only one coin can fit"):
+		return
+	_heard.clear()
+	Inputs.click(root, take_all)
+	_check(bag.quantity_at(0) == 9999 and chest.contents.quantity_at(0) == 10
+		and items.bag.arrival_strength > 0.0 and detail.text == "Took 1 · Inventory full"
+		and _heard == ["coins.ogg"], "Partial Take All accents and counts the one coin that moved")
+	Inputs.click(root, take_all)
+	_check(bag.quantity_at(0) == 9999 and chest.contents.quantity_at(0) == 10
+		and is_zero_approx(items.bag.arrival_strength) and detail.text == "Inventory full"
+		and _heard == ["coins.ogg", "full.ogg"], "An immediate zero Take All clears the prior success accent")
+
+	bag.restore(_almost_full())
+	_heard.clear()
+	_drag(items.container.slot_rect(0).get_center(), items.bag.slot_rect(0).get_center())
+	_check(bag.quantity_at(0) == 9999 and chest.contents.quantity_at(0) == 9
+		and detail.text == "Moved 1 · 9 left" and _heard == ["coins.ogg"],
+		"Dragging into a nearly full matching stack confirms the one coin transferred")
+	bag.restore(_empty_bag())
+	chest.contents.add(&"chest_key", 1)
+	_heard.clear()
+	Inputs.click(root, items.container.slot_rect(1).get_center())
+	_check(bag.item_at(0) == &"chest_key" and items.bag.arrivals == PackedInt32Array([0])
+		and _heard == ["key.ogg"], "Clicking a key in the chest accents the receiving slot and plays its material cue")
+
+	var closed := _use(chest, &"Close")
+	var closing := _live_voice("chest_close.ogg")
+	var traveled := _game.manager.visit_map(&"asset_map").is_empty()
+	_check(closed and closing and traveled and not closing.playing,
+		"Travel stops an in-flight chest swing sound")
+	if traveled:
+		_loose_pickup()
+
+
+func _loose_pickup() -> void:
+	var bag := _game.items.bag
+	bag.restore(_empty_bag())
+	if not _check(bag.add(&"coins", 8) == 8 and _game.items.drop(0), "Create a loose pickup through the inventory"):
+		return
+	var coin := _game.world.pick(_game.walk.tile).primary as GroundItem
+	if not _check(coin != null and bag.restore(_almost_full()), "Prepare a loose stack when only one coin can fit"):
+		return
+	var icon := _game.hud.items.backpack
+	_heard.clear()
+	_check(_use(coin, &"Take") and coin.contents.quantity_at(0) == 7 and bag.quantity_at(0) == 9999
+		and icon.self_modulate != Color.WHITE and _heard == ["coins.ogg"],
+		"Partial loose Take accents the backpack and leaves the uncollected coins in place")
+	_check(_use(coin, &"Take", false) and coin.contents.quantity_at(0) == 7 and bag.quantity_at(0) == 9999
+		and icon.self_modulate == Color.WHITE and _heard == ["coins.ogg", "full.ogg"],
+		"An immediate full-bag refusal clears the prior backpack accent")
+	_game.hud.effects_volume.value = 0.0
+	bag.restore(_empty_bag())
+	_heard.clear()
+	var taken := _use(coin, &"Take")
+	_game.hud.effects_volume.value = 80.0
+	_advance(30)
+	_check(taken and bag.quantity_at(0) == 7 and not _game.world.has_target(coin)
+		and _heard.is_empty(), "Muted Take removes one stack and unmuting does not replay its cue")
+
+
+func _empty_bag() -> Array:
+	var slots: Array = []
+	slots.resize(_game.items.bag.capacity)
+	return slots
+
+
+func _almost_full() -> Array:
+	var slots := _empty_bag()
+	slots[0] = [&"coins", 9998]
+	for slot in range(1, slots.size()):
+		slots[slot] = [&"rope", 1]
+	return slots
+
+
+func _live_voice(file: String) -> AudioStreamPlayer:
+	for node in _cues.get_children():
+		var voice := node as AudioStreamPlayer
+		if voice and voice.playing and voice.stream and voice.stream.resource_path.get_file() == file:
+			return voice
+	return null
+
+
+func _hear(node: Node) -> void:
+	var voice := node as AudioStreamPlayer
+	if voice and voice.stream:
+		_heard.append(voice.stream.resource_path.get_file())
+
+
+func _resolved(target: Target, action: StringName, result: Target.Result) -> void:
+	_resolution_count += 1
+	_last_target = target
+	_last_action = action
+	_last_success = result.success
+
+
+func _use(target: Target, action: StringName, success := true, limit := 480) -> bool:
+	var before := _resolution_count
+	_game.actor.interact(target, action)
+	for tick in limit:
+		if _resolution_count != before:
+			break
+		_advance(1)
+	return (_resolution_count == before + 1 and _last_target == target
+		and _last_action == action and _last_success == success)
+
+
+func _walk(tile: Vector2i) -> bool:
+	return _game.actor.move_to(tile) and _settle_at(tile)
+
+
+func _settle_at(tile: Vector2i) -> bool:
+	for tick in 600:
+		if not _game.walk.is_moving():
+			return _game.walk.tile == tile
+		_advance(1)
+	return false
+
+
+func _advance(count: int) -> void:
+	for tick in count:
+		_game.manager.stream()
+		_game._physics_process(STEP)
+		_game._place_player(_game.walk.position)
+
+
+func _drag(source: Vector2, dest: Vector2) -> void:
+	Inputs.mouse_button(root, source, MOUSE_BUTTON_LEFT, true)
+	var motion := InputEventMouseMotion.new()
+	motion.position = dest
+	motion.global_position = dest
+	motion.relative = dest - source
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(motion, true)
+	Inputs.mouse_button(root, dest, MOUSE_BUTTON_LEFT, false)
+
+
+func _check(ok: bool, label: String) -> bool:
+	if ok:
+		_passed += 1
+		print("PASS ", label)
+	else:
+		_failed += 1
+		printerr("FAIL ", label)
+	return ok

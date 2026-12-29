@@ -251,19 +251,36 @@ func _check_cues() -> void:
 			"Start in Ashwick for live sound cues"):
 		await _unmount(game)
 		return
+	var effects: Array[String] = []
+	cues.child_entered_tree.connect(func(node: Node) -> void:
+		var voice := node as AudioStreamPlayer
+		if voice and voice.stream:
+			effects.append(voice.stream.resource_path.get_file()))
 	var chapel = game.yard.targets_by_id[CHAPEL_DOOR]
 	chapel.locked = true
 	game.actor.interact(chapel, &"Open")
 	for tick in 270:
 		game.manager.advance(1.0 / 60.0)
-	_check(not chapel.is_open and cues.get_child_count() == 0, "A locked door never plays the opening sound")
+	_check(not chapel.is_open and effects == ["locked.ogg"] and music._queued.is_empty(),
+		"A locked door plays one refusal and requests no opening sound or theme")
+	effects.clear()
 	chapel.locked = false
 	game.actor.interact(chapel, &"Open")
 	for tick in 270:
 		game.manager.advance(1.0 / 60.0)
-	_check(chapel.is_open and cues.get_child_count() == 1 and cues.get_child(0).playing
-		and cues.get_child(0).bus == &"Effects", "A successful chapel Open plays the latch exactly once")
-	_check(await _wait_for_cue(music, SCORE[2]), "The chapel requests its theme at the next musical opening")
+	var latch := cues.get_child(cues.get_child_count() - 1) as AudioStreamPlayer if not effects.is_empty() else null
+	_check(chapel.is_open and effects == ["oak_latch.ogg"] and latch and latch.playing
+		and latch.bus == &"Effects", "A successful chapel Open plays the latch exactly once")
+	if _check(await _wait_for_cue(music, SCORE[2]), "The chapel requests its theme at the next musical opening"):
+		var active := _players(music)[0]
+		var track := active.stream
+		game.actor.interact(chapel, &"Close")
+		for tick in 6:
+			game.manager.advance(1.0 / 60.0)
+		game.actor.interact(chapel, &"Open")
+		game.manager.advance(1.0 / 60.0)
+		_check(chapel.is_open and active.playing and active.stream == track and not active.stream_paused,
+			"Reversing the chapel door lets the active music continue")
 	game.hud.gear.button_pressed = true
 	await _frames(3)
 	cues.trigger(&"Open", COTTAGE_DOOR)

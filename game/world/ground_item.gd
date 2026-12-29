@@ -3,6 +3,7 @@ extends "res://game/world/item_container.gd"
 ## Both can be picked on their mesh or floor without blocking walkers.
 
 const Catalog := preload("res://game/items/catalog.gd")
+const ItemDefinition := preload("res://game/items/item_definition.gd")
 const Cell := preload("res://game/world/nav_cell.gd")
 const BAG_MODEL := "res://game/world/obstacles/loot_bag.glb"
 const BAG_SLOTS := 8
@@ -21,6 +22,8 @@ class Entry:
 	func model() -> String:
 		return BAG_MODEL if slots.size() > 1 else Catalog.items[slots[0][0]].ground_model
 
+## Keep the identity of a loose stack through its last transfer and removal.
+var item: ItemDefinition
 var entry: Entry
 var cell: Vector3i:
 	get: return Cell.at(tile, layer)
@@ -33,7 +36,8 @@ func _init(data: Entry, floor_index: int, offset := DROP_OFFSET) -> void:
 	center += offset
 	contents.restore(data.slots)
 	if contents.capacity == 1:
-		title = contents.definition_at(0).name
+		item = contents.definition_at(0)
+		title = item.name
 	contents.committed.connect(state_changed.emit)
 
 
@@ -62,10 +66,10 @@ func perform_for(action: StringName, bag: Inventory) -> Result:
 		return Result.new(false, "Action unavailable")
 	var count := contents.transfer_to(0, bag)
 	if not count:
-		return Result.new(false, "Inventory full")
+		return Result.new(false, "Inventory full", &"InventoryFull")
 	var message := "Took %s" % title.to_lower()
-	if count > 1:
+	if count > 1 or contents.used():
 		message += " × %d" % count
 	if contents.used():
-		message += " · Inventory full"
+		message += " · %d left\nInventory full" % contents.quantity_at(0)
 	return Result.new(true, message)

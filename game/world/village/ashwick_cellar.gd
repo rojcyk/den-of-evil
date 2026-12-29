@@ -6,7 +6,9 @@ extends "res://game/world/village/village_plan.gd"
 func _init() -> void:
 	_place(&"landing", Placement.Kind.ENTRANCE, 0, -1)
 	_place(&"stairs", Placement.Kind.STAIRS, 0, -2, SOUTH, "cellar_exit")
-	_place(&"stores_chest", Placement.Kind.CHEST, -2, -2)
+	var chest := _place(&"stores_chest", Placement.Kind.CHEST, -2, -2)
+	chest.starting_coins = 3
+	chest.starting_items = [&"rope"]
 
 	_place(&"joists", Placement.Kind.ROOF, -4, -3, SOUTH, "cellar_ceiling").size = Vector2i(9, 7)
 	for z in [-3, 3]:

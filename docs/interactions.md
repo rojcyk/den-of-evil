@@ -35,6 +35,8 @@ Select the same chair or bed to **Stand up**. Choosing another destination or in
 
 Click or tap a dining table to **Extinguish** its candle or **Light** it again. Inside the church, select either group of candles or the altar itself to put out or relight all six together. You approach a table or the altar from any clear side. A fireplace offers the same actions from either tile in front of the firebox.
 
+In Ashwick a wisp of smoke rises from each extinguished wick. Relighting the candles clears the smoke and briefly brightens their light. The altar makes one sound for all six candles. The fireplace burns independently.
+
 Candles and fireplaces start lit and need no fuel. Each table, altar and fireplace remembers its own state across travel and restart.
 
 ## Doors on a route
@@ -46,6 +48,8 @@ Candles and fireplaces start lit and need no fuel. Each table, altar and firepla
 | Locked | Use an open route around the door if available. Otherwise stop on the near side until the player unlocks it and issues a new command. |
 
 The same rules apply when approaching an object beyond the door. A player cannot open a chest through a locked door. A particular lock's requirements belong to the [world content](world.md).
+
+In [Ashwick](ashwick.md#walk-the-village), opening a door by hand or on a route releases the latch once. Any lanterns on the frame dim briefly. Trying a locked door shakes the lock and sounds a rattle only when you reach it. Taking a detour or changing your destination before contact leaves the lock still.
 
 ### Keys and access
 

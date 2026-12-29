@@ -59,7 +59,8 @@ func perform_for(action: StringName, bag: Inventory) -> Result:
 		return Result.new(false, "Action unavailable")
 	if action in [&"Lock", &"Unlock"]:
 		if required_key and (not bag or not bag.has_item(required_key.id)):
-			return Result.new(false, "You need the %s." % required_key.name.to_lower())
+			var missing := "You need the %s." % required_key.name.to_lower()
+			return Result.new(false, missing, &"Locked" if locked else &"")
 		_locked = action == &"Lock"
 		title = "Locked chest" if locked else "Chest"
 		state_changed.emit()

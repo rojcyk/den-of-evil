@@ -23,6 +23,7 @@ signal opened
 @onready var _hold: Timer = $Hold
 @onready var _message: Timer = $Message
 
+var _arrival: Tween
 var _session: Session
 var _closing_container_only := false
 var _source: Slots
@@ -48,6 +49,7 @@ func _ready() -> void:
 	layout.moved.connect(_hide_detail)
 	resized.connect(_fit)
 	hidden.connect(cancel_gesture)
+	hidden.connect(clear_pickup)
 	get_window().focus_exited.connect(cancel_gesture)
 
 
@@ -103,9 +105,10 @@ func _activate(button: Button) -> void:
 	if not button.is_visible_in_tree() or button.disabled or _source or layout.dragging:
 		return
 	if button == take_all:
-		_session.take_all()
+		var moved := _session.take_all()
 		if container.storage and container.storage.used():
-			_show_detail("Inventory full", take_all.get_global_rect())
+			var text := "Took %d · Inventory full" % moved if moved else "Inventory full"
+			_show_detail(text, take_all.get_global_rect())
 	elif button == container_close:
 		# Only this button keeps the bag open during the session's container_changed signal.
 		_closing_container_only = true
@@ -115,7 +118,30 @@ func _activate(button: Button) -> void:
 		_set_open(button == backpack and not bag.visible)
 
 
+func show_pickup(slots := PackedInt32Array()) -> void:
+	clear_pickup()
+	_arrival = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if bag.visible and not slots.is_empty():
+		bag.arrivals = slots
+		bag.arrival_strength = 1.0
+		_arrival.tween_property(bag, "arrival_strength", 0.0, 0.48)
+	else:
+		var accent := backpack.get_theme_color(&"font_color", &"AccentLabel")
+		backpack.self_modulate = Color(accent.r * 1.8, accent.g * 1.8, accent.b * 1.8)
+		_arrival.tween_property(backpack, "self_modulate", Color.WHITE, 0.42)
+
+
+func clear_pickup() -> void:
+	if _arrival:
+		_arrival.kill()
+		_arrival = null
+		backpack.self_modulate = Color.WHITE
+		bag.arrivals.clear()
+		bag.arrival_strength = 0.0
+
+
 func _refresh() -> void:
+	clear_pickup()
 	cancel_gesture()
 	take_all.disabled = not container.storage or container.storage.used() == 0
 
@@ -247,8 +273,10 @@ func _drop(point: Vector2) -> void:
 		return
 	var rect := _source.slot_rect(_index)
 	var count := _source.storage.quantity_at(_index)
-	if _session.transfer(_source.storage, _index, destination.storage, slot) < count and bag.visible:
-		_show_detail("No room for this stack", rect)
+	var moved := _session.transfer(_source.storage, _index, destination.storage, slot)
+	if moved < count and bag.visible:
+		var text := "Moved %d · %d left" % [moved, count - moved] if moved else "No room for this stack"
+		_show_detail(text, rect)
 
 
 func _hover(panel: Slots, point: Vector2) -> void:

@@ -186,7 +186,7 @@ func advance(delta: float) -> void:
 		if not _targets.has(lock) or not lock.locked:
 			return  # The original command ended at this stop even if the lock changed.
 		walk.direction = lock.face_from(walk.tile)
-		resolved.emit(lock, &"Open", Interactable.Result.new(false, lock.locked_message()))
+		resolved.emit(lock, &"Open", lock.locked_result())
 	elif _target:
 		if not _valid() or walk.layer != _target.layer or walk.tile not in _target.action_cells(_action):
 			_refuse("Action unavailable")

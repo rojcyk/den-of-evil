@@ -47,7 +47,17 @@ func _pose(clip: StringName, progress: float) -> void:
 		_animation = model.get_node("AnimationPlayer")
 		_animation.play(clip)
 		_animation.pause()
-	_animation.seek(progress * _animation.current_animation_length, true)
+	# The simulation owns elapsed time, including reversals. Ease only the visual pose.
+	_animation.seek(smoothstep(0.0, 1.0, progress) * _animation.current_animation_length, true)
+
+
+func _burst(scene: PackedScene, at: Vector3) -> CPUParticles3D:
+	var particles := scene.instantiate() as CPUParticles3D
+	particles.position = at
+	particles.finished.connect(particles.queue_free)
+	add_child(particles)
+	particles.emitting = true
+	return particles
 
 
 func _sync() -> void:

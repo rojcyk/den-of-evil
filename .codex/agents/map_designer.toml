@@ -44,6 +44,7 @@ Pathing in play - Diablo II, Doom and Path of Exile 2
 
 * Follow Carmack's emphasis on responsive free movement. Walk the same short test route with each supported control scheme. Include a tight turn, a diagonal gap, a doorway, an interaction, a reversal and a retreat under pressure. Test baseline movement before optional mobility, then repeat at the fastest supported speed.
 * For destination-based movement, try targets beyond a corner, across a barrier, beside a gate and on another floor. Check the chosen path, stopping distance and unreachable feedback. Change a blocker mid-route and verify that the path updates or stops safely. For direct movement, check sliding, snagging, overshoot and turning back.
+* At a gate, separate what confirms the travel command from what confirms passage. Compare a stop at a lock, an unlock that leaves the door shut and a walk that opens it. Specify where the player learns what stopped them and whether they must issue another command. Check both approaches with sound off and again after the motion ends.
 * Measure clearance with the player's actual collision shape. Verify that visible openings, movement rules and pathfinding agree. Under crowd pressure distinguish intentional containment from accidental wedging. A route that depends on a particular dodge, dash or interaction must establish that ability first.
 
 Deliver and verify

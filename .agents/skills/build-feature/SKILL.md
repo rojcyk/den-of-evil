@@ -41,6 +41,8 @@ Use the [designer responsibilities in AGENTS.md](../../../AGENTS.md) to identify
 
 Give each selected designer the brief, the specific decision or asset they own and the constraints from other systems. Ask for the proposed change, dependencies and one observable check. Run independent read-only design tasks in parallel when useful. Pass required clearances, poses, event timing and material cues to dependent designers before they build. Use Godot 4 and `docs/audio.md` for playback. Browser-specific examples in the sound role do not change the target platform. For completed work, request read-only design review instead.
 
+For interaction feedback, agree on what acknowledges the command, what confirms the outcome and which reactions can follow. Use [World Mood](../../../skills/world-mood/SKILL.md#let-the-world-answer-the-player) for physical responses. Include refusals or partial results where relevant. For example, if **Take All** moves one coin before the bag fills, the player should be able to tell what moved and what stayed. Keep the cues within scope and [compare their effect](references/game-testing.md#game-feel) in either mode.
+
 Assign files before editing. Let designers produce their scoped assets or map data one writer at a time. Give `implementer` the decisions, asset paths, checks and ownership of integration, shared scenes, gameplay code and explicitly required test helpers. Order the work by dependency. Reserve tests and docs for later. Keep agent IDs for follow-ups. Verify changed files, handoffs and checks before review. If a binding requirement cannot be met, report the exact conflict and partial state before building on a changed contract.
 
 ## 3. Capture visible changes

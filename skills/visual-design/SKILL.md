@@ -29,6 +29,12 @@ Start at the smallest intended game view beside a familiar asset. Identify what 
 3. Give the identifying shape space. Open a wedge between forearm and waist, a gap between horn and back, or a clear arch under the axle. Rotate to the least flattering view. Adjust the pose, angle or surrounding shapes before changing scale.
 4. Group small repeats into a single readable mass. Let a few tips escape where direction changes. A heavy fringe can hide a dog's eyes while its projecting muzzle and low ears still carry the expression.
 
+## Keep the next action visible
+
+Follow the [falling bricks in *Juice It or Lose It*](https://www.youtube.com/watch?v=Fy0aCDmgnxg&t=657s). Once something stops affecting play, let its motion settle and its contrast fall. Check a falling enemy beside a live attacker and a fresh drop. Can the player see the next wind-up and pick out the loot through the debris? Keep any remaining hazard or usable part distinct for as long as it matters.
+
+Judge the effect at normal speed and play distance. Compare with the secondary motion removed. If an elaborate shatter only reads in slow motion, try a few directional fragments. Preserve the point of contact, the aim point and Ashwick's natural proportions. Avoid routine camera shake, elastic bodies and showers of particles.
+
 ## Spend polygons where the shape changes
 
 - Start with a tapered box, wedge, plane or few-sided section. Add a section at a change of width, bend, contact or visible plane break. Keep long, simple spans between them. Preserve the edges needed for skinning, attachment, articulation and clean shading.

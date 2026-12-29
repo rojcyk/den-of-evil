@@ -1,6 +1,6 @@
 ---
 name: world-mood
-description: "Set and review the desperate, grimy gothic mood of Den of Evil. Use for characters, creatures, gear, scenery, the pacing of exploration, dialogue, voice direction, music and ambience."
+description: "Set and review the desperate, grimy gothic mood of Den of Evil. Use for characters, creatures, gear, scenery, reactions to player actions, the pacing of exploration, dialogue, voice direction, music and ambience."
 ---
 
 # World Mood
@@ -23,6 +23,12 @@ When several designers share a brief, agree on that cause and what the player sh
 - **Wear.** Ordinary gear, clothing and surroundings should look dirty, damaged or repeatedly mended. Place clusters of pixels where use leaves a trace. Let the same dried mud climb a boot, break across a coat hem and collect in the threshold joints. Keep quieter surfaces nearby so the damage tells a story. A battered tool can still work.
 - **Exceptions.** Reserve pristine, polished or conspicuously intact things for a brief that calls for them to stand out. If a burial blade must be spotless, leave the cloth wrapped around it filthy. Keep the distinction when it changes hands. Respect existing cues for loot and usable objects.
 - **Gothic spaces.** Let the scale of faith and burial dwarf daily life. A family cooks beneath a vaulted tomb because it has the last dry roof. Use local colours such as wet slate, old ochre or smoke-stained lime. Keep the warmth of a fire close to its source. Give damage a direction and a consequence. A failed rafter bows the roof and the occupants shore it up with a pew. Daylight can expose the full extent of a ruin.
+
+## Let the world answer the player
+
+Take the [chain of reactions in *Juice It or Lose It*](https://www.youtube.com/watch?v=Fy0aCDmgnxg&t=433s) into Ashwick. Give each meaningful action a prompt, believable response. Agree on the first sign the player should notice and what else the action could physically disturb. A church latch lifts, the door swings and the draught bends a nearby flame. Let the room settle. A small action may need only one quiet cue.
+
+Give [unsuccessful attempts](https://www.youtube.com/watch?v=Fy0aCDmgnxg&t=63s) the same care. A traveller who reaches a locked door might try the handle and feel the bolt hold. If they turn away before reaching it, the iron stays still. Keep the reason for a refusal and the next available action clear, even in silence.
 
 ## Let the player recognise the threat
 

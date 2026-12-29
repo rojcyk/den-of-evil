@@ -16,9 +16,13 @@ const KEY_SPEED := Vector2(600.0, 300.0)
 const KEY_RESPONSE := 35.0  # Roughly 20 ms to halve the remaining speed difference.
 const DEFAULT_ZOOM := 512.0
 const MIN_ZOOM := 128.0
-const MAX_ZOOM := 896.0
+const CLOSE_ZOOM := 896.0
 const ZOOM_STEP := 25.0
+const MAX_ZOOM := CLOSE_ZOOM + 12.0 * ZOOM_STEP
 const DEFAULT_DISTANCE := 10.0
+const CLOSE_DISTANCE := DEFAULT_DISTANCE * DEFAULT_ZOOM / CLOSE_ZOOM
+const MIN_DISTANCE := DEFAULT_DISTANCE / 4.0
+const HERO_SPAN := 2.15  # Vertical world space at the pivot, including headroom.
 const FOCAL_LENGTH_PX := DEFAULT_DISTANCE * 72.0
 
 var dragging := false
@@ -27,6 +31,7 @@ var _previous_mode: Input.MouseMode
 var _held: Array[StringName] = []
 var _key_velocity := Vector2.ZERO
 var _zoom := DEFAULT_ZOOM
+var _zoom_limit := MAX_ZOOM
 var _saved_yaw := NAN
 var _pan: Tween
 var _focus_offset := Vector3.ZERO:
@@ -138,6 +143,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				var ticks: float = event.factor if event.factor > 0 else 1.0
 				if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 					ticks = -ticks
+					# Zoom out from the visible view even after a window shrink.
+					_zoom = minf(_zoom, _zoom_limit)
 				_zoom = clampf(_zoom + ticks * ZOOM_STEP, MIN_ZOOM, MAX_ZOOM)
 				_update_position()
 			_:
@@ -169,11 +176,18 @@ func _orbit(motion: Vector2) -> void:
 
 
 func _update_position() -> void:
+	# The last twelve notches cover equal distances so close-ups stay within easy reach.
 	var distance := DEFAULT_DISTANCE * DEFAULT_ZOOM / _zoom
+	if _zoom > CLOSE_ZOOM:
+		distance = remap(minf(_zoom, _zoom_limit), CLOSE_ZOOM, MAX_ZOOM, CLOSE_DISTANCE, MIN_DISTANCE)
 	position = PIVOT + _focus_offset + basis.z * distance
 
 
 func _update_field_of_view() -> void:
 	# A fixed focal length in pixels lets a larger window reveal more of the world.
-	var height := get_viewport().get_visible_rect().size.y
+	var height := maxf(get_viewport().get_visible_rect().size.y, 1.0)
 	fov = maxf(1.0, rad_to_deg(2.0 * atan(0.5 * height / FOCAL_LENGTH_PX)))
+	# Keep the requested zoom so a larger window restores the close-up.
+	var fit := clampf(FOCAL_LENGTH_PX * HERO_SPAN / height, MIN_DISTANCE, CLOSE_DISTANCE)
+	_zoom_limit = remap(fit, MIN_DISTANCE, CLOSE_DISTANCE, MAX_ZOOM, CLOSE_ZOOM)
+	_update_position()

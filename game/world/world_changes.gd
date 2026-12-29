@@ -6,9 +6,11 @@ const Definition := preload("res://game/world/map_definition.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const Door := preload("res://game/world/door.gd")
 const Chest := preload("res://game/world/chest.gd")
+const LightFixture := preload("res://game/world/light_fixture.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
-const Kind := preload("res://game/world/map_placement.gd").Kind
+const Placement := preload("res://game/world/map_placement.gd")
+const Kind := Placement.Kind
 const GroundItem := preload("res://game/world/ground_item.gd")
 const Region := preload("res://game/world/map_region.gd")
 const Location := preload("res://game/world/world_location.gd")
@@ -62,12 +64,16 @@ func lookup(key: Array, id: StringName) -> Record:
 
 
 func record(key: Array, id: StringName, target: Interactable, starts_locked := false) -> void:
+	# All light fixtures start lit. Relighting one removes its record.
+	if (target is LightFixture and target.lit) \
+			or (target is Door and target.locked == starts_locked and not target.is_open):
+		if _maps.has(key) and _maps[key].erase(id) and _maps[key].is_empty():
+			_maps.erase(key)
+		return
 	var state := Record.new()
-	if target is Door:
-		if target.locked == starts_locked and not target.is_open:
-			if _maps.has(key) and _maps[key].erase(id) and _maps[key].is_empty():
-				_maps.erase(key)
-			return
+	if target is LightFixture:
+		state.kind = target.kind
+	elif target is Door:
 		state.locked = target.locked
 		state.kind = Kind.EDGE_DOOR if target.is_edge else Kind.STONE_DOOR
 		state.is_open = target.is_open
@@ -128,6 +134,9 @@ func snapshot() -> Dictionary:
 		var records := {}
 		for id in _maps[key]:
 			var state: Record = _maps[key][id]
+			if state.kind in Placement.LIGHT_KINDS:
+				records[id] = {"kind": state.kind, "lit": false}
+				continue
 			records[id] = {
 				"kind": state.kind, "removed": state.removed, "locked": state.locked,
 				"is_open": state.is_open, "slots": state.slots.duplicate(true),
@@ -148,17 +157,20 @@ static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 		return Rect2i(-32, -32, 65, 65)
 	if version == 4 and map_id == &"ashwick":
 		return Rect2i(-48, -48, 97, 97)
-	if version in [4, 5] and map_id == &"asset_map":
+	if version in [4, 5, 6] and map_id == &"asset_map":
 		# The gallery widened during v4, before the next save version.
 		return Rect2i(-41, -44, 83, 89)
 	return Rect2i()
 
 
-# Only the new church front sample covers previously open floor in v5.
-static func relocation_area(version: int, map_id: StringName) -> Rect2i:
-	if version == 5 and map_id == &"asset_map":
-		return Rect2i(11, 34, 3, 1)
-	return previous_bounds(version, map_id)
+# Both arrivals and drops may move only where a later exhibit covered open floor.
+static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
+	if version in [5, 6] and map_id == &"asset_map":
+		# The church front was added in v6 and the tree row changed in v7.
+		if version == 5 and Rect2i(11, 34, 3, 1).has_point(tile):
+			return true
+		return tile.y == -18 and tile.x in [-16, -9, -3, 4, 10, 16]
+	return previous_bounds(version, map_id).has_point(tile)
 
 
 # Validate all saved IDs against catalog resources, without instantiating
@@ -223,8 +235,7 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 			restored[address] = records
 		if not loose.is_empty():
 			var bounds := previous_bounds(prior_version, definition.map_id)
-			var movable := relocation_area(prior_version, definition.map_id)
-			if not _valid_drops(definition, records, loose, bounds, movable):
+			if not _valid_drops(definition, records, loose, bounds, prior_version):
 				return "A saved ground item has no free floor on '%s'." % key[0]
 			if bounds.has_area() and not maps[key].has_all(loose.keys()):
 				migrated = true
@@ -290,7 +301,7 @@ static func _place_legacy_key(loose: Dictionary, item: StringName) -> bool:
 # Validate distant drops using only catalog metadata. The stone door replaces
 # its wall tile, so a permanently removed door makes that tile available.
 static func _valid_drops(definition: Definition, records: Dictionary, drops: Dictionary,
-		old_bounds: Rect2i, movable: Rect2i) -> bool:
+		old_bounds: Rect2i, prior_version: int) -> bool:
 	var coverage := Region.Index.new()
 	var blocked := {}
 	for region in definition.regions:
@@ -305,7 +316,7 @@ static func _valid_drops(definition: Definition, records: Dictionary, drops: Dic
 	var openings := {}
 	for p in definition.placements:
 		var removed: bool = records.has(p.id) and records[p.id].removed
-		if p.kind in [Kind.WALL, Kind.SCENERY]:
+		if p.kind in [Kind.WALL, Kind.SCENERY] or p.is_furnishing():
 			for x in range(p.tile.x, p.tile.x + p.size.x):
 				for z in range(p.tile.y, p.tile.y + p.size.y):
 					blocked[Vector2i(x, z)] = true
@@ -319,7 +330,8 @@ static func _valid_drops(definition: Definition, records: Dictionary, drops: Dic
 			if not coverage.has_point(tile) or (old_bounds.has_area() and not old_bounds.has_point(tile)):
 				return false
 			if blocked.has(tile) and not openings.has(tile):
-				if not movable.has_point(tile) or not _move_drop(drops, address, coverage, blocked):
+				if not can_relocate(prior_version, definition.map_id, tile) \
+						or not _move_drop(drops, address, coverage, blocked):
 					return false
 		else:
 			var layer := coverage.layer_of(address[0])
@@ -354,8 +366,15 @@ static func _move_drop(drops: Dictionary, address: Array, coverage: Region.Index
 
 
 static func _decode(data: Variant, kind: int) -> Record:
-	if kind not in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.GROUND_ITEM] or not data is Dictionary \
-			or data.size() != 5 or not data.get("kind") is int or data.kind != kind \
+	if not data is Dictionary or not data.get("kind") is int or data.kind != kind:
+		return null
+	if kind in Placement.LIGHT_KINDS:
+		if data.size() != 2 or not data.get("lit") is bool or data.lit:
+			return null
+		var fixture := Record.new()
+		fixture.kind = kind
+		return fixture
+	if kind not in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.GROUND_ITEM] or data.size() != 5 \
 			or not data.get("removed") is bool or not data.get("locked") is bool \
 			or not data.get("is_open") is bool or not data.get("slots") is Array:
 		return null

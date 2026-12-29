@@ -28,6 +28,11 @@ var _held: Array[StringName] = []
 var _key_velocity := Vector2.ZERO
 var _zoom := DEFAULT_ZOOM
 var _saved_yaw := NAN
+var _pan: Tween
+var _focus_offset := Vector3.ZERO:
+	set(value):
+		_focus_offset = value
+		_update_position()
 
 @onready var _yaw := rotation.y / RADIANS_PER_UNIT
 @onready var _pitch := -rotation.x / RADIANS_PER_UNIT
@@ -45,6 +50,10 @@ func _exit_tree() -> void:
 
 
 func set_grid_alignment(enabled: bool) -> void:
+	# A map change always starts centred on the new arrival.
+	if _pan:
+		_pan.kill()
+		_focus_offset = Vector3.ZERO
 	if enabled:
 		if is_nan(_saved_yaw):
 			_saved_yaw = _yaw
@@ -55,6 +64,16 @@ func set_grid_alignment(enabled: bool) -> void:
 	else:
 		return
 	_orbit(Vector2.ZERO)
+
+
+## Ease the view across the short step between the floor and furniture.
+## Orbit and zoom can still change while the new pose is already in place.
+func ease_from(offset: Vector3) -> void:
+	if _pan:
+		_pan.kill()
+	_focus_offset += offset
+	_pan = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_pan.tween_property(self, "_focus_offset", Vector3.ZERO, 0.18)
 
 
 func _notification(what: int) -> void:
@@ -151,7 +170,7 @@ func _orbit(motion: Vector2) -> void:
 
 func _update_position() -> void:
 	var distance := DEFAULT_DISTANCE * DEFAULT_ZOOM / _zoom
-	position = PIVOT + basis.z * distance
+	position = PIVOT + _focus_offset + basis.z * distance
 
 
 func _update_field_of_view() -> void:

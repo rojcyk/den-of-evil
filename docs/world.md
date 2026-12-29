@@ -8,7 +8,7 @@ Run `godot --path .` to start or resume. New games begin in [Ashwick](ashwick.md
 
 Press **M** or select the folded map below the backpack. Click or tap **Ashwick** for the square or **[Asset Map](ashwick.md#asset-map)** for the display aisle. The current map is disabled. Close Maps without choosing to resume your route. Reach the [storage cellar](ashwick.md#storage-cellar) through the western cottage hatch.
 
-Your bag travels with you. Drops, chest contents and door states stay with their respective maps. Switching maps leaves the save folder unchanged. If a destination fails to load, the current map stays intact. [Save and Exit](settings-and-debug.md#save-and-exit) keeps your progress and location across restarts.
+Your bag travels with you. Each map remembers its drops, chest contents, doors and which candles and fireplaces are lit. Switching maps leaves the save folder unchanged. If a destination fails to load, the current map stays intact. [Save and Exit](settings-and-debug.md#save-and-exit) keeps your progress and location across restarts.
 
 ### Map previews
 

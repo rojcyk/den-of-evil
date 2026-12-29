@@ -5,6 +5,7 @@ const Interactable := preload("res://game/world/interactable.gd")
 const Location := preload("res://game/world/world_location.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
 const Door := preload("res://game/world/door.gd")
+const Furniture := preload("res://game/world/furniture.gd")
 const Passage := preload("res://game/world/passage.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 
@@ -12,6 +13,8 @@ signal resolved(target: Interactable, action: StringName, result: Interactable.R
 signal removed
 
 var walk: GridWalk
+# The actor keeps the approach tile reserved for standing up and resuming a save.
+var resting: Furniture
 # A session can keep using a target after the action itself resolves.
 var active_access: Callable
 var inventory: Inventory
@@ -51,6 +54,7 @@ func _init(movement: GridWalk, registry: Dictionary[Interactable, Dictionary], s
 
 func _detach() -> void:
 	_target = null
+	_stand_up()
 	active_access = Callable()
 	inventory = null
 	place_drop = Callable()
@@ -63,6 +67,8 @@ func _detach() -> void:
 func uses_region(rect: Rect2i) -> bool:
 	if walk.uses_region(rect) or (_target and _target.uses_region(rect)):
 		return true
+	if resting and resting.uses_region(rect):
+		return true
 	if active_access.is_valid():
 		var held: Interactable = active_access.call()
 		return held and held.uses_region(rect)
@@ -74,11 +80,19 @@ func move_to_location(goal: Location) -> bool:
 	if layer < 0 or not walk.grid or not walk.grid.is_loaded(goal.tile, layer):
 		return false
 	_target = null
+	_stand_up()
 	return walk.move_to(goal.tile, layer)
 
 
 func move_to(tile: Vector2i) -> bool:
 	return move_to_location(_surface.at(tile))
+
+
+func _stand_up() -> void:
+	if resting:
+		var seat := resting
+		resting = null
+		seat.perform(Furniture.STAND)
 
 
 func accepts_interaction(target: Interactable, source: Location = null) -> bool:
@@ -100,6 +114,8 @@ func interact(target: Interactable, action: StringName, source: Location = null)
 		return false
 	if target is Passage and target == _target and action == _action and _valid():
 		return true
+	if target != resting:
+		_stand_up()
 	_action = action
 	_target = target
 	if not _valid():
@@ -128,6 +144,8 @@ func _check_pending() -> void:
 
 
 func _valid() -> bool:
+	if _target is Furniture and _target.occupied and resting != _target:
+		return false
 	return not _invalidated and _targets.has(_target) and _target.allows(_action)
 
 
@@ -177,6 +195,9 @@ func advance(delta: float) -> void:
 		var action := _action
 		_target = null
 		walk.direction = target.face_from(walk.tile)
+		if target is Furniture:
+			# Publish the actor and furniture together before notifying observers.
+			resting = null if action == Furniture.STAND else target
 		var result := target.perform_for(action, inventory)
 		if target is Passage and result.success:
 			if request_travel.is_valid() and request_travel.call(target):

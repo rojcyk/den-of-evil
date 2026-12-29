@@ -122,6 +122,13 @@ func add_cutaway_wall(model: Node3D, area: Rect2, sides: Vector2i) -> void:
 	_walls[model] = CutawayWall.new(model, area, sides)
 
 
+func under_visible_roof(point: Vector2) -> bool:
+	for roof in roofs:
+		if roof.visible and roofs[roof].has_point(point):
+			return true
+	return false
+
+
 func forget_prop(model: Node3D) -> void:
 	roofs.erase(model)
 	_walls.erase(model)

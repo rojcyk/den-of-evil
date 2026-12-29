@@ -20,12 +20,22 @@ Selecting a different destination or action on the way cancels the old action, e
 | Ordinary rock | Blocks its tile | None |
 | Large boulder | Blocks multiple tiles | Examine |
 | Dropped item | Player can enter the tile | Take, Examine |
-| Chair | Character can occupy the seat when sitting | Sit, Examine |
+| Chair | Blocks its tile and keeps the approach clear for standing up | Sit, Stand up |
 | Chest | Blocks its footprint and permits designated approaches | Open, Search, Examine |
 | Altar | Can allow use from several sides | Pray, Offer, Examine |
 | Door | Passage depends on state | Open, Close, Unlock |
 
 These are design examples. The [test yard](#test-yard) has its own set of available actions.
+
+## Chairs, beds, candles and fireplaces
+
+Enter an [Ashwick cottage](ashwick.md#walk-the-village) so the roof lifts and you can select the furnishings. Click or tap a chair to **Sit** or a bed to **Lie down**. You walk to a reachable tile along any side, with no wall between you and the furniture.
+
+Select the same chair or bed to **Stand up**. Choosing another destination or interaction also gets you up. If you [save and exit](settings-and-debug.md#save-and-exit) while resting, you resume standing on the tile you approached from.
+
+Click or tap a dining table to **Extinguish** its candle or **Light** it again. Inside the church, select either group of candles or the altar itself to put out or relight all six together. You approach a table or the altar from any clear side. A fireplace offers the same actions from either tile in front of the firebox.
+
+Candles and fireplaces start lit and need no fuel. Each table, altar and fireplace remembers its own state across travel and restart.
 
 ## Doors on a route
 

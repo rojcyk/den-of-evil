@@ -39,9 +39,11 @@ The [Pixel textures switch](settings-and-debug.md#display-switches) sets the glo
 
 ### Local lights
 
-The terrain and model shaders emit their painted base color and receive diffuse light from nearby sources. The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at all three house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and altar candles together with their light. Pausing freezes the effect.
+The terrain and model shaders emit their painted base color and receive diffuse light from nearby sources. The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at all three house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, dining tables, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and candle flames together with their light. Pausing freezes the effect.
 
-When moving a light source in Blender, adjust its local mounting point in the importer and reimport the affected model. Check the lit floor, nearby traveller and door motion in [Ashwick and the Asset Map](ashwick.md#asset-map). The same importer also bakes the picking shapes on the doors and stairs.
+Extinguishing a fixture stops its clock and hides its lights. The altar has one light for each group of three candles. Both switch together. The [paint shader](../game/world/paint.gdshaderinc) collapses the flame triangles at zero energy. Only the hearth has painted embers to cool. Keep a positive phase in `UV2.y` on all three vertices of every flame triangle and zero on the surrounding model.
+
+When moving a light source in Blender, adjust its local mounting point in the importer and reimport the affected model. Keep the table lights above the terrain bounds so the commons mesh stays within its budget of eight omni lights. Check the meal, lit floor, nearby traveller and door motion in [Ashwick and the Asset Map](ashwick.md#asset-map). The same importer also bakes the picking shapes on doors, stairs, tables, altars and fireplaces.
 
 ### Terrain
 

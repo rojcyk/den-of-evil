@@ -71,7 +71,7 @@ func has_return(origin: Definition, instance: StringName) -> bool:
 			if (row.has_point(marker.tile) and marker.tile + axis == stairs.tile) \
 					or (row.has_point(stairs.tile) and stairs.tile + axis == marker.tile):
 				return false
-		elif p.kind in [Kind.HOUSE, Kind.WALL, Kind.SCENERY]:
+		elif p.kind in [Kind.HOUSE, Kind.WALL, Kind.SCENERY] or p.is_furnishing():
 			var bounds := p.footprint()
 			var inside := bounds.has_point(marker.tile)
 			# Only a house allows both ends to be inside its footprint.

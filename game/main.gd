@@ -11,8 +11,10 @@ const ItemSession := preload("res://game/items/item_session.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractableView := preload("res://game/world/interactable_view.gd")
+const Furnishing := preload("res://game/world/furnishing.gd")
 const GroundItem := preload("res://game/world/ground_item.gd")
 const OrbitCamera := preload("res://game/camera/orbit_camera.gd")
+const PlayerFigure := preload("res://game/characters/player_figure.gd")
 const MapInstance := preload("res://game/world/map_instance.gd")
 const RouteLine := preload("res://game/world/route_line.gd")
 const HUD := preload("res://game/ui/hud.gd")
@@ -49,6 +51,7 @@ var _audio_region: Rect2i
 var ground: Ground
 var grid: ShaderMaterial
 var _previous_position := Vector2.ZERO
+var _rest_center := Vector2.INF
 var _notice := ""
 var _notice_center: Vector2
 var _notice_layer := 0
@@ -62,7 +65,7 @@ var _outline_slope := Vector2.ZERO
 @onready var route: RouteLine = $RouteLine
 @onready var player: Node3D = $Player
 @onready var camera: OrbitCamera = $Player/Camera3D
-@onready var figure: Node3D = $Player/Figure
+@onready var figure: PlayerFigure = $Player/Figure
 @onready var _figure_parts := figure.find_children("*", "MeshInstance3D", true, false)
 @onready var fps_label: Label = $HUD/FPS
 @onready var _notice_timer: Timer = $Notice
@@ -347,6 +350,7 @@ func _on_map_changed() -> void:
 	if OS.is_debug_build():
 		walk.block_actors = hud.actor_collision.button_pressed
 	_previous_position = walk.position
+	_rest_center = Vector2.INF
 	_outline_cell = Vector3i(0, 0, -1)
 	_place_player(walk.position)
 	player.reset_physics_interpolation()
@@ -377,8 +381,18 @@ func _clear_hover() -> void:
 
 
 func _place_player(pos: Vector2) -> void:
+	# Keep the approach tile reserved for standing up. Only the rendered
+	# traveller and camera move onto the occupied furniture.
+	var center := actor.resting.center if actor.resting else Vector2.INF
+	if actor.resting:
+		pos = center
 	var layer := walk.layer_at(pos)
-	player.position = Vector3(pos.x, ground.height_at(pos, layer), pos.y)
+	var point := Vector3(pos.x, ground.height_at(pos, layer), pos.y)
+	if center != _rest_center:
+		_rest_center = center
+		camera.ease_from(player.position - point)
+	player.position = point
+	figure.pose(walk.direction, actor.resting)
 	_update_outline_floor(pos, walk.upper_step_layer())
 	ground.follow(player.position, layer)
 	$Ambience.set_sheltered(ground.sheltered)
@@ -436,7 +450,7 @@ func _select(selection: WorldPick, screen: Vector2, context: bool) -> void:
 			return
 		selection.ground = current.ground
 		for candidate in selection.targets.duplicate():
-			if not actor.accepts_interaction(candidate) or candidate.actions().is_empty():
+			if not actor.accepts_interaction(candidate) or candidate.actions().is_empty() or _covered(candidate):
 				selection.targets.erase(candidate)
 				if selection.primary == candidate:
 					selection.primary = null
@@ -458,7 +472,8 @@ func _walk_to_location(goal: Location) -> void:
 
 
 func _interact(target: Interactable, action: StringName, location: Location) -> void:
-	if world.surfaces.layer_for(location, true) < 0 or not actor.accepts_interaction(target, location):
+	if world.surfaces.layer_for(location, true) < 0 or not actor.accepts_interaction(target, location) \
+			or _covered(target):
 		return
 	_clear_notice()
 	actor.interact(target, action, location)
@@ -533,10 +548,21 @@ func _ray_target(screen: Vector2) -> WorldPick:
 	var tile := Vector2i((point + Vector2(0.5, 0.5)).floor())
 	if layer != 0:
 		return world.pick_at(world.surfaces.at(layer, tile))
-	if hit.collider is InteractableView:
-		var target: Interactable = hit.collider.target
-		return world.pick(tile, target)
-	return world.pick(tile) if world.grid.contains(tile) else null
+	var view := hit.collider as InteractableView
+	if not view and not world.grid.contains(tile):
+		return null
+	var pick := world.pick(tile, view.target if view else null)
+	if pick and _covered(pick.primary):
+		# Keep the normal walk towards blocked scenery under a visible roof.
+		pick.targets.erase(pick.primary)
+		pick.primary = null
+	return pick
+
+
+# Roofs have no physics. Test the selection after both mesh and floor hits,
+# and again if a touch or menu choice outlives the room's cutaway.
+func _covered(target: Interactable) -> bool:
+	return target is Furnishing and ground.under_visible_roof(target.center)
 
 
 func _physics_process(delta: float) -> void:
@@ -553,8 +579,6 @@ func _process(_delta: float) -> void:
 	manager.stream()
 	var pos := _previous_position.lerp(walk.position, Engine.get_physics_interpolation_fraction())
 	_place_player(pos)
-	if walk.direction != Vector2i.ZERO:
-		figure.rotation.y = atan2(-walk.direction.x, -walk.direction.y)
 
 	# The floor moves under a stationary pointer as the camera follows the player.
 	var mouse := get_viewport().get_mouse_position()
@@ -564,7 +588,7 @@ func _process(_delta: float) -> void:
 		selection = _pick(mouse)
 	_update_hint(selection)
 	if hud.ground_labels.visible:
-		hud.ground_labels.refresh(yard.ground_items, camera, pos)
+		hud.ground_labels.refresh(yard.ground_items, camera, Vector2(player.position.x, player.position.z))
 	_update_grid(selection)
 	_update_route()
 

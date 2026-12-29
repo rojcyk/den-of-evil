@@ -100,7 +100,7 @@ func _check_default_game() -> void:
 	_record(_game.phase == Game.Phase.PLAYING and _game.yard.definition.map_id == MapInstance.MAPS.default_id
 		and _game.figure.get_parent() == _game.player and _has_shared_finish(),
 		"A fresh default game loads the Pixel traveller under the player")
-	_record(_village_lights(), "The fresh village has eight local flame lights and eight hooded lanterns")
+	_record(_village_lights(), "The fresh village has thirteen flame lights and eight hooded lanterns")
 	await _unmount(settings)
 
 
@@ -197,7 +197,7 @@ func _has_shared_finish() -> bool:
 
 
 func _village_lights() -> bool:
-	return LightFixture.local_lights(_game, _game.yard, 8, 8)
+	return LightFixture.local_lights(_game, _game.yard, 13, 8)
 
 
 func _no_lights() -> bool:

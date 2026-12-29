@@ -27,6 +27,8 @@ func _church() -> void:
 	_place(&"belfry", Placement.Kind.ROOF, -5, -19, SOUTH, "chapel_roof").size = Vector2i(11, 13)
 	_place(&"chapel_sill", Placement.Kind.WALL, 0, -7)
 	_place(&"chapel_entry", Placement.Kind.STONE_DOOR, 0, -7, SOUTH, "chapel_door")
+	var ash := _place(&"church_ash", Placement.Kind.SCENERY, 6, -4, NORTH)
+	ash.model_path = "res://game/world/village/ash_with_rope.tscn"
 	for x in [-5, 5]:
 		var outside := WEST if x < 0 else EAST
 		_wall(&"belfry", "chapel_wing", -5 if x < 0 else 4, -7, SOUTH, 2)
@@ -38,7 +40,7 @@ func _church() -> void:
 			_wall(&"belfry", "buttress", x, z, outside)
 	for x in [-4, -1, 2]:
 		_wall(&"belfry", "lancet_wall" if x == -1 else "barred_wall", x, -19, NORTH, 3)
-	_place(&"high_altar", Placement.Kind.SCENERY, -1, -18, SOUTH, "altar").size = Vector2i(3, 1)
+	_place(&"high_altar", Placement.Kind.ALTAR, -1, -18, SOUTH, "altar").size = Vector2i(3, 1)
 	for z in [-15, -13, -11, -9]:
 		_prop("pew", -3, z, NORTH, 2)
 		_prop("pew", 2, z, NORTH, 2)
@@ -118,47 +120,60 @@ func _house(site: String, centre: Vector2i, front: Placement.Facing,
 
 func _furnish(site: String) -> Placement:
 	var hearth: Placement
+	var table: Placement
 	match site:
 		"cottage":
 			hearth = _prop("hearth", -2, -2, SOUTH, 2)
 			_place(&"cellar_steps", Placement.Kind.STAIRS, 1, -2)
 			_place(&"cellar_return", Placement.Kind.ENTRANCE, 1, -1)
-			_prop("bed_quilt", -3, 1, SOUTH, 1, 2)
-			_prop("table", -1, 1, NORTH, 2)
-			_prop("chair", -2, 1, EAST)
-			_prop("chair", 1, 1, WEST)
+			_bed("bed_quilt", -3, 1, SOUTH)
+			table = _prop("table", -1, 1, NORTH, 2)
+			_chair(-2, 1, EAST)
+			_chair(1, 1, WEST)
 			_prop("cask", 2, -2)
 		"weaver":
 			hearth = _prop("hearth", -2, 2, NORTH, 2)
-			_prop("bed", 1, -2, WEST, 1, 2)
-			_prop("table_small", -1, -1)
-			_prop("chair", -2, -1, EAST)
-			_prop("chair", 0, -1, WEST)
+			_bed("bed", 1, -2, WEST)
+			table = _prop("table_small", -1, -1)
+			_chair(-2, -1, EAST)
+			_chair(0, -1, WEST)
 			_prop("cask", 1, 2, NORTH)
 		"croft":
 			hearth = _prop("hearth", 1, -2, SOUTH, 2)
-			_prop("bed_quilt", -3, 2, EAST, 1, 2)
-			_prop("table", -2, 0, SOUTH, 2)
-			_prop("chair", -1, -1, SOUTH)
-			_prop("chair", -2, 1, NORTH)
+			_bed("bed_quilt", -3, 2, EAST)
+			table = _prop("table", -2, 0, SOUTH, 2)
+			_chair(-1, -1, SOUTH)
+			_chair(-2, 1, NORTH)
 			_prop("provisions", 0, 2, NORTH, 2)
 			_prop("grain_sacks", -3, -2)
 		"byre":
 			hearth = _prop("hearth", -3, -1, EAST, 2)
-			_prop("bed", -3, 1, SOUTH, 1, 2)
-			_prop("bed_quilt", 1, -2, WEST, 1, 2)
-			_prop("table_long", -1, 2, NORTH, 3)
-			_prop("chair", -1, 1, SOUTH)
-			_prop("chair", 1, 1, SOUTH)
+			_bed("bed", -3, 1, SOUTH)
+			_bed("bed_quilt", 1, -2, WEST)
+			table = _prop("table_long", -1, 2, NORTH, 3)
+			_chair(-1, 1, SOUTH)
+			_chair(1, 1, SOUTH)
 		"spinney":
 			hearth = _prop("hearth", 1, 2, NORTH, 2)
-			_prop("bed", -2, 2, EAST, 1, 2)
+			_bed("bed", -2, 2, EAST)
 			_prop("grain_sacks", -3, 2, NORTH)
-			_prop("table", 0, -1, SOUTH, 2)
-			_prop("chair", -1, -1, EAST)
-			_prop("chair", 2, -1, WEST)
+			table = _prop("table", 0, -1, SOUTH, 2)
+			_chair(-1, -1, EAST)
+			_chair(2, -1, WEST)
 			_prop("cask", -3, -2)
+	hearth.id = site + "_hearth"
+	hearth.kind = Placement.Kind.HEARTH
+	table.id = site + "_table"
+	table.kind = Placement.Kind.CANDLE_TABLE
 	return hearth
+
+
+func _chair(x: int, z: int, facing: Placement.Facing) -> void:
+	_prop("chair", x, z, facing).kind = Placement.Kind.CHAIR
+
+
+func _bed(model: String, x: int, z: int, facing: Placement.Facing) -> void:
+	_prop(model, x, z, facing, 1, 2).kind = Placement.Kind.BED
 
 
 func _lanes() -> void:

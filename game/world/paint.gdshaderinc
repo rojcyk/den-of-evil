@@ -11,6 +11,7 @@ uniform vec4 base_color : source_color = vec4(0.0);
 instance uniform bool wall_cutaway : instance_index(1) = false;
 // Pausable clock, height in metres and the energy of the local flame.
 instance uniform vec3 flame : instance_index(2) = vec3(0.0);
+instance uniform bool has_embers : instance_index(3) = false;
 
 varying vec2 world_xz;
 #endif
@@ -25,7 +26,14 @@ void vertex() {
 	}
 	// UV2 stores the distance up each tongue and its individual phase.
 	// Keep the bases fixed on the wick or embers while the tips curl.
-	if (flame.y > 0.0 && UV2.y > 0.0) {
+	if (flame.y > 0.0 && flame.z == 0.0) {
+		// Leave wax and wicks intact. Only the firebox has painted embers.
+		if (UV2.y > 0.0) {
+			VERTEX = vec3(0.0);
+		} else if (has_embers && VERTEX.y < flame.y) {
+			COLOR.rg = min(COLOR.rg, COLOR.b * vec2(1.6, 1.3));
+		}
+	} else if (flame.y > 0.0 && UV2.y > 0.0) {
 		float rise = UV2.x;
 		float phase = UV2.y * TAU;
 		float drift = sin(6.7 * flame.x + phase - 2.0 * rise);

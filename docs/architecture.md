@@ -64,7 +64,7 @@ The project has no export preset yet. For selective exports, explicitly include 
 
 The main game builds the region index and groups placements and model paths by owner before [loading nearby content](#world-streaming). Each instance has independent doors, chests and inventories. Treat the shared definition as read-only. Standalone maps such as the [yard fixture scene](../tests/fixtures/test_yard.tscn) load all regions up front. Views appear in `_ready()`. A manager can use an existing `MapInstance` child named `Map` as its starting layout. A resumed checkpoint takes precedence.
 
-Pair `definition.map_id` with a local placement ID to identify authored content across edits. Use `placements[id]` for its definition, `entrances[id]` for an arrival tile, `targets_by_id[id]` for a live door, chest, stair or authored collectible and `ids_by_target[target]` for the reverse lookup. [Removing a target](#removing-objects) clears both live lookups and leaves the authored placement intact.
+Pair `definition.map_id` with a local placement ID to identify authored content across edits. Use `placements[id]` for its definition, `entrances[id]` for an arrival tile, `targets_by_id[id]` for a live interactive placement and `ids_by_target[target]` for the reverse lookup. [Removing a target](#removing-objects) clears both live lookups and leaves the authored placement intact.
 
 ### Surface regions
 
@@ -87,7 +87,7 @@ To change navigation alone, call `world.detach_region(id)` or `world.attach_regi
 | `BLOCKED` | Attached with a fixed obstacle or solid object | The rock at (4, 0) |
 | `OPEN` | Attached with floor | A tile beside a locked edge door |
 
-Actors, reservations and remaining routes pin the regions they use, including both flanks of a diagonal even with actor collision disabled. A pending action or held container pins the target footprint until the command or access ends. Detachment returns `false` while a region is pinned. After success, `region_detached(rect)` dismisses affected menus and held gestures.
+Actors, reservations and remaining routes pin the regions they use, including both flanks of a diagonal even with actor collision disabled. Pending actions, held containers and occupied furniture pin their target footprints. Detachment returns `false` while a region is pinned. After success, `region_detached(rect)` dismisses affected menus and held gestures.
 
 The [grid](../game/world/grid_graph.gd) assigns separate Godot `AStar2D` point IDs to stacked tiles at the same X/Z. Only [authored joins](world.md#add-a-raised-surface) connect floors. Attaching or detaching a region adds or removes all its floors and repairs seam links, including diagonals that lose a flank. Other points keep their IDs. The grid recycles released IDs. Reattachment uses current blockers, locks and door poses. Each operation clears cached reachability results and records one rectangle for [route checks](#changes-during-a-walk).
 
@@ -123,6 +123,8 @@ Each world manager owns a [WorldChanges](../game/world/world_changes.gd) store i
 
 The map listens for `state_changed` on authored objects and records [removals](#removing-objects) separately. A chest records its lock and exact inventory slots. Both ends of a transfer emit `committed` before either emits `changed`, so even a deposit followed by immediate travel retains the items. A door records its lock and whether it is open. Retired objects stop writing to the store before teardown.
 
+An extinguished [light fixture](../game/world/light_fixture.gd) stores `lit = false` under its placement ID, such as `cottage_table` or `cottage_hearth`. All six church candles share one `high_altar` record. Relighting a fixture removes its record. [Resting](../game/world/furniture.gd) lasts only while the actor occupies the chair or bed. The actor reserves the adjacent approach tile for standing up and resuming a checkpoint. Only the figure and camera move onto the furniture. See the [interaction and restart checks](../tests/furniture_hearth_test.gd).
+
 Taking an authored [ground item](#ground-items) records its removal by placement ID, such as `house_rope`. Dropping it again creates a separate entry under the current map and instance. Each entry stores a stable surface ID, tile and exact slots. Emptying a pile or bag deletes that entry. Region retirement releases the live target and picking view while retaining the entry for the next visit.
 
 The manager passes `manager.changes` to each replacement. To rebuild an instance directly, use `MapInstance.new(definition, instance_id, &"", manager.changes)`. Construction applies changes before creating navigation and views. A removed door leaves its original opening. A surviving door starts in its final pose, even if it was moving on departure. Chest lids start closed and the player must reopen the chest to transfer items. See the [round-trip checks](../tests/world_changes_test.gd).
@@ -147,13 +149,13 @@ assert(arrivals.has(same_road.at(Vector2i(1, -4)).key()))
 
 ### Player and world snapshots
 
-The [version 6 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, exact `bag` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds an item ID and quantity. A restore keeps the same session and bag, replaces their gameplay state and leaves [preferences](settings-and-debug.md) alone. Loading twice restores the same quantities. Pending commands, container access and animation progress expire.
+The [version 7 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, exact `bag` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds an item ID and quantity. A restore keeps the same session and bag, replaces their gameplay state and leaves [preferences](settings-and-debug.md) alone. Loading twice restores the same quantities. Pending commands, container access and animation progress expire.
 
 On the surface, `return_point` is `[]`. Inside a dungeon it must match the instance's `[surface_map, return_id]`, for example `[&"ashwick", &"cellar_return"]`. Publication and restore check the [authored pair](world.md#link-a-dungeon) against the surface definition without loading its scenes. The game checks the actual surface terrain and models when preparing an exit.
 
 During [stair travel](#dungeon-travel), a snapshot captures the departure map even if the destination is ready and the player is waiting at the stairs. During activation the manager rejects nested replacements and snapshots. Read the new controller in `map_changed` and capture the arrival after the tick. Restarting discards any pending trip.
 
-Within each map's `changes`, placement IDs identify authored doors, chests and removed collectibles. Array keys `[surface_id, tile]` identify loose drops and bags. Their values are slot arrays of length one or eight. Restore checks item IDs, positive quantities, nonempty contents and valid ground positions against map data before loading views. Older snapshots without these entries start with the authored collectibles. There is one game per save directory, with no automatic dungeon reset, periodic autosave or player-selectable slots.
+Within each map's `changes`, placement IDs identify authored doors, chests, extinguished lights and removed collectibles. Array keys `[surface_id, tile]` identify loose drops and bags. Their values are slot arrays of length one or eight. Restore checks item IDs, positive quantities, nonempty contents and valid ground positions against map data before loading views. Older snapshots without these entries start with the authored collectibles, lit candles and lit fireplaces. There is one game per save directory, with no automatic dungeon reset, periodic autosave or player-selectable slots.
 
 Call the [world manager](../game/world/world_manager.gd) between simulation ticks, outside map changes. During a step the snapshot uses the last committed tile center. The write and restore methods return an empty string on success or an error message on failure.
 
@@ -168,15 +170,15 @@ The file reader checks the header, payload size (up to 64 MiB) and SHA-256 diges
 
 #### Upgrading older saves
 
-The reader validates versions 1–5 on a copy. Version 1 gains an empty return point. Players with version 1–3 saves in the yard, Toll Fork or watch vaults resume at Ashwick’s square with every bag slot intact. Retired map records, including loose drops and items stored in chests, stay in the original file. The current game cannot retrieve those items.
+The reader validates versions 1–6 on a copy. Version 1 gains an empty return point. Players with version 1–3 saves in the yard, Toll Fork or watch vaults resume at Ashwick’s square with every bag slot intact. Retired map records, including loose drops and items stored in chests, stay in the original file. The current game cannot retrieve those items.
 
 [WorldChanges](../game/world/world_changes.gd) keeps Ashwick’s surviving placement records. For version 4, it also validates and retires the gallery’s old `house_door` and `door` records while keeping the surviving doors and chest. The new timber and stone doors use their authored defaults.
 
 The reader checks saved positions against the prior layout’s bounds. On a changed layout, a newly blocked player position sends the player to that map’s entrance. This is the square for Ashwick and the starting aisle for the Asset Map. A displaced stack or bag moves intact to the nearest free ground tile after other stacks have reserved their positions.
 
-For version 5, only the new church wall sample on the Asset Map can displace an arrival or a drop. It occupies (11, 34) through (13, 34). The same rule handles gallery drops even when the player saved in Ashwick. Other blocked tiles in version 5 and all blocked arrivals and drops in version 6 still fail validation.
+For versions 5 and 6, the six new tree positions in the Asset Map row at Z = −18 can displace an arrival or drop. Version 5 also allows relocation for the church wall at (11, 34) through (13, 34). These rules cover gallery drops even when the player saved in Ashwick. Other blocked positions in those versions and all blocked arrivals and drops in version 7 fail validation.
 
-Loading leaves the source file untouched. Before the next save in that folder, the [checkpoint store](#checkpoint-storage-and-recovery) protects the original with a `.keep` marker if it moved the player or a drop, or skipped retired map or door records. The new checkpoint uses version 6. The empty marker protects the source from cleanup. Keep it beside the original checkpoint.
+Loading leaves the source file untouched. Before the next save in that folder, the [checkpoint store](#checkpoint-storage-and-recovery) protects the original with a `.keep` marker if it moved the player or a drop, or skipped retired map or door records. The new checkpoint uses version 7. The empty marker protects the source from cleanup. Keep it beside the original checkpoint.
 
 **Yard fixture compatibility.** A test process that installs the historical catalog keeps its original locations and records. Versions 1 and 2 predate the yard keys, so that catalog upgrades locks before validating ground positions.
 

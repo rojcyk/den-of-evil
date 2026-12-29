@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/village/ash.glb" id="1_ash"]
+[ext_resource type="PackedScene" path="res://game/world/village/hangmans_rope.glb" id="2_rope"]
+
+[node name="AshWithRope" type="Node3D"]
+
+[node name="Ash" parent="." instance=ExtResource("1_ash")]
+
+[node name="HangmansRope" parent="." instance=ExtResource("2_rope")]
+position = Vector3(1.1652, 3.7314, -0.241)
+
+[node name="AnimationPlayer" parent="HangmansRope" index="2"]
+autoplay = "Sway"
+
+[editable path="HangmansRope"]

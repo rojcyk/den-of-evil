@@ -20,7 +20,11 @@ const ASHWICK := &"ashwick"
 const GALLERY := &"asset_map"
 const CELLAR := &"ashwick_cellar"
 const CELLAR_LINK := &"cellar_steps"
-const TREES := [&"birch", &"blackpine", &"ash", &"windpine", &"cedar"]
+const TREES := [&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar"]
+const ROPE_ASH := "res://game/world/village/ash_with_rope.tscn"
+const ROPE_MODEL := "res://game/world/village/hangmans_rope.glb"
+const ASH_MODEL := "res://game/world/village/ash.glb"
+const ROPE_ASH_SAMPLE := Vector2i(4, -18)
 const BUSHES := [&"juniper", &"hazel", &"thorn", &"briar"]
 const GRASS := [&"grass_bent", &"grass_short", &"rushes", &"grass_dry", &"grass_seed",
 	&"grass_thick", &"grass_edge", &"grass_corner"]
@@ -151,6 +155,7 @@ func _check_village() -> void:
 	_check(_game.ground.bounds.size.x > 65 and _game.ground.bounds.size.y > 65
 		and tree_count > 539 and outer_tree_count > 0 and not _game.world.grid.is_region_loaded(&"north_wood"),
 		"The larger woods extend beyond the village and distant trees begin off-screen")
+	_check_ash_with_rope(&"church_ash", Vector2i(6, -4))
 	_check_understory()
 	await _check_square_and_lanes()
 
@@ -298,12 +303,13 @@ func _check_gallery() -> void:
 	_check(_row(PLANK_WALLS) != null and _row(STONE_WALLS) != null
 		and _row(CHURCH_WALLS) != null and _row(ROOFS, true) != null,
 		"Plank, stone and church walls and all seven roofs have horizontal displays with clear gaps")
-	_check(LightFixture.local_lights(_game, _game.yard, 5, 6),
+	_check(LightFixture.local_lights(_game, _game.yard, 8, 6),
 		"The gallery runs the same native fire and lantern lighting as the world")
 	await _check_gallery_flames()
 	var trees := _row(TREES)
 	var bushes := _row(BUSHES)
 	var turf := _row(GRASS)
+	_check_ash_with_rope(&"ash_with_rope", ROPE_ASH_SAMPLE)
 	_check(trees != null and bushes != null and turf != null and
 		absi(trees.tile.y - bushes.tile.y) >= 3 and absi(bushes.tile.y - turf.tile.y) >= 3,
 		"Trees, bushes and grass occupy separate horizontal rows with at least two clear tiles")
@@ -363,6 +369,13 @@ func _check_gallery_inventory() -> void:
 			exports[p.model_path] = true
 		elif p.kind == Placement.Kind.CHEST:
 			exports[_game.yard._model_path(p)] = true
+	# Count child instances of a composed exhibit only when present in the live gallery.
+	for model: Node3D in _game.yard.find_children("*", "Node3D", true, false):
+		if model.scene_file_path.get_extension() != "tscn" or not exports.has(model.scene_file_path):
+			continue
+		for child: Node in model.find_children("*", "Node", true, false):
+			if not child.scene_file_path.is_empty():
+				exports[child.scene_file_path] = true
 	var terrain := {}
 	for map_id in [ASHWICK, CELLAR, GALLERY]:
 		for region in Catalog.definition_for(map_id).regions:
@@ -383,7 +396,7 @@ func _check_gallery_inventory() -> void:
 
 
 func _check_gallery_flames() -> void:
-	for filename in ["hearth.glb", "altar.glb"]:
+	for filename in ["hearth.glb", "altar.glb", "table_small.glb", "table.glb", "table_long.glb"]:
 		var model: Node3D
 		for candidate: Node3D in _game.yard.find_children("*", "Node3D", true, false):
 			if candidate.scene_file_path.get_file() == filename:
@@ -397,6 +410,10 @@ func _check_gallery_flames() -> void:
 			continue
 		var mesh := meshes.front() as MeshInstance3D
 		var light := lights.front() as OmniLight3D
+		if filename != "hearth.glb":
+			var flame_count := 6 if filename == "altar.glb" else 1
+			_check(_has_candle_geometry(mesh.mesh as ArrayMesh, flame_count),
+				"%s has %d separately tagged candle flames and untagged solid geometry" % [filename, flame_count])
 		var before: Variant = mesh.get_instance_shader_parameter(&"flame")
 		var energy := light.light_energy
 		for i in 12:
@@ -414,11 +431,63 @@ func _check_gallery_flames() -> void:
 		paused = false
 
 
+func _has_candle_geometry(mesh: ArrayMesh, flame_count: int) -> bool:
+	if not mesh:
+		return false
+	var phases := {}
+	var has_body := false
+	for surface in mesh.get_surface_count():
+		var data := MeshDataTool.new()
+		if data.create_from_surface(mesh, surface) != OK:
+			return false
+		for face in data.get_face_count():
+			var a := data.get_vertex_uv2(data.get_face_vertex(face, 0)).y
+			var b := data.get_vertex_uv2(data.get_face_vertex(face, 1)).y
+			var c := data.get_vertex_uv2(data.get_face_vertex(face, 2)).y
+			if a <= 0.0 and b <= 0.0 and c <= 0.0:
+				has_body = true
+			elif a > 0.0 and a == b and a == c:
+				# The shader uses one positive phase for each flame and untagged vertices for the wax.
+				if not data.get_face_normal(face).is_zero_approx():
+					phases[a] = true
+			else:
+				return false
+	return has_body and phases.size() == flame_count
+
+
+func _scenery_models() -> Dictionary[String, Node3D]:
+	# Scenery is parented directly to its terrain region. Ignore the child
+	# ash instance in the composed variant when looking up the original ash.
+	var models: Dictionary[String, Node3D] = {}
+	for region: Node3D in _game.ground.regions.values():
+		for child in region.get_children():
+			if child is Node3D and not child.scene_file_path.is_empty():
+				models[child.scene_file_path] = child
+	return models
+
+
+func _check_ash_with_rope(id: StringName, tile: Vector2i) -> void:
+	var placement := _game.yard.placements.get(id) as Placement
+	var related := _game.yard.definition.placements.filter(func(p: Placement) -> bool:
+		return p.model_path in [ROPE_ASH, ROPE_MODEL])
+	_check(placement and related.size() == 1 and placement.model_path == ROPE_ASH
+		and placement.kind == Placement.Kind.SCENERY and placement.facing == Placement.Facing.NORTH
+		and placement.footprint() == Rect2i(tile, Vector2i.ONE) and not _game.world.grid.has_floor(tile),
+		"%s has a single north-facing tree and rope placement with one blocked tile" % id)
+	var model := _scenery_models().get(ROPE_ASH) as Node3D
+	var ash := model.get_node_or_null("Ash") as Node3D if model else null
+	var rope := model.get_node_or_null("HangmansRope") as Node3D if model else null
+	var center := model.global_position if model else Vector3.ZERO
+	_check(model and model.get_class() == "Node3D" and model.get_child_count() == 2
+		and Vector2(center.x, center.z).is_equal_approx(Vector2(tile))
+		and ash and ash.scene_file_path == ASH_MODEL
+		and rope and rope.scene_file_path == ROPE_MODEL and model.global_basis.z.is_equal_approx(Vector3.FORWARD)
+		and model.find_children("*", "CollisionObject3D", true, false).is_empty(),
+		"%s displays separate tree and rope model instances without extra collision" % id)
+
+
 func _space_between_models(ids: Array) -> bool:
-	var models := {}
-	for candidate: Node3D in _game.yard.find_children("*", "Node3D", true, false):
-		if not candidate.scene_file_path.is_empty():
-			models[candidate.scene_file_path] = candidate
+	var models := _scenery_models()
 	var right := -INF
 	for id in ids:
 		var placement := _game.yard.placements.get(id) as Placement
@@ -619,6 +688,8 @@ func _check_legacy_saves() -> void:
 	await _check_folder_warning(data)
 	await _check_same_map_notice(data.bag)
 	await _check_gallery_checkpoints(data.bag)
+	await _check_gallery_checkpoints(data.bag, 5, ROPE_ASH_SAMPLE)
+	await _check_gallery_checkpoints(data.bag, 6, Vector2i(-3, -18))
 
 
 func _check_first_expansion_checkpoints(bag: Array) -> void:
@@ -737,8 +808,7 @@ func _check_same_map_notice(bag: Array) -> void:
 	DirAccess.remove_absolute(directory)
 
 
-func _check_gallery_checkpoints(bag: Array) -> void:
-	var exhibit_tile := Vector2i(12, 34)
+func _check_gallery_checkpoints(bag: Array, version := 5, exhibit_tile := Vector2i(12, 34)) -> void:
 	var gallery_key := [GALLERY, &""]
 	var drop_key := [&"ground", exhibit_tile]
 	for carries_drop in [false, true]:
@@ -749,11 +819,12 @@ func _check_gallery_checkpoints(bag: Array) -> void:
 		var position := Vector2i.ZERO if carries_drop else exhibit_tile
 		var changes := {gallery_key: {drop_key: [[&"coins", 17]]}} if carries_drop else {}
 		var data := {
-			"version": 5, "location": [map, &"earlier_visit", &"ground", position],
+			"version": version, "location": [map, &"earlier_visit", &"ground", position],
 			"return_point": [], "bag": bag.duplicate(true), "changes": changes,
 		}
 		var saved := DirAccess.make_dir_absolute(directory) == OK and Snapshot.write_new(record_path, data).is_empty()
-		if not _check(saved, "Write an earlier version 5 checkpoint with a %s on the later exhibit tile" % label):
+		if not _check(saved, "Write a version %d checkpoint with a %s on the later exhibit tile %s"
+				% [version, label, exhibit_tile]):
 			continue
 		var original := FileAccess.get_file_as_bytes(record_path)
 		var migrated: Dictionary
@@ -776,7 +847,7 @@ func _check_gallery_checkpoints(bag: Array) -> void:
 						"The original gallery drop moves intact to a nearest adjacent open tile")
 				else:
 					_check(_game.manager.relocated_on_load and current.changes.is_empty(),
-						"The blocked version 5 player resumes at the gallery entrance")
+						"The blocked version %d player resumes at the gallery entrance" % version)
 				migrated = current
 				_check_strict_gallery_checkpoints(data, carries_drop)
 			else:
@@ -799,7 +870,7 @@ func _check_strict_gallery_checkpoints(data: Dictionary, carries_drop: bool) -> 
 	var current := data.duplicate(true)
 	current.version = Snapshot.VERSION
 	_check(not _game.manager.restore(current).is_empty() and _game.manager.snapshot() == before,
-		"A current save rejects the blocked chapel exhibit position without changing the live session")
+		"A current save rejects the blocked exhibit position without changing the live session")
 	var old_tile := Vector2i(-6, 3)
 	var other := data.duplicate(true)
 	if carries_drop:
@@ -807,7 +878,7 @@ func _check_strict_gallery_checkpoints(data: Dictionary, carries_drop: bool) -> 
 	else:
 		other.location[3] = old_tile
 	_check(not _game.manager.restore(other).is_empty() and _game.manager.snapshot() == before,
-		"Version 5 still rejects other blocked gallery positions")
+		"Version %d still rejects unrelated blocked gallery positions" % data.version)
 
 
 func _use_passage(stairs: Passage, destination: StringName) -> bool:

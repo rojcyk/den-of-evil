@@ -17,6 +17,9 @@ const Passage := preload("res://game/world/passage.gd")
 const Link := preload("res://game/world/dungeon_link.gd")
 const Chest := preload("res://game/world/chest.gd")
 const ChestView := preload("res://game/world/chest_view.gd")
+const Furniture := preload("res://game/world/furniture.gd")
+const LightFixture := preload("res://game/world/light_fixture.gd")
+const LightFixtureView := preload("res://game/world/light_fixture_view.gd")
 const Door := preload("res://game/world/door.gd")
 const DoorView := preload("res://game/world/door_view.gd")
 const Items := preload("res://game/items/catalog.gd")
@@ -247,12 +250,16 @@ func _build() -> String:
 				return error
 			if p.kind == Kind.EDGE_WALL:
 				edge_walls.append(p)
-		elif p.kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.STAIRS]:
-			if _occupied.has(p.tile):
-				return "'%s' and '%s' overlap at %s." % [p.id, _occupied[p.tile], p.tile]
-			_occupied[p.tile] = p.id
-			if p.kind != Kind.STONE_DOOR and cells.has(p.tile):
-				return "'%s' is blocked at %s." % [p.id, p.tile]
+		elif p.kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.STAIRS] or p.is_furnishing():
+			var rect := p.footprint()
+			for x in range(rect.position.x, rect.end.x):
+				for z in range(rect.position.y, rect.end.y):
+					var tile := Vector2i(x, z)
+					if _occupied.has(tile):
+						return "'%s' and '%s' overlap at %s." % [p.id, _occupied[tile], tile]
+					_occupied[tile] = p.id
+					if p.kind != Kind.STONE_DOOR and cells.has(tile):
+						return "'%s' is blocked at %s." % [p.id, tile]
 			if p.kind == Kind.STAIRS:
 				var link := _stair_link(p)
 				if definition.kind == Definition.Kind.DUNGEON:
@@ -303,7 +310,7 @@ func _build() -> String:
 	# Check both ends of each gate once all authored openings have been cut.
 	for tile in _occupied:
 		var placement := placements[_occupied[tile]]
-		if placement.kind == Kind.CHEST:
+		if placement.kind == Kind.CHEST or placement.is_furnishing():
 			continue
 		var facing := Placement.DIRECTIONS[placement.facing]
 		if placement.kind == Kind.STAIRS and _occupied.has(tile + facing):
@@ -410,7 +417,8 @@ func _stair_link(p: Placement) -> Link:
 
 
 func _model_path(p: Placement) -> String:
-	if p.kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.STAIRS] and not p.model_path.is_empty():
+	if p.is_furnishing() or (p.kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.STAIRS] \
+			and not p.model_path.is_empty()):
 		return p.model_path
 	if p.kind == Kind.GROUND_ITEM:
 		return Items.items[p.item_id].ground_model
@@ -461,6 +469,12 @@ func _add_target(p: Placement) -> String:
 	elif p.kind == Kind.STAIRS:
 		var instance: StringName = _scope[1] if dungeon_link else p.id
 		target = Passage.new(p.tile, axis, _stair_link(p), instance, dungeon_link != null)
+		targets.append(target)
+	elif p.is_furnishing():
+		if p.kind in Placement.LIGHT_KINDS:
+			target = LightFixture.new(p, walls, state == null)
+		else:
+			target = Furniture.new(p, walls)
 		targets.append(target)
 	elif p.kind == Kind.CHEST:
 		var box := Chest.new(p.tile, axis, Items.items.get(p.required_key), state.locked if state else p.starts_locked)
@@ -685,12 +699,14 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 		_show_ground(id, target, model)
 		return
 	var view: InteractableView
-	if target is Passage:
-		view = InteractableView.new(target, model)
+	if target is LightFixture:
+		view = LightFixtureView.new(target, model)
 	elif target is Chest:
 		view = ChestView.new(target, model)
-	else:
+	elif target is Door:
 		view = DoorView.new(target, model)
+	else:
+		view = InteractableView.new(target, model)
 	_place(id, view, target.center)
 
 

@@ -9,10 +9,18 @@ const Firelight := preload("res://game/world/village/firelight.gd")
 func _post_import(scene: Node) -> Object:
 	match get_source_file().get_file():
 		"hearth.glb":
+			super._post_import(scene)
 			# Cast from the lip of the firebox to keep the glow inside the cottage.
 			_ember(scene, Vector3(0, 0.46, 0.46), 1.45, 2.3)
 			scene.set_script(Firelight)
+		"table_small.glb":
+			_table_candle(scene, Vector3(-0.148, 0.941, -0.205), 0.51)
+		"table.glb":
+			_table_candle(scene, Vector3(0, 1.062, -0.128), 0.62)
+		"table_long.glb":
+			_table_candle(scene, Vector3(-0.156, 1.070, -0.310), 0.62)
 		"altar.glb":
+			super._post_import(scene)
 			for side in [-1, 1]:
 				_ember(scene, Vector3(side, 1.68, 0), 2.55, 1.3)
 			scene.set_script(Firelight)
@@ -32,6 +40,15 @@ func _post_import(scene: Node) -> Object:
 		"provisions.glb":
 			_lantern(scene, Vector3(0.618, 1.609, 0.032))
 	return scene
+
+
+# Keep the light on the meal. Its bounds clear the commons terrain, which
+# already receives the Mobile renderer's eight omni lights per mesh.
+func _table_candle(scene: Node, at: Vector3, radius: float) -> void:
+	super._post_import(scene)
+	_ember(scene, at, radius, 1.35)
+	scene.set_script(Firelight)
+	scene.set(&"flame_height", 0.14)
 
 
 func _ember(scene: Node, at: Vector3, radius: float, energy: float) -> void:

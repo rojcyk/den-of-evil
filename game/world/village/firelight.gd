@@ -1,12 +1,12 @@
 extends Node3D
-## Only the hearth and altar own a clock. SceneTree pause stops both flame
-## motion and the corresponding light on nearby surfaces.
+## SceneTree pause stops both flame motion and the light on nearby surfaces.
+
+@export_storage var flame_height := 0.175
 
 var _mesh: MeshInstance3D
 var _lights: Array[OmniLight3D] = []
 var _energy: float
 var _time: float
-var _height: float
 
 
 func _ready() -> void:
@@ -16,9 +16,21 @@ func _ready() -> void:
 		elif child is OmniLight3D:
 			_lights.append(child)
 	_energy = _lights.front().light_energy
-	_height = 0.58 if _mesh.name == &"Hearth" else 0.175
+	if _mesh.name == &"Hearth":
+		flame_height = 0.58
+		_mesh.set_instance_shader_parameter(&"has_embers", true)
 	_time = fposmod(global_position.x * 2.7 + global_position.z * 1.3, 10.0)
 	_process(0.0)
+
+
+func set_lit(lit: bool) -> void:
+	set_process(lit)
+	for light in _lights:
+		light.visible = lit
+	if lit:
+		_process(0.0)
+	else:
+		_mesh.set_instance_shader_parameter(&"flame", Vector3(_time, flame_height, 0.0))
 
 
 func _process(delta: float) -> void:
@@ -26,4 +38,4 @@ func _process(delta: float) -> void:
 	var pulse := 1.0 + 0.105 * sin(9.0 * _time) + 0.07 * sin(15.7 * _time) + 0.035 * sin(28.3 * _time)
 	for light in _lights:
 		light.light_energy = _energy * pulse
-	_mesh.set_instance_shader_parameter(&"flame", Vector3(_time, _height, pulse))
+	_mesh.set_instance_shader_parameter(&"flame", Vector3(_time, flame_height, pulse))

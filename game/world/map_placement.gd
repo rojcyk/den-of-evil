@@ -5,11 +5,16 @@ extends Resource
 # Existing kind numbers are persisted in world changes.
 enum Kind {
 	ENTRANCE, WALL, HOUSE, STONE_DOOR, EDGE_DOOR, CHEST, PILLAR, ROCK, GROUND_ITEM, STAIRS,
-	SCENERY, DECORATION, ROOF, EDGE_WALL,
+	SCENERY, DECORATION, ROOF, EDGE_WALL, CHAIR, BED, HEARTH, CANDLE_TABLE, ALTAR,
 }
 enum Facing { NORTH, EAST, SOUTH, WEST }
 const Items := preload("res://game/items/catalog.gd")
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+const LIGHT_KINDS := {
+	Kind.HEARTH: "Fireplace",
+	Kind.CANDLE_TABLE: "Table candle",
+	Kind.ALTAR: "Altar candles",
+}
 
 ## Permanent within the map, even if the object moves or its neighbors change.
 @export var id: StringName
@@ -18,10 +23,10 @@ const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN,
 ## The model's local +Z faces this way. Edge doors face out from their house.
 @export var facing: Facing = Facing.SOUTH
 ## Extends toward positive world X and Z, independent of model rotation.
-## Scenery blocks these tiles. Decorations and roofs leave the ground open.
+## Scenery and furnishings block these tiles. Decorations and roofs leave the ground open.
 ## Edge walls block only the outward edges of a single row of interior tiles.
 @export var size := Vector2i.ONE
-## Required for props. Doors and stairs may override their usual model.
+## Required for props and furnishings. Doors and stairs may override their usual model.
 ## An edge door with its own model can stand without a house.
 @export_file("*.glb", "*.tscn") var model_path: String
 ## Perimeter scenery linked to this roof cuts away on the camera side of the room.
@@ -42,8 +47,12 @@ func is_prop() -> bool:
 	return kind in [Kind.SCENERY, Kind.DECORATION, Kind.ROOF, Kind.EDGE_WALL]
 
 
+func is_furnishing() -> bool:
+	return kind in [Kind.CHAIR, Kind.BED] or kind in LIGHT_KINDS
+
+
 func footprint() -> Rect2i:
-	return Rect2i(tile, size if kind in [Kind.WALL, Kind.HOUSE] or is_prop() else Vector2i.ONE)
+	return Rect2i(tile, size if kind in [Kind.WALL, Kind.HOUSE] or is_prop() or is_furnishing() else Vector2i.ONE)
 
 
 func validation_error(bounds: Rect2i) -> String:
@@ -59,7 +68,24 @@ func validation_error(bounds: Rect2i) -> String:
 		var axis := DIRECTIONS[facing]
 		if (axis.x != 0 and size.x != 1) or (axis.y != 0 and size.y != 1):
 			return "An edge wall must run across a single row perpendicular to its facing."
-	if is_prop() or (kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.STAIRS] and not model_path.is_empty()):
+	if is_furnishing():
+		var expected := Vector2i.ONE
+		if kind == Kind.BED:
+			expected += DIRECTIONS[facing].abs()
+		elif kind in LIGHT_KINDS:
+			var width: int
+			match kind:
+				Kind.HEARTH:
+					width = 2
+				Kind.ALTAR:
+					width = 3
+				Kind.CANDLE_TABLE:
+					width = mini(3, maxi(size.x, size.y))
+			expected += DIRECTIONS[(facing + 1) % 4].abs() * (width - 1)
+		if size != expected:
+			return "This furnishing needs size %s in its current facing." % expected
+	if is_prop() or is_furnishing() \
+			or (kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.STAIRS] and not model_path.is_empty()):
 		if not model_path.begins_with("res://") or model_path.get_extension() not in ["glb", "tscn"]:
 			return "Select a .glb or .tscn model in the project."
 	if not roof_id.is_empty() and kind not in [Kind.SCENERY, Kind.EDGE_WALL]:

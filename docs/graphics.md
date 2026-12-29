@@ -130,7 +130,7 @@ For a new lantern, register its imported model and glass-bearing mesh in `_confi
 
 ### Contact shadows
 
-A [shared floor mask](../game/graphics/contact_mask.gd) shades the base terrain around the supports of tables, chairs, beds, pews, the hearth, altar, well, casks, sacks and provision shelves. It skips raised floors, the traveller, loot, doors and roofs. It works independently of daylight, including in the cellar.
+A [shared floor mask](../game/graphics/contact_mask.gd) shades the base terrain around the supports of tables, chairs, beds, pews, the hearth, altar, well, abandoned cart, casks, sacks and provision shelves. It skips raised floors, the traveller, loot, doors and roofs. It works independently of daylight, including in the cellar.
 
 To give a stationary village prop contact shadows, add its model name to `MODELS`. Keep the feet at local Y = 0 in the imported mesh. The mask samples edges with both ends within 5 cm of the base and fades out over 21 cm. Check the gaps between legs on the [Asset Map](ashwick.md#asset-map).
 

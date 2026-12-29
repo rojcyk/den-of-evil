@@ -6,7 +6,7 @@ const WorldChanges := preload("res://game/world/world_changes.gd")
 const Location := preload("res://game/world/world_location.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
-const VERSION := 8
+const VERSION := 9
 const VAULT_RETURNS := {&"west_vault": &"west_return", &"east_vault": &"east_return"}
 const MAGIC := 0x53454f44 # DOES in little-endian order.
 const DIGEST_BYTES := 32
@@ -29,7 +29,7 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 		data = data.duplicate()
 		data.version = 2
 		data.return_point = []
-	if data.version not in [2, 3, 4, 5, 6, 7, VERSION]:
+	if data.version < 2 or data.version > VERSION:
 		return "Unsupported save version."
 	if data.size() != 5 or not data.get("changes") is Dictionary or not data.get("return_point") is Array:
 		return "Invalid snapshot format."

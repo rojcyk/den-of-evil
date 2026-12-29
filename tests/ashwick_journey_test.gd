@@ -27,6 +27,7 @@ const ROPE_ASH := "res://game/world/village/ash_with_rope.tscn"
 const ROPE_MODEL := "res://game/world/village/hangmans_rope.glb"
 const ASH_MODEL := "res://game/world/village/ash.glb"
 const ROPE_ASH_SAMPLE := Vector2i(4, -18)
+const CART_MODEL := "res://game/world/village/abandoned_cart.glb"
 const BUSHES := [&"juniper", &"hazel", &"thorn", &"briar"]
 const GRASS := [&"grass_bent", &"grass_short", &"rushes", &"grass_dry", &"grass_seed",
 	&"grass_thick", &"grass_edge", &"grass_corner"]
@@ -166,7 +167,26 @@ func _check_village() -> void:
 		"The larger woods extend beyond the village and distant trees begin off-screen")
 	await _check_ash_with_rope(&"church_ash", Vector2i(6, -4))
 	_check_understory()
+	_check_village_cart()
 	await _check_square_and_lanes()
+
+
+func _check_village_cart() -> void:
+	var carts := _game.yard.definition.placements.filter(func(p: Placement) -> bool:
+		return p.model_path == CART_MODEL)
+	var fence := _game.yard.placements.get(&"pale_fence_4_5_0") as Placement
+	var cart := carts[0] as Placement if carts.size() == 1 else null
+	_check(cart != null and cart.kind == Placement.Kind.SCENERY and fence != null
+		and not cart.footprint().intersects(fence.footprint())
+		and cart.footprint().grow(1).intersects(fence.footprint()),
+		"The village has one static cart beside the fence southeast of the well")
+	var model := _scenery_models().get(CART_MODEL) as Node3D
+	var points := [Vector3.ZERO, Vector3.LEFT * 0.4, Vector3.RIGHT * 0.4,
+		Vector3.FORWARD * 0.4, Vector3.BACK * 0.4]
+	_check(model != null and points.all(func(offset: Vector3) -> bool:
+		var point := model.to_global(offset)
+		return absf(point.y - _game.ground.height_at(Vector2(point.x, point.z))) < 0.01),
+		"The village cart's local ground plane follows the slope beneath the model")
 
 
 func _check_square_and_lanes() -> void:
@@ -420,6 +440,7 @@ func _check_gallery() -> void:
 		return
 	_check(is_zero_approx(_game.camera._yaw), "The gallery aligns its display rows with the camera on arrival")
 	_check_gallery_inventory()
+	_check_gallery_cart()
 	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
 		and _game.yard.doors.size() == DOORS.size()
 		and _row([&"cellar_steps", &"cellar_exit"]) != null,
@@ -470,6 +491,15 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+
+
+func _check_gallery_cart() -> void:
+	var cart := _game.yard.placements.get(&"abandoned_cart") as Placement
+	var fence := _game.yard.placements.get(&"pale_fence") as Placement
+	_check(cart != null and cart.kind == Placement.Kind.SCENERY and cart.model_path == CART_MODEL
+		and fence != null and cart.tile.y <= fence.tile.y and fence.tile.y < cart.footprint().end.y
+		and _space_between_models([&"abandoned_cart", &"pale_fence"]),
+		"The Asset Map displays the village cart in the outdoor row with two clear tiles beside it")
 
 
 func _check_gallery_partitions() -> void:
@@ -937,7 +967,7 @@ func _check_legacy_saves() -> void:
 	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
 		"An obsolete destination in a new checkpoint does not invoke legacy migration")
 	_check_first_expansion_checkpoints(data.bag)
-	for version in [6, 7]:
+	for version in [6, 7, 8]:
 		_check_layout_checkpoints(data.bag, version)
 	await _unmount()
 	await _check_folder_warning(data)
@@ -1010,7 +1040,7 @@ func _check_first_expansion_checkpoints(bag: Array) -> void:
 
 
 func _check_layout_checkpoints(bag: Array, version: int) -> void:
-	# These tiles were open in versions 6 and 7. The controls were already blocked.
+	# Each changed tile was open in the given version. The controls were already blocked.
 	var cases := [
 		[ASHWICK, Vector2i(11, 2), 1, Vector2i(12, 2), "Ashwick forge"],
 		[GALLERY, Vector2i(25, 20), 1, Vector2i(-6, 3), "Asset Map forge"],
@@ -1019,6 +1049,11 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 		[ASHWICK, Vector2i(-13, -10), 4, Vector2i(-14, -11), "churchyard grave"],
 		[GALLERY, Vector2i(11, 8), 4, Vector2i(-6, 3), "Asset Map grave"],
 	]
+	if version == 8:
+		cases = [
+			[ASHWICK, Vector2i(6, 4), 1, Vector2i(11, 2), "Ashwick cart"],
+			[GALLERY, Vector2i(-15, 20), 1, Vector2i(25, 20), "Asset Map cart"],
+		]
 	var manager := _game.manager
 	for scenario: Array in cases:
 		var map: StringName = scenario[0]
@@ -1053,8 +1088,14 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 
 		var stale_position := old.duplicate(true)
 		stale_position.version = Snapshot.VERSION
+		stale_position.changes = {}
 		_check(not manager.restore(stale_position).is_empty() and manager.snapshot() == current,
-			"A current save rejects the blocked %s tile without replacing the live session" % label)
+			"A current save rejects a player on the blocked %s tile without replacing the live session" % label)
+		var stale_drop := old.duplicate(true)
+		stale_drop.version = Snapshot.VERSION
+		stale_drop.location[3] = _game.yard.spawn
+		_check(not manager.restore(stale_drop).is_empty() and manager.snapshot() == current,
+			"A current save rejects a drop on the blocked %s tile without replacing the live session" % label)
 
 		var previously_invalid := old.duplicate(true)
 		previously_invalid.location[3] = already_blocked

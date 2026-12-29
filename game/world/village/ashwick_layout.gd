@@ -236,6 +236,7 @@ func _lanes() -> void:
 	_prop("pale_fence", -8, 4, SOUTH, 3)
 	_prop("pale_fence", -12, 4, SOUTH, 3)
 	_prop("pale_fence", 4, 5, NORTH, 3)
+	_prop("abandoned_cart", 4, 3, WEST, 2, 3).align_to_ground = true
 	_prop("pale_fence", 12, -5, NORTH, 3)
 	_prop("pale_fence", 15, -5, NORTH, 3)
 	# Keep broken paving at the level thresholds and the well. The sloping

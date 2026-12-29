@@ -9,6 +9,7 @@ const Kind := Placement.Kind
 const Catalog := preload("res://game/world/map_catalog.gd")
 const MAPS: Catalog = preload("res://game/world/maps.tres")
 const MapGround := preload("res://game/world/map_ground.gd")
+const Ground := preload("res://game/world/ground.gd")
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
 const GridGraph := preload("res://game/world/grid_graph.gd")
 const Interactable := preload("res://game/world/interactable.gd")
@@ -32,6 +33,7 @@ class Prop:
 	var path: String
 	var center: Vector2
 	var axis: Vector2i
+	var align_to_ground := false
 	var roof_area: MapGround.RoofArea
 	var wall_sides: Vector2i
 	var edge_panel: Placement
@@ -364,6 +366,7 @@ func _add_prop(p: Placement, roofs: Dictionary[StringName, MapGround.RoofArea]) 
 	var area := Rect2(p.footprint())
 	area.position -= Vector2.ONE * 0.5
 	var prop := Prop.new(p.model_path, area.get_center(), Placement.DIRECTIONS[p.facing])
+	prop.align_to_ground = p.align_to_ground
 	if p.kind == Kind.EDGE_WALL:
 		prop.center += Vector2(prop.axis) * 0.5
 	elif p.kind == Kind.DECORATION:
@@ -724,6 +727,8 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 func _show_prop(id: StringName, prop: Prop, models: Dictionary) -> void:
 	var model := (models[prop.path] as PackedScene).instantiate() as Node3D
 	model.rotation.y = atan2(prop.axis.x, prop.axis.y)
+	if prop.align_to_ground:
+		model.quaternion = _ground_tilt(ground.regions[id], prop.center) * model.quaternion
 	_place(id, model, prop.center)
 	if prop.wall_sides != Vector2i.ZERO:
 		ground.add_cutaway_wall(model, prop.roof_area, prop.wall_sides, prop.edge_panel)
@@ -794,11 +799,15 @@ func _show_ground(id: StringName, target: GroundItem, scene: PackedScene) -> voi
 	var point := target.center
 	var floor_piece := ground.regions[id] if target.layer == 0 else ground.raised[target.layer]
 	var height := floor_piece.height_at(point)
-	# Follow the local surface under the small prop, including bridge ramps.
-	var dx := floor_piece.height_at(point + Vector2(0.1, 0)) - floor_piece.height_at(point - Vector2(0.1, 0))
-	var dz := floor_piece.height_at(point + Vector2(0, 0.1)) - floor_piece.height_at(point - Vector2(0, 0.1))
-	view.quaternion = Quaternion(Vector3.UP, Vector3(-dx, 0.2, -dz).normalized())
+	view.quaternion = _ground_tilt(floor_piece, point)
 	view.position = Vector3(point.x, height, point.y)
 	ground_items[target.cell] = view
 	ground.regions[id].add_child(view)
 	ground.apply_paint(view)
+
+
+# Props and drops can sit between tile centres, including on bridge ramps.
+static func _ground_tilt(floor_piece: Ground, point: Vector2) -> Quaternion:
+	var dx := floor_piece.height_at(point + Vector2(0.1, 0)) - floor_piece.height_at(point - Vector2(0.1, 0))
+	var dz := floor_piece.height_at(point + Vector2(0, 0.1)) - floor_piece.height_at(point - Vector2(0, 0.1))
+	return Quaternion(Vector3.UP, Vector3(-dx, 0.2, -dz).normalized())

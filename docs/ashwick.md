@@ -9,6 +9,7 @@ Coordinates give X then Z. North is decreasing Z. Click or tap the ground to wal
 - **North** — Follow the paving from the nearly level square to the church door at (0, −7). Watch **Elevation** as the path rises about 85 cm and levels out at the threshold. The old stone church spans 11 × 13 tiles. A square belfry and steep, flared spire rise above the gabled porch. A tall, narrow window stands on each side of the porch, and two lanterns flank the plain timber door. Walk up the aisle and select the altar to extinguish or relight all six candles flanking the cross. Wax runs down the shorter candles into worn bronze cups.
 - **Right of the church door** — An empty hangman’s rope sways gently in the breeze beneath the bare ash at (6, −4). You can walk under the branch on the way from the well.
 - **Northwest** — Take the gap in the palings west of the church. The cemetery shares the church’s rise. Look for thirteen upright, leaning, sunken and ivy-covered markers. A spade and a pile of fresh earth stand beside the empty grave at (−13, −10).
+- **Southeast of the well** — Look for the abandoned cart at (5, 4), just north of the palings. The wheel nearest the fence has collapsed. Walk along the north side to see the surviving wheel and the empty bed.
 - **Around the square** — Five houses have beds, lit hearths, plain wooden shutters and different roofs and chimney positions. Look for repairs on the western cottage and a slate roof to the northeast. Follow the short lane east past the well, then round the weaver’s house to the south. The blacksmith’s pergola shelters a forge, an anvil, crates and two barrels. Step between the posts to see the slats disappear above the anvil. They return when you step out.
 - **South** — Two side paths lead off the main trail to the L-shaped houses. Turn west to the east-facing timber door at (−8, 14). A plank partition separates the long table from a bedroom with two beds in the north wing. The eastern path leads to the stone house at (8, 11). Its east wing holds a single bed, a table and a chair behind a stone partition. The plain wooden bedroom doors open from either side. Both rooms share the roof cutaway, and the recessed yard stays outdoors.
 - **Beyond the lanes** — Keep going south between the two houses. The trail bends west past the birches and fades into the woodland track near (0, 37). The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 823 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. The ground rises and falls gently between the level house floors and through the surrounding woods.
@@ -33,13 +34,13 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 93 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 94 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Step beneath the roofs to check the cutaway. |
-| South | Furniture, gravestones and the open grave, storage, small items, outdoor fittings and the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
+| South | Furniture, gravestones and the open grave, storage, small items, the cart and other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
 
@@ -52,6 +53,8 @@ To inspect the finish, leave **Pixel textures** on and turn off **Grid**. Orbit 
 ## Edit the kit
 
 The [map](../game/world/ashwick.tres) defines regions and sound cues. Edit the [village](../game/world/village/ashwick_layout.gd) and [cellar](../game/world/village/ashwick_cellar.gd) placements in their scripts. The [shared plan](../game/world/village/village_plan.gd) builds ordinary `MapPlacement` resources when the definition loads. Keep door, stair, entrance and chest IDs stable for saves. Rotate each house as a unit and align its hearth with the chimney. Keep the thresholds level and leave the worn paths through the commons clear of grass. The church uses the same asymmetric `chapel_front` panel on both sides of the porch. Face the western panel north and the eastern one south to place the windows near the outer corners.
+
+Set `align_to_ground` on a scenery placement to tilt the model to the slope at its centre. The [cart](../art/blender/world/village/abandoned_cart.blend) faces west and blocks the same 3 × 2 tiles whether tilted in the village or level on the Asset Map, just west of the fence sample.
 
 Use [placement kinds](../game/world/map_placement.gd) `CHAIR` (1 × 1), `BED` (1 × 2), `CANDLE_TABLE` (1, 2 or 3 tiles wide by 1 deep), `ALTAR` (3 × 1) and `HEARTH` (2 × 1) for working furnishings. These sizes face south. Swap the dimensions for east or west. Leave a reachable tile beside each chair, bed, table and altar and in front of each hearth. Keep light IDs such as `high_altar`, `cottage_table` and `cottage_hearth` stable so saved states survive layout edits.
 

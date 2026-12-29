@@ -29,6 +29,8 @@ const LIGHT_KINDS := {
 ## Required for props and furnishings. Doors and stairs may override their usual model.
 ## An edge door with its own model can stand without a house.
 @export_file("*.glb", "*.tscn") var model_path: String
+## Tilt the prop to match the slope at its centre. Its grid footprint stays fixed.
+@export var align_to_ground := false
 ## Scenery linked to this roof cuts away on the camera side of the room.
 @export var roof_id: StringName
 ## A partition has covered tiles on both sides and can cut away from either room.

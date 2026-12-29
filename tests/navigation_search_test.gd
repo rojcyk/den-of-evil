@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/navigation_search_test.gd.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Actor := preload("res://game/world/interaction_controller.gd")
 const Occupancy := preload("res://game/world/actor_occupancy.gd")
 const Chest := preload("res://game/world/chest.gd")
@@ -9,7 +10,7 @@ const GridWalk := preload("res://game/world/grid_walk.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const ItemSession := preload("res://game/items/item_session.gd")
 const World := preload("res://game/world/world_simulation.gd")
-const Yard := preload("res://game/world/map_instance.gd")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const STEP := 1.0 / 60.0
 const STONE := Vector2i(1, -3)
 const NEAR := Vector2i(1, -2)
@@ -73,6 +74,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_check_unrelated_lock()
 	_check_unrelated_door_changes()
 	_check_route_lock_change()
@@ -294,7 +296,7 @@ func _check_shared_sealed_search() -> void:
 
 
 func _check_yard_redirect() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[STONE]
 	var chest := yard.chest
 	door.locked = true
@@ -633,7 +635,7 @@ func _check_actor_blocks_exit() -> void:
 
 
 func _check_actor_blocks_house_fallback() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[HOUSE]
 	var world := yard.create_simulation()
 	yard.free()
@@ -646,7 +648,7 @@ func _check_actor_blocks_house_fallback() -> void:
 
 
 func _check_actor_blocks_entering_house() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[HOUSE]
 	var world := yard.create_simulation()
 	yard.free()
@@ -664,7 +666,7 @@ func _check_actor_blocks_entering_house() -> void:
 
 
 func _check_actor_blocked_entrance_search() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var cells := yard.cells.duplicate()
 	cells[yard.chest.tile] = &"chest"
 	var graph := CountedGrid.new(yard.doors, yard.walls, cells)

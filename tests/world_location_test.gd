@@ -1,12 +1,14 @@
 extends SceneTree
 ## Run with Godot --headless --script res://tests/run.gd -- world_location.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
 const Location := preload("res://game/world/world_location.gd")
 const World := preload("res://game/world/world_simulation.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
 const MapInstance := preload("res://game/world/map_instance.gd")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const Chest := preload("res://game/world/chest.gd")
 const Pointer := preload("res://game/world/world_pointer.gd")
@@ -27,6 +29,7 @@ var _events: Array[Array] = []
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -45,7 +48,7 @@ func _run() -> void:
 
 
 func _check_key_and_reconstruction() -> void:
-	var layout := load("res://game/world/toll_fork.tres") as MapDefinition
+	var layout := load("res://tests/fixtures/toll_fork.tres") as MapDefinition
 	var first := MapInstance.new(layout, &"visit_17")
 	var arrival := first.entrance_location(&"north_road")
 	var owner: WeakRef = weakref(first)
@@ -81,7 +84,7 @@ func _check_bad_ids() -> void:
 		_record(not scope.is_valid() and not world.placement_error.is_empty()
 			and world.add_actor_at(scope.at(START)) == null and world.pick_at(scope.at(START)) == null,
 			"A blank ID leaves the simulation unavailable")
-	var layout := (load("res://game/world/test_yard_layout.tres") as MapDefinition).duplicate() as MapDefinition
+	var layout := (load("res://tests/fixtures/test_yard_layout.tres") as MapDefinition).duplicate() as MapDefinition
 	var missing_instance := MapInstance.new(layout, &" ")
 	layout.surface_id = &" "
 	var missing_surface := MapInstance.new(layout, &"valid_instance")
@@ -156,7 +159,7 @@ func _check_simulation_isolation() -> void:
 
 func _check_foreign_picks() -> void:
 	await _mount()
-	var other_map := MapInstance.new(load("res://game/world/toll_fork.tres"), &"elsewhere")
+	var other_map := MapInstance.new(load("res://tests/fixtures/toll_fork.tres"), &"elsewhere")
 	var passable := Chest.new(Vector2i(2, 2))
 	passable.solid = false
 	var foreign := World.new(other_map.cells, other_map.doors, other_map.walls, [passable],
@@ -253,6 +256,7 @@ func _mount() -> void:
 	await _unmount()
 	root.size = Vector2i(1280, 720)
 	_game = Main.instantiate() as Game
+	YardFixture.add_unkeyed_yard(_game)
 	_game.get_node("HUD").settings_path = _settings_path
 	root.add_child(_game)
 	current_scene = _game

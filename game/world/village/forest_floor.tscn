@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/world/village/forest_floor.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://game/world/village/grass_thick.glb" id="2_thick"]
+[ext_resource type="PackedScene" path="res://game/world/village/grass_edge.glb" id="3_edge"]
+[ext_resource type="PackedScene" path="res://game/world/village/grass_corner.glb" id="4_corner"]
+
+[node name="ForestFloor" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Thick" parent="." instance=ExtResource("2_thick")]
+visible = false
+
+[node name="Edge" parent="." instance=ExtResource("3_edge")]
+visible = false
+
+[node name="Corner" parent="." instance=ExtResource("4_corner")]
+visible = false

@@ -35,6 +35,13 @@ func used() -> int:
 	return capacity - _slots.count(null)
 
 
+func has_item(item: StringName) -> bool:
+	for stack in _slots:
+		if stack and stack.item == item:
+			return true
+	return false
+
+
 func item_at(index: int) -> StringName:
 	if index < 0 or index >= capacity or not _slots[index]:
 		return &""
@@ -66,6 +73,8 @@ static func valid_slots(slots: Variant, size: int, items := Catalog.items) -> bo
 			continue
 		if not slot is Array or slot.size() != 2 or not slot[0] is StringName \
 				or not items.has(slot[0]) or not slot[1] is int or slot[1] <= 0:
+			return false
+		if items[slot[0]].is_key and slot[1] != 1:
 			return false
 	return true
 
@@ -99,6 +108,21 @@ func transfer_to(index: int, destination, slot := AUTO) -> int:
 	if moved > 0:
 		_notify_transfer(destination)
 	return moved
+
+
+# A ground drop moves an intact stack, even after a stack limit reduction.
+# Publish the ground object before observers can save or change maps.
+func drop_stack(index: int, place: Callable) -> bool:
+	if not quantity_at(index) or not place.is_valid():
+		return false
+	var stack := _slots[index]
+	_slots[index] = null
+	if not place.call(stack.item, stack.quantity):
+		_slots[index] = stack
+		return false
+	committed.emit()
+	changed.emit()
+	return true
 
 
 func transfer_all_to(destination) -> int:
@@ -139,7 +163,7 @@ func _place(item: StringName, quantity: int, slot: int) -> int:
 	var definition: ItemDefinition = _items.get(item)
 	if not definition or definition.stack_limit <= 0:
 		return 0
-	var limit := definition.stack_limit
+	var limit := 1 if definition.is_key else definition.stack_limit
 	if slot != AUTO:
 		return _fill(slot, item, quantity, limit)
 

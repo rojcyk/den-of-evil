@@ -1,22 +1,65 @@
+#include "res://game/world/finish.gdshaderinc"
+
+varying vec3 local_position;
+varying vec3 local_normal;
+
+#ifndef PLAYER_SURFACE
 #include "res://game/world/horizon.gdshaderinc"
-
 uniform vec2 player_position;
-uniform float roughness;
+// Solid-colour materials supply an opaque swatch in place of vertex paint.
+uniform vec4 base_color : source_color = vec4(0.0);
+instance uniform bool wall_cutaway : instance_index(1) = false;
+// Pausable clock, height in metres and the energy of the local flame.
+instance uniform vec3 flame : instance_index(2) = vec3(0.0);
 
-varying vec3 world;
+varying vec2 world_xz;
+#endif
 
 void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// Keep the grain on the model when a door swings or a wall cuts away.
+	local_position = VERTEX;
+	local_normal = NORMAL;
+#ifndef PLAYER_SURFACE
+	if (base_color.a > 0.0) {
+		COLOR = base_color;
+	}
+	// UV2 stores the distance up each tongue and its individual phase.
+	// Keep the bases fixed on the wick or embers while the tips curl.
+	if (flame.y > 0.0 && UV2.y > 0.0) {
+		float rise = UV2.x;
+		float phase = UV2.y * TAU;
+		float drift = sin(6.7 * flame.x + phase - 2.0 * rise);
+		float flutter = sin(17.3 * flame.x + 3.0 * phase - 3.5 * rise);
+		float lift = 0.18 * sin(12.1 * flame.x + phase) + 0.09 * flutter + 0.5 * (flame.z - 1.0);
+		VERTEX.xz += flame.y * rise * rise * vec2(0.17 * drift + 0.08 * flutter, 0.1 * flutter);
+		VERTEX.y += flame.y * rise * lift;
+		COLOR.rgb *= vec3(1.0, flame.z + 0.18 * flutter, flame.z);
+	}
+	// Preserve the stone footing and compress the courses above it to a
+	// narrow cap. Keep their order so overlapping top surfaces don't fight.
+	if (wall_cutaway && VERTEX.y > 0.32) {
+		VERTEX.y = 0.32 + (VERTEX.y - 0.32) * 0.03;
+	}
+	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+#endif
 }
 
 void fragment() {
-	vec2 world_xz = world.xz;
-	if (!FRONT_FACING) {
-		NORMAL = -NORMAL;
+	// Choose the plane after interpolation. Blending projections across a
+	// smooth triangle stretches the pixels into streaks on rounded surfaces.
+	vec3 axis = abs(local_normal);
+	vec2 surface_position = axis.x > axis.z ? local_position.zy : local_position.xy;
+	if (axis.y > max(axis.x, axis.z)) {
+		surface_position = local_position.xz;
 	}
-	ALBEDO = COLOR.rgb;
-	ROUGHNESS = roughness;
-	METALLIC = 0.0;
-	SPECULAR = 0.5;
-	FOG = vec4(horizon_color.rgb, horizon_fade(world_xz - player_position));
+	vec3 color = finish_prop(COLOR, surface_position, UV);
+	// The paint supplies the entire base image. Only nearby lamps add light.
+	float fade = 0.0;
+#ifndef PLAYER_SURFACE
+	fade = horizon_fade(world_xz - player_position);
+	EMISSION = mix(color, horizon_color.rgb, fade);
+#else
+	EMISSION = color;
+#endif
+	ALBEDO = color * (1.0 - fade);
 }

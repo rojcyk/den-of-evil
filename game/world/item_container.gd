@@ -3,8 +3,6 @@ extends "res://game/world/interactable.gd"
 ## An interactable with its own inventory. The access action must stay
 ## available and in reach for as long as the actor uses the contents.
 
-const Inventory := preload("res://game/items/inventory.gd")
-
 var contents: Inventory
 var access_action: StringName
 var close_action: StringName

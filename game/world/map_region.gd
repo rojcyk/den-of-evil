@@ -3,11 +3,18 @@ extends Resource
 ## Lightweight catalog data. A terrain scene is only needed while loading a region.
 
 const Surface := preload("res://game/world/map_surface.gd")
+const Score := preload("res://game/audio/music_score.gd")
+const Cue := preload("res://game/audio/sound_cue.gd")
 
 @export var id: StringName
 @export var bounds: Rect2i
 @export_file("*.glb") var terrain_path: String
 @export var surfaces: Array[Surface] = []
+## Leave unset to continue the map score. An empty score gives a quiet region.
+@export var music: Score
+## Leave unset to continue the map ambience.
+@export_file("*.tscn") var ambience_path: String
+@export var audio_cues: Array[Cue] = []
 
 
 ## Index rectangles in world coordinates, without allocating tiles in the gaps.
@@ -67,6 +74,9 @@ class Index:
 		if layer == 0:
 			return has_point(tile)
 		return layer > 0 and layer < floors.size() and floors[layer].bounds.has_point(tile)
+
+	func layer_of(surface_id: StringName) -> int:
+		return _floor_ids.get(surface_id, -1)
 
 	func has_point(tile: Vector2i) -> bool:
 		return not at(tile).is_empty()

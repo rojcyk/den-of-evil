@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 64 64">
+  <!-- Three folds of parchment with a torn lower edge. -->
+  <path fill="#27191b" d="M1 13 22 3 42 11 63 3V51L42 61 22 53 1 61V36L4 33 1 31Z"/>
+  <path fill="#8b4526" d="M4 15 22 7 42 15 60 8V49L42 57 22 49 4 57Z"/>
+  <path fill="#f3b966" d="M5 16 22 8V46L15 49 13 46 12 50 5 53V36L9 32 5 29Z"/>
+  <path fill="#ffdf94" d="M5 16 22 8V12L9 18 5 26ZM17 19 22 14V46L18 48Z"/>
+  <path fill="#b96631" d="M22 8 42 16V54L22 46Z"/>
+  <path fill="#de8e46" d="M26 13 42 19V53L26 45Z"/>
+  <path fill="#ffcf77" d="M42 16 59 9V21L56 25 59 26V46L51 49 49 46 48 50 42 53Z"/>
+  <path fill="#fff1aa" d="M42 16 59 9V13L46 19V50L42 53Z"/>
+  <!-- Broken trail to a red cross. -->
+  <path fill="#70361f" d="M9 39 13 34 16 37 12 42ZM17 31 22 30 23 34 18 35ZM27 32 32 35 30 39 25 36ZM35 35 38 31 41 34 38 38Z"/>
+  <path fill="#76251b" d="M41 24 45 21 49 24 53 18 56 21 52 28 56 32 53 36 49 32 45 38 41 35 46 28Z"/>
+  <path fill="#d5351b" d="M42 24 45 22 49 26 54 19 55 21 51 28 55 32 53 33 49 30 44 36 42 34 47 28Z"/>
+</svg>

@@ -3,14 +3,47 @@ extends Node3D
 
 const Ground := preload("res://game/world/ground.gd")
 const Region := preload("res://game/world/map_region.gd")
+const PAINT := preload("res://game/world/paint.gdshader")
+const PAINT_DOUBLE := preload("res://game/world/paint_double.gdshader")
 const SAMPLE_SPACING := Ground.SAMPLE_SPACING
 const VIEW_LIMIT := 29.0  # Leave three tiles of headroom inside the prefetch band.
+const ROOF_MARGIN := 0.1
+
+# Cache the affected nodes once when a wall streams in. Its grid tiles or edges
+# never change. Only the visible height and mouse/touch picking are adjusted.
+class CutawayWall:
+	var area: Rect2
+	var sides: Vector2i
+	var meshes: Array[Node]
+	var layers: Dictionary[StaticBody3D, int] = {}
+	var cut := false
+
+	func _init(model: Node3D, footprint: Rect2, edges: Vector2i) -> void:
+		area = footprint.grow(ROOF_MARGIN)
+		sides = edges
+		meshes = model.find_children("*", "MeshInstance3D", true, false)
+		for body: StaticBody3D in model.find_children("*", "StaticBody3D", true, false):
+			layers[body] = body.collision_layer
+
+	func set_cut(value: bool) -> void:
+		if value == cut:
+			return
+		cut = value
+		for mesh: MeshInstance3D in meshes:
+			mesh.set_instance_shader_parameter(&"wall_cutaway", cut)
+		for body in layers:
+			body.collision_layer = 0 if cut else layers[body]
 
 var grid := ShaderMaterial.new()
 var raised: Dictionary[int, Ground] = {}
+## Only resident roofs. Cutaways follow the rendered player, including after a restore.
+var roofs: Dictionary[Node3D, Rect2] = {}
+var sheltered := false
+var _walls: Dictionary[Node3D, CutawayWall] = {}
 var _raised_bounds := AABB()
 var _region_bounds: Dictionary[StringName, AABB] = {}
-var _paint: Dictionary[Vector2, ShaderMaterial] = {}
+var _paint: Dictionary[Array, ShaderMaterial] = {}
+var _brushwork := load("res://game/world/brushwork.png") as Texture2D
 var _background: Color
 var regions: Dictionary[StringName, Ground] = {}
 var entries: Dictionary[StringName, Region] = {}
@@ -19,11 +52,17 @@ var bounds: Rect2i:
 	get: return coverage.bounds
 
 
+func _setup_material(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"brushwork", _brushwork)
+	material.set_shader_parameter(&"view_limit", VIEW_LIMIT)
+	material.set_shader_parameter(&"horizon_color", _background)
+
+
 func build(layout: Array[Region], show_road: bool, streamed := false) -> String:
 	if layout.is_empty():
 		return "A map needs at least one terrain region."
 	grid.shader = preload("res://game/world/grid.gdshader")
-	grid.set_shader_parameter("view_limit", VIEW_LIMIT)
+	_setup_material(grid)
 	grid.set_shader_parameter("show_road", show_road)
 	for entry in layout:
 		if not entry or String(entry.id).strip_edges().is_empty():
@@ -58,31 +97,56 @@ func set_background(color: Color) -> void:
 func follow(pos: Vector3, layer: int) -> void:
 	var point := Vector2(pos.x, pos.z)
 	grid.set_shader_parameter("player_position", point)
-	grid.set_shader_parameter("player_layer", layer)
 	for key in _paint:
 		_paint[key].set_shader_parameter("player_position", point)
+	sheltered = false
+	for roof in roofs:
+		roof.visible = layer != 0 or not roofs[roof].has_point(point)
+		sheltered = sheltered or not roof.visible
+	if _walls.is_empty() or not is_inside_tree():
+		return
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return
+	var eye := camera.global_position
+	for model in _walls:
+		var wall := _walls[model]
+		# Cut only when the camera is beyond this side of the room. An
+		# overhead camera can see the interior with every wall still standing.
+		var offset := eye - model.global_position
+		wall.set_cut(layer == 0 and wall.area.has_point(point) and (
+			offset.x * wall.sides.x > 0.0 or offset.z * wall.sides.y > 0.0))
+
+
+func add_cutaway_wall(model: Node3D, area: Rect2, sides: Vector2i) -> void:
+	_walls[model] = CutawayWall.new(model, area, sides)
+
+
+func forget_prop(model: Node3D) -> void:
+	roofs.erase(model)
+	_walls.erase(model)
 
 
 func apply_paint(root: Node3D) -> void:
-	# Only the authored matte, vertex-painted prop palette uses this shader.
-	# Share material variants without retaining the source meshes or scenes.
+	# Share matte material variants without retaining source meshes or scenes.
 	for visual: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		for i in visual.mesh.get_surface_count():
 			var source := visual.get_active_material(i) as StandardMaterial3D
-			if not source or not source.vertex_color_use_as_albedo or source.albedo_texture \
-					or source.albedo_color != Color.WHITE or source.metallic != 0.0 \
-					or source.vertex_color_is_srgb or source.transparency or source.emission_enabled \
+			if not source or source.albedo_texture or source.metallic != 0.0 \
+					or (source.vertex_color_use_as_albedo and (source.albedo_color != Color.WHITE or source.vertex_color_is_srgb)) \
+					or source.transparency or source.emission_enabled \
 					or source.normal_enabled or source.cull_mode == BaseMaterial3D.CULL_FRONT \
 					or source.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 				continue
-			var key := Vector2(source.roughness, source.cull_mode)
+			var key := [source.cull_mode]
+			if not source.vertex_color_use_as_albedo:
+				key.append(source.albedo_color)
 			if not _paint.has(key):
 				var material := ShaderMaterial.new()
-				material.shader = preload("res://game/world/paint_double.gdshader") \
-					if source.cull_mode == BaseMaterial3D.CULL_DISABLED else preload("res://game/world/paint.gdshader")
-				material.set_shader_parameter("roughness", source.roughness)
-				material.set_shader_parameter("view_limit", VIEW_LIMIT)
-				material.set_shader_parameter("horizon_color", _background)
+				material.shader = PAINT_DOUBLE if source.cull_mode == BaseMaterial3D.CULL_DISABLED else PAINT
+				_setup_material(material)
+				if not source.vertex_color_use_as_albedo:
+					material.set_shader_parameter(&"base_color", source.albedo_color)
 				_paint[key] = material
 			visual.set_surface_override_material(i, _paint[key])
 
@@ -143,6 +207,15 @@ static func _valid(piece: Ground, rect: Rect2i) -> bool:
 		and piece.get_node_or_null("Terrain") is MeshInstance3D and _has_collision(piece)
 
 
+func _bind_terrain(piece: Ground) -> MeshInstance3D:
+	# Stage the grid before painting any auxiliary scenery in the same scene.
+	piece.grid = grid
+	var terrain := piece.get_node("Terrain") as MeshInstance3D
+	terrain.material_override = grid
+	apply_paint(piece)
+	return terrain
+
+
 func attach(id: StringName, scene: PackedScene, staging := false) -> String:
 	var piece := _instantiate(scene)
 	if not piece:
@@ -155,7 +228,7 @@ func attach(id: StringName, scene: PackedScene, staging := false) -> String:
 		if regions.has(neighbor) and not _joined(piece, regions[neighbor]):
 			piece.free()
 			return "Region '%s' has a mismatched seam with '%s'." % [id, neighbor]
-	piece.grid = grid
+	_bind_terrain(piece)
 	piece.visible = not staging
 	if staging:
 		piece.process_mode = PROCESS_MODE_DISABLED
@@ -176,10 +249,7 @@ func attach_surface(id: StringName, offset: int, models: Dictionary) -> String:
 			upper.free()
 		return "Surface '%s' needs valid terrain matching its bounds and landings." % data.id
 	upper.layer = index
-	upper.grid = grid
-	var terrain := upper.get_node("Terrain") as MeshInstance3D
-	terrain.material_override = grid
-	apply_paint(upper)
+	var terrain := _bind_terrain(upper)
 	piece.add_child(upper)
 	raised[index] = upper
 	var box := terrain.get_aabb()

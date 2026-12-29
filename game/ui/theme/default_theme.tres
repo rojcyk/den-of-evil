@@ -12,6 +12,20 @@ _source = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='22' viewBo
   <circle cx='11' cy='11' r='7.5' fill='#c3ccd3'/>
 </svg>"
 
+[sub_resource type="DPITexture" id="VolumeKnob"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'>
+  <circle cx='10' cy='10' r='9' fill='#efbd78' stroke='#1e2832' stroke-width='2'/>
+</svg>"
+
+[sub_resource type="StyleBoxFlat" id="VolumeRail"]
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+bg_color = Color(0.285, 0.35, 0.403, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [sub_resource type="StyleBoxFlat" id="Frame"]
 content_margin_left = 12.0
 content_margin_top = 12.0
@@ -68,6 +82,38 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="MapRow"]
+content_margin_left = 14.0
+content_margin_right = 14.0
+bg_color = Color(0.135, 0.177, 0.222, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="MapHover"]
+content_margin_left = 14.0
+content_margin_right = 14.0
+bg_color = Color(0.185, 0.238, 0.294, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.38, 0.461, 0.537, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="MapActive"]
+content_margin_left = 14.0
+content_margin_right = 14.0
+bg_color = Color(0.238, 0.19, 0.149, 1)
+border_width_left = 3
+border_color = Color(0.94, 0.74, 0.47, 1)
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
 
 [sub_resource type="StyleBoxLine" id="RowDivider"]
 color = Color(0.29, 0.35, 0.405, 0.45)
@@ -168,6 +214,15 @@ InventoryPanel/styles/panel = SubResource("Frame")
 InventoryPanel/styles/stack_count = SubResource("StackCount")
 ItemDetail/base_type = &"TooltipLabel"
 ItemDetail/styles/normal = SubResource("Detail")
+MapChoice/base_type = &"Button"
+MapChoice/colors/font_disabled_color = Color(1, 0.82, 0.56, 1)
+MapChoice/font_sizes/font_size = 17
+MapChoice/styles/normal = SubResource("MapRow")
+MapChoice/styles/hover = SubResource("MapHover")
+MapChoice/styles/pressed = SubResource("MapActive")
+MapChoice/styles/disabled = SubResource("MapActive")
+MapSection/base_type = &"AccentLabel"
+MapSection/font_sizes/font_size = 14
 MenuAction/base_type = &"Button"
 ModalBackdrop/base_type = &"Panel"
 ModalBackdrop/styles/panel = SubResource("Backdrop")
@@ -181,6 +236,14 @@ PrimaryButton/styles/normal = SubResource("Primary")
 PrimaryButton/styles/pressed = SubResource("Primary")
 RowDivider/base_type = &"HSeparator"
 RowDivider/styles/separator = SubResource("RowDivider")
+SettingLabel/base_type = &"Label"
+SettingLabel/font_sizes/font_size = 19
+SettingVolume/base_type = &"HSlider"
+SettingVolume/icons/grabber = SubResource("VolumeKnob")
+SettingVolume/icons/grabber_highlight = SubResource("VolumeKnob")
+SettingVolume/styles/slider = SubResource("VolumeRail")
+SettingVolume/styles/grabber_area = SubResource("Primary")
+SettingVolume/styles/grabber_area_highlight = SubResource("PrimaryHover")
 SettingSwitch/base_type = &"CheckButton"
 SettingSwitch/font_sizes/font_size = 19
 SettingSwitch/icons/checked = SubResource("SwitchOn")
@@ -194,6 +257,8 @@ SettingsButton/colors/icon_hover_color = Color(0.8627451, 0.8980392, 0.9215686, 
 SettingsButton/colors/icon_hover_pressed_color = Color(1, 0.8078431, 0.5333333, 1)
 SettingsButton/colors/icon_normal_color = Color(0.8627451, 0.8980392, 0.9215686, 1)
 SettingsButton/colors/icon_pressed_color = Color(1, 0.8078431, 0.5333333, 1)
+SettingsOptions/base_type = &"VBoxContainer"
+SettingsOptions/constants/separation = 10
 SettingsRows/base_type = &"VBoxContainer"
 SettingsRows/constants/separation = 2
 Sidebar/base_type = &"Panel"

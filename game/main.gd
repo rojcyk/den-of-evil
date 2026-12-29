@@ -3,6 +3,7 @@ extends Node3D
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
 const WorldManager := preload("res://game/world/world_manager.gd")
 const CheckpointStore := preload("res://game/world/checkpoint_store.gd")
+const SaveLocation := preload("res://game/world/save_location.gd")
 const Location := preload("res://game/world/world_location.gd")
 const InteractionController := preload("res://game/world/interaction_controller.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
@@ -10,6 +11,7 @@ const ItemSession := preload("res://game/items/item_session.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractableView := preload("res://game/world/interactable_view.gd")
+const GroundItem := preload("res://game/world/ground_item.gd")
 const OrbitCamera := preload("res://game/camera/orbit_camera.gd")
 const MapInstance := preload("res://game/world/map_instance.gd")
 const RouteLine := preload("res://game/world/route_line.gd")
@@ -19,11 +21,17 @@ const MIN_WINDOW_SIZE := Vector2i(600, 400)
 const NO_HOVER := Vector2(1e6, 1e6)
 const SEAM_OFFSETS := [Vector2(0.1, 0.0), Vector2(0.0, 0.4), Vector2(0.3, 0.3)]
 
-enum Phase { STARTING, PLAYING, LOAD_FAILED, SAVING, SAVE_FAILED, QUITTING, SAVED }
+enum Phase {
+	STARTING, PLAYING, LOAD_FAILED, CONFIRM_ORIGINAL, LOADED,
+	SAVING, SAVE_FAILED, SELECTING_FOLDER, CONFIRM_QUIT, QUITTING, SAVED,
+}
 
 var saves := CheckpointStore.new()
+var save_location := SaveLocation.new()
 var phase := Phase.STARTING
 var can_quit := OS.get_name() != "iOS"
+var _save_problem := ""
+var _remember_folder := false
 var _auto_quit: bool
 var _back_quit: bool
 
@@ -37,12 +45,16 @@ var yard: MapInstance:
 	get: return manager.active_map
 
 var walk: GridWalk
+var _audio_region: Rect2i
 var ground: Ground
 var grid: ShaderMaterial
 var _previous_position := Vector2.ZERO
 var _notice := ""
 var _notice_center: Vector2
-var _on_raised_floor := false
+var _notice_layer := 0
+var _notice_on_ground_item := false
+var _outline_cell := Vector3i.ZERO
+var _outline_slope := Vector2.ZERO
 
 @onready var manager: WorldManager = $WorldManager
 @onready var hud: HUD = $HUD
@@ -50,26 +62,27 @@ var _on_raised_floor := false
 @onready var route: RouteLine = $RouteLine
 @onready var player: Node3D = $Player
 @onready var camera: OrbitCamera = $Player/Camera3D
-@onready var mannequin: Node3D = $Player/Mannequin
-@onready var _figure_parts := mannequin.find_children("*", "MeshInstance3D", true, false)
+@onready var figure: Node3D = $Player/Figure
+@onready var _figure_parts := figure.find_children("*", "MeshInstance3D", true, false)
 @onready var fps_label: Label = $HUD/FPS
 @onready var _notice_timer: Timer = $Notice
 
 
 func _ready() -> void:
-	for part: MeshInstance3D in _figure_parts:
-		part.material_overlay = preload("res://game/characters/occlusion_outline.tres")
+	hud.map_menu.populate(MapInstance.MAPS)
+	hud.map_menu.chosen.connect(_visit_map)
 	manager.map_changed.connect(_on_map_changed)
 	# Resume straight into the saved region. The default map may be far
 	# from the checkpoint and must never be materialized as a placeholder.
 	if saves.directory.is_empty():
 		saves.directory = _save_directory()
-	var problem := saves.resume(manager)
+	save_location.default_directory = saves.directory
+	var problem := _load_game()
 	if not OS.has_feature("mobile"):
 		get_window().min_size = MIN_WINDOW_SIZE
 	hud.preferences_changed.connect(_apply_preferences)
 	hud.items.bind(items)
-	hud.settings_opened.connect(_clear_hover)
+	hud.modal_opened.connect(_clear_hover)
 	hud.action_menu.chosen.connect(_interact)
 	hud.action_menu.ground_chosen.connect(_walk_to_location)
 	manager.session.resolved.connect(_show_result)
@@ -83,8 +96,12 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	get_tree().quit_on_go_back = false
 	hud.save_exit.pressed.connect(request_save_and_exit)
-	hud.save_primary.pressed.connect(_confirm_save_action)
-	hud.save_secondary.pressed.connect(_cancel_save_action)
+	hud.save_primary.pressed.connect(_on_save_primary)
+	hud.save_secondary.pressed.connect(_on_save_secondary)
+	hud.save_elsewhere.pressed.connect(_choose_save_folder)
+	hud.quit_without_saving.pressed.connect(_ask_to_quit)
+	hud.open_save_folder.pressed.connect(_open_save_folder)
+	hud.use_original_folder.pressed.connect(_ask_to_use_original)
 	_show_resume_result(problem)
 
 
@@ -100,7 +117,7 @@ func _save_directory() -> String:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if phase == Phase.LOAD_FAILED:
-			_cancel_save_action()
+			_on_save_secondary()
 		else:
 			request_save_and_exit()
 
@@ -111,16 +128,24 @@ func _exit_tree() -> void:
 		get_tree().quit_on_go_back = _back_quit
 
 
+func _load_game() -> String:
+	var problem := save_location.resolve(saves)
+	return saves.resume(manager) if problem.is_empty() else problem
+
+
 func _resume_game(recover := false) -> void:
 	phase = Phase.STARTING
-	var problem := saves.recover(manager) if recover else saves.resume(manager)
-	_show_resume_result(problem)
+	_show_resume_result(saves.recover(manager) if recover else _load_game())
 
 
 func _show_resume_result(problem: String) -> void:
 	if problem.is_empty():
-		hud.resume_game()
-		phase = Phase.PLAYING
+		var warning := save_location.finish_resume()
+		if not warning.is_empty():
+			phase = Phase.LOADED
+			hud.show_save_status("Game loaded", warning, "Quit", "Return to game")
+			return
+		_finish_load()
 		return
 	phase = Phase.LOAD_FAILED
 	var quit_label := "Quit" if can_quit else ""
@@ -134,13 +159,43 @@ func _show_resume_result(problem: String) -> void:
 		hud.show_save_status("Recover save", problem + "\nLoad the last verified save?", "Recover save", quit_label)
 	elif saves.can_start_new:
 		hud.show_save_status("Cannot load", problem + "\nYour files will be kept.", "Start new game", quit_label)
+	elif can_quit and save_location.using_alternate():
+		_save_problem = problem
+		hud.show_save_status("Cannot load", problem, "Retry", quit_label, HUD.SaveOptions.ORIGINAL_FOLDER)
 	else:
 		hud.show_save_status("Cannot load", problem, "Retry", quit_label)
 
 
-func request_save_and_exit() -> void:
-	if phase != Phase.PLAYING:
+func _finish_load() -> void:
+	hud.resume_game()
+	phase = Phase.PLAYING
+	if manager.relocated_on_load and yard.definition.map_id == &"asset_map":
+		_show_notice(null, "You moved to the Asset Map\nentrance. Your original save\nhas been kept.")
+	elif manager.blocked_on_load and manager.changes.retired_maps_on_load:
+		_show_notice(null, "You moved to the square.\nItems on retired maps stay\nin the original save.")
+	elif manager.blocked_on_load:
+		_show_notice(null, "Your old spot is blocked.\nYou moved to the square.\nOriginal save kept.")
+	elif manager.relocated_on_load:
+		_show_notice(null, "You moved to Ashwick\nwith your bag. Old map items\nstay in the original save.")
+	elif manager.changes.migrated_on_load:
+		_show_notice(null, "Old map contents stay\nin the original save.")
+
+
+func _ask_to_use_original() -> void:
+	if phase != Phase.LOAD_FAILED or not hud.use_original_folder.is_visible_in_tree():
 		return
+	phase = Phase.CONFIRM_ORIGINAL
+	hud.show_save_status("Switch folders?",
+		"You may load older progress or start a new game. Your other saves will be kept.",
+		"Cancel", "Use original folder")
+
+
+func request_save_and_exit() -> void:
+	if phase == Phase.PLAYING:
+		_save_and_exit()
+
+
+func _save_and_exit(parent_folder := "") -> void:
 	phase = Phase.SAVING
 	hud.show_save_status("Save and Exit", "Saving your game…")
 	# Finish any synchronous transfer or simulation tick and present the
@@ -150,41 +205,133 @@ func request_save_and_exit() -> void:
 	await tree.process_frame
 	if not is_inside_tree():
 		return
-	var problem := saves.commit(manager)
+	var problem := ""
+	if parent_folder.is_empty():
+		if not _remember_folder:
+			problem = save_location.check_current()
+		if problem.is_empty():
+			problem = saves.commit(manager)
+	else:
+		problem = saves.commit_elsewhere(manager, parent_folder)
 	if not problem.is_empty():
-		phase = Phase.SAVE_FAILED
-		hud.show_save_status("Save failed", problem, "Retry", "Return to game")
-	elif can_quit:
-		phase = Phase.QUITTING
-		tree.quit()
+		_show_save_failure(problem)
+		return
+	if not parent_folder.is_empty() or _remember_folder:
+		problem = save_location.remember(saves.directory)
+		_remember_folder = not problem.is_empty()
+		if _remember_folder:
+			phase = Phase.SAVED
+			hud.show_save_status("Game saved", problem, "Quit", "Return to game", HUD.SaveOptions.SAVED_COPY)
+			return
+	if can_quit:
+		_quit()
 	else:
 		# iOS leaves closing the app to the player.
 		phase = Phase.SAVED
 		hud.show_save_status("Game saved", "You can now close the app.", "", "Return to game")
 
 
-func _confirm_save_action() -> void:
+func _show_save_failure(problem: String) -> void:
+	_save_problem = problem
+	phase = Phase.SAVE_FAILED
+	var options := HUD.SaveOptions.DESKTOP_FAILURE if can_quit else HUD.SaveOptions.NONE
+	hud.show_save_status("Save failed", problem, "Retry", "Return to game", options)
+
+
+func _open_save_folder() -> void:
+	if phase != Phase.SAVED or not _remember_folder:
+		return
+	if OS.shell_show_in_file_manager(ProjectSettings.globalize_path(saves.current_path)) != OK:
+		hud.save_message.text = "Find your copy in the folder you chose, under " + saves.directory.get_file()
+
+
+func _choose_save_folder() -> void:
+	if phase != Phase.SAVE_FAILED or not can_quit:
+		return
+	phase = Phase.SELECTING_FOLDER
+	hud.show_save_status("Save elsewhere", "Choose a folder for a new copy of this game.")
+	if _open_folder_dialog() != OK:
+		_show_save_failure("Could not open the folder picker.")
+
+
+func _open_folder_dialog() -> Error:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		return ERR_UNAVAILABLE
+	return DisplayServer.file_dialog_show("Choose a folder for your new save",
+		OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), "", false,
+		DisplayServer.FILE_DIALOG_MODE_OPEN_DIR, [], _on_folder_selected)
+
+
+func _on_folder_selected(selected: bool, paths: PackedStringArray, _filter: int) -> void:
+	if phase != Phase.SELECTING_FOLDER or not is_inside_tree():
+		return
+	if not selected or paths.is_empty() or paths[0].is_empty():
+		_show_save_failure(_save_problem)
+		return
+	_save_and_exit(paths[0])
+
+
+func _ask_to_quit() -> void:
+	if phase != Phase.SAVE_FAILED or not can_quit:
+		return
+	phase = Phase.CONFIRM_QUIT
+	# Cancel occupies the previous quit button's row, so a second click is safe.
+	hud.show_save_status("Quit the game?", "You will lose all progress since your last save.",
+		"Cancel", "Quit without saving")
+
+
+func _on_save_primary() -> void:
 	if phase == Phase.SAVE_FAILED:
-		phase = Phase.PLAYING
-		request_save_and_exit()
+		_save_and_exit()
+	elif phase == Phase.CONFIRM_QUIT:
+		_show_save_failure(_save_problem)
+	elif phase == Phase.CONFIRM_ORIGINAL:
+		_show_resume_result(_save_problem)
+	elif phase in [Phase.SAVED, Phase.LOADED] and can_quit:
+		_quit()
 	elif phase == Phase.LOAD_FAILED:
 		_resume_game(not saves.recovery_path.is_empty() or saves.can_start_new)
 
 
-func _cancel_save_action() -> void:
-	if phase == Phase.SAVE_FAILED or phase == Phase.SAVED:
+func _on_save_secondary() -> void:
+	if phase == Phase.LOADED:
+		_finish_load()
+	elif phase in [Phase.SAVE_FAILED, Phase.SAVED]:
 		hud.resume_game()
 		phase = Phase.PLAYING
-	elif phase == Phase.LOAD_FAILED and can_quit:
-		phase = Phase.QUITTING
-		get_tree().quit()
+	elif phase == Phase.CONFIRM_ORIGINAL and can_quit:
+		phase = Phase.STARTING
+		# A missing or unreadable alternate may already have populated its file list.
+		saves = CheckpointStore.new()
+		save_location.use_original(saves)
+		_show_resume_result(saves.resume(manager))
+	elif phase in [Phase.LOAD_FAILED, Phase.CONFIRM_QUIT] and can_quit:
+		_quit()
+
+
+func _quit() -> void:
+	phase = Phase.QUITTING
+	get_tree().quit()
+
+
+func _visit_map(id: StringName) -> void:
+	if phase != Phase.PLAYING or not hud.map_menu.is_visible_in_tree() or hud.panel.visible:
+		return
+	var problem := manager.visit_map(id)
+	if not problem.is_empty():
+		hud.map_menu.show_error(problem)
+	else:
+		hud.close_maps()
 
 
 func _on_map_changed() -> void:
+	hud.map_menu.set_current(yard.destination_id())
+	camera.set_grid_alignment(yard.definition.align_camera_to_grid)
 	$WorldPointer.cancel()
 	hud.action_menu.hide()
 	world.region_detached.connect($WorldPointer.cancel_region)
 	world.region_detached.connect(hud.action_menu.cancel_region)
+	world.ground_spawned.connect(_on_ground_spawned)
 	hud.action_hint.hide()
 	hud.items.cancel_gesture()
 	_clear_notice()
@@ -192,14 +339,36 @@ func _on_map_changed() -> void:
 	ground.set_background($WorldEnvironment.environment.background_color)
 	route.set_background($WorldEnvironment.environment.background_color)
 	grid = ground.grid
+	if walk:
+		walk.opened_door.disconnect(_on_door_opened)
 	walk = actor.walk
+	walk.opened_door.connect(_on_door_opened)
+	_follow_region(true)
 	if OS.is_debug_build():
 		walk.block_actors = hud.actor_collision.button_pressed
 	_previous_position = walk.position
+	_outline_cell = Vector3i(0, 0, -1)
 	_place_player(walk.position)
 	player.reset_physics_interpolation()
 	_clear_hover()
 	_apply_preferences()
+
+
+func _follow_region(entering_map := false) -> void:
+	if not entering_map and _audio_region.has_point(walk.tile):
+		return
+	var region := ground.entries[ground.coverage.at(walk.tile)]
+	_audio_region = region.bounds
+	$Cues.set_cues(yard.definition.audio_cues, region.audio_cues)
+	$Music.set_score(region.music if region.music else yard.definition.music)
+	$Ambience.set_area(region.ambience_path if region.ambience_path else yard.definition.ambience_path)
+	if not entering_map:
+		$Cues.trigger(&"EnterRegion", region.id)
+
+
+func _on_door_opened(door: Interactable) -> void:
+	_follow_region()
+	$Cues.trigger(&"Open", door.placement_id)
 
 
 func _clear_hover() -> void:
@@ -210,18 +379,36 @@ func _clear_hover() -> void:
 func _place_player(pos: Vector2) -> void:
 	var layer := walk.layer_at(pos)
 	player.position = Vector3(pos.x, ground.height_at(pos, layer), pos.y)
-	var raised := layer != 0
-	if raised != _on_raised_floor:
-		_on_raised_floor = raised
-		for part: MeshInstance3D in _figure_parts:
-			part.set_instance_shader_parameter(&"on_raised_floor", raised)
+	_update_outline_floor(pos, walk.upper_step_layer())
 	ground.follow(player.position, layer)
+	$Ambience.set_sheltered(ground.sheltered)
 	elevation.text = "Elevation %+.2f" % player.position.y
 
 
+func _update_outline_floor(pos: Vector2, layer: int) -> void:
+	# A foot can overlap a ramp before the player's center crosses its seam.
+	var cell := Vector3i(roundi(pos.x), roundi(pos.y), layer) if layer else Vector3i.ZERO
+	if cell == _outline_cell:
+		return
+	_outline_cell = cell
+	var slope := ground.raised[layer].tile_slope(Vector2i(cell.x, cell.y)) if layer else Vector2.ZERO
+	if slope.is_equal_approx(_outline_slope):
+		return
+	_outline_slope = slope
+	for part: MeshInstance3D in _figure_parts:
+		part.set_instance_shader_parameter(&"floor_slope", slope)
+
+
 func _apply_preferences() -> void:
+	$Music.set_music_volume(hud.music_volume.ratio)
+	$Cues.set_effects_volume(hud.effects_volume.ratio)
+	$Ambience.set_enabled(hud.effects_volume.ratio > 0.0)
+	RenderingServer.global_shader_parameter_set(&"pixel_textures", hud.pixel_textures.button_pressed)
 	if not grid:
 		return
+	var outline := preload("res://game/characters/occlusion_outline.tres") if hud.player_outline.button_pressed else null
+	for part: MeshInstance3D in _figure_parts:
+		part.material_overlay = outline
 	grid.set_shader_parameter(&"show_grid", hud.grid_toggle.button_pressed)
 	_update_route()
 
@@ -271,19 +458,36 @@ func _walk_to_location(goal: Location) -> void:
 
 
 func _interact(target: Interactable, action: StringName, location: Location) -> void:
-	if location.surface != world.surface or not actor.accepts_interaction(target, location):
+	if world.surfaces.layer_for(location, true) < 0 or not actor.accepts_interaction(target, location):
 		return
 	_clear_notice()
 	actor.interact(target, action, location)
 	_update_route()
 
 
-func _show_result(target: Interactable, _action: StringName, result: Interactable.Result) -> void:
+func _on_ground_spawned(target: Interactable) -> void:
+	# Only loose stacks come from Drop. Spawning a loot bag is silent.
+	if target.primary_action() == &"Take":
+		_show_result(target, &"Drop", Interactable.Result.new(true, "Dropped %s" % target.title.to_lower()))
+
+
+func _show_result(target: Interactable, action: StringName, result: Interactable.Result) -> void:
+	if result.success:
+		# The final step can resolve an action before the physics tick returns.
+		_follow_region()
+		var travel := target is InteractionController.Passage
+		$Cues.trigger(action, target.placement_id if target else &"", manager.map_changed if travel else Signal())
 	if result.message.is_empty():
 		_clear_notice()
 		return
-	_notice = result.message
+	_show_notice(target, result.message)
+
+
+func _show_notice(target: Interactable, message: String) -> void:
+	_notice = message
 	_notice_center = target.hint_center(walk.tile) if target else walk.position
+	_notice_layer = target.layer if target else walk.layer
+	_notice_on_ground_item = target is GroundItem
 	_notice_timer.start()
 	_update_hint(null)
 
@@ -340,6 +544,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_previous_position = walk.position
 	manager.advance(delta)
+	_follow_region()
 
 
 func _process(_delta: float) -> void:
@@ -349,7 +554,7 @@ func _process(_delta: float) -> void:
 	var pos := _previous_position.lerp(walk.position, Engine.get_physics_interpolation_fraction())
 	_place_player(pos)
 	if walk.direction != Vector2i.ZERO:
-		mannequin.rotation.y = atan2(-walk.direction.x, -walk.direction.y)
+		figure.rotation.y = atan2(-walk.direction.x, -walk.direction.y)
 
 	# The floor moves under a stationary pointer as the camera follows the player.
 	var mouse := get_viewport().get_mouse_position()
@@ -358,6 +563,8 @@ func _process(_delta: float) -> void:
 			and get_viewport().get_visible_rect().has_point(mouse)):
 		selection = _pick(mouse)
 	_update_hint(selection)
+	if hud.ground_labels.visible:
+		hud.ground_labels.refresh(yard.ground_items, camera, pos)
 	_update_grid(selection)
 	_update_route()
 
@@ -376,17 +583,35 @@ func _update_grid(selection: WorldPick) -> void:
 func _update_hint(selection: WorldPick) -> void:
 	var label := hud.action_hint
 	var target: Interactable = selection.primary if selection else null
-	if _notice.is_empty() and (not target or hud.action_menu.visible):
+	if _notice.is_empty() and (not target or hud.action_menu.visible
+			or (target is GroundItem and hud.ground_labels.visible)):
 		label.hide()
 		return
 	# An action result always takes priority over a different hovered target.
 	var center := _notice_center if not _notice.is_empty() else target.hint_center(selection.tile)
-	var point := Vector3(center.x, ground.height_at(center) + 1.85, center.y)
+	var layer := _notice_layer if not _notice.is_empty() else target.layer
+	var point := Vector3(center.x, ground.height_at(center, layer), center.y)
 	label.text = _notice if not _notice.is_empty() else target.hint()
 	label.reset_size()
-	var anchor := camera.unproject_position(point)
+	var anchor := camera.unproject_position(point + Vector3.UP * 1.85)
 	var bounds := get_viewport().get_visible_rect().grow(-6)
+	# Keep the toolbar clear, borrowing only the space a wide hint needs.
+	var inset := minf(hud.items.layout.left_edge, maxf(0.0, bounds.size.x - label.size.x))
+	bounds = bounds.grow_side(SIDE_LEFT, -inset)
+	var on_item := _notice_on_ground_item if not _notice.is_empty() else target is GroundItem
+	if on_item:
+		# Looking straight down, height alone gives no screen clearance.
+		# Reserve the projected prop radius plus a small gap at every zoom.
+		var floor_y := camera.unproject_position(point).y
+		var edge_y := camera.unproject_position(point + camera.global_basis.y * 0.26).y
+		var gap := floor_y - edge_y + 6.0
+		anchor.y = minf(anchor.y, floor_y - gap)
+		if floor_y - gap - label.size.y < bounds.position.y:
+			anchor.y = floor_y + gap + label.size.y
 	label.position = (anchor - Vector2(label.size.x / 2.0, label.size.y)).clamp(
 		bounds.position, bounds.end - label.size)
-	# Only a resolved command may temporarily draw over the inventory.
-	label.visible = not camera.is_position_behind(point) and (not _notice.is_empty() or not hud.covered_by_items(label))
+	# A result can overlay inventory panels, but never an active choice or description.
+	var rect := label.get_global_rect()
+	label.visible = not camera.is_position_behind(point) and not hud.items.detail_overlaps(rect) \
+		and not (hud.action_menu.visible and hud.action_menu.get_global_rect().intersects(rect)) \
+		and (not _notice.is_empty() or not hud.covered_by_items(label))

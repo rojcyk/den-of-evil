@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with Godot --headless --script res://tests/run.gd -- region_stream.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
 const Map := preload("res://game/world/map_instance.gd")
@@ -13,6 +14,7 @@ const Changes := preload("res://game/world/world_changes.gd")
 const Items := preload("res://game/items/catalog.gd")
 const Graph := preload("res://game/world/grid_graph.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const YARD := &"yard"
 const ROAD := &"toll_road"
 const APPROACH := &"toll_approach"
@@ -32,6 +34,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -62,11 +65,13 @@ func _round_trip() -> void:
 	var chest := _game.yard.chest
 	var old_chest: WeakRef = weakref(chest)
 	var old_piece: WeakRef = weakref(_game.ground.regions[YARD])
-	if not _record(await _open(chest) and _game.items.take_all() == 100,
-			"Take All moves the only stock into the player bag"):
+	if not _record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 101
+			and _game.items.bag.quantity_at(0) == 100 and _game.items.bag.has_item(YardFixture.HOUSE_KEY),
+			"Take All moves the coins and house key into the player bag"):
 		return
-	chest.perform(&"Close")
-	chest.perform(&"Lock")
+	if not _record(YardFixture.resolve(_game, chest, &"Close") and YardFixture.resolve(_game, chest, &"Lock"),
+			"Close and lock the yard chest using the retained chest key"):
+		return
 	chest = null
 	_game.world.remove_target(_game.yard.targets_by_id[GONE])
 
@@ -326,16 +331,6 @@ func _unmount() -> void:
 		await process_frame
 		_game = null
 	paused = false
-
-
-func _open(chest: Chest) -> bool:
-	if not _game.actor.interact(chest, &"Open"):
-		return false
-	for i in 450:
-		if _game.items.container == chest:
-			return true
-		await physics_frame
-	return false
 
 
 func _walk(tile: Vector2i) -> bool:

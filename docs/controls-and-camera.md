@@ -4,22 +4,26 @@ Use the mouse on Windows and macOS and touch on iOS. The player points to a dest
 
 ## Input mapping
 
-The working bindings follow the Old School RuneScape interaction model. The same action should be reachable in a narrow desktop window, on a landscape phone and on a portrait phone.
+The working bindings follow the Old School RuneScape interaction model. The same action should be reachable in a narrow desktop window, on a landscape phone and on a portrait phone. All actions needed for play must remain accessible with the primary input device.
 
 | Intent | Desktop | iOS |
 | --- | --- | --- |
 | Move to a tile | Left click the visible floor | Tap the visible floor |
 | Perform a target's default action | Left click the target | Tap the target |
 | Show contextual actions | Right click | Long press |
+| Show [ground item names](items-and-loot.md#ground-items-and-pickups) | Hold either Alt key | — |
 | Open or close [Inventory](items-and-loot.md#inventory-and-chest-contents) | Click the backpack | Tap the backpack |
-| Move [Inventory, a container or Settings](platforms-and-ui.md#movable-windows) | Drag the title bar | Drag the title bar with one finger |
+| Open or close [Maps](world.md#choose-a-map) | Press M or click the folded map below the backpack | Tap the folded map below the backpack |
+| Move [Inventory, a container, Maps or Settings](platforms-and-ui.md#movable-windows) | Drag the title bar | Drag the title bar with one finger |
 | Orbit the player | Hold the middle mouse button and drag horizontally, or use the Left and Right arrows | Horizontal swipe |
 | Tilt the view | Hold the middle mouse button and drag vertically, or use the Up and Down arrows | Vertical swipe |
 | Zoom in or out | Scroll wheel | Pinch |
 | Switch between walking and running | Click the toggle | Tap the toggle |
 | Replace a pending action | Issue a new command | Issue a new command |
 
-On desktop, Escape cancels an active window drag. Otherwise it can close Settings. All actions needed for play must remain accessible with the primary input device.
+Use **×** to close Maps or Settings. On desktop, Escape cancels an active window drag first. Otherwise it closes the open dialog. Change the Maps shortcut under **Project Settings → Input Map** using `toggle_maps`.
+
+Release Alt to hide ground item names. If both Alt keys are down, the names stay visible until you release both. Change the binding under **Project Settings → Input Map** using `show_ground_items`.
 
 Edit the four `camera_orbit_*` and `camera_tilt_*` actions in **Project Settings → Input Map** to change the arrow bindings. A press starts camera motion only if the UI passes it through. Releasing the key stops the input even over a control.
 
@@ -31,13 +35,15 @@ Keep the player centered as the character moves. The camera can orbit continuous
 
 On desktop, drag up with the middle mouse button or hold Up to lower the camera to 22.5° above the ground. Drag down or hold Down to raise it to 90° directly overhead. You can still rotate the view while looking straight down. The perspective camera keeps the same focal length and zoom throughout the tilt. Scroll up to zoom in or down to zoom out. A larger window shows more of the world at the same scale.
 
+Selecting the [Asset Map](ashwick.md#asset-map) aligns the camera with the rows. You can still orbit, tilt and zoom. Returning to Ashwick restores the horizontal angle you used before entering the gallery during that session.
+
 The [horizon](graphics.md#streaming-horizon) follows the player. At a shallow angle or wide zoom, distant ground and objects fade out between 22 and 29 tiles away. Zooming out leaves that distance unchanged. Click or tap closer ground to bring the next stretch of road into view.
 
 Distinguish a tap from a swipe, pinch or long press. For example, lifting a finger after orbiting the camera should not send the player walking. Choosing a menu action or pressing the run toggle should not also select the ground behind the UI.
 
 ## Selection feedback
 
-On the [yard bridge](world.md#cross-the-bridge), aim at the visible deck or the road below. Tilt the camera to separate them. Looking down from overhead, the opening around a player underneath the bridge lets you select the road. The hover highlight and destination marker each appear only on their own floor.
+In the [yard bridge fixture](world.md#cross-the-bridge), clicking or tapping the deck from overhead selects the deck, even over the [player outline](settings-and-debug.md#display-switches). To select the road below, tilt or orbit until you can see the road and aim there. The hover highlight and destination marker each appear only on their own floor.
 
 Use subtle feedback for the destination and interactable targets, with hover feedback where a pointer is available. Touch users must be able to choose actions without hovering. The [Grid switch](settings-and-debug.md#display-switches) shows or hides grid lines without affecting hover feedback or the destination marker.
 

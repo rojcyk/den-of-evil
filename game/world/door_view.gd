@@ -1,8 +1,8 @@
 extends "res://game/world/interactable_view.gd"
 
 const Door := preload("res://game/world/door.gd")
-const MODEL := "res://game/world/obstacles/door.glb"
-const HOUSE_MODEL := "res://game/world/obstacles/house_door.glb"
+const MODEL := "res://game/world/village/chapel_door.glb"
+const HOUSE_MODEL := "res://game/world/village/cottage_door.glb"
 
 
 func _init(state: Door, scene: PackedScene = null) -> void:

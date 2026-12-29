@@ -1,8 +1,10 @@
 # Den of Evil
 
-Den of Evil is an offline, single-player 3D action RPG built in Godot 4. The player explores a dark, gothic medieval world, fights demons and confronts spreading corruption. The [planned world](world.md#planned-world) has one large, continuous handcrafted surface map and smaller instanced dungeons. The game loads nearby regions and releases distant content as the player travels.
+Den of Evil is an offline, single-player 3D action RPG built in Godot 4. As corruption spreads through a gothic medieval world, the player fights demons, the undead and corrupted animals. The [planned world](world.md#planned-world) has one large, continuous handcrafted surface map and smaller instanced dungeons. The game loads nearby regions and releases distant content as the player travels.
 
-Diablo II and Path of Exile inform the atmosphere and sense of adventure. Old School RuneScape (OSRS) informs how the player points at a destination, inspects an object and chooses an action. Den of Evil keeps the square grid and uses continuous movement, automatic basic attacks and manually activated abilities.
+The [world's mood](../skills/world-mood/SKILL.md) draws on Diablo II through IV and both Path of Exile games. Most people have lost hope, and the cost of survival shows in their clothes, tools and homes. The [art direction](../skills/visual-design/SKILL.md) pairs realistically proportioned low-poly models with the pixel art seen in [Ashwick's Pixel finish](ashwick.md#pixel-finish).
+
+Old School RuneScape (OSRS) informs how the player points at a destination, inspects an object and chooses an action. Den of Evil keeps the square grid and uses continuous movement, automatic basic attacks and manually activated abilities.
 
 These pages describe the agreed design. They do not imply that a feature is implemented. Examples illustrate the rules. Features marked as future options are outside the initial scope.
 
@@ -11,6 +13,7 @@ These pages describe the agreed design. They do not imply that a feature is impl
 | Area | Decisions |
 | --- | --- |
 | [Architecture](architecture.md) | Core rules, extensible content, internal modules and optional features |
+| [Ashwick](ashwick.md) | Village tour, storage cellar, Asset Map and editable world kit |
 | [World](world.md) | Open surface world, streaming, dungeon instances, elevation and future generation |
 | [World implementation plan](world-plan.md) | Steps for streaming, Save and Exit, recovery, multiple surfaces and dungeons |
 | [Grid and occupancy](grid-and-occupancy.md) | Logical positions, irregular footprints, rotation and collision |

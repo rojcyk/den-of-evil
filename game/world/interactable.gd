@@ -9,6 +9,7 @@ signal actions_changed
 signal state_changed
 signal removed
 
+const Inventory := preload("res://game/items/inventory.gd")
 const SINGLE_CELL: Dictionary[Vector2i, bool] = {}
 const NO_CONTEXT: Array[Vector2i] = []
 
@@ -20,7 +21,11 @@ class Result:
 		success = ok
 		message = text
 
+## An authored pickup can leave the live map index before its result is sent.
+## Loose drops and other runtime targets have no placement ID.
+var placement_id: StringName
 var tile: Vector2i
+var layer := 0
 var facing: Vector2i
 var center: Vector2
 var title: String
@@ -56,6 +61,12 @@ func _init(cell: Vector2i, axis: Vector2i, label: String,
 @abstract func actions() -> Array[StringName]
 @abstract func action_cells(action: StringName) -> Array[Vector2i]
 @abstract func perform(action: StringName) -> Result
+
+
+# Inventory-dependent actions receive the acting character's current bag
+# only after the approach has completed and the action is still valid.
+func perform_for(action: StringName, _bag: Inventory) -> Result:
+	return perform(action)
 
 
 func primary_action() -> StringName:

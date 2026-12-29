@@ -2,9 +2,11 @@ extends SceneTree
 ## Opt in with --script res://tests/measure_journeys.gd -- 3
 ## Use --headless --fixed-fps 60 for a quick lifecycle check, never for FPS claims.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
 const Stream := preload("res://game/world/region_stream.gd")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const WEST := Vector2i(-5, 9)
 const EAST := Vector2i(75, 9)
 const ROADS := [&"toll_approach", &"toll_road", &"east_road"]
@@ -41,6 +43,7 @@ var _lap := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -156,18 +159,11 @@ func _unmount() -> bool:
 
 
 func _loot() -> bool:
+	await physics_frame
 	var chest := _game.yard.chest
-	if not chest or not _game.actor.interact(chest, &"Open"):
+	if not YardFixture.open_yard_chest(_game) or _game.items.take_all() != 101:
 		return false
-	for tick in 600:
-		if _game.items.container == chest:
-			if _game.items.take_all() != 100:
-				return false
-			chest.perform(&"Close")
-			chest.perform(&"Lock")
-			return true
-		await physics_frame
-	return false
+	return YardFixture.resolve(_game, chest, &"Close") and YardFixture.resolve(_game, chest, &"Lock")
 
 
 func _travel(end: Vector2i) -> bool:
@@ -300,8 +296,11 @@ func _check(end: Vector2i) -> bool:
 			return _fail("Distant region %s retained." % id)
 	var chest := _game.yard.chest
 	var bag := _game.items.bag
-	if bag.used() != 1 or bag.item_at(0) != &"coins" or bag.quantity_at(0) != 100 or _game.items.container:
-		return _fail("Expected only the 100 looted coins in slot zero and no open container.")
+	if (bag.used() != 3 or bag.item_at(0) != &"coins" or bag.quantity_at(0) != 100
+			or bag.item_at(1) != YardFixture.HOUSE_KEY or bag.quantity_at(1) != 1
+			or bag.item_at(bag.capacity - 1) != YardFixture.CHEST_KEY or bag.quantity_at(bag.capacity - 1) != 1
+			or _game.items.container):
+		return _fail("Expected the 100 looted coins, both keys in their exact slots and no open container.")
 	if end == WEST and (not chest or not chest.locked or chest.is_open or chest.contents.used() != 0):
 		return _fail("Chest state changed.")
 	if end == EAST and (chest or ResourceLoader.has_cached(CHEST_MODEL)):

@@ -1,12 +1,14 @@
 extends SceneTree
 ## Run with godot --headless --script res://tests/run.gd -- world_snapshot.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
 const Chest := preload("res://game/world/chest.gd")
 const Door := preload("res://game/world/door.gd")
 const Items := preload("res://game/items/catalog.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const YARD := &"test_yard"
 const FORK := &"toll_fork"
 const COINS := &"coins"
@@ -24,6 +26,7 @@ var _failing := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -106,10 +109,13 @@ func _write_checkpoint() -> void:
 	var bag := _game.items.bag
 	var chest := _game.yard.chest
 	var stone := _game.yard.targets_by_id[STONE] as Door
-	if not _record(_open(chest) and _game.items.take_all() == 100, "Loot all 100 coins in the yard"):
+	if not _record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 101
+			and bag.quantity_at(0) == 100 and bag.has_item(YardFixture.HOUSE_KEY),
+			"Unlock the yard chest and loot its 100 coins and house key"):
 		return
-	chest.perform(&"Close")
-	chest.locked = true
+	if not _record(YardFixture.resolve(_game, chest, &"Close") and YardFixture.resolve(_game, chest, &"Lock"),
+			"Close and lock the yard chest with the retained key"):
+		return
 	stone.perform(&"Close")
 	stone.locked = true
 	_game.world.remove_target(_game.yard.targets_by_id[EDGE])
@@ -168,7 +174,7 @@ func _read_checkpoint() -> void:
 	var previous_actor := _game.actor
 	var previous_world := _game.world
 	var previous_chest := _game.yard.chest
-	if not _record(bag.used() == 0 and _game.yard.definition.map_id == YARD and _open(previous_chest),
+	if not _record(bag.used() == 0 and _game.yard.definition.map_id == YARD and YardFixture.open_yard_chest(_game),
 			"The reader starts a fresh game with active access to a different chest"):
 		return
 	var path := _folder.path_join("checkpoint.doe")
@@ -190,7 +196,8 @@ func _read_checkpoint() -> void:
 	Items.items[COINS].stack_limit = initial_limit
 	if not success:
 		return
-	_record(_game.items.bag == bag and bag.used() == 2 and bag.quantity_at(0) == 100
+	_record(_game.items.bag == bag and bag.used() == 4 and bag.quantity_at(0) == 100
+		and bag.has_item(YardFixture.CHEST_KEY) and bag.has_item(YardFixture.HOUSE_KEY)
 		and bag.quantity_at(EXTRA_SLOT) == 17 and not _game.items.container
 		and not _game.hud.items.container.visible and not _game.walk.is_moving()
 		and _game.walk.position == Vector2(FORK_TILE) and not _game.route.visible,
@@ -221,8 +228,7 @@ func _read_checkpoint() -> void:
 		"The unloaded yard restores the empty locked chest, locked stone door and permanently removed edge door")
 	var saved_yard := manager.snapshot()
 	stone.locked = false
-	_game.yard.chest.locked = false
-	if _record(_open(_game.yard.chest), "Have open chest access before testing failed restores"):
+	if _record(YardFixture.open_yard_chest(_game), "Have open chest access before testing failed restores"):
 		_check_rejections(path, saved_yard)
 
 

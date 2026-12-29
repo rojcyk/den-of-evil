@@ -1,9 +1,10 @@
 extends SceneTree
 ## Run with Godot --headless --script res://tests/run.gd -- footprint.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Actor := preload("res://game/world/interaction_controller.gd")
 const Game := preload("res://game/main.gd")
-const YardScene := preload("res://game/world/test_yard.tscn")
+const YardScene := preload("res://tests/fixtures/test_yard.tscn")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractableView := preload("res://game/world/interactable_view.gd")
 const MainScene := preload("res://game/main.tscn")
@@ -52,6 +53,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 

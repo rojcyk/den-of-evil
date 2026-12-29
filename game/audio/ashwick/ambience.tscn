@@ -1,0 +1,32 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/audio/ambient_sound.gd" id="1_sound"]
+[ext_resource type="AudioStream" path="res://game/audio/ashwick/wind.ogg" id="2_wind"]
+[ext_resource type="AudioStream" path="res://game/audio/ashwick/wolf.ogg" id="6_wolf"]
+[ext_resource type="Script" path="res://game/audio/wind.gd" id="7_wind"]
+
+[sub_resource type="AudioStreamRandomizer" id="DistantCall"]
+playback_mode = 1
+random_pitch = 1.04
+random_volume_offset_db = 1.5
+streams_count = 1
+stream_0/stream = ExtResource("6_wolf")
+
+[node name="Outdoors" type="Node"]
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_wind")
+volume_db = -2.0
+bus = &"Ambience"
+playback_type = 1
+script = ExtResource("7_wind")
+
+[node name="Wolf" type="AudioStreamPlayer" parent="."]
+stream = SubResource("DistantCall")
+bus = &"Ambience"
+playback_type = 1
+script = ExtResource("1_sound")
+interval = Vector2(240, 540)
+
+[node name="Timer" type="Timer" parent="Wolf"]
+one_shot = true

@@ -2,28 +2,53 @@
 
 ## Inventory and chest contents
 
-Select the backpack at the top of the left menu to open **Inventory**. The starter bag has 20 slots in four columns and five rows. It starts empty. Open the [chest in the test yard](interactions.md#test-yard) to see both panels. Its eight slots start with one stack of 100 coins.
+Select the backpack at the top of the left menu to open **Inventory**. The starter bag has 20 slots in four columns and five rows. It starts empty. Open the [chest in the test yard](interactions.md#test-yard) to see both panels. Its eight slots start with a stack of 100 coins and a separate house key.
 
 | Action | How to use it |
 | --- | --- |
 | Inspect | Hover, right-click or press and hold a stack to see its name, quantity and description. With only Inventory open, a click or tap also inspects. |
+| [Drop](#ground-items-and-pickups) | With only Inventory open, click or tap your stack, then select **Drop**. Right-clicking or holding your stack also shows **Drop**, even with a container open. |
 | Take or deposit | With both panels open, click or tap a stack to move it to the other panel. |
 | Choose a slot | Drag a stack with the mouse or one finger to a visible slot in the same panel or the other panel. A window covering a slot blocks drops onto it. |
 | Take All | Move as much as fits from the chest into Inventory. The button disables when the chest is empty. |
 | Close Chest | Select × on Chest to shut the lid and leave Inventory open. |
 | Close Inventory | Select × on Inventory or the backpack, or press Escape on desktop. This also closes any open chest and its lid. |
 
-Coins stack to **9,999 per slot**. Stacks of two or more show their quantity in the slot. Automatic transfers fill matching stacks before empty slots. A drag targets only the chosen slot. Anything that cannot fit stays at the source. Dropping outside the slots cancels the drag.
+Coins stack to **9,999 per slot**. Each coil of rope takes one slot. Stacks of two or more show their quantity in the slot. Automatic transfers fill matching stacks before empty slots. A drag targets only the chosen slot. Anything that cannot fit stays at the source. Releasing a drag outside the slots cancels it and leaves the stack in place.
 
 Only the finger that pressed a stack can drag or drop it. Moving another finger already on the screen leaves the gesture intact. Putting another finger down during the gesture cancels it without moving any items.
 
 Drag either title bar to [move Inventory or Chest](settings-and-debug.md#window-positions). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
 
-**Keeping loot.** [Replacing the map](world.md#try-the-second-layout) or restarting after [Save and Exit](settings-and-debug.md#save-and-exit) closes the lid and ends access. The bag and chest keep their exact slots together, even for stacks above a newly reduced stack limit. To check, use **Take All** on the fresh yard chest, close and lock it, then save and restart. The bag should hold 100 coins and the chest should still be locked. Unlock and open it to confirm that it stayed empty.
+**Keeping loot.** [Replacing the map](world.md#try-the-second-layout) or restarting after [Save and Exit](settings-and-debug.md#save-and-exit) closes the lid and ends access. The bag and chest keep their exact slots together, even for stacks above a newly reduced stack limit. To check, use **Take All** on the fresh yard chest, close and lock it, then save and restart. The bag should hold 100 coins and both keys. Unlock and open the chest to confirm that it stayed empty.
 
 The [west and east vaults](world.md#visit-the-watch-vaults) each start with 61 coins. Both use the same player bag. Deposits, withdrawals and locks affect only the chest you used. Returning to an empty vault chest leaves it empty.
 
-Coins are the only playable item. Purchasing extra bags to expand capacity is a future option. Ground pickups, drops and equipment are outside the current yard.
+## Yard keys
+
+From the starting crossroads (0, 0), **Take** the brass chest key at (1, −1). Use it to [unlock the courtyard chest](interactions.md#test-yard) at (0, −6). Open the chest and take the iron house key for the door at (−3, 4). Unlock that door to reach the rope.
+
+Each key uses **one inventory slot**, even if you have another copy of the same key. Locking and unlocking leave the key in your bag. You can deposit a key, [drop it](#ground-items-and-pickups) or take it again. The lock keeps its current state. Retrieve the key before trying to change that state.
+
+## Ground items and pickups
+
+On desktop, hold **Alt** to spot small keys and other items on the ground, then click the item or its tile to pick it up. Labels show stack quantities and identify each **Loot bag** without revealing its contents.
+
+After unlocking the house, find the rope inside at **(−5, 2)**. Click or tap the coil or its floor tile to **Take** it. The player walks onto that tile and stops before picking it up. Right-click or hold for **Examine** or **Walk here**. Walking over an item leaves it in place.
+
+**Take** moves as much as fits. A full inventory leaves the item on the floor. If only some coins fit, the rest stay in the same pile.
+
+**Drop** places the entire selected stack at your feet. While moving, you drop from the last tile center reached. Each tile has **one ground slot per floor**, so the bridge and the road below can both hold items. A character can share the tile with a ground item.
+
+If that slot is taken or reserved for a stone doorway, the game tries the nearest free slot along open paths on the same loaded floor. Thin walls leave the slot usable but block passage across the wall. Drops cannot cross a closed door. If no slot is reachable, **No space to drop here** appears and the stack stays in Inventory.
+
+**Try a round trip.** Take the rope, walk one tile east and drop it. Leave the region or use [Save and Exit](settings-and-debug.md#save-and-exit) and restart. The original spot stays empty and the rope remains where you dropped it. Each vault keeps its own drops, including the exact contents of any partly emptied bag.
+
+## Loot bags
+
+Several stacks can share a single eight-slot bag on the floor. Select **Open** to walk onto its tile and use the same transfers and **Take All** as a chest. Walking away ends access. Taking the last item removes the bag and frees the ground slot.
+
+The [bag creation API](architecture.md#ground-items) is available to game systems. Enemy loot generation, equipment and purchasing extra inventory capacity are future work.
 
 ## Responsibilities
 
@@ -38,7 +63,7 @@ Inventory decides whether a transfer succeeds. A loot table decides what drops. 
 
 ## Placing enemy loot
 
-One tile can hold **one ground object**. That object can be a single item or a bag containing multiple items. The contents of a bag do not consume additional ground slots.
+Future enemy loot follows the same [ground placement rules](#ground-items-and-pickups).
 
 1. If an enemy leaves loot, put the items together in a single bag.
 2. Try the enemy's tile first. Check that the surface can hold a drop and that its ground slot is free.
@@ -53,4 +78,4 @@ A character standing over a tile does not consume its ground slot. The player or
 | A second enemy drops loot on a tile with a bag | The existing bag stays. The second bag needs its own tile. |
 | An NPC stands over a bag | The bag remains present and takes up the tile's only ground slot. |
 
-The placement rule specifies the nearest available tile. It leaves equally near candidates and the case where no valid tile exists to the implementation. Neither case permits stacking ground objects or overwriting a drop.
+Any equally near slot is valid. If there is no free slot, bag creation fails and the source keeps its loot.

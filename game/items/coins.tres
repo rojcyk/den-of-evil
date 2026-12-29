@@ -9,4 +9,5 @@ id = &"coins"
 name = "Coins"
 description = "Gold coins stamped with a star."
 icon = ExtResource("2_icon")
+ground_model = "res://game/world/obstacles/coins.glb"
 stack_limit = 9999

@@ -2,8 +2,10 @@ extends "res://game/world/interactable.gd"
 ## A door either fills a passage tile or sits on one edge of a usable floor tile.
 
 signal topology_changed
+const ItemDefinition := preload("res://game/items/item_definition.gd")
 const SWING_TIME := 0.20
 
+var required_key: ItemDefinition
 var is_edge: bool
 var approaches: Array[Vector2i]
 var occupied: Callable
@@ -18,8 +20,11 @@ var progress := 0.0
 var _locked := false
 
 
-func _init(cell: Vector2i, axis := Vector2i.DOWN, on_edge := false) -> void:
-	super(cell, axis, "Door")
+func _init(cell: Vector2i, axis := Vector2i.DOWN, on_edge := false,
+		key: ItemDefinition = null, initially_locked := false) -> void:
+	super(cell, axis, "Locked door" if initially_locked else "Door")
+	required_key = key
+	_locked = initially_locked
 	is_edge = on_edge
 	if is_edge:
 		center += Vector2(axis) * 0.5
@@ -60,11 +65,19 @@ func actions() -> Array[StringName]:
 
 
 func primary_action() -> StringName:
+	if locked and required_key:
+		return &"Unlock"
 	return &"Close" if is_open else &"Open"
 
 
 func hint() -> String:
+	if locked and required_key:
+		return "Unlock with %s" % required_key.name.to_lower()
 	return "Door locked" if locked else super()
+
+
+func locked_message() -> String:
+	return "Door locked" if not required_key else "Door locked · Use %s" % required_key.name.to_lower()
 
 
 func allows(action: StringName) -> bool:
@@ -72,10 +85,16 @@ func allows(action: StringName) -> bool:
 
 
 func perform(action: StringName) -> Result:
+	return perform_for(action, null)
+
+
+func perform_for(action: StringName, bag: Inventory) -> Result:
 	if locked and action == &"Open":
-		return Result.new(false, "Door locked")
+		return Result.new(false, locked_message())
 	if not allows(action):
 		return Result.new(false, "Action unavailable")
+	if required_key and action in [&"Lock", &"Unlock"] and (not bag or not bag.has_item(required_key.id)):
+		return Result.new(false, "You need the %s." % required_key.name.to_lower())
 	# An edge lock is operated from either adjoining floor without moving the leaf.
 	var needs_clearance := action in [&"Open", &"Close"] or (action == &"Lock" and not is_edge)
 	if needs_clearance and occupied.is_valid() and occupied.call(tile):
@@ -93,6 +112,8 @@ func perform(action: StringName) -> Result:
 		topology_changed.emit()
 	actions_changed.emit()
 	changed.emit()
+	if required_key and action in [&"Lock", &"Unlock"]:
+		return Result.new(true, "Door locked" if locked else "Door unlocked")
 	return Result.new(true)
 
 

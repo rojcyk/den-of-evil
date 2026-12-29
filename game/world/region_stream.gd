@@ -132,7 +132,7 @@ func advance(tile: Vector2i) -> void:
 
 func _dense(id: StringName) -> bool:
 	var section := _map.content[id]
-	var scenes := section.objects.size() + section.props.size() + _map.ground.entries[id].surfaces.size()
+	var scenes := section.objects.size() + section.props.size() + section.drops.size() + _map.ground.entries[id].surfaces.size()
 	return scenes > DENSE_OBJECTS or _map.ground.coverage.nav_tiles[id] > DENSE_TILES
 
 
@@ -244,7 +244,9 @@ func _link(limit: int) -> bool:
 func _create(deadline := Time.get_ticks_usec() + WORK_USEC) -> void:
 	var section := _map.content[region]
 	var surface_start := section.objects.size() + section.props.size()
-	var end := surface_start + _map.ground.entries[region].surfaces.size()
+	# Upper floor heights must be ready before positioning dropped models.
+	var drop_start := surface_start + _map.ground.entries[region].surfaces.size()
+	var end := drop_start + section.drops.size()
 	var stop := mini(end, _cursor + OBJECT_BATCH)
 	while _cursor < stop:
 		var error := ""
@@ -252,10 +254,12 @@ func _create(deadline := Time.get_ticks_usec() + WORK_USEC) -> void:
 			error = _map._stage_object(region, section.objects[_cursor], _models)
 		elif _cursor < surface_start:
 			_map._show_prop(region, section.props[_cursor - section.objects.size()], _models)
-		else:
+		elif _cursor < drop_start:
 			error = _map.ground.attach_surface(region, _surface_count, _models)
 			if error.is_empty():
 				_surface_count += 1
+		else:
+			_map._stage_drop(region, section.drops[_cursor - drop_start], _models)
 		if not error.is_empty():
 			if not _arrival.is_empty():
 				arrival_error = error
@@ -284,7 +288,9 @@ func _release() -> void:
 	var deadline := Time.get_ticks_usec() + WORK_USEC
 	# Release headroom for an immediate reversal while the area drains.
 	for i in OBJECT_BATCH * 2:
-		if _surface_count > 0:
+		if not section.live_drops.is_empty():
+			_map._retire_target(section.live_drops.back())
+		elif _surface_count > 0:
 			_surface_count -= 1
 			_map.ground.release_surface(region, _surface_count)
 		else:
@@ -293,7 +299,7 @@ func _release() -> void:
 				_map._retire_object(section.objects[_cursor])
 			if not section.views.is_empty():
 				_map._retire_view(region)
-		if _surface_count == 0 and _cursor == 0 and section.views.is_empty():
+		if section.live_drops.is_empty() and _surface_count == 0 and _cursor == 0 and section.views.is_empty():
 			_map.ground.release(region)
 			_world._finish_stream()
 			_reset()

@@ -19,6 +19,16 @@ theme/custom="res://game/ui/theme/default_theme.tres"
 
 [input]
 
+toggle_maps={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"keycode":77)
+]
+}
+show_ground_items={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"keycode":4194328)
+]
+}
 camera_orbit_left={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"device":-1,"keycode":4194319)
@@ -44,3 +54,10 @@ camera_tilt_down={
 
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
+
+[shader_globals]
+
+pixel_textures={
+"type": "bool",
+"value": true
+}

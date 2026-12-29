@@ -6,6 +6,7 @@ const Location := preload("res://game/world/world_location.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
 const Door := preload("res://game/world/door.gd")
 const Passage := preload("res://game/world/passage.gd")
+const Inventory := preload("res://game/items/inventory.gd")
 
 signal resolved(target: Interactable, action: StringName, result: Interactable.Result)
 signal removed
@@ -13,6 +14,8 @@ signal removed
 var walk: GridWalk
 # A session can keep using a target after the action itself resolves.
 var active_access: Callable
+var inventory: Inventory
+var place_drop: Callable
 # Only the player has a world manager to accept a trip.
 var request_travel: Callable
 var passage: Passage:
@@ -49,6 +52,8 @@ func _init(movement: GridWalk, registry: Dictionary[Interactable, Dictionary], s
 func _detach() -> void:
 	_target = null
 	active_access = Callable()
+	inventory = null
+	place_drop = Callable()
 	request_travel = Callable()
 	_targets = {}
 	walk._detach()
@@ -82,7 +87,8 @@ func accepts_interaction(target: Interactable, source: Location = null) -> bool:
 	# A retained local tap still replaces the command if its target disappeared.
 	# Without a pick, only a registered target establishes local ownership.
 	if source:
-		if not _surface.contains(source) or not walk.grid.is_loaded(source.tile):
+		var layer := _surfaces.layer_for(source)
+		if layer < 0 or (target and target.layer != layer) or not walk.grid.is_loaded(source.tile, layer):
 			return false
 	elif not _targets.has(target):
 		return false
@@ -99,7 +105,7 @@ func interact(target: Interactable, action: StringName, source: Location = null)
 	if not _valid():
 		return _refuse("Action unavailable")
 	var door := target as Door
-	if not walk.follow(target.action_cells(action), door):
+	if not walk.follow(target.action_cells(action), door, true, GridWalk.Search.NORMAL, target.layer):
 		return _refuse("Can't reach it")
 	if walk.barrier:
 		_target = null
@@ -128,8 +134,8 @@ func _valid() -> bool:
 # Continued access (for example to an open container) cannot outlive the
 # interaction's target, allowed positions or a replacement command.
 func in_reach(target: Interactable, action: StringName) -> bool:
-	return walk.layer == 0 and not _target and not walk.is_moving() and _targets.has(target) \
-		and walk.grid.is_loaded(walk.tile) and walk.grid.is_target_loaded(target) \
+	return not _target and not walk.is_moving() and _targets.has(target) and walk.layer == target.layer \
+		and walk.grid.is_loaded(walk.tile, walk.layer) and walk.grid.is_target_loaded(target) \
 		and target.allows(action) and walk.tile in target.action_cells(action)
 
 
@@ -162,16 +168,16 @@ func advance(delta: float) -> void:
 		if not _targets.has(lock) or not lock.locked:
 			return  # The original command ended at this stop even if the lock changed.
 		walk.direction = lock.face_from(walk.tile)
-		resolved.emit(lock, &"Open", Interactable.Result.new(false, "Door locked"))
+		resolved.emit(lock, &"Open", Interactable.Result.new(false, lock.locked_message()))
 	elif _target:
-		if not _valid() or walk.layer != 0 or walk.tile not in _target.action_cells(_action):
+		if not _valid() or walk.layer != _target.layer or walk.tile not in _target.action_cells(_action):
 			_refuse("Action unavailable")
 			return
 		var target := _target
 		var action := _action
 		_target = null
 		walk.direction = target.face_from(walk.tile)
-		var result := target.perform(action)
+		var result := target.perform_for(action, inventory)
 		if target is Passage and result.success:
 			if request_travel.is_valid() and request_travel.call(target):
 				# Keep the command and its region pinned through the wait.

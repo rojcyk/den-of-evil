@@ -42,5 +42,6 @@ Drag the title bar with the mouse or one finger. A window may cover the characte
 
 - On each desktop platform, resize from a small narrow window to a wide window and back. Check the camera center, tile selection, action menu and walk/run toggle.
 - On iOS, rotate in both directions while moving, with a context menu open and with Settings open. Check the control positions and resume behavior.
+- In a short Settings window, scroll to the last option and back. Check that the header and **Save and Exit** stay visible and that scrolling leaves the camera and settings unchanged.
 - At 320 × 568 and 568 × 320, check [Save and Exit](settings-and-debug.md#save-and-exit) and recovery while paused. Keep the whole message and all actions visible beside the left menu. The Settings frame limits its own size without passing its desktop width to the wrapping label. On iOS, check **Return to game** after saving and confirm that load prompts omit **Quit**.
 - Compare the same action on the same target across layouts. Differences in available screen space must not change its range or outcome.

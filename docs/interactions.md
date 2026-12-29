@@ -37,19 +37,30 @@ These are design examples. The [test yard](#test-yard) has its own set of availa
 
 The same rules apply when approaching an object beyond the door. A player cannot open a chest through a locked door. A particular lock's requirements belong to the [world content](world.md).
 
+### Keys and access
+
+Click or tap a locked, keyed chest or door to **Unlock** it. The hover hint names the key. If you lack it, the player approaches the lock and a message names the missing key. Unlocking leaves the chest or door closed. Select it again to **Open**, or walk through an unlocked door to open it automatically.
+
+To lock it again, close it, then right-click or hold and choose **Lock**. Both **Lock** and **Unlock** check for the matching key in your own Inventory when the action resolves. Dropping the key on the way, leaving it in a container or carrying a different key fails the check. You keep the key after use. Once unlocked, the object stays unlocked through closing, travel and restart until you lock it again.
+
+Walking toward a locked door never uses a key. Even with the right key, you must choose **Unlock** and issue a new command to continue.
+
 ### Test yard
 
-From the starting position, click or tap the chest inside the thick stone walls. The player walks through the unlocked door, faces the chest and opens it. The [chest contents and inventory](items-and-loot.md#inventory-and-chest-contents) appear together. The chest starts with 100 coins.
+1. Take the round brass **Chest key** at (1, −1), outside the stone courtyard.
+2. Select the chest inside the courtyard. The player walks through the unlocked stone door to **Unlock** the chest. Select it again to **Open** the [chest and Inventory](items-and-loot.md#inventory-and-chest-contents) together.
+3. Use **Take All** for 100 coins and the pointed iron **House key**. Close Inventory. If the house is out of view, walk back toward the crossroads.
+4. Select the house door on the east wall to **Unlock** it. Now select the rope inside to walk through the door and take it.
 
 Walking away ends access and dismisses both panels, leaving the lid open. Right-click or press and hold the open chest and choose **Search** to return and resume transfers. Clicking or tapping the open chest directly closes it.
 
 The chest always blocks `(0, -6)`. **Open**, **Search**, **Close**, **Lock** and **Unlock** use the front tile `(0, -5)`. **Examine** also works from the right tile `(1, -6)`. It describes a closed chest or reports whether an open chest contains items without moving the lid or granting access.
 
-The chest starts closed and unlocked. Right-click or press and hold the closed chest and choose **Lock**. A click or tap on a locked chest now performs **Examine** and reports the lock. Choose **Unlock** from the menu, then **Open** separately to regain access. Neither lock action requires a key or changes the contents.
-
 Right-click or press and hold a target to see its current actions. When targets overlap, the menu identifies each object's actions. **Walk here** selects the floor where available. Opening the menu leaves the world running. [Settings](settings-and-debug.md#player-controls-and-pause) pauses both movement and object animations.
 
-Doors start closed and unlocked. Click or tap a door to open or close it from either side. Select the floor beyond it to walk through. From outside the courtyard, choose **Lock** on the closed stone door, then select the chest. The player stops at the door. Choose **Unlock** and select the chest again. Yard locks require no key. On the [east road](world.md#walk-the-east-road), a locked tollhouse door leaves a route around the building.
+Click or tap the [house rope](items-and-loot.md#ground-items-and-pickups) or its tile to **Take** it. A direct hit on a door operates the door. **Take**, **Examine** and **Open** on ground loot require stopping on the item's exact tile and floor. Choosing **Walk here** instead lets you stand over the item without taking it.
+
+**Locks without keys.** The stone entrance, tollhouse and vault locks still work without keys. From outside the courtyard, choose **Lock** on the closed stone door, then select the chest. The player stops at the door. Choose **Unlock** from the door menu and select the chest again. On the [east road](world.md#walk-the-east-road), a locked tollhouse door leaves a route around the building. A click or tap on a locked, keyless chest performs **Examine**. Use its menu to unlock it.
 
 ## Vault stairs
 

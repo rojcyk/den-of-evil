@@ -1,20 +1,21 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_game"]
 [ext_resource type="Script" path="res://game/world/world_manager.gd" id="2_manager"]
-[ext_resource type="PackedScene" path="res://game/characters/mannequin.tscn" id="3_figure"]
+[ext_resource type="PackedScene" path="res://game/characters/player_figure.tscn" id="3_figure"]
 [ext_resource type="Script" path="res://game/camera/orbit_camera.gd" id="4_camera"]
 [ext_resource type="Script" path="res://game/world/route_line.gd" id="6_route"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://game/world/world_pointer.gd" id="9_pointer"]
 [ext_resource type="Script" path="res://game/touch_filter.gd" id="10_touch"]
+[ext_resource type="PackedScene" path="res://game/audio/music.tscn" id="11_music"]
+[ext_resource type="Script" path="res://game/audio/cue_player.gd" id="12_cues"]
+[ext_resource type="Script" path="res://game/audio/ambience.gd" id="13_ambience"]
 
 [sub_resource type="Environment" id="Environment_slate"]
 background_mode = 1
 background_color = Color(0.055, 0.075, 0.105, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.84, 0.91, 1, 1)
-ambient_light_energy = 0.6
+ambient_light_source = 1
 
 [node name="Game" type="Node3D"]
 script = ExtResource("1_game")
@@ -22,13 +23,18 @@ script = ExtResource("1_game")
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_slate")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-50, -22, 0)
-light_color = Color(1, 0.944, 0.868, 1)
-light_energy = 0.62
-
 [node name="WorldManager" type="Node3D" parent="."]
 script = ExtResource("2_manager")
+
+[node name="Music" parent="." instance=ExtResource("11_music")]
+
+[node name="Cues" type="Node" parent="." node_paths=PackedStringArray("music")]
+script = ExtResource("12_cues")
+music = NodePath("../Music")
+
+[node name="Ambience" type="Node" parent="." node_paths=PackedStringArray("music")]
+script = ExtResource("13_ambience")
+music = NodePath("../Music")
 
 [node name="WorldPointer" type="Node" parent="."]
 script = ExtResource("9_pointer")
@@ -50,7 +56,7 @@ script = ExtResource("6_route")
 
 [node name="Player" type="Node3D" parent="."]
 
-[node name="Mannequin" parent="Player" instance=ExtResource("3_figure")]
+[node name="Figure" parent="Player" instance=ExtResource("3_figure")]
 rotation_degrees = Vector3(0, -122, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Player"]

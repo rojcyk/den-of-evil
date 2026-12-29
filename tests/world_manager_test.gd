@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with Godot --headless --script res://tests/run.gd -- world_manager.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
 const Chest := preload("res://game/world/chest.gd")
@@ -9,6 +10,7 @@ const Interactable := preload("res://game/world/interactable.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
 const Pointer := preload("res://game/world/world_pointer.gd")
 const InputFixture := preload("res://tests/viewport_input.gd")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const YARD := &"test_yard"
 const FORK := &"toll_fork"
 const SOUTH := Vector2i(1, 2)
@@ -22,6 +24,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -46,6 +49,10 @@ func _check_bag_and_replacement() -> void:
 	var old_world := _game.world
 	var old_map := _game.yard
 	var old_chest := old_map.chest
+	if not _record(YardFixture.carry_yard_chest_key(_game) and YardFixture.resolve(_game, old_chest, &"Unlock"),
+			"Take the courtyard key and unlock the real yard chest before the Open checks"):
+		return
+	_results.clear()
 	var tick_errors: Array[String] = []
 	old_actor.resolved.connect(func(_target, _action, _result) -> void:
 		tick_errors.append(manager.replace_map(FORK)), CONNECT_ONE_SHOT)
@@ -54,7 +61,8 @@ func _check_bag_and_replacement() -> void:
 	_record(tick_errors.size() == 1 and not tick_errors[0].is_empty() and _game.actor == old_actor
 		and _game.yard == old_map,
 		"A replacement from an action result during a simulation tick is rejected")
-	_record(items.take_all() == 100 and bag.quantity_at(0) == 100, "Take All puts 100 coins in the session bag")
+	_record(items.take_all() == 101 and bag.quantity_at(0) == 100 and bag.has_item(YardFixture.HOUSE_KEY),
+		"Take All puts 100 coins and the house key in the session bag")
 
 	var unknown_map := manager.replace_map(&"missing_map")
 	var unknown_entrance := manager.replace_map(FORK, &"missing_entrance")
@@ -67,7 +75,7 @@ func _check_bag_and_replacement() -> void:
 	old_chest.contents.add(&"coins", 9)
 	var inventory := _game.hud.items
 	var source := inventory.container.slot_rect(0).get_center()
-	var drop := inventory.bag.slot_rect(1).get_center()
+	var drop := inventory.bag.slot_rect(2).get_center()
 	InputFixture.mouse_button(root, source, MOUSE_BUTTON_LEFT, true)
 	InputFixture.hover(root, drop)
 	var preview := inventory.get_node("Preview") as TextureRect
@@ -93,7 +101,7 @@ func _check_bag_and_replacement() -> void:
 	_record(not preview.visible and inventory.container.storage == null and not inventory.container.visible
 		and items.container == null and items.take_all() == 0
 		and items.transfer(old_chest.contents, 0, bag) == 0
-		and old_chest.contents.quantity_at(0) == 9 and bag.quantity_at(1) == 0,
+		and old_chest.contents.quantity_at(0) == 9 and bag.quantity_at(2) == 0,
 		"Departure cancels an unfinished drag and revokes transfers against the old chest")
 	_record(not old_world.has_actor(old_actor) and not old_world.has_target(old_chest)
 		and not old_actor.move_to(Vector2i.ZERO) and old_world.add_actor() == null,
@@ -124,7 +132,7 @@ func _check_bag_and_replacement() -> void:
 
 
 func _check_interrupted_input() -> void:
-	await _mount()
+	await _mount(true)
 	var manager := _game.manager
 	var old_world := _game.world
 	var old_actor := _game.actor
@@ -216,9 +224,11 @@ func _open(chest: Chest) -> bool:
 	return false
 
 
-func _mount() -> void:
+func _mount(unkeyed := false) -> void:
 	await _unmount()
 	_game = Main.instantiate() as Game
+	if unkeyed:
+		YardFixture.add_unkeyed_yard(_game)
 	_game.get_node("HUD").settings_path = _settings_path
 	root.size = Vector2i(1280, 720)
 	root.add_child(_game)

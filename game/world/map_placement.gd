@@ -2,22 +2,48 @@ class_name MapPlacement
 extends Resource
 ## One authored object, structure or entrance. Tile coordinates are in world X/Z.
 
-enum Kind { ENTRANCE, WALL, HOUSE, STONE_DOOR, EDGE_DOOR, CHEST, PILLAR, ROCK, ROPE, STAIRS }
+# Existing kind numbers are persisted in world changes.
+enum Kind {
+	ENTRANCE, WALL, HOUSE, STONE_DOOR, EDGE_DOOR, CHEST, PILLAR, ROCK, GROUND_ITEM, STAIRS,
+	SCENERY, DECORATION, ROOF, EDGE_WALL,
+}
 enum Facing { NORTH, EAST, SOUTH, WEST }
+const Items := preload("res://game/items/catalog.gd")
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 ## Permanent within the map, even if the object moves or its neighbors change.
 @export var id: StringName
 @export var kind: Kind
 @export var tile: Vector2i
-## Doors, chests and stairs. Edge doors face outward from their house.
+## The model's local +Z faces this way. Edge doors face out from their house.
 @export var facing: Facing = Facing.SOUTH
-## Wall or house footprint, extending from tile toward positive X and Z.
+## Extends toward positive world X and Z, independent of model rotation.
+## Scenery blocks these tiles. Decorations and roofs leave the ground open.
+## Edge walls block only the outward edges of a single row of interior tiles.
 @export var size := Vector2i.ONE
-## Initial chest contents.
+## Required for props. Doors and stairs may override their usual model.
+## An edge door with its own model can stand without a house.
+@export_file("*.glb", "*.tscn") var model_path: String
+## Perimeter scenery linked to this roof cuts away on the camera side of the room.
+@export var roof_id: StringName
+## Lockable chests and doors. An empty key ID permits keyless operation.
+@export var required_key: StringName
+@export var starts_locked := false
+## Initial chest contents, in addition to the coins.
+@export var starting_items: Array[StringName] = []
 @export_range(0, 9999, 1, "or_greater") var starting_coins: int
-## Position of a decorative rope within its tile.
+## Catalog ID of an individual collectible on the ground.
+@export var item_id: StringName
+## Offset of a decoration or collectible from its footprint centre.
 @export var offset: Vector2
+
+
+func is_prop() -> bool:
+	return kind in [Kind.SCENERY, Kind.DECORATION, Kind.ROOF, Kind.EDGE_WALL]
+
+
+func footprint() -> Rect2i:
+	return Rect2i(tile, size if kind in [Kind.WALL, Kind.HOUSE] or is_prop() else Vector2i.ONE)
 
 
 func validation_error(bounds: Rect2i) -> String:
@@ -25,10 +51,30 @@ func validation_error(bounds: Rect2i) -> String:
 		return "Invalid placement kind or facing."
 	if not bounds.has_point(tile):
 		return "Tile %s is outside the map." % tile
-	if kind == Kind.WALL or kind == Kind.HOUSE:
-		var available := bounds.end - tile
-		if size.x < 1 or size.y < 1 or size.x > available.x or size.y > available.y:
-			return "Size %s must fit inside the map." % size
-	if kind == Kind.ROPE and (not offset.is_finite() or absf(offset.x) >= 0.5 or absf(offset.y) >= 0.5):
-		return "Keep the rope offset inside its tile."
+	var available := bounds.end - tile
+	var extent := footprint().size
+	if extent.x < 1 or extent.y < 1 or extent.x > available.x or extent.y > available.y:
+		return "Size %s must fit inside the map." % size
+	if kind == Kind.EDGE_WALL:
+		var axis := DIRECTIONS[facing]
+		if (axis.x != 0 and size.x != 1) or (axis.y != 0 and size.y != 1):
+			return "An edge wall must run across a single row perpendicular to its facing."
+	if is_prop() or (kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.STAIRS] and not model_path.is_empty()):
+		if not model_path.begins_with("res://") or model_path.get_extension() not in ["glb", "tscn"]:
+			return "Select a .glb or .tscn model in the project."
+	if not roof_id.is_empty() and kind not in [Kind.SCENERY, Kind.EDGE_WALL]:
+		return "Only perimeter scenery can link to a roof."
+	if (starts_locked or not required_key.is_empty()) and kind not in [Kind.CHEST, Kind.EDGE_DOOR, Kind.STONE_DOOR]:
+		return "Only a door or chest can have a lock."
+	if not required_key.is_empty() and (not Items.items.has(required_key) or not Items.items[required_key].is_key):
+		return "Unknown key '%s'." % required_key
+	if not starting_items.is_empty() and kind != Kind.CHEST:
+		return "Only a chest can hold starting items."
+	for item in starting_items:
+		if not Items.items.has(item):
+			return "Unknown starting item '%s'." % item
+	if kind == Kind.GROUND_ITEM and not Items.items.has(item_id):
+		return "Unknown ground item '%s'." % item_id
+	if kind in [Kind.GROUND_ITEM, Kind.DECORATION] and (not offset.is_finite() or absf(offset.x) >= 0.5 or absf(offset.y) >= 0.5):
+		return "Keep the offset within half a tile of the centre."
 	return ""

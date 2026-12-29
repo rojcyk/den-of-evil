@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with Godot --headless --script res://tests/run.gd -- route_line.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
 const MainScene := preload("res://game/main.tscn")
 const RouteLine := preload("res://game/world/route_line.gd")
@@ -14,6 +15,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 

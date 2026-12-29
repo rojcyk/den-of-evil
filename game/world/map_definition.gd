@@ -4,15 +4,22 @@ extends Resource
 
 const Placement := preload("res://game/world/map_placement.gd")
 const Region := preload("res://game/world/map_region.gd")
+const Score := preload("res://game/audio/music_score.gd")
+const Cue := preload("res://game/audio/sound_cue.gd")
 enum Kind { SURFACE, DUNGEON }
 
 @export var map_id: StringName
+@export var music: Score
+@export_file("*.tscn") var ambience_path: String
+@export var audio_cues: Array[Cue] = []
 @export var kind: Kind
 ## The continuous base surface, including slopes. Regions can own other floors.
 @export var surface_id: StringName = &"ground"
 @export var regions: Array[Region] = []
 ## Reveal the cart track painted in the terrain's vertex alpha.
 @export var show_road := false
+## Face north on arrival so east-west rows read horizontally. Orbit stays free.
+@export var align_camera_to_grid := false
 ## ID of an entrance placement.
 @export var spawn_id: StringName
 ## A direct dungeon preview needs an authored link to get back out.
@@ -39,9 +46,12 @@ func validation_error(coverage: Region.Index) -> String:
 		var error := placement.validation_error(coverage.bounds)
 		if not error.is_empty():
 			return "%s: %s" % [placement.id, error]
-		var size := placement.size if placement.kind in [Placement.Kind.WALL, Placement.Kind.HOUSE] else Vector2i.ONE
-		if not coverage.covers(Rect2i(placement.tile, size)):
+		var rect := placement.footprint()
+		if not coverage.covers(rect):
 			return "%s: footprint extends outside the map." % placement.id
+		# Each imported prop is a single scene, placed and released by one region.
+		if placement.is_prop() and not coverage.by_id[coverage.at(placement.tile)].encloses(rect):
+			return "%s: keep the entire model in one region." % placement.id
 		if placement.id == spawn_id and placement.kind == Placement.Kind.ENTRANCE:
 			has_spawn = true
 	if not has_spawn:

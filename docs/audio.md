@@ -4,6 +4,54 @@ Core audio infrastructure handles playback. Original music, ambience, movement, 
 
 The [sound designer](../.codex/agents/sound_designer.toml) covers composition, ambience, sound effects, mixing and adaptive playback. The following boundaries connect that work to the game.
 
+## Ashwick
+
+The [Ashwick score](../game/audio/ashwick/score.tres) has three original instrumentals. All three can play anywhere in the village. The soft openings and unresolved endings share open strings, so each piece can follow either of the others.
+
+| Piece | Length | What to listen for |
+| --- | --- | --- |
+| [The Rope Goes Slack](../game/audio/ashwick/well.ogg) | 2:14 | A plucked call by the well. A low bow answers only after several attempts. |
+| [A Place Kept Warm](../game/audio/ashwick/hearth.ogg) | 2:06 | A thumb-picked lullaby by the cottage hearth, losing notes as it goes. |
+| [Before the Last Amen](../game/audio/ashwick/chapel.ogg) | 2:14 | Long, strained bowed phrases leave the chapel to a few isolated plucks. |
+
+After 2–5 seconds in town the first piece fades in. The [scheduler](../game/audio/music_schedule.gd) shuffles all three pieces and prevents consecutive repeats across shuffles. It joins one to three pieces with variable 3–8 second overlaps, then waits 20–80 seconds after the last note. Music-free time belongs to the world. You can still hear a door open.
+
+[Ashwick's outdoor sounds](../game/audio/ashwick/ambience.tscn) continue through those rests. The [wind](../game/audio/wind.gd) starts at a random point in a 64-second recording of leaves rustling in small groups. After 10–26 seconds of breeze it eases down over 4–9 seconds, holds a light rustle for 3–9 seconds and builds back up over 5–11 seconds. The timing varies independently of the recording loop. The strongest breeze reaches the Wind player's −2 dB setting. Lulls stay 10–12 dB below that level so the leaves remain audible.
+
+The distant wolf waits 4–9 minutes before its first call and between calls. Under a roof the outdoor sounds fall by about 8 dB over a second. Stepping outside restores the current breeze or lull without restarting the wind.
+
+Opening the church door or any of the five house doors plays a short wooden latch sound. The church favors *Before the Last Amen* and the houses favor *A Place Kept Warm* at the next opening if the piece still has a turn. Closing and reopening a door cannot keep restarting its theme. An existing rest continues. Loading a save with an open door does not sound the latch again.
+
+## Author a location
+
+1. Make a [MusicScore](../game/audio/music_score.gd) resource. Add paths to non-looping Ogg Vorbis recordings and tune the entrance, overlap and rest ranges in seconds. Set `max_run` to 1 to leave silence after every piece. Keep overlaps shorter than the shortest recording. Include the audio files when exporting with a resource selection filter.
+2. Set `music` on the [map](../game/world/map_definition.gd). A [region](../game/world/map_region.gd) can override it. Leave the region field empty to inherit the map, assign the same resource to carry a piece across a boundary, or supply an empty score for a quiet area.
+3. Use `audio_cues` on a map for shared events and on a region for local versions. A [SoundCue](../game/audio/sound_cue.gd) pairs an event name with an optional source ID. A local rule replaces the map rule for the same pair. A matching source takes precedence over a rule with no source. See [Ashwick's door rules](../game/world/ashwick.tres).
+4. Set `ambience_path` on a map or region to a scene like Ashwick's. Regions inherit the map path by default. The [ambience player](../game/audio/ambience.gd) loads only the listener's scene and keeps it playing across regions that share a path. Leaving the area or muting Effects releases its recordings and timers.
+
+Make each direct child of the ambience scene an `AudioStreamPlayer` with the [ambient sound script](../game/audio/ambient_sound.gd). Set its outdoor volume, use the Ambience bus and choose Stream playback. For continuous sound, enable Loop on the Ogg import and leave `interval` at zero. For intermittent sounds, disable Loop, add a one-shot child named `Timer` and set `interval` to the minimum and maximum seconds between starts. Pause and focus loss freeze the wind and timers and discard any short sound in progress.
+
+The player's committed tile selects the region. Streaming a neighboring region does not change the score. Maps and regions hold paths and timing data. The [player](../game/audio/music.gd) loads recordings on a background thread shortly before playback and uses two Godot audio players for equal-power fades. The [cue player](../game/audio/cue_player.gd) loads short effects for the current area and limits simultaneous effects to twelve. Keep short sounds finite. A Godot `AudioStreamRandomizer` resource can supply alternate takes. Use the MusicScore for long recordings.
+
+## Trigger a sound or music change
+
+Use the exact action name, such as `Open`, and the target placement ID, such as `chapel_entry`. A successful explicit interaction and opening a door automatically while walking both reach the same rules. A collected item keeps its placement ID through its final `Take`. On stairs, author `Enter` or `Exit` on the departure side. The sound can finish across the boundary and any music request applies after the destination score is ready.
+
+Crossing a region boundary sends `EnterRegion` with the destination region ID. Starting or restoring a map selects its score without replaying an arrival action. An incoming urgent request takes precedence over routine requests while the new recording loads. A subsequent urgent event can bring back the same music after a rest begins.
+
+For a new event, connect the gameplay signal to a presentation callback in the game scene. For example, a confirmed encounter could call `$Cues.trigger(&"Encounter", encounter_id)`. The gameplay system never waits on the audio system. Set the optional effect path, bus and volume on the cue. Choose what the music should do independently.
+
+| Music action | Behavior | Example use |
+| --- | --- | --- |
+| Keep | Play only the short sound. | A pickup |
+| Next | Queue a piece for the next opening, respecting the current phrase and rest. | Entering a familiar place |
+| Interrupt | Crossfade to the requested piece over `fade_seconds`, even during a rest. After the piece, wait before returning to the area score. | A major encounter |
+| Silence | Fade the music out over one second, cancel the pending piece and wait `silence_seconds`. Effects remain audible. | The aftermath of a battle |
+
+Settings saves **Music** and **Effects** independently. Zero mutes that category. In the [bus layout](../default_bus_layout.tres), Ambience, Movement, Combat and UI have independent mixer levels and feed the Effects slider. Music feeds Master separately. Settings and Maps pause music and its timers, and discard short effects. A new game session chooses a fresh schedule for the restored location. No playback position, event queue or audio random state belongs to the world save.
+
+Run `godot --headless --script res://tests/run.gd -- ashwick_ambience ashwick_music` for scheduling, door events, volume, pause, travel and recovery checks. For a listening check, start in [Ashwick](ashwick.md), walk into the western cottage and back outside and stay through a rest. Verify the wind and latch with Music at zero, then the score with Effects at zero.
+
 ## Gameplay and presentation
 
 - Use the location, surface, equipment and gait to choose appropriate sounds. Align footsteps with visible contact.

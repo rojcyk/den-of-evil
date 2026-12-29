@@ -4,39 +4,34 @@
 [ext_resource type="Script" path="res://game/world/map_file.gd" id="2_file"]
 [ext_resource type="Script" path="res://game/world/dungeon_link.gd" id="3_link"]
 
-[sub_resource type="Resource" id="Map_yard"]
+[sub_resource type="Resource" id="Map_ashwick"]
 script = ExtResource("2_file")
-map_id = &"test_yard"
-path = "res://game/world/test_yard_layout.tres"
+map_id = &"ashwick"
+title = "Ashwick"
+path = "res://game/world/ashwick.tres"
 
-[sub_resource type="Resource" id="Map_fork"]
+[sub_resource type="Resource" id="Map_cellar"]
 script = ExtResource("2_file")
-map_id = &"toll_fork"
-path = "res://game/world/toll_fork.tres"
+map_id = &"ashwick_cellar"
+path = "res://game/world/ashwick_cellar.tres"
 
-[sub_resource type="Resource" id="Map_vault"]
+[sub_resource type="Resource" id="Map_assets"]
 script = ExtResource("2_file")
-map_id = &"watch_vault"
-path = "res://game/world/watch_vault.tres"
+map_id = &"asset_map"
+title = "Asset Map"
+path = "res://game/world/asset_map.tres"
 
-[sub_resource type="Resource" id="West"]
+[sub_resource type="Resource" id="Cellar"]
 script = ExtResource("3_link")
-surface_map = &"test_yard"
-return_id = &"west_return"
-dungeon_map = &"watch_vault"
-title = "West vault"
-model_path = "res://game/world/obstacles/vault_west.glb"
-
-[sub_resource type="Resource" id="East"]
-script = ExtResource("3_link")
-surface_map = &"test_yard"
-return_id = &"east_return"
-dungeon_map = &"watch_vault"
-title = "East vault"
-model_path = "res://game/world/obstacles/vault_east.glb"
+surface_map = &"ashwick"
+return_id = &"cellar_return"
+dungeon_map = &"ashwick_cellar"
+title = "Storage cellar"
+listed = false
+model_path = "res://game/world/village/cellar_steps.glb"
 
 [resource]
 script = ExtResource("1_catalog")
-default_id = &"test_yard"
-maps = Array[ExtResource("2_file")]([SubResource("Map_yard"), SubResource("Map_fork"), SubResource("Map_vault")])
-dungeons = Dictionary[StringName, ExtResource("3_link")]({&"west_vault": SubResource("West"), &"east_vault": SubResource("East")})
+default_id = &"ashwick"
+maps = Array[ExtResource("2_file")]([SubResource("Map_ashwick"), SubResource("Map_cellar"), SubResource("Map_assets")])
+dungeons = Dictionary[StringName, ExtResource("3_link")]({&"cellar_steps": SubResource("Cellar")})

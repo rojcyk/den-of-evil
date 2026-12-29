@@ -1,9 +1,10 @@
 extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/door_test.gd.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
 const MainScene := preload("res://game/main.tscn")
-const Yard := preload("res://game/world/map_instance.gd")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const Walk := preload("res://game/world/grid_walk.gd")
 const World := preload("res://game/world/world_simulation.gd")
 const Interactable := preload("res://game/world/interactable.gd")
@@ -37,6 +38,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -66,7 +68,7 @@ func _run() -> void:
 
 
 func _check_wall_fallbacks() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[THRESHOLD]
 	var world := World.new(yard.cells, yard.doors, yard.walls, [],
 		yard.ground.bounds, yard.surface, yard.ground.coverage)
@@ -128,7 +130,7 @@ func _check_wall_fallbacks() -> void:
 
 
 func _check_stale_action() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[THRESHOLD]
 	var world := World.new(yard.cells, yard.doors, yard.walls, [],
 		yard.ground.bounds, yard.surface, yard.ground.coverage)
@@ -151,7 +153,7 @@ func _check_stale_action() -> void:
 
 
 func _check_house_boundaries() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[HOUSE_INSIDE]
 	var graph := Graph.new(yard.cells, yard.doors, yard.walls)
 	var all_paths_use_the_gate := true
@@ -195,7 +197,7 @@ func _house_crossings(route: Array[Vector2i]) -> int:
 
 
 func _check_house_locks() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var original: Door = yard.doors[THRESHOLD]
 	var house: Door = yard.doors[HOUSE_INSIDE]
 	var world := World.new(yard.cells, yard.doors, yard.walls, [],
@@ -261,7 +263,7 @@ func _finish_sim_walk(world: World, walk: Walk) -> void:
 
 
 func _check_swung_leaf_links() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var house: Door = yard.doors[HOUSE_INSIDE]
 	var graph := Graph.new(yard.cells, yard.doors, yard.walls)
 	var links := [[HOUSE_INSIDE, HOUSE_SOUTH], [HOUSE_INSIDE, HOUSE_SOUTH + Vector2i.LEFT], [HOUSE_SAFE, HOUSE_SOUTH]]
@@ -290,7 +292,7 @@ func _leaf_links_match(graph: Graph, links: Array, direct: bool) -> bool:
 
 
 func _check_house_swing_walk() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var house: Door = yard.doors[HOUSE_INSIDE]
 	var world := World.new(yard.cells, yard.doors, yard.walls, [],
 		yard.ground.bounds, yard.surface, yard.ground.coverage)
@@ -378,7 +380,8 @@ func _check_door_geometry() -> void:
 
 func _check_shared_door_leaf(view: DoorView) -> void:
 	var original := view.target as Door
-	var other := DoorView.new(Door.new(original.tile + Vector2i(12, 0), original.facing, original.is_edge))
+	var model := load(view.model.scene_file_path) as PackedScene
+	var other := DoorView.new(Door.new(original.tile + Vector2i(12, 0), original.facing, original.is_edge), model)
 	_game.yard.add_child(other)
 	var first := view._shapes[view.model.get_node("Leaf") as MeshInstance3D]
 	var second := other._shapes[other.model.get_node("Leaf") as MeshInstance3D]
@@ -431,7 +434,7 @@ func _measure_door(view: DoorView) -> Vector2:
 
 	var clearance := _centered_clearance(view, open_faces)
 	_record(is_finite(clearance) and clearance > 0.0,
-		"Open leaf at %s clears the centered mannequin in either direction by %.5f tile" % [view.target.tile, clearance])
+		"Open leaf at %s clears the centered traveller in either direction by %.5f tile" % [view.target.tile, clearance])
 	animation.seek(0.0, true)
 	return Vector2(upper.y - upper.x, trim.y - trim.x)
 
@@ -439,8 +442,8 @@ func _measure_door(view: DoorView) -> Vector2:
 func _centered_clearance(view: DoorView, open_faces: PackedVector3Array) -> float:
 	var clearance := INF
 	var height_offset := _game.ground.height_at(Vector2(view.target.tile)) - view.global_position.y
-	for node in _game.mannequin.find_children("*", "MeshInstance3D", true, false):
-		var part := _faces_in(_game.mannequin, node as MeshInstance3D)
+	for node in _game.figure.find_children("*", "MeshInstance3D", true, false):
+		var part := _faces_in(_game.figure, node as MeshInstance3D)
 		var heights: Dictionary[float, bool] = {}
 		var low := INF
 		var high := -INF
@@ -678,17 +681,20 @@ func _check_house_viewport() -> void:
 	await _mount_game()
 	var house: Door = _game.yard.doors[HOUSE_INSIDE]
 	var original := _door()
-	var rope: Node3D = _game.yard.ground_items[ROPE_TILE]
+	var cell := Vector3i(ROPE_TILE.x, ROPE_TILE.y, 0)
+	var rope: Node3D = _game.yard.ground_items[cell]
 	var rope_point := rope.global_position + Vector3.UP * 0.02
 	var camera_point := _game.camera.unproject_position(rope_point)
-	var clicked_floor := _picks_floor(camera_point, ROPE_TILE)
-	_click_world(rope_point)
+	var pick := _game._pick(camera_point)
+	_click_world(rope_point, MOUSE_BUTTON_RIGHT)
+	var chose_floor := await _choose_action("Walk here")
 	var route: Array[Vector2i] = [SPAWN]
 	route.append_array(_game.walk.remaining_route())
 	await _wait_for_walk()
-	_record(clicked_floor and _house_crossings(route) == 1 and _at_rest(_game.walk, ROPE_TILE)
+	_record(pick and pick.primary and pick.primary.title == "Rope" and pick.ground and chose_floor
+		and _house_crossings(route) == 1 and _at_rest(_game.walk, ROPE_TILE)
 		and house.is_open and not original.is_open and rope.is_visible_in_tree(),
-		"Clicking the coil selects its floor tile and automatically opens only the house door en route")
+		"Walk here at the coil keeps it on the floor and automatically opens only the house door en route")
 
 	var courtyard := Rect2i(0, -6, 3, 3)
 	var level := _level_room(HOUSE) and _level_room(courtyard)
@@ -800,6 +806,7 @@ func _mount_game() -> void:
 		_game.queue_free()
 		await process_frame
 	_game = MainScene.instantiate() as Game
+	YardFixture.add_unkeyed_yard(_game)
 	_game.get_node("HUD").settings_path = _settings_path
 	root.add_child(_game)
 	current_scene = _game

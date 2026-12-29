@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/house_key.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"house_key"
+name = "House key"
+description = "A pointed iron key for the\nhouse door."
+icon = ExtResource("2_icon")
+ground_model = "res://game/world/obstacles/house_key.glb"
+is_key = true

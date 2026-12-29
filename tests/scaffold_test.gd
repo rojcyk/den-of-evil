@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/scaffold_test.gd.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
 const GridGraph := preload("res://game/world/grid_graph.gd")
 const Game := preload("res://game/main.gd")
@@ -15,6 +16,7 @@ var _settings_path: String
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -413,6 +415,18 @@ func _check_yard_and_settings() -> void:
 		var collision := game.hud.get_node_or_null("%ActorCollision") as CheckButton
 		_record(collision != null and collision.button_pressed and game.walk.block_actors,
 			"Reloading the game restores actor collision for the new session")
+	_record(legacy.get_value("display", "player_outline", true) == false
+		and not game.hud.player_outline.button_pressed and _outline_matches(game, false),
+		"Reloading preferences keeps the player outline off")
+	_record(legacy.get_value("display", "pixel_textures", true) == false
+		and not game.hud.pixel_textures.button_pressed,
+		"Reloading preferences keeps Pixel textures off")
+	var village := game.manager.visit_map(&"ashwick").is_empty()
+	var village_preference := not game.hud.pixel_textures.button_pressed
+	var yard := game.manager.visit_map(&"test_yard").is_empty()
+	_record(village and yard and village_preference and not game.hud.pixel_textures.button_pressed,
+		"Travelling to Ashwick and back preserves the Pixel textures preference")
+	await _check_outline_after_restore(game)
 
 
 func _check_settings(game: Game, destination: Vector2i) -> void:
@@ -439,6 +453,32 @@ func _check_settings(game: Game, destination: Vector2i) -> void:
 		and game.walk.position == stopped_at and game.walk.destination == destination,
 		"Settings opens as a broad centered dialog and the backdrop intercepts clicks during the pause")
 
+	await _reveal_setting(game, game.hud.player_outline)
+	_record(game.hud.player_outline.button_pressed and _outline_matches(game, true),
+		"The player outline defaults to on with other preferences already stored")
+	_click_control(game.hud.player_outline)
+	_record(not game.hud.player_outline.button_pressed and _outline_matches(game, false)
+		and _displays_match(game, false, true, true) and _settings_state_matches(game, true)
+		and game.walk.position == stopped_at and game.walk.destination == destination,
+		"Clicking Player outline removes the effect immediately while Settings keeps the walk paused")
+
+	var pixel := game.hud.pixel_textures
+	await _reveal_setting(game, pixel)
+	_record(pixel.is_visible_in_tree() and pixel.button_pressed,
+		"Pixel textures defaults to on with other preferences already stored")
+	var before := game.manager.snapshot()
+	var collision_before := game.walk.block_actors
+	_click_control(pixel)
+	var preferences := ConfigFile.new()
+	_record(not pixel.button_pressed and preferences.load(_settings_path) == OK
+		and preferences.get_value("display", "pixel_textures", true) == false
+		and _displays_match(game, false, true, true) and _outline_matches(game, false)
+		and game.walk.block_actors == collision_before and _settings_state_matches(game, true)
+		and game.manager.snapshot() == before and game.walk.position == stopped_at
+		and game.walk.destination == destination,
+		"Disabling Pixel textures saves the preference immediately and leaves the paused route and other settings alone")
+
+	await _reveal_setting(game, game.hud.grid_toggle)
 	_click_control(game.hud.grid_toggle)
 	var grid_on := _displays_match(game, true, true, true)
 	_click_control(game.hud.grid_toggle)
@@ -453,16 +493,19 @@ func _check_settings(game: Game, destination: Vector2i) -> void:
 	_click_control(game.hud.route_line)
 	_click_control(game.hud.fps_counter)
 	_record(grid_on and grid_off and fps_independent and route_independent and route_reenabled
-		and _displays_match(game, true, true, false), "Grid, FPS counter and Route line act independently")
+		and _displays_match(game, true, true, false) and _outline_matches(game, false) and not pixel.button_pressed,
+		"Grid, FPS counter, Route line, Player outline and Pixel textures act independently")
 
 	if OS.is_debug_build():
 		var collision := game.hud.get_node_or_null("%ActorCollision") as CheckButton
 		var enabled := collision != null and collision.is_visible_in_tree() and collision.button_pressed \
 			and game.walk.block_actors
 		if enabled:
+			await _reveal_setting(game, collision)
 			_click_control(collision)
 			var disabled := not collision.button_pressed and not game.walk.block_actors \
 				and _displays_match(game, true, true, false)
+			await _reveal_setting(game, game.hud.grid_toggle)
 			_click_control(game.hud.grid_toggle)
 			var grid_independent := _displays_match(game, false, true, false) and not game.walk.block_actors
 			_click_control(game.hud.grid_toggle)
@@ -510,6 +553,91 @@ func _settings_centered(panel: Control) -> bool:
 	var viewport := root.get_visible_rect()
 	var dialog := panel.get_global_rect()
 	return viewport.encloses(dialog) and viewport.get_center().distance_to(dialog.get_center()) <= 1.0
+
+
+func _check_outline_after_restore(game: Game) -> void:
+	var saved := game.manager.snapshot()
+	saved.location[2] = &"bridge"
+	saved.location[3] = Vector2i(58, 5)
+	var restored := game.manager.restore(saved).is_empty()
+	_record(restored and _outline_matches(game, false),
+		"Restoring on the raised bridge retains the disabled outline")
+	if not restored:
+		return
+	var desktop_size := root.size
+	var desktop_min := root.min_size
+	root.min_size = Vector2i.ZERO
+	root.size = Vector2i(568, 320)
+	await process_frame
+	_click_control(game.hud.gear)
+	await process_frame
+	await process_frame
+	var option := game.hud.player_outline
+	var pixel := game.hud.pixel_textures
+	var scroll := game.hud.settings_scroll
+	var frame := game.hud.panel.get_global_rect()
+	var footer := game.hud.save_exit.get_global_rect()
+	_record(root.size == Vector2i(568, 320) and root.get_visible_rect().encloses(frame)
+		and frame.encloses(footer) and frame.encloses(scroll.get_global_rect()) and _settings_state_matches(game, true),
+		"The short landscape Settings dialog contains a scroll pane and fixed Save and Exit button")
+	var music_volume := game.hud.music_volume.value
+	var effects_volume := game.hud.effects_volume.value
+	var scrolled := await _wheel_to_setting(scroll, game.hud.effects_volume)
+	_record(scrolled and scroll.scroll_vertical > 0
+		and game.hud.music_volume.value == music_volume and game.hud.effects_volume.value == effects_volume,
+		"A mouse wheel reveals the lower Settings rows without changing either volume")
+	var outline_revealed := await _wheel_to_setting(scroll, option)
+	var point := option.get_global_rect().get_center()
+	ViewportInput.touch(root, point, true)
+	ViewportInput.touch(root, point, false)
+	_record(outline_revealed and option.button_pressed and _outline_matches(game, true)
+		and _settings_state_matches(game, true) and game.walk.layer == 1
+		and _at_rest(game.walk, Vector2i(58, 5)),
+		"A touch restores the material on the raised floor without moving the player")
+	var pixel_revealed := await _wheel_to_setting(scroll, pixel)
+	point = pixel.get_global_rect().get_center()
+	ViewportInput.touch(root, point, true)
+	ViewportInput.touch(root, point, false)
+	var preferences := ConfigFile.new()
+	_record(pixel_revealed and pixel.button_pressed and preferences.load(_settings_path) == OK
+		and preferences.get_value("display", "pixel_textures", false) == true
+		and option.button_pressed and _outline_matches(game, true)
+		and footer == game.hud.save_exit.get_global_rect()
+		and _settings_state_matches(game, true) and _at_rest(game.walk, Vector2i(58, 5)),
+		"After scrolling, tapping Pixel textures saves it with Save and Exit fixed and the player still paused")
+	_click_control(game.hud.gear)
+	root.size = desktop_size
+	root.min_size = desktop_min
+
+
+func _reveal_setting(game: Game, option: Control) -> void:
+	game.hud.settings_scroll.ensure_control_visible(option)
+	await process_frame
+	await process_frame
+
+
+func _wheel_to_setting(scroll: ScrollContainer, option: Control) -> bool:
+	var clip := scroll.get_global_rect()
+	for step in 16:
+		var bounds := option.get_global_rect()
+		if clip.encloses(bounds):
+			return option.is_visible_in_tree()
+		var direction := MOUSE_BUTTON_WHEEL_UP if bounds.position.y < clip.position.y else MOUSE_BUTTON_WHEEL_DOWN
+		var pointer := clip.get_center()
+		_mouse_event(pointer, direction, true)
+		await process_frame
+		await process_frame
+	return false
+
+
+func _outline_matches(game: Game, enabled: bool) -> bool:
+	var parts := game.figure.find_children("*", "MeshInstance3D", true, false)
+	if parts.is_empty():
+		return false
+	for part: MeshInstance3D in parts:
+		if (part.material_overlay != null) != enabled:
+			return false
+	return true
 
 
 func _settings_state_matches(game: Game, open: bool) -> bool:

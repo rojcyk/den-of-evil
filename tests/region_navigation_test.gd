@@ -1,9 +1,10 @@
 extends SceneTree
 ## Run with godot --headless --script res://tests/run.gd -- region_navigation.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
-const YardScene := preload("res://game/world/test_yard.tscn")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const Door := preload("res://game/world/door.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const Chest := preload("res://game/world/chest.gd")
@@ -32,6 +33,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -234,9 +236,7 @@ func _check_door_masks() -> void:
 func _check_tollhouse() -> void:
 	_game = Main.instantiate() as Game
 	# Explicit navigation attach/detach uses resident terrain as a control.
-	var yard := YardScene.instantiate()
-	yard.name = "Map"
-	_game.get_node("WorldManager").add_child(yard)
+	YardFixture.add_unkeyed_yard(_game)
 	_game.get_node("HUD").settings_path = _settings
 	root.size = Vector2i(1280, 720)
 	root.add_child(_game)

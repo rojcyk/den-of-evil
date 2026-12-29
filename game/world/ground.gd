@@ -24,6 +24,13 @@ func _ready() -> void:
 	$Terrain.set_instance_shader_parameter(&"surface_layer", layer)
 
 
+func tile_slope(tile: Vector2i) -> Vector2:
+	var center := Vector2(tile.clamp(bounds.position, bounds.end - Vector2i.ONE))
+	return Vector2(
+		height_at(center + Vector2(0.5, 0)) - height_at(center - Vector2(0.5, 0)),
+		height_at(center + Vector2(0, 0.5)) - height_at(center - Vector2(0, 0.5)))
+
+
 func height_at(point: Vector2) -> float:
 	var sample := (point - _origin) / SAMPLE_SPACING
 	var cell := Vector2i(sample.floor()).clamp(Vector2i.ZERO, _last_cell)

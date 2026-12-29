@@ -56,7 +56,8 @@ func _run() -> void:
 	_check(gear.icon != null, "Settings uses the toolbar button icon for its gear")
 	var checked := theme.get_icon(&"checked", &"SettingSwitch")
 	var unchecked := theme.get_icon(&"unchecked", &"SettingSwitch")
-	for toggle: Button in [hud.grid_toggle, hud.fps_counter, hud.route_line, hud.actor_collision]:
+	for toggle: Button in [hud.grid_toggle, hud.fps_counter, hud.route_line, hud.player_outline,
+			hud.pixel_textures, hud.actor_collision]:
 		_check(toggle is CheckButton and toggle.toggle_mode and toggle.focus_mode == Control.FOCUS_ALL
 			and checked != null and unchecked != null and checked != unchecked
 			and toggle.get_theme_icon(&"checked") == checked and toggle.get_theme_icon(&"unchecked") == unchecked,

@@ -1,0 +1,93 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/world/village/ashwick_layout.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/world/map_region.gd" id="3_region"]
+[ext_resource type="Resource" path="res://game/audio/ashwick/score.tres" id="4_music"]
+[ext_resource type="Script" path="res://game/audio/sound_cue.gd" id="5_cue"]
+
+[sub_resource type="Resource" id="OpenChapel"]
+script = ExtResource("5_cue")
+event = &"Open"
+source = &"chapel_entry"
+sound = "res://game/audio/ashwick/oak_latch.ogg"
+music_action = 1
+track = "res://game/audio/ashwick/chapel.ogg"
+
+[sub_resource type="Resource" id="OpenCottage"]
+script = ExtResource("5_cue")
+event = &"Open"
+source = &"cottage_entry"
+sound = "res://game/audio/ashwick/oak_latch.ogg"
+music_action = 1
+track = "res://game/audio/ashwick/hearth.ogg"
+
+[sub_resource type="Resource" id="OpenWeaver"]
+script = ExtResource("5_cue")
+event = &"Open"
+source = &"weaver_entry"
+sound = "res://game/audio/ashwick/oak_latch.ogg"
+music_action = 1
+track = "res://game/audio/ashwick/hearth.ogg"
+
+[sub_resource type="Resource" id="OpenCroft"]
+script = ExtResource("5_cue")
+event = &"Open"
+source = &"croft_entry"
+sound = "res://game/audio/ashwick/oak_latch.ogg"
+music_action = 1
+track = "res://game/audio/ashwick/hearth.ogg"
+
+[sub_resource type="Resource" id="OpenByre"]
+script = ExtResource("5_cue")
+event = &"Open"
+source = &"byre_entry"
+sound = "res://game/audio/ashwick/oak_latch.ogg"
+music_action = 1
+track = "res://game/audio/ashwick/hearth.ogg"
+
+[sub_resource type="Resource" id="OpenSpinney"]
+script = ExtResource("5_cue")
+event = &"Open"
+source = &"spinney_entry"
+sound = "res://game/audio/ashwick/oak_latch.ogg"
+music_action = 1
+track = "res://game/audio/ashwick/hearth.ogg"
+
+[sub_resource type="Resource" id="commons"]
+script = ExtResource("3_region")
+id = &"commons"
+bounds = Rect2i(-32, -32, 65, 65)
+terrain_path = "res://game/world/village/commons.glb"
+
+[sub_resource type="Resource" id="north_wood"]
+script = ExtResource("3_region")
+id = &"north_wood"
+bounds = Rect2i(-32, -48, 81, 16)
+terrain_path = "res://game/world/village/north_wood.glb"
+
+[sub_resource type="Resource" id="east_wood"]
+script = ExtResource("3_region")
+id = &"east_wood"
+bounds = Rect2i(33, -32, 16, 81)
+terrain_path = "res://game/world/village/east_wood.glb"
+
+[sub_resource type="Resource" id="south_wood"]
+script = ExtResource("3_region")
+id = &"south_wood"
+bounds = Rect2i(-48, 33, 81, 16)
+terrain_path = "res://game/world/village/south_wood.glb"
+
+[sub_resource type="Resource" id="west_wood"]
+script = ExtResource("3_region")
+id = &"west_wood"
+bounds = Rect2i(-48, -48, 16, 81)
+terrain_path = "res://game/world/village/west_wood.glb"
+
+[resource]
+script = ExtResource("1_map")
+map_id = &"ashwick"
+music = ExtResource("4_music")
+ambience_path = "res://game/audio/ashwick/ambience.tscn"
+audio_cues = Array[ExtResource("5_cue")]([SubResource("OpenChapel"), SubResource("OpenCottage"), SubResource("OpenWeaver"), SubResource("OpenCroft"), SubResource("OpenByre"), SubResource("OpenSpinney")])
+regions = Array[ExtResource("3_region")]([SubResource("commons"), SubResource("north_wood"), SubResource("east_wood"), SubResource("south_wood"), SubResource("west_wood")])
+spawn_id = &"square"

@@ -27,6 +27,7 @@ var _previous_mode: Input.MouseMode
 var _held: Array[StringName] = []
 var _key_velocity := Vector2.ZERO
 var _zoom := DEFAULT_ZOOM
+var _saved_yaw := NAN
 
 @onready var _yaw := rotation.y / RADIANS_PER_UNIT
 @onready var _pitch := -rotation.x / RADIANS_PER_UNIT
@@ -41,6 +42,19 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_cancel_input(true)
+
+
+func set_grid_alignment(enabled: bool) -> void:
+	if enabled:
+		if is_nan(_saved_yaw):
+			_saved_yaw = _yaw
+		_yaw = 0.0
+	elif not is_nan(_saved_yaw):
+		_yaw = _saved_yaw
+		_saved_yaw = NAN
+	else:
+		return
+	_orbit(Vector2.ZERO)
 
 
 func _notification(what: int) -> void:

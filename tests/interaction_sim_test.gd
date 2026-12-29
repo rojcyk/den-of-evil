@@ -1,12 +1,13 @@
 extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/interaction_sim_test.gd.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Actor := preload("res://game/world/interaction_controller.gd")
 const Chest := preload("res://game/world/chest.gd")
 const Door := preload("res://game/world/door.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const World := preload("res://game/world/world_simulation.gd")
-const Yard := preload("res://game/world/map_instance.gd")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const SPAWN := Vector2i.ZERO
 const CHEST_TILE := Vector2i(0, -6)
 const FRONT := Vector2i(0, -5)
@@ -45,6 +46,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -143,7 +145,7 @@ func _check_replaced_commands() -> void:
 
 
 func _check_blocked_approach() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[HOUSE]
 	door.perform(&"Open")
 	var blocked := yard.cells.duplicate()
@@ -160,7 +162,7 @@ func _check_blocked_approach() -> void:
 
 
 func _check_isolated_corner() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[HOUSE]
 	var blocked := yard.cells.duplicate()
 	blocked[Vector2i(-4, 5)] = &"chest"
@@ -244,7 +246,7 @@ func _animation_ticks(actors: int) -> Vector2i:
 
 func _check_changed_lock() -> void:
 	for change in ["none", "unlock", "remove"]:
-		var yard := Yard.new()
+		var yard := YardFixture.unkeyed_map()
 		var door: Door = yard.doors[STONE]
 		var chest: Chest = yard.chest
 		door.locked = true
@@ -336,7 +338,7 @@ func _count_door_signals(door: Door) -> Array[int]:
 
 func _check_occupied_passage() -> void:
 	for edge in [false, true]:
-		var yard := Yard.new()
+		var yard := YardFixture.unkeyed_map()
 		var threshold := HOUSE if edge else STONE
 		var outside := HOUSE_OUTSIDE if edge else NEAR
 		var inside := HOUSE_SAFE if edge else FAR
@@ -651,7 +653,7 @@ func _check_pending_door_removal() -> void:
 
 
 func _check_actor_removal_in_doorway() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[STONE]
 	var chest: Chest = yard.chest
 	var world := yard.create_simulation()
@@ -723,7 +725,7 @@ func _check_removed_actor_reservations() -> void:
 
 
 func _check_removed_actor_lock_stop() -> void:
-	var yard := Yard.new()
+	var yard := YardFixture.unkeyed_map()
 	var door: Door = yard.doors[STONE]
 	var chest: Chest = yard.chest
 	door.locked = true

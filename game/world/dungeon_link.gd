@@ -11,6 +11,8 @@ const Kind := Placement.Kind
 @export var return_id: StringName
 @export var dungeon_map: StringName
 @export var title: String
+## Unlisted dungeons require the player to use their entrance in the world.
+@export var listed := true
 @export_file("*.glb") var model_path: String
 
 
@@ -56,16 +58,24 @@ func has_return(origin: Definition, instance: StringName) -> bool:
 	if approaches != 1 or entrances != 1:
 		return false
 	for p in origin.placements:
-		if p == stairs or p.kind == Kind.ROPE:
+		if p == stairs or p.kind in [Kind.GROUND_ITEM, Kind.DECORATION, Kind.ROOF]:
 			continue
 		if p.kind == Kind.ENTRANCE:
 			if p.tile == stairs.tile:
 				return false
-		elif p.kind in [Kind.HOUSE, Kind.WALL]:
-			var bounds := Rect2i(p.tile, p.size)
+		elif p.kind == Kind.EDGE_WALL:
+			if p.facing < 0 or p.facing >= Placement.DIRECTIONS.size():
+				return false
+			var axis := Placement.DIRECTIONS[p.facing]
+			var row := p.footprint()
+			if (row.has_point(marker.tile) and marker.tile + axis == stairs.tile) \
+					or (row.has_point(stairs.tile) and stairs.tile + axis == marker.tile):
+				return false
+		elif p.kind in [Kind.HOUSE, Kind.WALL, Kind.SCENERY]:
+			var bounds := p.footprint()
 			var inside := bounds.has_point(marker.tile)
-			# A house only blocks the edge. A solid wall fills its rectangle.
-			if inside != bounds.has_point(stairs.tile) or (inside and p.kind == Kind.WALL):
+			# Only a house allows both ends to be inside its footprint.
+			if inside != bounds.has_point(stairs.tile) or (inside and p.kind != Kind.HOUSE):
 				return false
 		elif p.tile == marker.tile or p.tile == stairs.tile:
 			return false

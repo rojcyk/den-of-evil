@@ -8,6 +8,12 @@ The player can switch between walking and running during play. Graphics and audi
 
 Use the gear at the bottom of the left menu to open **Settings**. This modal dialog starts centered when space permits. Moving it keeps the game paused and the gear accessible. Clicking or tapping the dimmed backdrop does nothing. While Settings is open, movement, enemies, attacks and gameplay timers stop. Use the gear, × or Escape to close Settings and resume play along the same route.
 
+If the options extend below the window, use the mouse wheel or swipe up to see the rest. The title bar, close button and **Save and Exit** stay in place while the list scrolls.
+
+**Music** starts at 70% and **Effects** at 80%. Drag a slider to zero to mute it. Each level saves separately from your game progress. Closing Settings resumes [the score or its current quiet interval](audio.md#ashwick).
+
+[Maps](world.md#choose-a-map) also pauses the game. Closing it resumes the pending walk or action. Choosing a different map ends the old route and closes any open container. Maps is unavailable during Settings, saving and recovery.
+
 Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
 
 ## Save and Exit
@@ -15,12 +21,18 @@ Opening inventory, equipment, a loot bag or a context menu leaves the world runn
 Choose **Save and Exit** in Settings. Closing the desktop game window during play starts the same save. The game finishes any accepted transfer, cancels an unfinished drag and shows progress in the movable Settings window. Repeated close requests and Escape cannot skip the save.
 
 - **Success.** The desktop game exits. On iOS, wait for **Game saved**, then close the app yourself or choose **Return to game** to keep playing.
-- **Save failed.** The session stays paused and the previous save remains available. Resolve the problem and choose **Retry**, or choose **Return to game** to keep playing with your current changes. If nearby terrain is unavailable, you can walk back to a loaded area and save there.
+- **Save failed.** The game stays paused and keeps the previous save intact. **Retry** checks the same folder again. If its files changed during play, restore the original files first or choose **Save elsewhere…** on desktop. **Return to game** keeps your current progress in memory. If nearby terrain is unavailable, you can walk back to a loaded area and save there.
+- **Save elsewhere…** On desktop, choose a folder. The game creates a new subfolder, verifies the save there and exits. On the next launch, it resumes from that subfolder. If the game cannot remember the location, it stays open and offers **Open save folder** so you can find the verified copy. Canceling the folder picker takes you back to the error.
+- **Quit without saving** on desktop asks you to confirm that you want to lose progress since the last successful save. **Cancel** returns to the error with the session still paused.
 - **Restart.** Even if a region was loading or unloading during the save, you resume at the last tile center reached with the surrounding area ready. Routes and open chest access end. There is no gameplay autosave. Forcing the app to stop can lose changes since the last successful save.
 
-Saving while approaching or waiting at [vault stairs](world.md#visit-the-watch-vaults) keeps you on the departure map. After restarting, select the stairs again to travel. Saving after the switch keeps you at your destination. Entering or leaving a vault alone does not save the game.
+Saving while approaching the [cellar hatch or ladder](ashwick.md#storage-cellar) keeps you on the departure map, even while waiting to travel. Select it again after restarting. Saving after the switch keeps you at the destination. Travel alone does not save the game.
+
+**Older saves.** A valid version 1–3 save from the retired yard, Toll Fork or watch vaults resumes at Ashwick’s square with your bag. Items left on those maps remain in the original file and cannot be reached in the current game. Existing Ashwick changes carry over. Version 4 saves also retain the Asset Map’s surviving doors and chest. If a new obstacle covers your saved tile, you return to the square in Ashwick or the entrance aisle in the gallery. If your old Ashwick spot is blocked and the save also contains retired map records, one notice explains both the move and where the old items remain. Displaced drops move intact to nearby free tiles. In version 5 saves, only players and drops under the new church wall sample on the Asset Map can move during the upgrade. Keep the [original checkpoint and its `.keep` marker](architecture.md#upgrading-older-saves) together.
 
 If a save was interrupted, damaged or incompatible, check the message before continuing. **Recover save** loads a verified alternative and can roll back recent progress. If no usable save exists, **Start new game** begins fresh and keeps the existing files. **Retry** checks again after a read or folder error. On desktop, **Quit** or closing the window at a load prompt leaves the files untouched.
+
+If the folder you chose is unavailable, reconnect it and choose **Retry**. On desktop, **Use original folder…** lets you switch back after a warning. This can load older progress or start a new game if the original folder is empty. The alternate save stays intact.
 
 If **Cannot start** appears, the starting map failed to load. After repairing the map files, choose **Retry** to start again.
 
@@ -28,9 +40,9 @@ Display preferences and window positions save separately as you change them. Rec
 
 ## Window positions
 
-Release a [window's title bar](platforms-and-ui.md#movable-windows) after dragging to save its position across restarts. Settings and Inventory each remember their own position. Every openable container shares one position, so moving a chest window also sets where the next container opens.
+Release a [window's title bar](platforms-and-ui.md#movable-windows) after dragging to save its position across restarts. Settings, Maps and Inventory each remember their own position. Every openable container shares one position, so moving a chest window also sets where the next container opens.
 
-Settings, Inventory and containers stop at the right edge of the left menu along its full height. You can drag them flush with the top, right and bottom of the screen. Reopening a window or resizing the game keeps it on screen and clear of the menu, even with an older saved position. These adjustments preserve the saved position.
+These windows stop at the right edge of the left menu along its full height. You can drag them flush with the top, right and bottom of the screen. Reopening a window or resizing the game keeps it on screen and clear of the menu, even with an older saved position. These adjustments preserve the saved position.
 
 ### Inventory window
 
@@ -40,13 +52,15 @@ On narrow portrait screens the standalone bag defaults to the bottom. A covered 
 
 ## Display switches
 
-Each switch takes effect immediately and saves independently between sessions. Changing the display leaves movement and collision unchanged.
+Each switch takes effect while Settings is open. The game saves each change immediately in the current settings file, independently of game checkpoints. Changing the display leaves movement, collision and selection unchanged.
 
 | Control | Default | Effect |
 | --- | --- | --- |
 | Grid | On in debug builds, off in release builds | Show only the lines between tiles. |
 | FPS counter | On | Show frames per second beside the left strip. |
 | Route line | On | Trace the [remaining route](navigation.md) to the destination. Hiding the line leaves the destination marker visible. |
+| Player outline | On | Draw a [thin outline](graphics.md#player-outline) around the parts of the player hidden by scenery. Walls and bridges stay opaque either way. |
+| Pixel textures | On | Apply the [Pixel finish](ashwick.md#pixel-finish) to the traveller, terrain, scenery and drops on every map. Turn it off to see their underlying colors. |
 
 ## Debug collision override
 

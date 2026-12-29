@@ -47,6 +47,8 @@ class Arrival:
 
 var session := PlayerSession.new()
 var changes := WorldChanges.new()
+var relocated_on_load := false
+var blocked_on_load := false
 var active_map: MapInstance
 var world: WorldSimulation
 var _busy := false
@@ -69,14 +71,45 @@ func start() -> String:
 	return error
 
 
+## Travel from Maps. A dungeon can only be chosen by its permanent stair link.
+func visit_map(id: StringName) -> String:
+	if _busy or not active_map or not session.actor or not is_inside_tree():
+		return "Travel is unavailable. Try again in a moment."
+	if active_map.destination_id() == id:
+		return "You are already here."
+	var problem := active_map.departure_error(session.actor.location, session.items.bag)
+	if not problem.is_empty():
+		return problem
+	var link := MapInstance.MAPS.dungeons.get(id) as MapInstance.Link
+	if link and link.listed:
+		problem = _replace_map(link.dungeon_map, &"", id)
+	elif MapInstance.MAPS.surface_destinations().has(id):
+		problem = replace_map(id)
+	else:
+		return "Choose an available destination."
+	if not problem.is_empty():
+		push_warning("Travel to '%s' failed: %s" % [id, problem])
+		return "Could not load this map. Try again or choose another."
+	return ""
+
+
 func replace_map(map_id: StringName, entrance_id: StringName = &"") -> String:
+	return _replace_map(map_id, entrance_id)
+
+
+func _replace_map(map_id: StringName, entrance_id: StringName, link_id: StringName = &"") -> String:
 	if _busy or not world or not is_inside_tree():
 		return "Map replacement requires an active world between simulation ticks."
 	if map_id.is_empty():
 		return "A destination needs a map ID."
 	_busy = true
-	var candidate := MapInstance.new(null, Location.fresh_instance_id(), map_id, changes, true)
-	var error := _install(candidate, entrance_id)
+	var instance := Location.fresh_instance_id() if link_id.is_empty() else link_id
+	var candidate := MapInstance.new(null, instance, map_id, changes, true)
+	var error := candidate.load_error
+	if error.is_empty() and not link_id.is_empty() and not candidate.dungeon_link:
+		error = "Link '%s' must lead to a dungeon." % link_id
+	if error.is_empty():
+		error = _install(candidate, entrance_id)
 	if not error.is_empty():
 		candidate.free()
 	_busy = false
@@ -117,6 +150,17 @@ func load_snapshot(path: String, check_only := false) -> String:
 	return error if not error.is_empty() else restore(data, check_only)
 
 
+# Use the same migrated arrival for restore and backup verification.
+static func _saved_map(saved: Snapshot) -> MapInstance:
+	var surface := saved.location.surface
+	var candidate := MapInstance.new(null, surface.instance_id, surface.map_id, saved.changes, true)
+	if candidate.load_error.is_empty() and (saved.relocated or (saved.old_layout \
+			and not candidate.can_stand(saved.location.tile))):
+		saved.location = candidate.surface.at(candidate.spawn)
+		saved.relocated = true
+	return candidate
+
+
 func verify_checkpoint(path: String, previous_arrival: Array = [], publishing := false) -> String:
 	# Commits validate the file and authored state. Checking a recovery
 	# candidate instead uses load_snapshot(path, true) to prove actual entry.
@@ -129,8 +173,8 @@ func verify_checkpoint(path: String, previous_arrival: Array = [], publishing :=
 		error = saved.decode(data, session.items.bag.capacity, MapInstance.MAPS)
 	if not error.is_empty():
 		return error
+	var candidate := _saved_map(saved)
 	var location := saved.location
-	var candidate := MapInstance.new(null, location.surface.instance_id, location.surface.map_id, saved.changes, true)
 	error = candidate.load_error
 	if error.is_empty():
 		var layer := candidate.surfaces.layer_for(location)
@@ -161,8 +205,7 @@ func restore(data: Dictionary, check_only := false) -> String:
 	var saved := Snapshot.new()
 	var error := saved.decode(data, session.items.bag.capacity, MapInstance.MAPS)
 	if error.is_empty():
-		var surface := saved.location.surface
-		var candidate := MapInstance.new(null, surface.instance_id, surface.map_id, saved.changes, true)
+		var candidate := _saved_map(saved)
 		error = _install(candidate, &"", saved, check_only)
 		if check_only or not error.is_empty():
 			candidate.free()
@@ -242,6 +285,8 @@ func _install(candidate: MapInstance, entrance_id: StringName, saved: Snapshot =
 		add_child(candidate)
 	if saved:
 		changes = saved.changes
+		relocated_on_load = saved.relocated
+		blocked_on_load = saved.relocated and saved.old_layout
 	active_map = candidate
 	world = next
 	if active_map.streamed:

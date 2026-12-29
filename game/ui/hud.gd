@@ -1,29 +1,48 @@
 extends CanvasLayer
-## The HUD remains interactive while Settings pauses the world.
+## The HUD remains interactive while Settings or Maps pauses the world.
 
 const ActionMenu := preload("res://game/ui/action_menu.gd")
+const GroundItemLabels := preload("res://game/ui/ground_item_labels.gd")
 const InventoryView := preload("res://game/ui/inventory_view.gd")
+const MapMenu := preload("res://game/ui/map_menu.gd")
+const SettingsSlider := preload("res://game/ui/settings_slider.gd")
 const WindowHeader := preload("res://game/ui/window_header.gd")
 
 signal preferences_changed
-signal settings_opened
+signal modal_opened
+
+enum SaveOptions { NONE, DESKTOP_FAILURE, SAVED_COPY, ORIGINAL_FOLDER }
+
+const SAVE_HEIGHT := 340.0
 
 @export_file("*.cfg") var settings_path := "user://settings.cfg"
 
 @onready var _window_left: float = $Strip.get_rect().end.x
 @onready var gear: Button = $Gear
+@onready var maps: Button = $Maps
+@onready var map_menu: MapMenu = $MapMenu
 @onready var panel: PanelContainer = $Settings
 @onready var settings_header: WindowHeader = $Settings/Rows/Header/Drag
+@onready var settings_scroll: ScrollContainer = %SettingsScroll
 @onready var grid_toggle: CheckButton = %Grid
 @onready var fps_counter: CheckButton = %FpsCounter
 @onready var route_line: CheckButton = %RouteLine
+@onready var player_outline: CheckButton = %PlayerOutline
+@onready var pixel_textures: CheckButton = %PixelTextures
+@onready var music_volume: SettingsSlider = %MusicVolume
+@onready var effects_volume: SettingsSlider = %EffectsVolume
 @onready var actor_collision: CheckButton = %ActorCollision
 @onready var save_exit: Button = %SaveExit
 @onready var save_message: Label = %Message
 @onready var save_primary: Button = %SavePrimary
 @onready var save_secondary: Button = %SaveSecondary
+@onready var save_elsewhere: Button = %SaveElsewhere
+@onready var quit_without_saving: Button = %QuitWithoutSaving
+@onready var open_save_folder: Button = %OpenSaveFolder
+@onready var use_original_folder: Button = %UseOriginalFolder
 @onready var action_menu: ActionMenu = $ActionMenu
 @onready var action_hint: Label = $ActionHint
+@onready var ground_labels: GroundItemLabels = $GroundItemLabels
 @onready var items: InventoryView = $Items
 
 var _config := ConfigFile.new()
@@ -35,14 +54,26 @@ func _ready() -> void:
 	_bind(grid_toggle, "grid", _config.get_value("display", "debug_overlay", OS.is_debug_build()))
 	_bind(fps_counter, "fps_counter", true)
 	_bind(route_line, "route_line", true)
+	_bind(player_outline, "player_outline", true)
+	_bind(pixel_textures, "pixel_textures", true)
+	_bind_volume(music_volume, "music_volume", %MusicLevel)
+	_bind_volume(effects_volume, "effects_volume", %EffectsLevel)
 	actor_collision.visible = OS.is_debug_build()
-	$Settings/Rows/Options/RouteDivider.visible = actor_collision.visible
+	%AppearanceDivider.visible = actor_collision.visible
 	gear.toggled.connect(_set_open)
+	maps.toggled.connect(_set_maps_open)
+	map_menu.left_edge = _window_left
+	map_menu.close.pressed.connect(close_maps)
+	_bind_window(map_menu.header, "map_position")
 	items.layout.left_edge = _window_left
+	ground_labels.offset_left = _window_left
+	ground_labels.hud_labels = [$FPS, $Elevation, action_hint]
 	items.opened.connect(action_menu.hide)
 	settings_header.panel = panel
 	settings_header.dragged.connect(_place_settings)
 	get_viewport().size_changed.connect(_fit_settings)
+	# After rotation, wrapping can change the label's minimum height a frame later.
+	save_message.minimum_size_changed.connect(_fit_settings)
 	_bind_window(settings_header, "settings_position")
 	_bind_window(items.layout.bag_header, "inventory_position")
 	_bind_window(items.layout.container_header, "container_position")
@@ -63,6 +94,18 @@ func _bind_window(header: WindowHeader, key: String) -> void:
 	header.committed.connect(_save_display.bind(key))
 
 
+func _bind_volume(slider: SettingsSlider, key: String, label: Label) -> void:
+	var saved: Variant = _config.get_value("audio", key, slider.value)
+	if (saved is float or saved is int) and is_finite(saved):
+		slider.value = saved
+	label.text = "%d%%" % slider.value
+	slider.preview_changed.connect(func(value: float) -> void: label.text = "%d%%" % value)
+	slider.adjusted.connect(func(value: float) -> void:
+		_config.set_value("audio", key, value)
+		_save_settings()
+		preferences_changed.emit())
+
+
 func _save_option(enabled: bool, key: String) -> void:
 	_save_display(enabled, key)
 	refresh_status()
@@ -71,9 +114,13 @@ func _save_option(enabled: bool, key: String) -> void:
 
 func _save_display(value: Variant, key: String) -> void:
 	_config.set_value("display", key, value)
+	_save_settings()
+
+
+func _save_settings() -> void:
 	var result := _config.save(settings_path)
 	if result != OK:
-		push_warning("Could not save display settings: " + error_string(result))
+		push_warning("Could not save settings: " + error_string(result))
 
 
 func refresh_status() -> void:
@@ -92,18 +139,46 @@ func _set_open(open: bool) -> void:
 	if not open and $Settings/Rows/SaveStatus.visible:
 		gear.set_pressed_no_signal(true)
 		return
+	# Save and Exit can take over from Maps without an intervening resume.
+	if open:
+		map_menu.hide()
+		maps.set_pressed_no_signal(false)
+		gear.show()
+		settings_scroll.scroll_vertical = 0
+	maps.visible = not open
+	panel.visible = open
+	_fit_settings()
+	_pause_world(open)
+
+
+func _set_maps_open(open: bool) -> void:
+	if panel.visible or (open and get_tree().paused):
+		maps.set_pressed_no_signal(false)
+		return
+	gear.visible = not open
+	if open:
+		map_menu.open()
+	else:
+		map_menu.hide()
+	_pause_world(open)
+
+
+func close_maps() -> void:
+	maps.button_pressed = false
+
+
+func _pause_world(open: bool) -> void:
 	items.visible = not open
 	if open:
 		action_menu.hide()
 		action_hint.hide()
-		settings_opened.emit()
+		modal_opened.emit()
 	$Backdrop.visible = open
-	panel.visible = open
-	_fit_settings()
 	get_tree().paused = open
 
 
-func show_save_status(title: String, message: String, primary := "", secondary := "") -> void:
+func show_save_status(title: String, message: String, primary := "", secondary := "",
+		options := SaveOptions.NONE) -> void:
 	gear.disabled = true
 	%Close.hide()
 	$Settings/Rows/Header/Drag/Title.text = title
@@ -113,6 +188,11 @@ func show_save_status(title: String, message: String, primary := "", secondary :
 	save_secondary.text = secondary
 	save_primary.visible = not primary.is_empty()
 	save_secondary.visible = not secondary.is_empty()
+	%SaveActions.visible = save_primary.visible
+	save_elsewhere.visible = options == SaveOptions.DESKTOP_FAILURE
+	quit_without_saving.visible = options == SaveOptions.DESKTOP_FAILURE
+	open_save_folder.visible = options == SaveOptions.SAVED_COPY
+	use_original_folder.visible = options == SaveOptions.ORIGINAL_FOLDER
 	$Settings/Rows/SaveStatus.show()
 	gear.set_pressed_no_signal(true)
 	_set_open(true)
@@ -137,9 +217,12 @@ func _fit_settings() -> void:
 	var size := get_viewport().get_visible_rect().size
 	# Center on the viewport when the themed controls fit between equal margins.
 	var width := minf(roundf(size.x * 0.8), size.x - 2.0 * _window_left)
+	width = maxf(width, minf(size.x - _window_left - 8.0, 248.0))
+	var height := size.y - 32.0
 	if $Settings/Rows/SaveStatus.visible:
-		width = maxf(width, minf(size.x - _window_left - 8.0, 248.0))
-	panel.size = Vector2(width, size.y - 32.0).min(panel.custom_maximum_size)
+		height = minf(height, SAVE_HEIGHT)
+		%SaveActions.vertical = height >= SAVE_HEIGHT or size.x <= size.y
+	panel.size = Vector2(width, height).min(panel.custom_maximum_size)
 	var origin := settings_header.preferred
 	if origin == Vector2.INF:
 		origin = (size - panel.size) / 2.0
@@ -156,7 +239,14 @@ func _close_settings() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel.visible and event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("toggle_maps"):
+		get_viewport().set_input_as_handled()
+		if maps.visible:
+			maps.button_pressed = not maps.button_pressed
+	elif map_menu.visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_maps()
+	elif panel.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close_settings()
 	elif items.bag.visible and event.is_action_pressed("ui_cancel"):
@@ -165,7 +255,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(panel) and panel.visible:
+	if (is_instance_valid(panel) and panel.visible) or (is_instance_valid(map_menu) and map_menu.visible):
 		get_tree().paused = false
 
 

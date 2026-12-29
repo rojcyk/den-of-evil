@@ -1,4 +1,4 @@
 interface:
   display_name: "Visual Design"
-  short_description: "Shape readable characters, props and scenery with few polygons"
-  default_prompt: "Use $visual-design to simplify this asset for the game camera. Show which shapes to keep, merge and cut."
+  short_description: "Design grounded low-poly assets with Ashwick pixel art"
+  default_prompt: "Use $visual-design to match this asset to Ashwick’s Pixel finish and check its proportions and readability at play distance."

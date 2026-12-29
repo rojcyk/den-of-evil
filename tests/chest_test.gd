@@ -1,8 +1,9 @@
 extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/chest_test.gd.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
-const YardScene := preload("res://game/world/test_yard.tscn")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const MainScene := preload("res://game/main.tscn")
 const Chest := preload("res://game/world/chest.gd")
 const ChestView := preload("res://game/world/chest_view.gd")
@@ -29,6 +30,7 @@ var _events: Array = []
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -477,9 +479,7 @@ func _mount(locked := false, alternate: Chest = null, show_alternate := false) -
 		_game.queue_free()
 		await process_frame
 	_game = MainScene.instantiate() as Game
-	var yard = YardScene.instantiate()
-	yard.name = "Map"
-	_game.get_node("WorldManager").add_child(yard)
+	var yard := YardFixture.add_unkeyed_yard(_game)
 	if locked:
 		yard.doors[STONE].locked = true
 	if alternate:

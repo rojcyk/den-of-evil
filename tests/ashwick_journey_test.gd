@@ -1,0 +1,850 @@
+extends SceneTree
+## Travel through the playable catalog, exercise the cellar and migrate existing saves.
+
+const Main := preload("res://game/main.tscn")
+const Game := preload("res://game/main.gd")
+const Catalog := preload("res://game/world/maps.tres")
+const Placement := preload("res://game/world/map_placement.gd")
+const Door := preload("res://game/world/door.gd")
+const Woods := preload("res://game/world/village/ashwick_woods.gd")
+const DoorView := preload("res://game/world/door_view.gd")
+const ItemSession := preload("res://game/items/item_session.gd")
+const Chest := preload("res://game/world/chest.gd")
+const Passage := preload("res://game/world/passage.gd")
+const Snapshot := preload("res://game/world/world_snapshot.gd")
+const Inputs := preload("res://tests/viewport_input.gd")
+const LightFixture := preload("res://tests/village_light_fixture.gd")
+const AudioFixture := preload("res://tests/audio_fixture.gd")
+
+const ASHWICK := &"ashwick"
+const GALLERY := &"asset_map"
+const CELLAR := &"ashwick_cellar"
+const CELLAR_LINK := &"cellar_steps"
+const TREES := [&"birch", &"blackpine", &"ash", &"windpine", &"cedar"]
+const BUSHES := [&"juniper", &"hazel", &"thorn", &"briar"]
+const GRASS := [&"grass_bent", &"grass_short", &"rushes", &"grass_dry", &"grass_seed",
+	&"grass_thick", &"grass_edge", &"grass_corner"]
+const ROOFS := [&"chapel_roof", &"cottage_roof", &"cottage_roof_patch", &"cottage_roof_slate",
+	&"cottage_roof_byre", &"cottage_roof_spinney", &"cellar_ceiling"]
+const PLANK_WALLS := [&"plank_corner", &"plank_post", &"plank_wall", &"plank_shutter"]
+const STONE_WALLS := [&"stone_corner", &"stone_post", &"stone_wall", &"stone_shutter"]
+const CHURCH_WALLS := [&"quoin", &"buttress", &"barred_wall", &"lancet_wall",
+	&"chapel_wing", &"chapel_front"]
+const REMOVED_GALLERY := [&"house_door", &"door", &"vault_west", &"vault_east"]
+const GRAVES := [&"headstone", &"headstone_leaning", &"headstone_sunken", &"headstone_ivy"]
+const DOORS := [&"plank_door", &"cottage_door", &"chapel_door", &"stone_door"]
+const FURNITURE := [&"bed", &"bed_quilt", &"chair", &"table_small", &"table", &"table_long",
+	&"pew", &"hearth", &"altar"]
+const RETIRED := [&"test_yard", &"toll_fork", &"watch_vault", &"west_vault", &"east_vault"]
+const STEP := 1.0 / 60.0
+
+var _game: Game
+var _folder: String
+var _passed := 0
+var _failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_folder = ProjectSettings.globalize_path("user://ashwick-journey-%d-%d" % [
+		OS.get_process_id(), Time.get_ticks_usec()])
+	if _check(DirAccess.make_dir_absolute(_folder) == OK, "Isolate the village journey profile"):
+		_mount()
+		await process_frame
+		await process_frame
+		if _check(_playing(ASHWICK) and _game.walk.tile == Vector2i.ZERO
+			and _game.yard.entrances[&"square"] == _game.walk.tile,
+			"A fresh game without a selector starts by Ashwick's well"):
+			await _check_village()
+			await _check_woodland()
+			await _check_gallery()
+			await _check_cellar()
+		await _unmount()
+		await _check_legacy_saves()
+		_clean()
+	_check(await AudioFixture.wait_for_release(self, AudioFixture.ASHWICK_AMBIENCE),
+		"All ambience assets are released after leaving Ashwick")
+	print("Ashwick journey tests: %d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed else 0)
+
+
+func _mount(directory := "") -> void:
+	_game = Main.instantiate() as Game
+	_game.saves.directory = _folder if directory.is_empty() else directory
+	_game.get_node("HUD").settings_path = _folder.path_join("settings.cfg")
+	root.size = Vector2i(1280, 720)
+	root.add_child(_game)
+	_game.set_process(false)
+	_game.set_physics_process(false)
+
+
+func _unmount() -> void:
+	_game.queue_free()
+	_game = null
+	await process_frame
+	paused = false
+
+
+func _clean() -> void:
+	for filename in DirAccess.get_files_at(_folder):
+		DirAccess.remove_absolute(_folder.path_join(filename))
+	_check(DirAccess.remove_absolute(_folder) == OK, "Remove the isolated village journey profile")
+
+
+func _playing(map_id: StringName) -> bool:
+	return _game.phase == Game.Phase.PLAYING and _game.yard and _game.yard.definition.map_id == map_id
+
+
+func _check_village() -> void:
+	_check(RETIRED.all(func(id: StringName) -> bool:
+			return (Catalog.path_for(id).is_empty() and not Catalog.dungeons.has(id)
+				and not _game.manager.visit_map(id).is_empty())),
+		"The retired layouts and dungeon links cannot be visited through the production catalog")
+	_check(not _game.manager.visit_map(CELLAR).is_empty()
+		and not _game.manager.visit_map(CELLAR_LINK).is_empty(),
+		"The storage room is accessed through its stairs instead of as a Maps destination")
+	var roofs: Array[Placement] = []
+	var beds: Array[Placement] = []
+	var stones: Array[Placement] = []
+	var grave_models := {}
+	var overgrowth := {}
+	var tree_count := 0
+	var outer_tree_count := 0
+	var contains_ruin := false
+	for p: Placement in _game.yard.definition.placements:
+		var model := StringName(p.model_path.get_file().get_basename())
+		if p.kind == Placement.Kind.ROOF and p.id != &"belfry":
+			roofs.append(p)
+		elif model in [&"bed", &"bed_quilt"]:
+			beds.append(p)
+		elif model in GRAVES:
+			stones.append(p)
+			grave_models[model] = true
+		elif model in GRASS:
+			overgrowth[p.tile] = true
+		elif model in TREES:
+			tree_count += 1
+			if _game.ground.coverage.at(p.tile) != &"commons":
+				outer_tree_count += 1
+		contains_ruin = contains_ruin or model == &"burnt_rafters"
+	var church: Placement = _game.yard.placements[&"belfry"]
+	_check(church.size.x > 7 and church.size.y > 9, "The old 7 × 9 church footprint is larger in both dimensions")
+	_check(roofs.size() == 5 and not contains_ruin, "Ashwick has five standing cottages and the unfinished house is gone")
+	var spaced := true
+	var furnished := true
+	var roof_models := {}
+	for roof in roofs:
+		roof_models[roof.model_path] = true
+		for other in roofs:
+			if roof != other and roof.footprint().grow(1).intersects(other.footprint()):
+				spaced = false
+		furnished = furnished and beds.any(func(bed: Placement) -> bool:
+			return roof.footprint().encloses(bed.footprint()))
+	_check(spaced and roof_models.size() == roofs.size(), "Cottages have separated footprints and varied roofs")
+	_check(furnished, "Each of the five cottages has a bed under its own roof")
+	_check(stones.size() > 6 and grave_models.size() == 4 and stones.filter(
+		func(stone: Placement) -> bool: return overgrowth.has(stone.tile)).size() >= 2,
+		"The cemetery has more stones than the original six, four variants and grass on some graves")
+	_check(_game.ground.bounds.size.x > 65 and _game.ground.bounds.size.y > 65
+		and tree_count > 539 and outer_tree_count > 0 and not _game.world.grid.is_region_loaded(&"north_wood"),
+		"The larger woods extend beyond the village and distant trees begin off-screen")
+	_check_understory()
+	await _check_square_and_lanes()
+
+
+func _check_square_and_lanes() -> void:
+	var vegetation := {}
+	for p: Placement in _game.yard.definition.placements:
+		var model := StringName(p.model_path.get_file().get_basename())
+		if model in GRASS or model in BUSHES:
+			var footprint := p.footprint()
+			for z in range(footprint.position.y, footprint.end.y):
+				for x in range(footprint.position.x, footprint.end.x):
+					vegetation[Vector2i(x, z)] = model
+
+	var square_leaks: Array[Vector2i] = []
+	for z in range(-3, 4):
+		for x in range(-3, 4):
+			var tile := Vector2i(x, z)
+			if not _bare_lane_tile(tile, vegetation):
+				square_leaks.append(tile)
+	_check(square_leaks.is_empty(), "Grass and brush stay out of the cleared well square %s" % [square_leaks])
+	var nearby_tufts := 0
+	for z in range(-6, 6):
+		for x in range(-7, 9):
+			if not _bare_lane_tile(Vector2i(x, z), vegetation):
+				nearby_tufts += 1
+	_check(nearby_tufts <= 5, "The surroundings of the well square retain only sparse plants")
+
+	var byre: Array[Vector2i] = []
+	for step in range(1, 10):
+		byre.append(Vector2i(-step, step))
+	byre.append(Vector2i(-10, 9))
+	var lanes := {
+		"church": [Vector2i(0, -4), Vector2i(0, -5), Vector2i(0, -6)],
+		"western cottage": [Vector2i(-4, 1), Vector2i(-5, 1), Vector2i(-6, 1), Vector2i(-7, 1)],
+		"weaver cottage": [Vector2i(4, 0), Vector2i(5, -1), Vector2i(6, -1),
+			Vector2i(7, -1), Vector2i(8, -1)],
+		"timber cottage": byre,
+		"stone cottage": [Vector2i(2, 2), Vector2i(3, 3), Vector2i(3, 7), Vector2i(4, 8),
+			Vector2i(5, 9), Vector2i(6, 9), Vector2i(7, 10), Vector2i(8, 10)],
+		"croft": [Vector2i(3, 0), Vector2i(5, -2), Vector2i(6, -2), Vector2i(9, -5),
+			Vector2i(12, -8), Vector2i(13, -8), Vector2i(14, -9)],
+		"graveyard gate": [Vector2i(-3, -3), Vector2i(-6, -3), Vector2i(-9, -6),
+			Vector2i(-10, -6), Vector2i(-10, -7), Vector2i(-11, -9)],
+		"southern lane": [Vector2i(0, 4), Vector2i(-1, 5), Vector2i(-1, 6), Vector2i(-1, 7),
+			Vector2i(-1, 8), Vector2i(-1, 9)],
+	}
+	for route: String in lanes:
+		var tiles: Array = lanes[route]
+		var obstructions := tiles.filter(func(tile: Vector2i) -> bool:
+			return not _bare_lane_tile(tile, vegetation) or not _game.world.grid.has_floor(tile))
+		var endpoint: Vector2i = tiles.back()
+		var outward := await _bare_route(endpoint, vegetation)
+		var home := await _bare_route(_game.yard.spawn, vegetation)
+		_check(obstructions.is_empty() and outward and home,
+			"The route between the square and the %s stays bare and walkable %s" % [route, obstructions])
+
+
+func _bare_route(goal: Vector2i, vegetation: Dictionary) -> bool:
+	if not _game.actor.move_to(goal):
+		return false
+	var path := _game.walk.remaining_route(true)
+	var bare := not path.is_empty() and path.all(func(tile: Vector2i) -> bool:
+		return _bare_lane_tile(tile, vegetation))
+	await _settle()
+	return bare and _game.walk.tile == goal
+
+
+func _bare_lane_tile(tile: Vector2i, vegetation: Dictionary) -> bool:
+	return not vegetation.has(tile) and Woods.GROUND[tile.y + 48][tile.x + 48] == "."
+
+
+func _check_understory() -> void:
+	var commons := _game.ground.regions[&"commons"]
+	var model: Node3D
+	for child: Node in commons.get_children():
+		if child.scene_file_path.ends_with("/forest_floor.tscn"):
+			model = child as Node3D
+			break
+	if not _check(model != null, "Ashwick's commons owns its forest-floor grass batches"):
+		return
+	var marks := {&"Thick": "+", &"Edge": "v>^<", &"Corner": "1234"}
+	var expected := {}
+	var walkable := {}
+	for z in range(commons.bounds.position.y, commons.bounds.end.y):
+		for x in range(commons.bounds.position.x, commons.bounds.end.x):
+			var mark: String = Woods.GROUND[z + 48][x + 48]
+			for name: StringName in marks:
+				if mark in String(marks[name]):
+					expected[name] = expected.get(name, 0) + 1
+					if _game.world.grid.has_floor(Vector2i(x, z)):
+						walkable[name] = true
+					break
+
+	# The headless renderer retains batch sizes but returns identity
+	# transforms for instances. Compare each populated mesh to its authored
+	# coverage, including walkable woodland cells.
+	var coverage_matches := walkable.size() == marks.size()
+	var patches := model.find_children("*", "MultiMeshInstance3D", true, false)
+	for name: StringName in marks:
+		var sample := model.get_node(NodePath(name)).find_children("*", "MeshInstance3D").front() as MeshInstance3D
+		var count := 0
+		for patch: MultiMeshInstance3D in patches:
+			if patch.multimesh.mesh == sample.mesh:
+				count += patch.multimesh.instance_count
+		coverage_matches = coverage_matches and count > 0 and count == expected.get(name, 0)
+	_check(coverage_matches, "Thick, edge and corner batches match authored coverage on woodland tiles")
+
+
+func _check_woodland() -> void:
+	var approached := await _walk_to(Vector2i(-15, -27))
+	if approached:
+		for tick in 240:
+			if _game.world.grid.is_region_loaded(&"north_wood"):
+				break
+			_game.manager.stream()
+			OS.delay_usec(1000)
+			await process_frame
+	var crossed := approached and await _walk_to(Vector2i(-15, -38))
+	_check(crossed and _game.world.grid.is_region_loaded(&"north_wood")
+		and _game.yard.surface.map_id == ASHWICK,
+		"Walking from the square crosses into the streamed woods on the same map")
+	_check(await _walk_to(Vector2i(-15, -27)) and await _walk_to(_game.yard.spawn),
+		"The loaded woodland route leads back into the village square")
+
+
+func _walk_to(tile: Vector2i) -> bool:
+	if not _game.actor.move_to(tile):
+		return false
+	await _settle()
+	return _game.walk.tile == tile
+
+
+func _check_gallery() -> void:
+	var yaw := _game.camera._yaw
+	if not _check(await _select_map(GALLERY) and _playing(GALLERY),
+			"The Maps menu lists only Ashwick and Asset Map and selects the gallery"):
+		return
+	_check(is_zero_approx(_game.camera._yaw), "The gallery aligns its display rows with the camera on arrival")
+	_check_gallery_inventory()
+	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
+		and _game.yard.doors.size() == DOORS.size()
+		and _row([&"cellar_steps", &"cellar_exit"]) != null,
+		"The gallery keeps all four village doors, hatch and ladder and drops the historical doors and vault arches")
+	_check(_row(PLANK_WALLS) != null and _row(STONE_WALLS) != null
+		and _row(CHURCH_WALLS) != null and _row(ROOFS, true) != null,
+		"Plank, stone and church walls and all seven roofs have horizontal displays with clear gaps")
+	_check(LightFixture.local_lights(_game, _game.yard, 5, 6),
+		"The gallery runs the same native fire and lantern lighting as the world")
+	await _check_gallery_flames()
+	var trees := _row(TREES)
+	var bushes := _row(BUSHES)
+	var turf := _row(GRASS)
+	_check(trees != null and bushes != null and turf != null and
+		absi(trees.tile.y - bushes.tile.y) >= 3 and absi(bushes.tile.y - turf.tile.y) >= 3,
+		"Trees, bushes and grass occupy separate horizontal rows with at least two clear tiles")
+	_check(_space_between_models(TREES) and _space_between_models(BUSHES)
+		and _space_between_models(ROOFS), "Branches and roof eaves leave two clear tiles between exhibits")
+	_check(_row(DOORS) != null and _row(FURNITURE) != null and _row(GRAVES) != null
+		and _row([&"provisions", &"grain_sacks", &"cask", &"chest"]) != null,
+		"Doors, furniture, gravestones and storage items each share one grouped row")
+	for id in DOORS:
+		var door := _game.yard.targets_by_id.get(id) as Door
+		var point_and_click: bool = id in [&"plank_door", &"stone_door"]
+		var opened := false
+		if door != null and not door.is_open:
+			opened = await _click_gallery_leaf(door) if point_and_click else _game.actor.interact(door, &"Open")
+		if not _check(opened, "%s starts closed and accepts %s" % [
+				id, "a viewport click on the leaf" if point_and_click else "a normal Open action"]):
+			continue
+		await _settle()
+		_check(door.is_open and is_equal_approx(door.progress, 1.0), "%s opens after the player approaches" % id)
+		var closing := _game.actor.interact(door, &"Close")
+		await _settle()
+		_check(closing and not door.is_open and is_zero_approx(door.progress),
+			"%s can close again and returns to the closed pose" % id)
+	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
+	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
+	var returning := await _select_map(ASHWICK)
+	_check(returning and _playing(ASHWICK) and _game.walk.tile == _game.yard.spawn
+		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
+	await process_frame
+	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+
+
+func _click_gallery_leaf(door: Door) -> bool:
+	var leaf: MeshInstance3D
+	for view: DoorView in _game.yard.find_children("*", "StaticBody3D", true, false).filter(
+			func(node: Node) -> bool: return node is DoorView):
+		if view.target == door:
+			leaf = view.model.get_node_or_null("Leaf") as MeshInstance3D
+			break
+	if not leaf:
+		return false
+	await physics_frame
+	var center := leaf.to_global(leaf.get_aabb().get_center())
+	for height in [0.0, 0.3, 0.5]:
+		var screen := _game.camera.unproject_position(center + Vector3.UP * height)
+		var selection := _game._pick(screen)
+		if selection != null and selection.primary == door and root.get_visible_rect().has_point(screen):
+			Inputs.click(root, screen)
+			return true
+	return false
+
+
+func _check_gallery_inventory() -> void:
+	var exports := {}
+	for p: Placement in _game.yard.definition.placements:
+		if not p.model_path.is_empty():
+			exports[p.model_path] = true
+		elif p.kind == Placement.Kind.CHEST:
+			exports[_game.yard._model_path(p)] = true
+	var terrain := {}
+	for map_id in [ASHWICK, CELLAR, GALLERY]:
+		for region in Catalog.definition_for(map_id).regions:
+			terrain[region.terrain_path] = true
+			for surface in region.surfaces:
+				terrain[surface.terrain_path] = true
+	var missing := PackedStringArray()
+	for directory in ["res://game/world/village", "res://game/world/obstacles"]:
+		for file in DirAccess.get_files_at(directory):
+			var path: String = directory.path_join(file)
+			if file.get_extension() == "glb" and not terrain.has(path) and not exports.has(path):
+				missing.append(file)
+	_check(missing.is_empty(), "Every reusable village and obstacle model appears in the gallery (missing models %s)"
+		% ", ".join(missing))
+	_check(exports.keys().all(func(path: String) -> bool:
+		return not terrain.has(path) and not path.begins_with("res://tests/")),
+		"No terrain or historical test fixtures appear as exhibits")
+
+
+func _check_gallery_flames() -> void:
+	for filename in ["hearth.glb", "altar.glb"]:
+		var model: Node3D
+		for candidate: Node3D in _game.yard.find_children("*", "Node3D", true, false):
+			if candidate.scene_file_path.get_file() == filename:
+				model = candidate
+				break
+		if not _check(model != null, "Load the lit %s into the gallery" % filename):
+			continue
+		var lights := model.find_children("*", "OmniLight3D", true, false)
+		var meshes := model.find_children("*", "MeshInstance3D", true, false)
+		if not _check(not lights.is_empty() and not meshes.is_empty(), "%s owns light and mesh nodes" % filename):
+			continue
+		var mesh := meshes.front() as MeshInstance3D
+		var light := lights.front() as OmniLight3D
+		var before: Variant = mesh.get_instance_shader_parameter(&"flame")
+		var energy := light.light_energy
+		for i in 12:
+			await process_frame
+		var during: Variant = mesh.get_instance_shader_parameter(&"flame")
+		var changed_energy := light.light_energy
+		_check(before is Vector3 and during is Vector3 and during.x > before.x
+			and changed_energy > 0.0 and not is_equal_approx(changed_energy, energy),
+			"The %s flame phase and native light energy advance together" % filename)
+		paused = true
+		for i in 12:
+			await process_frame
+		_check(during == mesh.get_instance_shader_parameter(&"flame")
+			and changed_energy == light.light_energy, "%s flame and light stop changing during pause" % filename)
+		paused = false
+
+
+func _space_between_models(ids: Array) -> bool:
+	var models := {}
+	for candidate: Node3D in _game.yard.find_children("*", "Node3D", true, false):
+		if not candidate.scene_file_path.is_empty():
+			models[candidate.scene_file_path] = candidate
+	var right := -INF
+	for id in ids:
+		var placement := _game.yard.placements.get(id) as Placement
+		var model := models.get(placement.model_path) as Node3D if placement else null
+		if not model:
+			return false
+		var low := INF
+		var high := -INF
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var bounds := mesh.global_transform * mesh.get_aabb()
+			low = minf(low, bounds.position.x)
+			high = maxf(high, bounds.end.x)
+		if low == INF or low - right < 1.99:
+			return false
+		right = high
+	return true
+
+
+func _row(ids: Array, compare_centres := false) -> Placement:
+	var previous: Placement
+	for id in ids:
+		var placement := _game.yard.placements.get(id) as Placement
+		if not placement:
+			return null
+		if previous:
+			var row_distance := float(placement.tile.y - previous.tile.y)
+			if compare_centres:
+				row_distance += (placement.size.y - previous.size.y) * 0.5
+			if not is_zero_approx(row_distance) or placement.tile.x - previous.footprint().end.x < 2:
+				return null
+		previous = placement
+	return previous
+
+
+func _select_map(id: StringName) -> bool:
+	for pressed in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_M
+		key.pressed = pressed
+		root.push_input(key)
+	await process_frame
+	var menu := _game.hud.map_menu
+	if (not menu.visible or menu._buttons.size() != 2 or not menu._buttons.has(ASHWICK)
+			or not menu._buttons.has(GALLERY)):
+		return false
+	var choice := menu._buttons[id] as Button
+	Inputs.click(root, choice.get_global_rect().get_center())
+	await process_frame
+	return not menu.visible and not paused
+
+
+func _check_cellar() -> void:
+	if not _playing(ASHWICK):
+		return
+	var manager := _game.manager
+	var stairs := _game.yard.targets_by_id.get(CELLAR_LINK) as Passage
+	if not _check(stairs != null and _game.actor.interact(stairs, &"Enter"),
+			"Request cellar entry from the village square"):
+		return
+	var departures: Array[StringName] = []
+	manager.map_changed.connect(func() -> void: departures.append(_game.yard.definition.map_id))
+	_advance(12)
+	var before := _game.yard
+	var redirected := _game.actor.move_to(Vector2i(-2, 1))
+	await _settle()
+	_check(redirected and _game.walk.tile == Vector2i(-2, 1) and _game.yard == before
+		and departures.is_empty(), "A new walk cancels the queued cellar approach")
+	if not _check(await _use_passage(stairs, CELLAR) and departures == [CELLAR]
+		and _game.yard.surface.instance_id == CELLAR_LINK and _game.walk.tile == _game.yard.spawn,
+		"Retry enters the cellar once at its assigned landing"):
+		return
+	_check(LightFixture.local_lights(_game, _game.yard, 1, 2),
+		"The cellar has one ladder light and two shelf lanterns")
+	var chest := _game.yard.targets_by_id.get(&"stores_chest") as Chest
+	if not _check(chest != null and _game.actor.interact(chest, &"Open"), "Approach the cellar storage chest"):
+		return
+	await _settle()
+	var bag := _game.items.bag
+	if not _check(_game.items.container == chest and bag.add(&"coins", 11) == 11
+		and _game.items.transfer(bag, 0, chest.contents, 0) == 11,
+		"Store one stack using the cellar's live inventory"):
+		return
+	var exit := _game.yard.targets_by_id.get(&"stairs") as Passage
+	var snapshot := manager.snapshot()
+	var path := _folder.path_join("cellar.doe")
+	if not _check(manager.write_snapshot(path).is_empty() and snapshot.return_point == [ASHWICK, &"cellar_return"],
+		"Saving in the cellar records its Ashwick return entrance"):
+		return
+	var left := await _use_passage(exit, ASHWICK)
+	_check(left and _game.walk.tile == _game.yard.entrances[&"cellar_return"]
+		and departures == [CELLAR, ASHWICK], "The cellar's Exit returns once to the cottage")
+	if not _check(manager.load_snapshot(path, true).is_empty() and _playing(ASHWICK),
+			"Checking the cellar save leaves the running village alone"):
+		return
+	var restored := manager.load_snapshot(path).is_empty()
+	var reloaded := _game.yard.targets_by_id.get(&"stores_chest") as Chest
+	_check(restored and _playing(CELLAR) and manager.snapshot() == snapshot
+		and reloaded != null and reloaded.contents.quantity_at(0) == 11 and bag.used() == 0
+		and not _game.items.container, "Restoring reconstructs the same cellar and stack exactly once")
+	_check(await _use_passage(_game.yard.targets_by_id.get(&"stairs") as Passage, ASHWICK)
+		and _game.walk.tile == _game.yard.entrances[&"cellar_return"],
+		"A restored cellar still has a functioning Exit")
+
+
+func _check_legacy_saves() -> void:
+	var profile := _folder.path_join("checkpoint-0000000000000001.save")
+	var ashwick_change := [ASHWICK, &""]
+	var retired_yard := [&"test_yard", &""]
+	var data: Dictionary = {
+		"version": 3,
+		"location": [&"watch_vault", &"west_vault", &"ground", Vector2i(0, 3)],
+		"return_point": [&"test_yard", &"west_return"],
+		"bag": [[&"coins", 37]],
+		"changes": {
+			ashwick_change: {&"chapel_entry": {
+				"kind": Placement.Kind.STONE_DOOR, "removed": false, "locked": false,
+				"is_open": true, "slots": []}},
+			retired_yard: {[&"ground", Vector2i(0, 1)]: [[&"coins", 4]]},
+		},
+	}
+	data.bag.resize(ItemSession.STARTER_SLOTS)
+	if not _check(Snapshot.write_new(profile, data).is_empty(), "Write an isolated checkpoint from the retired vault"):
+		return
+	var saved_bytes := FileAccess.get_file_as_bytes(profile)
+	_mount()
+	if not _check(_playing(ASHWICK) and _game.walk.tile == _game.yard.spawn
+		and _game.manager.relocated_on_load and _game.items.bag.quantity_at(0) == 37,
+		"Startup migrates a retired vault checkpoint to the square with its inventory"):
+		await _unmount()
+		return
+	var manager := _game.manager
+	var migrated := manager.snapshot()
+	_check(migrated.return_point.is_empty() and migrated.changes.keys() == [ashwick_change]
+		and migrated.changes[ashwick_change] == data.changes[ashwick_change]
+		and saved_bytes == FileAccess.get_file_as_bytes(profile),
+		"Migration keeps Ashwick door state and original file while discarding retired map state")
+	var published := true
+	for generation in 3:
+		published = published and _game.saves.commit(manager).is_empty()
+	_check(published and FileAccess.file_exists(profile + ".keep")
+		and saved_bytes == FileAccess.get_file_as_bytes(profile),
+		"Three newer saves preserve the byte-identical retired checkpoint")
+
+	var blocked := data.duplicate(true)
+	var old_tile := Vector2i(0, -19)
+	var reserved_tile := Vector2i(0, -20)
+	blocked.location = [ASHWICK, &"old_commons", &"ground", old_tile]
+	blocked.return_point = []
+	blocked.changes[ashwick_change][[&"ground", old_tile]] = [[&"coins", 9]]
+	blocked.changes[ashwick_change][[&"ground", reserved_tile]] = [[&"rope", 1]]
+	var original := blocked.duplicate(true)
+	var restored := manager.restore(blocked).is_empty()
+	var result := manager.snapshot()
+	var records: Dictionary = result.changes.get(ashwick_change, {})
+	var coin_stacks := records.keys().filter(func(address: Variant) -> bool:
+		return address is Array and records[address] == [[&"coins", 9]])
+	_check(restored and blocked == original and _game.walk.tile == _game.yard.spawn
+		and _game.manager.relocated_on_load, "A new church wall displaces the older actor to the square")
+	_check(coin_stacks.size() == 1 and coin_stacks[0][1] != old_tile and
+		_game.world.grid.has_floor(coin_stacks[0][1]) and
+		records.get([&"ground", reserved_tile]) == [[&"rope", 1]],
+		"An old drop under the church wall moves once while an unobstructed drop stays")
+
+	var available := data.duplicate(true)
+	available.location = [ASHWICK, &"old_commons", &"ground", Vector2i(-2, 1)]
+	available.return_point = []
+	_check(manager.restore(available).is_empty() and _game.walk.tile == Vector2i(-2, 1)
+		and not manager.relocated_on_load, "A valid old location in Ashwick stays in place")
+	var v1 := data.duplicate(true)
+	v1.version = 1
+	v1.location = [&"test_yard", &"older_yard", &"bridge", Vector2i(58, 9)]
+	v1.erase("return_point")
+	_check(manager.restore(v1).is_empty() and _game.walk.tile == _game.yard.spawn
+		and _game.items.bag.quantity_at(0) == 37,
+		"A version 1 bridge checkpoint can resume by Ashwick's well")
+	var v2 := data.duplicate(true)
+	v2.version = 2
+	v2.location = [&"toll_fork", &"older_fork", &"ground", Vector2i(1, 2)]
+	v2.return_point = []
+	_check(manager.restore(v2).is_empty() and _game.walk.tile == _game.yard.spawn
+		and _game.items.bag.quantity_at(0) == 37,
+		"A version 2 Toll Fork checkpoint can resume by Ashwick's well")
+	var before := manager.snapshot()
+	var invalid := data.duplicate(true)
+	invalid.return_point = [&"test_yard", &"east_return"]
+	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
+		"A mismatched retired dungeon return does not replace the live session")
+	invalid = available.duplicate(true)
+	invalid.location[0] = &"unknown"
+	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
+		"An unrecognized legacy destination is rejected")
+	invalid = data.duplicate(true)
+	invalid.version = Snapshot.VERSION
+	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
+		"An obsolete destination in a new checkpoint does not invoke legacy migration")
+	_check_first_expansion_checkpoints(data.bag)
+	await _unmount()
+	await _check_folder_warning(data)
+	await _check_same_map_notice(data.bag)
+	await _check_gallery_checkpoints(data.bag)
+
+
+func _check_first_expansion_checkpoints(bag: Array) -> void:
+	var gallery_key := [GALLERY, &""]
+	var edge_open := {"kind": Placement.Kind.EDGE_DOOR, "removed": false,
+		"locked": false, "is_open": true, "slots": []}
+	var stone_open := edge_open.duplicate()
+	stone_open.kind = Placement.Kind.STONE_DOOR
+	var old_gallery := {
+		"version": 4,
+		"location": [GALLERY, &"first_gallery", &"ground", Vector2i.ZERO],
+		"return_point": [],
+		"bag": bag.duplicate(true),
+		"changes": {gallery_key: {&"house_door": edge_open.duplicate(),
+			&"door": stone_open, &"cottage_door": edge_open.duplicate()}},
+	}
+	var manager := _game.manager
+	var source := old_gallery.duplicate(true)
+	var restored := manager.restore(old_gallery).is_empty()
+	var moved := manager.snapshot()
+	var records: Dictionary = moved.changes.get(gallery_key, {})
+	_check(restored and _playing(GALLERY) and moved.location == source.location
+		and moved.bag == bag and moved.return_point.is_empty() and old_gallery == source
+		and records == {&"cottage_door": edge_open},
+		"A version 4 gallery keeps its surviving door state when the outer doors are retired")
+	var invalid := old_gallery.duplicate(true)
+	invalid.changes[gallery_key][&"unknown_gallery_door"] = edge_open.duplicate()
+	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == moved,
+		"Version 4 gallery migration still rejects an unrelated unknown door record")
+
+	var latest := old_gallery.duplicate(true)
+	latest.version = Snapshot.VERSION
+	_check(not manager.restore(latest).is_empty() and manager.snapshot() == moved,
+		"The retired door records are rejected when presented as a current checkpoint")
+	_check(moved.version == Snapshot.VERSION and manager.restore(moved).is_empty() and manager.snapshot() == moved,
+		"The migrated gallery saves and reloads in the current version without replaying migration")
+	var blocked_gallery := old_gallery.duplicate(true)
+	blocked_gallery.location[3] = Vector2i(-6, 3)
+	_check(manager.restore(blocked_gallery).is_empty() and _playing(GALLERY)
+		and _game.walk.tile == _game.yard.spawn and manager.relocated_on_load,
+		"A version 4 gallery player covered by the new small table moves to the entrance")
+
+	var old_tile := Vector2i(-19, 4)
+	var village_key := [ASHWICK, &""]
+	var old_village := old_gallery.duplicate(true)
+	old_village.location = [ASHWICK, &"first_village", &"ground", old_tile]
+	old_village.changes = {village_key: {[&"ground", old_tile]: [[&"coins", 19]]}}
+	var returned := manager.restore(old_village).is_empty()
+	var now := manager.snapshot()
+	_check(returned and _playing(ASHWICK) and _game.walk.tile == _game.yard.spawn
+		and now.bag == bag and manager.relocated_on_load,
+		"A version 4 player covered by new woodland resumes with their inventory by the well")
+	var ground_changes: Dictionary = now.changes.get(village_key, {})
+	var coin_stacks := ground_changes.keys().filter(func(address: Variant) -> bool:
+		return address is Array and ground_changes[address] == [[&"coins", 19]])
+	_check(coin_stacks.size() == 1 and coin_stacks[0][1] != old_tile
+		and _game.world.grid.has_floor(coin_stacks[0][1]),
+		"A version 4 drop covered by new woodland moves intact to a walkable tile")
+	var current := old_village.duplicate(true)
+	current.version = Snapshot.VERSION
+	_check(not manager.restore(current).is_empty() and manager.snapshot() == now,
+		"A blocked current checkpoint is rejected without migrating or replacing the live session")
+
+
+func _check_folder_warning(data: Dictionary) -> void:
+	var original := _folder.path_join("original")
+	var pointer := original + ".location"
+	var checkpoint := original.path_join("checkpoint-0000000000000001.save")
+	if not _check(DirAccess.make_dir_absolute(original) == OK
+		and DirAccess.make_dir_absolute(pointer) == OK and Snapshot.write_new(checkpoint, data).is_empty(),
+		"Isolate a legacy original save with an unreadable folder reference"):
+		return
+	_mount(original)
+	await process_frame
+	if _check(_game.phase == Game.Phase.LOAD_FAILED and _game.hud.use_original_folder.is_visible_in_tree(),
+			"The unreadable folder reference offers the original folder"):
+		_game.hud.use_original_folder.pressed.emit()
+		_check(_game.phase == Game.Phase.CONFIRM_ORIGINAL, "Confirm switching to the old original save")
+		_game.hud.save_secondary.pressed.emit()
+		_check(_game.phase == Game.Phase.LOADED and paused and _game.hud.save_secondary.text == "Return to game",
+			"The original load reports the folder warning while the game stays paused")
+		_game.hud.save_secondary.pressed.emit()
+		_check(_playing(ASHWICK) and not paused and _game._notice.contains("Ashwick"),
+			"Returning from the folder warning still shows the Ashwick relocation notice")
+	await _unmount()
+	DirAccess.remove_absolute(checkpoint)
+	DirAccess.remove_absolute(pointer)
+	DirAccess.remove_absolute(original)
+
+
+func _check_same_map_notice(bag: Array) -> void:
+	var directory := _folder.path_join("same-map")
+	var file := directory.path_join("checkpoint-0000000000000001.save")
+	if not _check(DirAccess.make_dir_absolute(directory) == OK, "Isolate older Ashwick checkpoints"):
+		return
+	for scenario in [[3, false], [3, true], [4, false]]:
+		var version: int = scenario[0]
+		var retired_items: bool = scenario[1]
+		var old_tile := Vector2i(0, -19) if version == 3 else Vector2i(-19, 4)
+		var changes := {}
+		if retired_items:
+			changes[[&"test_yard", &""]] = {[&"ground", Vector2i(0, 1)]: [[&"coins", 4]]}
+		var data := {
+			"version": version, "location": [ASHWICK, &"earlier_visit", &"ground", old_tile],
+			"return_point": [], "bag": bag.duplicate(true), "changes": changes,
+		}
+		if not _check(Snapshot.write_new(file, data).is_empty(), "Create a version %d Ashwick checkpoint" % version):
+			continue
+		_mount(directory)
+		var message := _game._notice.to_lower()
+		_check(_playing(ASHWICK) and _game.walk.tile == _game.yard.spawn and _game.manager.blocked_on_load
+			and message.contains("square") and message.contains("retired maps") == retired_items,
+			"Version %d startup describes the move within Ashwick and acknowledges any retired possessions" % version)
+		await _unmount()
+		DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute(directory)
+
+
+func _check_gallery_checkpoints(bag: Array) -> void:
+	var exhibit_tile := Vector2i(12, 34)
+	var gallery_key := [GALLERY, &""]
+	var drop_key := [&"ground", exhibit_tile]
+	for carries_drop in [false, true]:
+		var label := "drop" if carries_drop else "player"
+		var directory := _folder.path_join("earlier-gallery-" + label)
+		var record_path := directory.path_join("checkpoint-0000000000000001.save")
+		var map := ASHWICK if carries_drop else GALLERY
+		var position := Vector2i.ZERO if carries_drop else exhibit_tile
+		var changes := {gallery_key: {drop_key: [[&"coins", 17]]}} if carries_drop else {}
+		var data := {
+			"version": 5, "location": [map, &"earlier_visit", &"ground", position],
+			"return_point": [], "bag": bag.duplicate(true), "changes": changes,
+		}
+		var saved := DirAccess.make_dir_absolute(directory) == OK and Snapshot.write_new(record_path, data).is_empty()
+		if not _check(saved, "Write an earlier version 5 checkpoint with a %s on the later exhibit tile" % label):
+			continue
+		var original := FileAccess.get_file_as_bytes(record_path)
+		var migrated: Dictionary
+		for generation in 3:
+			_mount(directory)
+			if not _check(_playing(map), "Load the gallery %s checkpoint for resume %d" % [label, generation + 1]):
+				await _unmount()
+				break
+			var current := _game.manager.snapshot()
+			if generation == 0:
+				var valid: bool = _game.walk.tile == _game.yard.spawn and current.bag == bag
+				_check(valid and current.version == Snapshot.VERSION,
+					"The older checkpoint resumes in the right map with its bag and upgrades format")
+				if carries_drop:
+					var records: Dictionary = current.changes.get(gallery_key, {})
+					var keys := records.keys()
+					_check(keys.size() == 1 and keys[0] is Array
+						and keys[0][1].distance_squared_to(exhibit_tile) == 1
+						and records[keys[0]] == [[&"coins", 17]],
+						"The original gallery drop moves intact to a nearest adjacent open tile")
+				else:
+					_check(_game.manager.relocated_on_load and current.changes.is_empty(),
+						"The blocked version 5 player resumes at the gallery entrance")
+				migrated = current
+				_check_strict_gallery_checkpoints(data, carries_drop)
+			else:
+				_check(current == migrated and not _game.manager.relocated_on_load,
+					"The migrated gallery %s stays intact after save and reload %d" % [label, generation])
+			if generation < 2:
+				_check(_game.saves.commit(_game.manager).is_empty(),
+					"Save the migrated gallery %s checkpoint generation %d" % [label, generation + 1])
+			await _unmount()
+		_check(FileAccess.file_exists(record_path + ".keep")
+			and FileAccess.get_file_as_bytes(record_path) == original,
+			"The original gallery %s checkpoint remains protected and byte-identical" % label)
+		for filename in DirAccess.get_files_at(directory):
+			DirAccess.remove_absolute(directory.path_join(filename))
+		DirAccess.remove_absolute(directory)
+
+
+func _check_strict_gallery_checkpoints(data: Dictionary, carries_drop: bool) -> void:
+	var before := _game.manager.snapshot()
+	var current := data.duplicate(true)
+	current.version = Snapshot.VERSION
+	_check(not _game.manager.restore(current).is_empty() and _game.manager.snapshot() == before,
+		"A current save rejects the blocked chapel exhibit position without changing the live session")
+	var old_tile := Vector2i(-6, 3)
+	var other := data.duplicate(true)
+	if carries_drop:
+		other.changes[[GALLERY, &""]] = {[&"ground", old_tile]: [[&"coins", 17]]}
+	else:
+		other.location[3] = old_tile
+	_check(not _game.manager.restore(other).is_empty() and _game.manager.snapshot() == before,
+		"Version 5 still rejects other blocked gallery positions")
+
+
+func _use_passage(stairs: Passage, destination: StringName) -> bool:
+	if not stairs or not _game.actor.interact(stairs, stairs.action):
+		return false
+	for tick in 1800:
+		_advance(1)
+		if _game.yard.definition.map_id == destination:
+			return true
+		if tick % 8 == 0:
+			OS.delay_usec(1000)
+			await process_frame
+	return false
+
+
+func _settle() -> void:
+	for tick in 1200:
+		_advance(1)
+		if tick % 16 == 0:
+			await process_frame
+		if tick >= 20 and not _game.walk.is_moving():
+			_advance(16)
+			return
+
+
+func _advance(count: int) -> void:
+	for tick in count:
+		_game.manager.stream()
+		_game.manager.advance(STEP)
+		_game._place_player(_game.walk.position)
+
+
+func _check(passed: bool, label: String) -> bool:
+	if passed:
+		_passed += 1
+		print("PASS ", label)
+	else:
+		_failed += 1
+		printerr("FAIL ", label)
+	return passed

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/world/village/ashwick_cellar.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/world/map_region.gd" id="2_region"]
+
+[sub_resource type="Resource" id="Cellar"]
+script = ExtResource("2_region")
+id = &"stores"
+bounds = Rect2i(-4, -3, 9, 7)
+terrain_path = "res://game/world/village/cellar_floor.glb"
+
+[resource]
+script = ExtResource("1_map")
+map_id = &"ashwick_cellar"
+kind = 1
+regions = Array[ExtResource("2_region")]([SubResource("Cellar")])
+spawn_id = &"landing"
+preview_instance = &"cellar_steps"

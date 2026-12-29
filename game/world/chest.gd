@@ -1,24 +1,25 @@
 extends "res://game/world/item_container.gd"
 ## Only the front gives access to the lid and contents.
 
+const ItemDefinition := preload("res://game/items/item_definition.gd")
 const LID_TIME := 0.30
 const SLOTS := 8
 
+var required_key: ItemDefinition
 var is_open := false
 var progress := 0.0
-var locked := false:
+var _locked := false
+var locked: bool:
+	get: return _locked
 	set(value):
-		if is_open or locked == value:
-			return
-		locked = value
-		title = "Locked chest" if locked else "Chest"
-		state_changed.emit()
-		actions_changed.emit()
-		changed.emit()
+		if value != _locked:
+			perform(&"Lock" if value else &"Unlock")
 
 
-func _init(cell: Vector2i, axis := Vector2i.DOWN) -> void:
-	super(cell, axis, "Chest", SLOTS, &"Search", &"Close")
+func _init(cell: Vector2i, axis := Vector2i.DOWN, key: ItemDefinition = null, initially_locked := false) -> void:
+	super(cell, axis, "Locked chest" if initially_locked else "Chest", SLOTS, &"Search", &"Close")
+	required_key = key
+	_locked = initially_locked
 	contents.committed.connect(state_changed.emit)
 	solid = true
 
@@ -29,6 +30,8 @@ func grants_access(action: StringName) -> bool:
 
 func actions() -> Array[StringName]:
 	if locked:
+		if required_key:
+			return [&"Unlock", &"Examine"]
 		return [&"Examine", &"Unlock"]
 	if is_open:
 		return [&"Close", &"Search", &"Examine"]
@@ -36,6 +39,8 @@ func actions() -> Array[StringName]:
 
 
 func hint() -> String:
+	if locked and required_key:
+		return "Unlock with %s" % required_key.name.to_lower()
 	return "Chest locked" if locked else super()
 
 
@@ -46,15 +51,27 @@ func action_cells(action: StringName) -> Array[Vector2i]:
 
 
 func perform(action: StringName) -> Result:
+	return perform_for(action, null)
+
+
+func perform_for(action: StringName, bag: Inventory) -> Result:
 	if not allows(action):
 		return Result.new(false, "Action unavailable")
 	if action in [&"Lock", &"Unlock"]:
-		locked = action == &"Lock"
+		if required_key and (not bag or not bag.has_item(required_key.id)):
+			return Result.new(false, "You need the %s." % required_key.name.to_lower())
+		_locked = action == &"Lock"
+		title = "Locked chest" if locked else "Chest"
+		state_changed.emit()
+		actions_changed.emit()
+		changed.emit()
 		return Result.new(true, "Chest locked" if locked else "Chest unlocked")
 	if action == &"Search":
 		return Result.new(true)
 	if action == &"Examine":
 		if locked:
+			if required_key:
+				return Result.new(true, "This lock takes the %s." % required_key.name.to_lower())
 			return Result.new(true, "The chest is locked.")
 		if not is_open:
 			return Result.new(true, "An iron-bound chest.")

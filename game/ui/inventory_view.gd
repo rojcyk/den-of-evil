@@ -18,6 +18,7 @@ signal opened
 @onready var container_close: Button = $Container/Close
 @onready var take_all: Button = $Container/TakeAll
 @onready var _detail: Label = $Detail
+@onready var drop_button: Button = $Detail/Drop
 @onready var _preview: TextureRect = $Preview
 @onready var _hold: Timer = $Hold
 @onready var _message: Timer = $Message
@@ -29,6 +30,7 @@ var _index := -1
 var _origin: Vector2
 var _touch := false
 var _inspecting := false
+var _drop_index := -1
 
 
 func _ready() -> void:
@@ -41,8 +43,9 @@ func _ready() -> void:
 	for button: Button in [backpack, close, container_close, take_all]:
 		button.pressed.connect(_activate.bind(button))
 	_hold.timeout.connect(_inspect)
-	_message.timeout.connect(_detail.hide)
-	layout.moved.connect(_detail.hide)
+	drop_button.pressed.connect(_drop_stack)
+	_message.timeout.connect(_hide_detail)
+	layout.moved.connect(_hide_detail)
 	resized.connect(_fit)
 	hidden.connect(cancel_gesture)
 	get_window().focus_exited.connect(cancel_gesture)
@@ -127,9 +130,14 @@ func _fit() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if event is InputEventScreenTouch and event.pressed and event.index != 0 and _source:
+	if event is InputEventScreenTouch and event.pressed and event.index != 0 and (_source or _drop_index >= 0):
 		cancel_gesture()
 		get_viewport().set_input_as_handled()
+	elif _drop_index >= 0 and (event is InputEventMouseButton or event is InputEventScreenTouch) \
+			and event.pressed and not drop_button.get_global_rect().has_point(event.position):
+		if _detail.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled()
+		_hide_detail()
 
 
 func _raise_on_press(event: InputEvent, panel: Slots) -> void:
@@ -166,21 +174,25 @@ func _slot_input(event: InputEvent, panel: Slots) -> void:
 		if _source:
 			if _touch == (event is InputEventScreenDrag):
 				_drag(point)
-		elif event is InputEventMouseMotion:
+		elif event is InputEventMouseMotion and _drop_index < 0:
 			_hover(panel, point)
 	elif event is InputEventScreenTouch or event is InputEventMouseButton:
 		var touch := event is InputEventScreenTouch
 		var point: Vector2 = panel.global_position + event.position
 		if not touch and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			cancel_gesture()
-			_hover(panel, point)
+			var index := panel.slot_at(point)
+			if panel.storage.quantity_at(index):
+				_show_item(panel, index, true)
 			return
 		if (touch and event.index != 0) or (not touch and event.button_index != MOUSE_BUTTON_LEFT):
 			return
 		if event.pressed:
 			_begin(panel, point, touch)
 		elif _source and _touch == touch:
-			if not event.canceled and not _inspecting:
+			if event.canceled:
+				_hide_detail()
+			elif not _inspecting:
 				_drop(point)
 			_end_press()
 
@@ -208,7 +220,7 @@ func _drag(point: Vector2) -> void:
 		return
 	_hold.stop()
 	_inspecting = false
-	_detail.hide()
+	_hide_detail()
 	if not _preview.visible:
 		_preview.texture = _source.storage.definition_at(_index).icon
 		_preview.show()
@@ -251,32 +263,64 @@ func _hover(panel: Slots, point: Vector2) -> void:
 func _inspect() -> void:
 	if _source:
 		_inspecting = true
-		_show_item(_source, _index)
+		_show_item(_source, _index, true)
 
 
-func _show_item(panel: Slots, index: int) -> void:
+func _show_item(panel: Slots, index: int, inspect := false) -> void:
 	var item := panel.storage.definition_at(index)
 	_show_detail("%s  × %d\n%s" % [item.name, panel.storage.quantity_at(index), item.description],
-		panel.slot_rect(index))
+		panel.slot_rect(index), index if inspect and panel == bag else -1)
 
 
-func _show_detail(text: String, rect: Rect2) -> void:
+func _show_detail(text: String, rect: Rect2, drop_index := -1) -> void:
+	_drop_index = drop_index
+	drop_button.visible = drop_index >= 0
+	_detail.mouse_filter = MOUSE_FILTER_STOP if drop_button.visible else MOUSE_FILTER_IGNORE
 	_detail.text = text
 	_detail.reset_size()
-	var y := rect.position.y - _detail.size.y - 6
+	var extent := _detail.size
+	if drop_button.visible:
+		extent.y += drop_button.offset_bottom
+	var y := rect.position.y - extent.y - 6
 	if y < 4:
 		y = rect.end.y + 6
-	var limit := size - _detail.size - Vector2.ONE * 4
+	var limit := size - extent - Vector2.ONE * 4
 	limit.x = maxf(4, limit.x)
 	var left := minf(layout.left_edge + 4, limit.x)
 	_detail.position = Vector2(rect.get_center().x - _detail.size.x / 2.0, y).clamp(
 		Vector2(left, 4), limit).floor()
 	_detail.show()
-	_message.start()
+	if drop_button.visible:
+		bag.highlighted = drop_index
+		_message.stop()
+	else:
+		_message.start()
+
+
+func _drop_stack() -> void:
+	if _drop_index < 0 or not drop_button.is_visible_in_tree() or _source or layout.dragging:
+		return
+	var index := _drop_index
+	_hide_detail()
+	if not _session.drop(index):
+		_show_detail("No space to drop here", bag.slot_rect(index))
+
+
+func detail_overlaps(rect: Rect2) -> bool:
+	return _detail.is_visible_in_tree() and (_detail.get_global_rect().intersects(rect) \
+		or (drop_button.visible and drop_button.get_global_rect().intersects(rect)))
+
+
+func _hide_detail() -> void:
+	if _drop_index >= 0:
+		bag.highlighted = -1
+	_drop_index = -1
+	drop_button.hide()
+	_detail.hide()
 
 
 func _clear_highlight() -> void:
-	if not _source:
+	if not _source and _drop_index < 0:
 		bag.highlighted = -1
 		container.highlighted = -1
 		_detail.hide()
@@ -285,7 +329,7 @@ func _clear_highlight() -> void:
 func cancel_gesture() -> void:
 	layout.cancel()
 	_end_press()
-	_detail.hide()
+	_hide_detail()
 
 
 func _end_press() -> void:
@@ -293,5 +337,5 @@ func _end_press() -> void:
 	_inspecting = false
 	_hold.stop()
 	_preview.hide()
-	bag.highlighted = -1
+	bag.highlighted = _drop_index
 	container.highlighted = -1

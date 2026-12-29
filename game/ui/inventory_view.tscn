@@ -13,6 +13,7 @@ mouse_filter = 2
 script = ExtResource("1_view")
 
 [node name="Backpack" type="Button" parent="."]
+texture_filter = 1
 offset_left = 10.0
 offset_top = 10.0
 offset_right = 54.0
@@ -27,6 +28,7 @@ icon_alignment = 1
 expand_icon = true
 
 [node name="Container" type="Panel" parent="."]
+texture_filter = 1
 visible = false
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"InventoryPanel"
@@ -50,6 +52,7 @@ theme_type_variation = &"PrimaryButton"
 text = "Take All"
 
 [node name="Inventory" type="Panel" parent="."]
+texture_filter = 1
 visible = false
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"InventoryPanel"
@@ -61,6 +64,7 @@ script = ExtResource("2_grid")
 tooltip_text = "Close Inventory"
 
 [node name="Preview" type="TextureRect" parent="."]
+texture_filter = 1
 visible = false
 offset_right = 44.0
 offset_bottom = 44.0
@@ -71,6 +75,18 @@ expand_mode = 1
 visible = false
 mouse_filter = 2
 theme_type_variation = &"ItemDetail"
+
+[node name="Drop" type="Button" parent="Detail"]
+visible = false
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 3.0
+offset_bottom = 47.0
+focus_mode = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"PrimaryButton"
+text = "Drop"
 
 [node name="Hold" type="Timer" parent="."]
 one_shot = true

@@ -12,6 +12,9 @@ const LOCAL_RADIUS := 3
 
 enum Search { NORMAL, GROUND_PROBE, TOPOLOGY_RECHECK }
 
+## Automatic passage bypasses the controller's explicit interaction result.
+signal opened_door(door: Door)
+
 static var _offsets_by_distance := _group_offsets()
 
 var tile: Vector2i:
@@ -86,6 +89,13 @@ func remaining_cells(include_start := false) -> Array[Vector3i]:
 
 func occupies(cell: Vector2i, on_layer := 0) -> bool:
 	return _footprint.occupies(cell, on_layer)
+
+
+# Return the raised end of a ground-to-surface step in either direction.
+func upper_step_layer() -> int:
+	if _traveled > 0.0:
+		return maxi(_path[_next - 1].z, _path[_next].z)
+	return layer
 
 
 # The visual position crosses a surface seam halfway between the centers.
@@ -234,10 +244,10 @@ func _follow_nearest(reachable: Dictionary[Vector3i, bool], target: Vector2i, go
 
 
 func follow(goals: Array[Vector2i], operating: Door = null, approach_locks := true,
-		search := Search.NORMAL) -> bool:
+		search := Search.NORMAL, goal_layer := 0) -> bool:
 	var cells: Array[Vector3i] = []
 	for goal in goals:
-		cells.append(Cell.at(goal))
+		cells.append(Cell.at(goal, goal_layer))
 	return _follow(cells, operating, approach_locks, search)
 
 
@@ -409,6 +419,8 @@ func _can_step(a: Vector3i, b: Vector3i) -> bool:
 	if not gate.is_open:
 		if not gate.perform(&"Open").success:
 			stop()
+		else:
+			opened_door.emit(gate)
 		# A swing can trigger callbacks that change the route or occupancy.
 		# Recheck the step after opening before claiming its cells.
 		return false

@@ -1,10 +1,26 @@
 # World and traversal
 
-## Playable test yard
+## Playing Ashwick
 
-A new game starts in a handcrafted yard. Four regions cover 5,041 ground tiles. A [bridge](#cross-the-bridge) adds 13 walkable tiles above the road. Only the yard loads at the starting crossroads. The game [loads nearby regions and releases distant ones](architecture.md#world-streaming) as you walk. **Grid** controls the tile lines, and the **Elevation** readout follows the player.
+Run `godot --path .` to start or resume. New games begin in [Ashwick](ashwick.md) at the village square (0, 0). The village and woods cover five adjoining regions. The game [loads nearby regions and releases distant ones](architecture.md#world-streaming) as you walk. Coordinates give X and Z in that order. **Grid** controls the tile lines and **Elevation** follows the player.
 
-Run `godot --path .` from the repository root to resume your game. On first play, the default [test yard](../game/world/test_yard_layout.tres) starts at `crossroads` (0, 0). The chest inside the stone courtyard contains 100 coins. Two [watch vaults](#visit-the-watch-vaults) lie along the east road. Coordinates give X and Z in that order.
+### Choose a map
+
+Press **M** or select the folded map below the backpack. Click or tap **Ashwick** for the square or **[Asset Map](ashwick.md#asset-map)** for the display aisle. The current map is disabled. Close Maps without choosing to resume your route. Reach the [storage cellar](ashwick.md#storage-cellar) through the western cottage hatch.
+
+Your bag travels with you. Drops, chest contents and door states stay with their respective maps. Switching maps leaves the save folder unchanged. If a destination fails to load, the current map stays intact. [Save and Exit](settings-and-debug.md#save-and-exit) keeps your progress and location across restarts.
+
+### Map previews
+
+To use an isolated save, run `godot --path . -- --map=asset_map`. Valid IDs are `ashwick`, `asset_map` and `ashwick_cellar`. Each ID selects a [separate save directory](architecture.md#checkpoint-storage-and-recovery). A fresh preview starts on that map. Launching the same preview again resumes its checkpoint, even if you saved on another map. The cellar preview uses the same return ladder.
+
+Run `godot --headless --script res://tests/run.gd -- ashwick_journey` to check the [live catalog, gallery, cellar and migration](../tests/ashwick_journey_test.gd).
+
+## Historical test fixtures
+
+The yard, Toll Fork and watch vaults remain available to regression suites through the [fixture catalog](../tests/fixtures/yard_catalog.tres). The production catalog omits them from Maps and fresh previews. The following walkthroughs describe fixture checks. In a separate test process, call [`YardCatalog.install()`](../tests/yard_catalog_fixture.gd) before creating the game, as in the [menu suite](../tests/map_menu_test.gd). Use isolated settings and saves.
+
+The [test yard](../tests/fixtures/test_yard_layout.tres) starts at `crossroads` (0, 0). Find the [chest key](items-and-loot.md#yard-keys) at (1, −1). Unlock the chest at (0, −6) for 100 coins and the house key. Use it at the house door (−3, 4) to reach the rope at (−5, 2). The tollhouse and vaults require neither key.
 
 ### Walk the east road
 
@@ -19,7 +35,7 @@ Follow the pale track southeast past the rocks, then east along Z = 9. Click or 
 
 1. Walk from (45, 9) to (52, 9). Both unlocked doors swing inward on the seven-step crossing. The tollhouse spans the boundary between X = 48 and 49.
 2. From the east, close and lock the east door. Select (45, 9) again. The 13-step bypass goes around the building via Z = 6 or 12. Unlock the door to reopen the shortcut.
-3. Continue to (75, 9). The old yard unloads and the three road regions remain. Try [Save and Exit](settings-and-debug.md#save-and-exit) here, restart and walk back. If you emptied and locked the courtyard chest before leaving, it should still be locked and empty, with the coins in your bag.
+3. Continue to (75, 9). The old yard unloads and the three road regions remain. Try [Save and Exit](settings-and-debug.md#save-and-exit) here, restart and walk back. If you emptied and locked the courtyard chest before leaving, it should still be locked and empty, with both keys and the coins in your bag.
 4. Save again inside the tollhouse at (48, 9). All four regions are within view here. After restarting, check both halves of the building and each door's state before moving.
 
 If a piece of the road fails to load, the current ground stays playable. Wait nearby for another attempt or turn back. Select the destination again after it appears.
@@ -32,13 +48,13 @@ Run `godot --headless --script res://tests/run.gd -- surface_regions region_stre
 2. Select the timber deck directly above the same tile. The player walks around the stonework to the north landing at (58, 3), then climbs the ramp to (58, 9) at +4.00. This takes 13 steps. If another actor blocks the north landing, the south landing at (58, 17) gives a 17-step route.
 3. Save and restart on the deck. Check that you resume above the road. Select the road below to walk back down, or select a tollhouse door to descend and operate it. Try walking from the north landing to the south one. The 14-step crossing goes over the bridge.
 
-Orbit or tilt to reveal the floor you want. Looking straight down at the player beneath the span opens a small cutaway. Select the road through the opening or the visible deck beside it. Clicking a solid pier targets its blocked ground tile and stops you on the [nearest reachable floor](navigation.md#destinations-and-actions).
+Look straight down while standing under the span. The deck stays opaque and the [player outline](graphics.md#player-outline) shows where you are by default. Selecting that spot targets the deck. To select the road, tilt or orbit until you can see it. Clicking a solid pier targets its blocked ground tile and stops you on the [nearest reachable floor](navigation.md#destinations-and-actions).
 
 Run `godot --headless --script res://tests/run.gd -- layered_world navigation_search` for [surface, picking, save and streaming checks](../tests/layered_world_test.gd) and [route search checks](../tests/navigation_search_test.gd).
 
 ### Visit the watch vaults
 
-Follow the [east road](#walk-the-east-road) along Z = 9. Look north of the track for stone arches with gold caps. Each leads to its own instance of the [watch vault](../game/world/watch_vault.tres). The exit inside carries the same caps.
+Follow the [east road](#walk-the-east-road) along Z = 9. Look north of the track for stone arches with gold caps. Each leads to its own instance of the [watch vault](../tests/fixtures/watch_vault.tres). The exit inside carries the same caps.
 
 | Vault | Landmark | Stairs | Approach and return |
 | --- | --- | --- | --- |
@@ -55,8 +71,6 @@ Click or tap the arch, including its cap, to **Enter**. Alternatively, right-cli
 4. Select the matching arch at (0, 4) to **Exit**. Orbit the camera if the near wall hides the steps. The route goes around the locked divider through (3, 0) to (0, 3). You return to (40, 8), even after the surface has left memory.
 5. Continue east and enter the twin-capped vault. Its door and chest are unlocked. Collect its 61 coins for a total of 122 in the same bag. Exit to (71, 8). Revisit either vault to check its own locks and empty chest.
 
-For a shorter start, run `godot --path . -- --map=watch_vault`. A fresh preview opens inside the west vault and its exit leads to the road. Launching the same preview again resumes its separate checkpoint, even if you last saved on the surface.
-
 Run `godot --headless --script res://tests/run.gd -- dungeon_preparation dungeon_travel` for [loading, cancellation and pause checks](../tests/dungeon_preparation_test.gd) and [input, detours, independent loot, restart, recovery and return checks](../tests/dungeon_travel_test.gd). [Check travel timing](architecture.md#measuring-repeated-journeys) separately in a rendered game.
 
 ### Try regional navigation
@@ -71,42 +85,43 @@ Run `godot --headless --script res://tests/run.gd -- region_navigation` for [cro
 
 ### Try the second layout
 
-Run `godot --path . -- --map=toll_fork` to preview [Toll Fork](../game/world/toll_fork.tres). It uses the original 65 × 65 yard region alone with the road hidden. Each `--map` ID has separate saves, so launching the same preview again resumes its own progress and leaves the normal game untouched. On first visit from `south_road` (1, 2), the nearer chest on the left is `road_box` at (−1, 1). It holds 17 coins. The farther chest on the right is `toll_box` at (0, −2). It holds 43 coins. The clear lane along X = 1 leads to `north_road` (1, −4).
+The [Toll Fork fixture](../tests/fixtures/toll_fork.tres) uses the 65 × 65 yard region alone with the road hidden. Starting at `south_road` (1, 2), the left chest at (−1, 1) holds 17 coins. The right chest at (0, −2) holds 43 coins. The clear lane along X = 1 leads to `north_road` (1, −4).
 
-To switch between surface layouts in a running game, call the [world manager](architecture.md#player-session-and-map-replacement) from code with `game` pointing to the ready main scene. Toll Fork has no road connection to the yard.
+With the fixture catalog installed, use the [world manager](architecture.md#player-session-and-map-replacement) on the ready main scene.
 
 - Use `game.manager.replace_map(&"toll_fork", &"north_road")` to arrive at the north entrance.
 - Use `game.manager.replace_map(&"test_yard")` to return to the yard. Omitting the entrance uses the map's `spawn_id`, which is `crossroads` in the yard and `south_road` in Toll Fork.
 
-Call `replace_map` between simulation ticks. It returns an empty string on success or an error message with the current world unchanged. In a `resolved` or `map_changed` callback, wait for the next frame before calling it. The manager rejects nested requests. This method generates a fresh instance ID, so passing `watch_vault` cannot select a linked dungeon. Use the [stairs or dungeon preview](#visit-the-watch-vaults).
+Call `replace_map` between simulation ticks. It returns an empty string on success or an error message with the current world unchanged. In a `resolved` or `map_changed` callback, wait for the next frame before calling it. The manager rejects nested requests. This method generates a fresh instance ID, so passing `watch_vault` cannot select a linked dungeon. Use `game.manager.visit_map(&"west_vault")` or `game.manager.visit_map(&"east_vault")` to choose a specific instance.
 
 The bag travels with the player and [world changes](architecture.md#world-changes) survive a return visit. [Save and Exit](settings-and-debug.md#save-and-exit) keeps changes across all visited maps and instances together. For example, save while in Toll Fork after leaving the yard, then launch the game the same way. You should resume in Toll Fork and find the yard unchanged from when you left it.
 
-**Check a round trip.** Take all 100 coins from the yard chest, close and lock it, then leave the courtyard. Close and lock the courtyard door and lock the house door. Visit Toll Fork and return. Both doors should stop the player outside. Unlock the courtyard door and the chest, then open the chest. The bag should hold 100 coins and **Take All** should be disabled.
+**Check a round trip.** Collect the chest key, unlock the yard chest, open it and use **Take All**. Close and lock the chest, then leave the courtyard. Close and lock the stone door. Unlock the house door and leave it closed. Visit Toll Fork and return. The house door should open as you walk through, while the stone door still stops you outside. Unlock the stone door and the chest, then open the chest. Your bag should hold 100 coins and both keys. **Take All** should be disabled.
 
 Run `godot --headless --script res://tests/run.gd -- world_changes` from the repository root to verify the round trip, removals and independent instances. Use `-- world_manager` to check replacement and recovery from failed requests.
 
-### Author a map
+## Author a map
 
 1. In the Godot Inspector, create a [MapDefinition](../game/world/map_definition.gd) resource. Set a stable `map_id` and choose surface or dungeon. Give the base floor a stable, nonblank `surface_id`. The current layouts use `ground`, including on slopes. For a dungeon, also [link its entrance and exit](#link-a-dungeon).
-2. Add one [MapRegion](../game/world/map_region.gd) per terrain piece to `regions`. Give each a unique, stable `id`, a `terrain_path` to the [imported mesh](graphics.md#yard-terrain) and matching `bounds` in world tiles. For example, `toll_approach` uses `Rect2i(33, 2, 16, 17)`. Keep rectangles disjoint and match heights at shared edges and corners.
+2. Add one [MapRegion](../game/world/map_region.gd) per terrain piece to `regions`. Give each a unique, stable `id`, a `terrain_path` to the [imported mesh](graphics.md#terrain) and matching `bounds` in world tiles. For example, `east_wood` uses `Rect2i(33, -32, 16, 81)`. Keep rectangles disjoint and match heights at shared edges and corners.
 3. Add [MapPlacement](../game/world/map_placement.gd) resources to `placements`. Give every placement a nonblank ID unique within this map, including each entrance. Keep IDs when moving or reordering objects. Set `spawn_id` to the ID of an entrance and keep all arrival tiles clear.
-4. Author each object once, even across a boundary. Every tile of its footprint must have terrain. Wall and house sizes extend from their tile toward positive X and Z. A stone door replaces a wall tile. An edge door sits on an interior perimeter tile facing out of a house. Give each chest a facing and a starting coin count that fits.
-5. Save the definition as a `.tres`. In [maps.tres](../game/world/maps.tres), add a [MapFile](../game/world/map_file.gd) with the same `map_id` and the definition's path. Map IDs must be unique across the catalog. Set `default_id` to change the starting map for new games or launch with `-- --map=<map_id>` to preview it.
+4. Author each object once, even across a boundary. Every tile of its footprint must have terrain. Wall and house sizes extend from their tile toward positive X and Z. A stone door replaces a wall tile. An edge door sits on an interior perimeter tile facing out of a house. Give each chest a facing and starting contents that fit. Place [required keys](architecture.md#keys-and-locks) where players can reach them before the corresponding lock.
+5. Save the definition as a `.tres`. In [maps.tres](../game/world/maps.tres), add a [MapFile](../game/world/map_file.gd) with the same `map_id` and the definition's path. Map IDs and dungeon link keys must be unique across the catalog. Set `default_id` to change the starting map for new games or launch with `-- --map=<map_id>` to preview it.
+6. To list a surface in [Maps](#choose-a-map), set its `MapFile.title`. Leave it blank to omit the surface. A linked dungeon appears under its `DungeonLink.title` when `listed` is enabled. Set `listed = false` for stair access only during play, as in Ashwick.
 
 Startup reports invalid IDs, blocked entrances and conflicting placements in Godot. The game offers **Retry** if the starting map cannot load. Distant terrain and model files are checked as their regions load. Walk from the spawn to each entrance, cross every seam in both directions, try each door from both sides and open each chest from the front. These checks catch asset errors and unreachable approaches that placement validation alone cannot detect.
 
 ### Link a dungeon
 
-1. On the surface, place a solid `STAIRS` facing a clear `ENTRANCE` marker one tile in front. For example, `west_vault` faces south toward `west_return`. This marker serves as both the action tile and the return point.
-2. In [maps.tres](../game/world/maps.tres), add a [DungeonLink](../game/world/dungeon_link.gd) to `dungeons`. Its key is the surface stair ID and the permanent dungeon instance ID. Set `surface_map`, `return_id`, `dungeon_map`, the displayed `title` and the [stair model](graphics.md#vault-models) in `model_path`. Give each link a unique key and a distinct return marker on its surface. Keep these IDs stable across edits.
-3. On the dungeon map, place exactly one `STAIRS` exit. Face it toward the map's `spawn_id` entrance one tile away. In `watch_vault`, `stairs` faces north toward `landing`. Set `preview_instance` to a link key for direct startup. Multiple links can reuse this layout. The selected link supplies the exit's model, name and return point.
+1. On the surface, place a solid `STAIRS` facing a clear `ENTRANCE` marker one tile in front. For example, `cellar_steps` faces south toward `cellar_return`. This marker serves as both the action tile and the return point.
+2. In [maps.tres](../game/world/maps.tres), add a [DungeonLink](../game/world/dungeon_link.gd) to `dungeons`. Its key is the surface stair ID and the permanent dungeon instance ID. Set `surface_map`, `return_id`, `dungeon_map`, the displayed `title` and the [stair model](graphics.md#interactive-models) in `model_path`. Give each link a unique key and a distinct return marker on its surface. Keep these IDs stable across edits.
+3. On the dungeon map, place exactly one `STAIRS` exit. Face it toward the map's `spawn_id` entrance one tile away. In `ashwick_cellar`, `stairs` faces south toward `landing`. Set `preview_instance` to the link key for direct startup. A stair placement can override the link’s `model_path` to show a ladder below the hatch.
 
-Put each pair on covered base tiles with a clear edge between them. Keep blockers, bridge supports and other interactive objects off both tiles. A solid stair cannot occupy an entrance marker or the ground landing of a [raised surface join](#add-a-raised-surface). The clear approach marker can share a walkable landing. Check the return path after locking every door. The vault leaves X = 3 and 4 open through the divider so either lane can carry the player home.
+Put each pair on covered base tiles with a clear edge between them. Keep blockers, bridge supports and other interactive objects off both tiles. A solid stair cannot occupy an entrance marker or the ground landing of a [raised surface join](#add-a-raised-surface). The clear approach marker can share a walkable landing. Check the return path after locking every door.
 
 ### Add a raised surface
 
-Add a [MapSurface](../game/world/map_surface.gd) resource to its owner's `MapRegion.surfaces`. Use the [test yard](../game/world/test_yard_layout.tres) as an example.
+Add a [MapSurface](../game/world/map_surface.gd) resource to its owner's `MapRegion.surfaces`. Use the [test yard fixture](../tests/fixtures/test_yard_layout.tres) as an example.
 
 | Field | Rule | Bridge in `toll_road` |
 | --- | --- | --- |

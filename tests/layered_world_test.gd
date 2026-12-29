@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with Godot --headless --script res://tests/run.gd -- layered_world.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Map := preload("res://game/world/map_instance.gd")
 const World := preload("res://game/world/world_simulation.gd")
 const Actor := preload("res://game/world/interaction_controller.gd")
@@ -31,6 +32,7 @@ var _folder: String
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -245,24 +247,43 @@ func _check_viewport_and_restore() -> void:
 	_game.camera._orbit(Vector2(_game.camera._yaw - 512.0, 216.0 - _game.camera._pitch))
 	await _settle()
 	var cap := _game.camera.unproject_position(Vector3(58.5, 3.4, 7.38))
-	var gap := cap + Vector2(-4, 0)
 	var capped := _game._pick(cap)
 	Inputs.click(root, cap)
-	_record(capped and not capped.ground and capped.tile == Vector2i(58, 7)
+	_record(capped and capped.surface == _game.world.surface
+		and not capped.ground and capped.tile == Vector2i(58, 7)
 		and not _game.walk.is_moving() and _game.walk.tile == data.location[3],
-		"A cut face does not hide the visible cap of the same masonry body from mouse selection")
-	var through := _game._pick(gap)
-	Inputs.click(root, gap)
-	_record(through and through.ground and through.tile == Vector2i(56, 8)
-		and _arrive(_game.world, _game.actor) and _game.walk.tile == through.tile,
-		"A ray four pixels beside the cap still selects the unobstructed road")
+		"The visible bridge cap selects the blocked ground tile at its support")
+	var face := cap + Vector2(-4, 0)
+	var support := _game._pick(face)
+	Inputs.click(root, face)
+	_record(support and support.surface == _game.world.surface
+		and not support.ground and support.tile == Vector2i(58, 7)
+		and not _game.walk.is_moving() and _game.walk.tile == data.location[3],
+		"Clicking the masonry face beside the cap stops at the blocked support")
+	var open_road := cap + Vector2(-16, 0)
+	var road_pick := _game._pick(open_road)
+	Inputs.click(root, open_road)
+	_record(road_pick and road_pick.surface == _game.world.surface
+		and road_pick.ground and road_pick.tile == Vector2i(56, 8)
+		and _arrive(_game.world, _game.actor) and _game.walk.tile == road_pick.tile,
+		"A click beside the support reaches the exposed road")
 	data.location[3] = CENTER
 	if not _record(_game.manager.restore(data).is_empty(), "Restore the road beneath the span"):
 		return
 	_game.camera._orbit(Vector2(_game.camera._yaw, 256.0 - _game.camera._pitch))
 	await _settle()
+	var oblique := _game._pick(_game.camera.unproject_position(Vector3(58.0, 4.0, 9.0)))
+	_record(oblique and oblique.surface.surface_id == DECK and oblique.tile == CENTER,
+		"An oblique view picks the foreground deck above the standing tile")
+	_game.camera._orbit(Vector2(0, 512.0 - _game.camera._pitch))
+	await _settle()
 	var click := _game.camera.unproject_position(Vector3(58.0, 4.0, 9.0))
 	var deck_pick := _game._pick(click)
+	_game.hud.player_outline.button_pressed = false
+	var no_outline := _game._pick(click)
+	_record(no_outline and no_outline.surface.surface_id == DECK and no_outline.tile == CENTER,
+		"Disabling the player outline keeps the opaque deck as the foreground target")
+	_game.hud.player_outline.button_pressed = true
 	Inputs.click(root, click)
 	_game._update_grid(deck_pick)
 	var route_mat := _game.route.material_override as ShaderMaterial
@@ -282,7 +303,7 @@ func _check_viewport_and_restore() -> void:
 		and _game.grid.get_shader_parameter("destination_layer") == 1
 		and _game.grid.get_shader_parameter("hover_layer") == 1
 		and first_mesh and slope_height_changed and _game.walk.tile == CENTER and _game.walk.layer == 1
-		and not _game.route.visible, "Mouse-selected raised marker and ribbon follow the ramp at fixed steps")
+		and not _game.route.visible, "An overhead click above the outlined player selects the deck and follows the ramp")
 	var top := _game.manager.snapshot()
 	var floor_path := _folder.path_join("deck.snapshot")
 	_record(top.location[2] == DECK and _game.manager.write_snapshot(floor_path).is_empty(),
@@ -302,21 +323,51 @@ func _check_viewport_and_restore() -> void:
 	_record(_game.manager.load_snapshot(floor_path).is_empty() and _game.manager.snapshot() == top
 		and _game.walk.layer == 1 and is_equal_approx(_game.player.position.y, 4.0) and not _game.walk.is_moving(),
 		"Reading the saved address reinstates the deck at rest")
-	var upper := Vector2i(58, 4)
-	for climbing: bool in [true, false]:
-		var before := data.duplicate(true)
-		before.location[2] = _game.world.surface.surface_id if climbing else DECK
-		before.location[3] = NORTH if climbing else upper
-		if not _record(_game.manager.restore(before).is_empty(), "Mount the join endpoint before a mid-step save"):
-			return
-		var goal := _game.world.surfaces.get_surface(DECK).at(upper) if climbing else _game.world.surface.at(NORTH)
-		var moving := _game.actor.move_to_location(goal)
-		_ticks(_game.world, 9)
-		var snapshot := _game.manager.snapshot()
-		_record(moving and _game.walk.position != Vector2(before.location[3]) and snapshot == before
-			and _game.manager.restore(snapshot).is_empty() and _game.manager.snapshot() == before
-			and _game.walk.position == Vector2(before.location[3]) and not _game.walk.is_moving(),
-			"Restore from an in-flight join commits only the previous center and surface")
+	for landing: Vector2i in [NORTH, SOUTH]:
+		var rise := 1 if landing == NORTH else -1
+		var upper := landing + Vector2i(0, rise)
+		for climbing: bool in [true, false]:
+			var before := data.duplicate(true)
+			before.location[2] = _game.world.surface.surface_id if climbing else DECK
+			before.location[3] = landing if climbing else upper
+			if not _record(_game.manager.restore(before).is_empty(), "Mount the join endpoint before a mid-step save"):
+				return
+			var goal := _game.world.surfaces.get_surface(DECK).at(upper) if climbing \
+				else _game.world.surface.at(landing)
+			var moving := _game.actor.move_to_location(goal)
+			_ticks(_game.world, 6 if climbing else 9)
+			_game._place_player(_game.walk.position)
+			_record(_game.walk.layer_at(_game.walk.position) == 0 and _outline_slope_matches(rise),
+				"The outline uses the ramp slope while a step at %s still overlaps the join" % landing)
+			if climbing:
+				_ticks(_game.world, 3)
+				_game._place_player(_game.walk.position)
+			var snapshot := _game.manager.snapshot()
+			var visual_layer := _game.walk.layer_at(_game.walk.position)
+			_record(moving and _game.walk.is_moving() and _game.walk.position != Vector2(before.location[3])
+				and visual_layer == (1 if climbing else 0) and snapshot == before
+				and _game.manager.restore(snapshot).is_empty() and _game.manager.snapshot() == before
+				and _game.walk.position == Vector2(before.location[3]) and not _game.walk.is_moving(),
+				"Restore from an in-flight join commits only the previous center and surface")
+			if climbing:
+				_record(_game.walk.layer == 0 and _outline_slope_matches(0),
+					"Restoring to the ground landing at %s clears the raised floor slope" % landing)
+			else:
+				var arrived := _game.actor.move_to_location(goal) and _arrive(_game.world, _game.actor)
+				_game._place_player(_game.walk.position)
+				_record(arrived and _game.walk.layer == 0 and _outline_slope_matches(0),
+					"Finishing the descent at %s clears the raised floor slope" % landing)
+
+
+func _outline_slope_matches(direction: int) -> bool:
+	var parts := _game.figure.find_children("*", "MeshInstance3D", true, false)
+	if parts.is_empty():
+		return false
+	for part: MeshInstance3D in parts:
+		var slope = part.get_instance_shader_parameter(&"floor_slope")
+		if not slope is Vector2 or not is_zero_approx(slope.x) or signf(slope.y) != float(direction):
+			return false
+	return true
 
 
 func _check_stream() -> void:

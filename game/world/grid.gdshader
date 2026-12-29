@@ -1,10 +1,10 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode ambient_light_disabled, specular_disabled, diffuse_lambert;
+#include "res://game/world/finish.gdshaderinc"
 #include "res://game/world/horizon.gdshaderinc"
 
 instance uniform int surface_layer = 0;
 uniform vec2 player_position = vec2(0.0);
-uniform int player_layer = 0;
 uniform bool moving = false;
 uniform int destination_layer = 0;
 uniform vec2 destination = vec2(0.0);
@@ -29,16 +29,14 @@ void fragment() {
 	if (show_road) {
 		slate = mix(slate, slate * 0.50 + vec3(0.256, 0.191, 0.129), 1.0 - COLOR.a);
 	}
+	slate = finish_floor(slate, world_xz, UV.x);
 	if (show_grid) {
 		vec2 edge = (0.5 - local) / pixel;
 		float seam = 1.0 - smoothstep(0.0, 0.95, min(edge.x, edge.y));
 		slate += vec3(0.030, 0.038, 0.045) * seam;
 	}
 
-	// Keep the light near the player while the paving slides underneath.
 	vec2 offset = world_xz - player_position;
-	float pool = 1.0 - smoothstep(0.0, 10.0, length(offset + vec2(1.0, 0.0)));
-	slate *= mix(0.70, 1.0, pool);
 	if (moving) {
 		slate += vec3(0.0, 0.017, 0.020) * (1.0 - smoothstep(0.3, 2.3, length(offset)));
 	}
@@ -53,7 +51,7 @@ void fragment() {
 		float stroke = 1.0 - smoothstep(half_pixel, 3.0 * half_pixel, border);
 		slate = mix(slate, vec3(0.95, 0.56, 0.23), stroke * corners);
 	}
-	float shadow = surface_layer == player_layer ? 1.0 - smoothstep(0.1, 0.51, length(offset)) : 0.0;
-	ALBEDO = slate * (1.0 - 0.56 * shadow);
-	FOG = vec4(horizon_color.rgb, horizon_fade(offset));
+	float fade = horizon_fade(offset);
+	EMISSION = mix(slate, horizon_color.rgb, fade);
+	ALBEDO = slate * (1.0 - fade);
 }

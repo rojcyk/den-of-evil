@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with Godot --headless --script res://tests/run.gd -- map_definition.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Main := preload("res://game/main.tscn")
 const Region := preload("res://game/world/map_region.gd")
 const Game := preload("res://game/main.gd")
@@ -13,14 +14,15 @@ const Chest := preload("res://game/world/chest.gd")
 const InputScript := preload("res://tests/viewport_input.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
 const Kind := Placement.Kind
-const YARD := "res://game/world/test_yard_layout.tres"
-const FORK := "res://game/world/toll_fork.tres"
+const YARD := "res://tests/fixtures/test_yard_layout.tres"
+const FORK := "res://tests/fixtures/toll_fork.tres"
 
 var _passed := 0
 var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -222,7 +224,7 @@ func _check_bad_layouts() -> void:
 	definition.map_id = &""
 	_reject(definition, "map needs an ID", "A map requires an explicit ID")
 	definition = _test_definition()
-	definition.regions[0].terrain_path = "res://game/world/test_yard.tscn"
+	definition.regions[0].terrain_path = "res://tests/fixtures/test_yard.tscn"
 	_reject(definition, "imported terrain", "A map scene cannot be used as its own terrain")
 
 	definition = _test_definition()

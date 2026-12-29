@@ -1,12 +1,14 @@
 extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/terrain_test.gd after importing the project.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
 const MainScene := preload("res://game/main.tscn")
 const Ground := preload("res://game/world/ground.gd")
 const Terrain := preload("res://game/world/terrain.glb")
 const MapInstance := preload("res://game/world/map_instance.gd")
-const YardScene := preload("res://game/world/test_yard.tscn")
+const YardScene := preload("res://tests/fixtures/test_yard.tscn")
+const Inventory := preload("res://game/items/inventory.gd")
 const World := preload("res://game/world/world_simulation.gd")
 const Chest := preload("res://game/world/chest.gd")
 const ViewportInput := preload("res://tests/viewport_input.gd")
@@ -23,6 +25,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -73,10 +76,13 @@ func _check_yard_instances() -> void:
 
 	var stock := second.chest.contents.quantity_at(0)
 	first.chest.contents.add(&"coins", 25)
+	var keys := Inventory.new(1)
+	keys.add(&"chest_key", 1)
+	var unlocked := first.chest.perform_for(&"Unlock", keys).success
 	first.chest.perform(&"Open")
 	second_ground.grid.set_shader_parameter("show_grid", true)
 	first_ground.grid.set_shader_parameter("show_grid", false)
-	_record(first.chest.is_open and not second.chest.is_open
+	_record(unlocked and first.chest.is_open and not second.chest.is_open and second.chest.locked
 		and first.chest.contents.quantity_at(0) == stock + 25 and second.chest.contents.quantity_at(0) == stock
 		and first_ground.grid.get_shader_parameter("show_grid") == false
 		and second_ground.grid.get_shader_parameter("show_grid") == true,

@@ -412,7 +412,7 @@ func is_target_loaded(target: Interactable) -> bool:
 	# A spanning target remains usable from either resident side. A placement
 	# anchor can be a hole and does not establish ownership on its own.
 	for cell in target.footprint_cells():
-		if is_loaded(cell):
+		if is_loaded(cell, target.layer):
 			return true
 	return false
 
@@ -552,6 +552,19 @@ func linked(a: Vector3i, b: Vector3i) -> bool:
 	var from_id := _id(a)
 	var to_id := _id(b)
 	return are_points_connected(from_id, to_id) and not _blocked(_link(from_id, to_id), false)
+
+
+# A drop may spread over open links, without operating doors or changing floors.
+func open_neighbors(cell: Vector3i) -> Array[Vector3i]:
+	var result: Array[Vector3i] = []
+	for neighbor in get_point_connections(_id(cell)):
+		var next := _cell(neighbor)
+		if next.z != cell.z or not linked(cell, next):
+			continue
+		var door := gate_between(cell, next)
+		if not door or door.is_open:
+			result.append(next)
+	return result
 
 
 func _blocked(link: Vector2i, through_locks: bool) -> bool:

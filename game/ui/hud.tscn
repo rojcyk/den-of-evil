@@ -5,10 +5,22 @@
 [ext_resource type="Script" path="res://game/ui/action_menu.gd" id="3_action_menu"]
 [ext_resource type="PackedScene" path="res://game/ui/inventory_view.tscn" id="4_items"]
 [ext_resource type="Script" path="res://game/ui/window_header.gd" id="5_header"]
+[ext_resource type="Script" path="res://game/ui/ground_item_labels.gd" id="6_names"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/maps.svg" id="7_maps"]
+[ext_resource type="PackedScene" path="res://game/ui/map_menu.tscn" id="8_menu"]
+[ext_resource type="Script" path="res://game/ui/settings_slider.gd" id="9_slider"]
 
 [node name="HUD" type="CanvasLayer"]
 process_mode = 3
 script = ExtResource("1_hud")
+
+[node name="GroundItemLabels" type="Control" parent="."]
+process_mode = 1
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("6_names")
 
 [node name="Strip" type="Panel" parent="."]
 anchor_bottom = 1.0
@@ -79,6 +91,23 @@ mouse_filter = 0
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"ModalBackdrop"
 
+[node name="Maps" type="Button" parent="."]
+texture_filter = 1
+offset_left = 10.0
+offset_top = 62.0
+offset_right = 54.0
+offset_bottom = 106.0
+tooltip_text = "Maps (M)"
+focus_mode = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"ToolbarButton"
+toggle_mode = true
+icon = ExtResource("7_maps")
+icon_alignment = 1
+expand_icon = true
+
+[node name="MapMenu" parent="." instance=ExtResource("8_menu")]
+
 [node name="Gear" type="Button" parent="."]
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -96,7 +125,7 @@ icon_alignment = 1
 
 [node name="Settings" type="PanelContainer" parent="."]
 visible = false
-custom_maximum_size = Vector2(620, 340)
+custom_maximum_size = Vector2(620, 480)
 propagate_maximum_size = false
 mouse_filter = 0
 mouse_force_pass_scroll_events = false
@@ -141,54 +170,176 @@ layout_mode = 2
 [node name="Options" type="VBoxContainer" parent="Settings/Rows"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_type_variation = &"SettingsOptions"
+
+[node name="SettingsScroll" type="ScrollContainer" parent="Settings/Rows/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+mouse_force_pass_scroll_events = false
+follow_focus = true
+scroll_deadzone = 8
+
+[node name="Switches" type="VBoxContainer" parent="Settings/Rows/Options/SettingsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_type_variation = &"SettingsRows"
 
-[node name="Grid" type="CheckButton" parent="Settings/Rows/Options"]
+[node name="Grid" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
+mouse_filter = 1
 size_flags_vertical = 3
 tooltip_text = "Show grid lines"
 theme_type_variation = &"SettingSwitch"
 text = "Grid"
 
-[node name="GridDivider" type="HSeparator" parent="Settings/Rows/Options"]
+[node name="GridDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="FpsCounter" type="CheckButton" parent="Settings/Rows/Options"]
+[node name="FpsCounter" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
 text = "FPS counter"
 
-[node name="FpsDivider" type="HSeparator" parent="Settings/Rows/Options"]
+[node name="FpsDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="RouteLine" type="CheckButton" parent="Settings/Rows/Options"]
+[node name="RouteLine" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
 text = "Route line"
 
-[node name="RouteDivider" type="HSeparator" parent="Settings/Rows/Options"]
+[node name="RouteDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="ActorCollision" type="CheckButton" parent="Settings/Rows/Options"]
+[node name="PlayerOutline" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+size_flags_vertical = 3
+tooltip_text = "Outline the player behind scenery"
+theme_type_variation = &"SettingSwitch"
+text = "Player outline"
+
+[node name="OutlineDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="PixelTextures" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+size_flags_vertical = 3
+tooltip_text = "Show pixel textures on characters, scenery and terrain"
+theme_type_variation = &"SettingSwitch"
+text = "Pixel textures"
+
+[node name="AppearanceDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="ActorCollision" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+mouse_filter = 1
 size_flags_vertical = 3
 tooltip_text = "Turn off to walk through other characters for this session"
 theme_type_variation = &"SettingSwitch"
 button_pressed = true
 text = "Actor collision"
+
+[node name="VolumeDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="Music" type="HBoxContainer" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="Settings/Rows/Options/SettingsScroll/Switches/Music"]
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+theme_type_variation = &"SettingLabel"
+text = "Music"
+
+[node name="MusicVolume" type="HSlider" parent="Settings/Rows/Options/SettingsScroll/Switches/Music"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 36)
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+tooltip_text = "Music volume"
+theme_type_variation = &"SettingVolume"
+scrollable = false
+step = 5.0
+value = 70.0
+script = ExtResource("9_slider")
+
+[node name="MusicLevel" type="Label" parent="Settings/Rows/Options/SettingsScroll/Switches/Music"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+horizontal_alignment = 2
+
+[node name="MusicDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="Effects" type="HBoxContainer" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="Settings/Rows/Options/SettingsScroll/Switches/Effects"]
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+theme_type_variation = &"SettingLabel"
+text = "Effects"
+
+[node name="EffectsVolume" type="HSlider" parent="Settings/Rows/Options/SettingsScroll/Switches/Effects"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 36)
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+tooltip_text = "Sound effects volume"
+theme_type_variation = &"SettingVolume"
+scrollable = false
+step = 5.0
+value = 80.0
+script = ExtResource("9_slider")
+
+[node name="EffectsLevel" type="Label" parent="Settings/Rows/Options/SettingsScroll/Switches/Effects"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+horizontal_alignment = 2
 
 [node name="SaveExit" type="Button" parent="Settings/Rows/Options"]
 unique_name_in_owner = true
@@ -210,11 +361,50 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="SavePrimary" type="Button" parent="Settings/Rows/SaveStatus"]
+[node name="SaveActions" type="BoxContainer" parent="Settings/Rows/SaveStatus"]
+unique_name_in_owner = true
+layout_mode = 2
+vertical = true
+
+[node name="SavePrimary" type="Button" parent="Settings/Rows/SaveStatus/SaveActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"PrimaryButton"
+
+[node name="SaveElsewhere" type="Button" parent="Settings/Rows/SaveStatus/SaveActions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ToolbarButton"
+text = "Save elsewhere…"
+
+[node name="OpenSaveFolder" type="Button" parent="Settings/Rows/SaveStatus"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"ToolbarButton"
+text = "Open save folder"
+
+[node name="UseOriginalFolder" type="Button" parent="Settings/Rows/SaveStatus"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"ToolbarButton"
+text = "Use original folder…"
+
+[node name="QuitWithoutSaving" type="Button" parent="Settings/Rows/SaveStatus"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"ToolbarButton"
+text = "Quit without saving"
 
 [node name="SaveSecondary" type="Button" parent="Settings/Rows/SaveStatus"]
 unique_name_in_owner = true

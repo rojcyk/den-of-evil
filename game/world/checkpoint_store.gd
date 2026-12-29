@@ -7,8 +7,10 @@ const PREFIX := "checkpoint-"
 const FORMAT := PREFIX + "%016d"
 const LAST_GENERATION := 9999999999999999
 const FOLDER_ERROR := "Cannot access the save folder. Check storage and permissions."
+const ALTERNATE_PREFIX := "Den of Evil "
 
 var directory := ""
+var require_existing := false
 var current_path := ""
 var recovery_path := ""
 var can_start_new := false
@@ -38,9 +40,7 @@ func resume(manager: WorldManager) -> String:
 	if newest.ends_with(".save"):
 		problem = manager.load_snapshot(newest)
 		if problem.is_empty():
-			current_path = newest
-			_verified_arrival = manager.verified_arrival()
-			_ready = true
+			_loaded(manager, newest)
 			return ""
 	else:
 		problem = "Saving was interrupted."
@@ -80,13 +80,20 @@ func recover(manager: WorldManager) -> String:
 			# A retry must scan again before offering another recovery.
 			recovery_path = ""
 			return problem
-		current_path = recovery_path
-		_verified_arrival = manager.verified_arrival()
+		_loaded(manager, recovery_path)
 	else:
 		return _start(manager)
 	recovery_path = ""
-	_ready = true
 	return ""
+
+
+func _loaded(manager: WorldManager, path: String) -> void:
+	current_path = path
+	_verified_arrival = manager.verified_arrival()
+	_ready = true
+	# Save the marker on the next commit, never while checking or loading.
+	if manager.relocated_on_load or manager.changes.migrated_on_load:
+		_skipped.append(path)
 
 
 func _start(manager: WorldManager) -> String:
@@ -107,20 +114,47 @@ func commit(manager: WorldManager) -> String:
 	return problem
 
 
+func commit_elsewhere(manager: WorldManager, parent_folder: String) -> String:
+	if not _ready or _saving:
+		return "The game is not ready to save."
+	if not parent_folder.is_absolute_path() or not DirAccess.dir_exists_absolute(parent_folder):
+		return FOLDER_ERROR
+	# Never adopt or clean up checkpoints already in the selected folder.
+	var timestamp := Time.get_datetime_string_from_system(false, true).replace(":", "-")
+	var suffix := Crypto.new().generate_random_bytes(4).hex_encode()
+	var target := parent_folder.path_join(ALTERNATE_PREFIX + timestamp + " " + suffix)
+	if DirAccess.make_dir_absolute(target) != OK:
+		return "Cannot create a save folder here. Choose another location."
+	_saving = true
+	var base := target.path_join(FORMAT % 1)
+	var problem := _write_verified(manager, base)
+	_saving = false
+	if not problem.is_empty():
+		DirAccess.remove_absolute(target) # Only removes the folder if empty.
+		return problem
+	directory = target
+	require_existing = true
+	current_path = base + ".save"
+	_files.assign([current_path.get_file()])
+	_skipped.clear()
+	_verified_arrival = manager.verified_arrival()
+	return ""
+
+
 func _commit(manager: WorldManager) -> String:
 	var found: Array[String] = []
 	var problem := _scan(found)
 	if not problem.is_empty():
 		return problem
 	if found != _files:
-		return "The save folder changed outside this game. Restore it before retrying."
+		return "The save folder changed. Restore the original files before retrying."
 	if DirAccess.make_dir_recursive_absolute(directory) != OK:
 		return FOLDER_ERROR
 	var generation := 0 if found.is_empty() else _number(found.front())
 	if generation >= LAST_GENERATION:
 		return "No more save numbers are available."
-	# A rejected arrival can still have valid metadata. Remember that it
-	# failed before publishing a newer save, even across future launches.
+	# Rejected arrivals and migration sources may still pass verification.
+	# Protect them across future launches before publishing a newer save.
 	for path in _skipped:
 		var marker := path + ".keep"
 		if not FileAccess.file_exists(marker):
@@ -130,23 +164,14 @@ func _commit(manager: WorldManager) -> String:
 			file.close()
 			if not FileAccess.file_exists(marker):
 				return FOLDER_ERROR
-	var base := FORMAT % (generation + 1)
-	var pending := directory.path_join(base + ".pending")
-	var destination := directory.path_join(base + ".save")
-	problem = _write(manager, pending)
-	if problem.is_empty():
-		problem = manager.verify_checkpoint(pending, [], true)
-	if problem.is_empty() and _publish(pending, destination) != OK:
-		problem = "Cannot finish saving. Check storage and permissions."
+	var base := directory.path_join(FORMAT % (generation + 1))
+	problem = _write_verified(manager, base)
 	if not problem.is_empty():
-		# A live retry must never confuse its own failed attempt with a
-		# concurrent write. Never reuse that path if cleanup failed.
-		if FileAccess.file_exists(pending) and DirAccess.remove_absolute(pending) != OK:
-			_files.push_front(pending.get_file())
 		return problem
 
 	# Only prune generations older than a still-verified backup. A newer
 	# file skipped during recovery might now be readable or fully written.
+	var destination := base + ".save"
 	_files.push_front(destination.get_file())
 	if not _verified_arrival.is_empty() and manager.verify_checkpoint(current_path, _verified_arrival).is_empty():
 		var backup := _number(current_path.get_file())
@@ -164,6 +189,24 @@ func _commit(manager: WorldManager) -> String:
 	return ""
 
 
+func _write_verified(manager: WorldManager, base: String) -> String:
+	var pending := base + ".pending"
+	var destination := base + ".save"
+	if FileAccess.file_exists(pending) or FileAccess.file_exists(destination):
+		return "Another game is saving here. Try a different folder."
+	var problem := _write(manager, pending)
+	if problem.is_empty():
+		problem = manager.verify_checkpoint(pending, [], true)
+	if problem.is_empty() and _publish(pending, destination) != OK:
+		problem = "Cannot finish saving. Check storage and permissions."
+	if not problem.is_empty() and FileAccess.file_exists(pending):
+		# A live retry must never confuse its own failed attempt with a
+		# concurrent write. Never reuse that path if cleanup failed.
+		if DirAccess.remove_absolute(pending) != OK and pending.get_base_dir() == directory:
+			_files.push_front(pending.get_file())
+	return problem
+
+
 func _write(manager: WorldManager, path: String) -> String:
 	return manager.write_snapshot(path)
 
@@ -178,7 +221,7 @@ func _scan(found: Array[String]) -> String:
 	if directory.is_empty():
 		return FOLDER_ERROR
 	if not DirAccess.dir_exists_absolute(directory):
-		if FileAccess.file_exists(directory) or not _files.is_empty():
+		if FileAccess.file_exists(directory) or require_existing or not _files.is_empty():
 			return FOLDER_ERROR
 		return ""
 	var folder := DirAccess.open(directory)
@@ -195,7 +238,7 @@ func _scan(found: Array[String]) -> String:
 		name = folder.get_next()
 	found.sort()
 	found.reverse()
-	if found.is_empty() and not _files.is_empty():
+	if found.is_empty() and (require_existing or not _files.is_empty()):
 		return "The existing save files are missing. Check the save folder."
 	return ""
 

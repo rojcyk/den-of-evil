@@ -21,7 +21,11 @@ Read the relevant designer's `developer_instructions` before designing, implemen
 
 **Use Blender for 3D design work**, including blockouts, modeling, rigging and animation. Follow the [Blender to Godot workflow](docs/graphics.md#blender-to-godot) for editable sources, exports and in-game checks.
 
-All designers working on visible game assets should apply [Visual Design](skills/visual-design/SKILL.md). Use the same shapes and level of detail when an object moves between the world and a character's hands. Leave route planning, sound and other nonvisual work outside this skill.
+All four designers should apply [World Mood](skills/world-mood/SKILL.md) when shaping or reviewing the atmosphere of Den of Evil. Agree on what happened and what players notice first. Carry that through the people, places, approach, writing and sound relevant to the brief.
+
+All designers working on visible game assets should apply [Visual Design](skills/visual-design/SKILL.md). Use realistically proportioned low-poly models with **Ashwick's Pixel finish** for new and revised 3D assets. Preserve shape, pixel scale and wear when an object moves between the world and a character's hands. Leave route planning, sound and other nonvisual work outside this skill.
+
+**Keep the [Asset Map](game/world/asset_map.tres) current.** Whenever you add, replace or retire a reusable world object or variant, update its display in the same change. Put each family on a horizontal row with at least two clear tiles between samples, allowing for branches and eaves. Use the same models, lighting and working interactions as in play. Keep terrain regions and test fixtures out of the display. Check the affected rows in **M → Asset Map** and run the `ashwick_journey` suite.
 
 ## Building a feature
 

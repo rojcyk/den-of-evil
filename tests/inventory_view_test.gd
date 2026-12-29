@@ -1,8 +1,9 @@
 extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/inventory_view_test.gd.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
-const YardScene := preload("res://game/world/test_yard.tscn")
+const YardFixture := preload("res://tests/yard_fixture.gd")
 const MainScene := preload("res://game/main.tscn")
 const HudItems := preload("res://game/ui/inventory_view.gd")
 const ViewportInput := preload("res://tests/viewport_input.gd")
@@ -22,6 +23,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -40,6 +42,7 @@ func _run() -> void:
 	await _check_moved_settings()
 	await _check_legacy_window_positions()
 	await _check_long_press_during_settings_drag()
+	await _check_settings_swipes()
 	await _unmount()
 	if FileAccess.file_exists(_settings_path):
 		DirAccess.remove_absolute(_settings_path)
@@ -669,23 +672,26 @@ func _check_moved_settings() -> void:
 		"Moved Settings stays modal and paused when the player clicks its backdrop")
 
 	var close := _game.hud.get_node("%Close") as Button
-	for dimensions: Vector2i in [Vector2i(320, 568), Vector2i(568, 320)]:
+	var scroll := _game.hud.settings_scroll
+	var save := _game.hud.save_exit
+	for dimensions: Vector2i in [Vector2i(320, 568), Vector2i(568, 320), Vector2i(480, 320)]:
 		await _resize(dimensions)
 		var frame := panel.get_global_rect()
 		var button := close.get_global_rect()
-		var row := _game.hud.grid_toggle.get_global_rect()
-		_record(button.size == _items.close.size and is_equal_approx(button.end.x, row.end.x)
-			and is_equal_approx(button.position.y - frame.position.y, row.position.x - frame.position.x),
-			"Settings Close matches Inventory Close and aligns with the rows at %s" % dimensions)
-		var fits := _window_bounds().encloses(frame)
-		var controls: Array[Control] = [panel, close, header, _game.hud.grid_toggle,
-			_game.hud.fps_counter, _game.hud.route_line]
-		if OS.is_debug_build():
-			controls.append(_game.hud.actor_collision)
-		for control in controls:
-			fits = fits and control.is_visible_in_tree() and root.get_visible_rect().encloses(control.get_global_rect())
-		_record(fits and paused and _saved_position("settings_position") == origin,
-			"Settings controls stay reachable and preserve preference at %s" % dimensions)
+		var clip := scroll.get_global_rect()
+		var footer := save.get_global_rect()
+		var title := header.get_global_rect()
+		_record(button.size == _items.close.size and is_equal_approx(button.end.x, clip.end.x)
+			and is_equal_approx(button.position.y - frame.position.y, clip.position.x - frame.position.x),
+			"Settings Close matches Inventory Close and aligns with the scroll pane at %s" % dimensions)
+		var fits := _window_bounds().encloses(frame) and not clip.intersects(footer) and not clip.intersects(title)
+		for control: Control in [close, header, scroll, save]:
+			fits = fits and control.is_visible_in_tree() and frame.encloses(control.get_global_rect())
+		var reached := await _tab_through_settings(close, scroll)
+		_record(fits and reached and button == close.get_global_rect() and title == header.get_global_rect()
+			and footer == save.get_global_rect() and paused and _game.walk.position == before
+			and _game.walk.destination == tile and _saved_position("settings_position") == origin,
+			"Tab reveals every Settings row while the header and Save and Exit stay fixed at %s" % dimensions)
 	_tap(_center(close))
 	await _wait_for_walk()
 	_record(not paused and not panel.visible and _game.walk.tile == tile,
@@ -711,6 +717,143 @@ func _check_moved_settings() -> void:
 	_record(is_equal_approx(panel.get_global_rect().end.x, viewport.end.x) and paused,
 		"Settings fits flush against the right edge at 633 by 520")
 	_escape()
+
+
+func _tab_through_settings(close: Button, scroll: ScrollContainer) -> bool:
+	var hud := _game.hud
+	var pending: Array[Control] = [hud.grid_toggle, hud.fps_counter, hud.route_line,
+		hud.player_outline, hud.pixel_textures, hud.music_volume, hud.effects_volume]
+	if OS.is_debug_build():
+		pending.append(hud.actor_collision)
+	var focus_steps := pending.size() + 4
+	scroll.scroll_vertical = 0
+	close.grab_focus()
+	await _ticks(1)
+	for step in focus_steps:
+		_press_key(KEY_TAB)
+		await _ticks(1)
+		var focused := root.gui_get_focus_owner()
+		if pending.has(focused) and scroll.get_global_rect().encloses(focused.get_global_rect()):
+			pending.erase(focused)
+		if pending.is_empty():
+			return true
+	return false
+
+
+func _check_settings_swipes() -> void:
+	const TOUCH_SETTING := "input_devices/pointing/emulate_touch_from_mouse"
+	var runtime_setting := Input.emulate_touch_from_mouse
+	var project_setting: Variant = ProjectSettings.get_setting(TOUCH_SETTING)
+	Input.emulate_touch_from_mouse = true
+	ProjectSettings.set_setting(TOUCH_SETTING, true)
+	await _exercise_settings_swipes()
+	Input.emulate_touch_from_mouse = runtime_setting
+	ProjectSettings.set_setting(TOUCH_SETTING, project_setting)
+
+
+func _exercise_settings_swipes() -> void:
+	await _mount()
+	await _resize(Vector2i(480, 320))
+	var hud := _game.hud
+	var live := _game.manager.snapshot()
+	_viewport_click(hud.gear)
+	await _ticks(3)
+	var scroll := hud.settings_scroll
+	var route := hud.route_line
+	var route_before := route.button_pressed
+	var footer := hud.save_exit.get_global_rect()
+	var position := hud.panel.position
+	var switches_changed := [false]
+	for option: CheckButton in [hud.grid_toggle, hud.fps_counter, route, hud.player_outline,
+			hud.pixel_textures, hud.actor_collision]:
+		option.toggled.connect(func(_value: bool) -> void: switches_changed[0] = true)
+	if not _record(scroll.get_global_rect().encloses(route.get_global_rect()),
+			"A switch is visible as a starting point for the Settings swipe"):
+		return
+	var initial_offset := scroll.scroll_vertical
+	await _settings_swipe(_center(route), Vector2(0, -9))
+	_record(scroll.scroll_vertical > initial_offset and not switches_changed[0]
+		and route.button_pressed == route_before and paused and _game.manager.snapshot() == live,
+		"A vertical touch swipe starting over a switch scrolls the paused list without toggling anything")
+
+	var slider := hud.music_volume
+	scroll.ensure_control_visible(slider)
+	await _ticks(3)
+	var clip := scroll.get_global_rect()
+	var bar := slider.get_global_rect()
+	var initial_volume := slider.value
+	var initial_effects := hud.effects_volume.value
+	var changes := [0]
+	slider.adjusted.connect(func(_value: float) -> void: changes[0] += 1)
+	var had_preferences := FileAccess.file_exists(_settings_path)
+	var saved_preferences := FileAccess.get_file_as_bytes(_settings_path) if had_preferences else PackedByteArray()
+	var start := Vector2(lerpf(bar.position.x, bar.end.x, 0.25), bar.get_center().y)
+	var before_slider_swipe := scroll.scroll_vertical
+	if not _record(clip.encloses(bar) and scroll.get_v_scroll_bar().max_value
+			- scroll.get_v_scroll_bar().page > before_slider_swipe,
+			"Music volume is visible with room to scroll down"):
+		return
+	await _settings_swipe(start, Vector2(0, -9))
+	var saved_unchanged := FileAccess.file_exists(_settings_path) == had_preferences
+	if had_preferences:
+		saved_unchanged = saved_unchanged and FileAccess.get_file_as_bytes(_settings_path) == saved_preferences
+	_record(scroll.scroll_vertical > before_slider_swipe and changes[0] == 0 and saved_unchanged
+		and slider.value == initial_volume and hud.effects_volume.value == initial_effects,
+		"A vertical swipe over the music slider scrolls without changing either volume (scroll %d → %d, volume %s → %s, committed %d)" % [
+			before_slider_swipe, scroll.scroll_vertical, initial_volume, slider.value, changes[0],
+		])
+
+	scroll.ensure_control_visible(slider)
+	await _ticks(3)
+	var touch := InputEventScreenTouch.new()
+	touch.position = _center(slider)
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	await _ticks(2)
+	var previewed := slider.value != initial_volume
+	touch = InputEventScreenTouch.new()
+	touch.position = _center(slider)
+	touch.canceled = true
+	Input.parse_input_event(touch)
+	await _ticks(2)
+	_record(previewed and slider.value == initial_volume and changes[0] == 0,
+		"Canceling a touch restores the volume without committing the preview")
+
+	var before_slider_drag := scroll.scroll_vertical
+	bar = slider.get_global_rect()
+	start = Vector2(lerpf(bar.position.x, bar.end.x, 0.7), bar.get_center().y)
+	# Allow a little vertical drift during an intentional horizontal adjustment.
+	await _settings_swipe(start, Vector2(-5, 1))
+	var preferences := ConfigFile.new()
+	_record(slider.value < initial_volume and hud.effects_volume.value == initial_effects
+		and preferences.load(_settings_path) == OK
+		and float(preferences.get_value("audio", "music_volume", -1.0)) == slider.value
+		and scroll.scroll_vertical == before_slider_drag and paused and _game.manager.snapshot() == live
+		and hud.panel.position == position and hud.save_exit.get_global_rect() == footer,
+		"A horizontal drag saves the music volume without scrolling the list or moving the paused window")
+
+
+func _settings_swipe(start: Vector2, delta: Vector2) -> void:
+	var finger := InputEventScreenTouch.new()
+	finger.position = start
+	finger.pressed = true
+	Input.parse_input_event(finger)
+	await process_frame
+	await physics_frame
+	var point := start
+	for step in 11:
+		point += delta
+		var drag := InputEventScreenDrag.new()
+		drag.position = point
+		drag.relative = delta
+		drag.screen_relative = delta
+		Input.parse_input_event(drag)
+		await process_frame
+		await physics_frame
+	finger = InputEventScreenTouch.new()
+	finger.position = point
+	Input.parse_input_event(finger)
+	await _ticks(8)
 
 
 func _check_legacy_window_positions() -> void:
@@ -820,9 +963,7 @@ func _mount(reset_preferences := true, alternate: Chest = null, supply: StorageF
 		DirAccess.remove_absolute(_settings_path)
 	root.size = DESKTOP
 	_game = MainScene.instantiate() as Game
-	var yard = YardScene.instantiate()
-	yard.name = "Map"
-	_game.get_node("WorldManager").add_child(yard)
+	var yard := YardFixture.add_unkeyed_yard(_game)
 	if alternate:
 		yard.targets.append(alternate)
 		yard.add_child(ChestView.new(alternate))
@@ -958,9 +1099,13 @@ func _touch_drag(point: Vector2, previous: Vector2, index := 0) -> void:
 
 
 func _escape() -> void:
+	_press_key(KEY_ESCAPE)
+
+
+func _press_key(keycode: Key) -> void:
 	for down: bool in [true, false]:
 		var event := InputEventKey.new()
-		event.keycode = KEY_ESCAPE
+		event.keycode = keycode
 		event.pressed = down
 		root.push_input(event, true)
 

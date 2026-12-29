@@ -26,6 +26,7 @@ func _init(actor: Actor = null) -> void:
 func attach(actor: Actor) -> void:
 	assert(not _actor, "Remove the previous actor before attaching another.")
 	_actor = actor
+	_actor.inventory = bag
 	_actor.active_access = _held_container
 	_actor.resolved.connect(_on_result)
 	_actor.removed.connect(_detach, CONNECT_ONE_SHOT)
@@ -92,6 +93,12 @@ func transfer(source: Inventory, index: int, destination: Inventory, slot := Inv
 func take_all() -> int:
 	var target := check_access()
 	return target.contents.transfer_all_to(bag) if target else 0
+
+
+func drop(index: int) -> bool:
+	if not _actor or not _actor.place_drop.is_valid():
+		return false
+	return bag.drop_stack(index, _actor.place_drop.bind(_actor.location))
 
 
 func _available(storage: Inventory) -> bool:

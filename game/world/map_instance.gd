@@ -20,7 +20,8 @@ const ChestView := preload("res://game/world/chest_view.gd")
 const Door := preload("res://game/world/door.gd")
 const DoorView := preload("res://game/world/door_view.gd")
 const Items := preload("res://game/items/catalog.gd")
-const ROPE_MODEL := "res://game/world/obstacles/rope.glb"
+const Inventory := preload("res://game/items/inventory.gd")
+const GroundItem := preload("res://game/world/ground_item.gd")
 
 # Immutable placement data split by owner. A spanning house still has one
 # placement ID, with each wall segment owned by its interior floor tile.
@@ -28,6 +29,8 @@ class Prop:
 	var path: String
 	var center: Vector2
 	var axis: Vector2i
+	var roof_area: Rect2
+	var wall_sides: Vector2i
 
 	func _init(model: String, point: Vector2, facing := Vector2i.DOWN) -> void:
 		path = model
@@ -36,15 +39,29 @@ class Prop:
 
 
 class Content:
-	var models: Dictionary[String, bool] = {}
+	var models: Dictionary[String, int] = {}
 	var prepared: Dictionary[String, PackedScene] = {}
 	var props: Array[Prop] = []
 	var objects: Array[Placement] = []
 	var views: Array[Node3D] = []
+	var drops: Array[GroundItem.Entry] = []
+	var live_drops: Array[GroundItem] = []
 
 	func add(prop: Prop) -> void:
 		props.append(prop)
-		models[prop.path] = true
+		models[prop.path] = 1
+
+	func add_drop(entry: GroundItem.Entry) -> void:
+		drops.append(entry)
+		var path := entry.model()
+		models[path] = models.get(path, 0) + 1
+
+	func remove_drop(entry: GroundItem.Entry) -> void:
+		drops.erase(entry)
+		var path := entry.model()
+		models[path] -= 1
+		if not models[path]:
+			models.erase(path)
 
 
 var definition: Definition
@@ -65,7 +82,7 @@ var ids_by_target: Dictionary[Interactable, StringName] = {}
 
 var cells: Dictionary[Vector2i, StringName] = {}
 var walls: Dictionary[Vector2i, Array] = {}
-var ground_items: Dictionary[Vector2i, Node3D] = {}
+var ground_items: Dictionary[Vector3i, InteractableView] = {}
 var doors: Dictionary[Vector2i, Door] = {}
 var targets: Array[Interactable] = []
 # Available for layouts with exactly one authored chest.
@@ -131,6 +148,7 @@ func create_simulation(staged_capacity := 0) -> WorldSimulation:
 	_staged = staged_capacity > 0
 	var world := WorldSimulation.new(cells, doors, walls, targets, ground.bounds, surface, ground.coverage,
 		ground.regions.keys() if streamed else [], surfaces, staged_capacity)
+	world.ground_spawned.connect(_on_ground_spawned)
 	if streamed:
 		_world = world
 	return world
@@ -140,18 +158,37 @@ func entrance_location(id: StringName) -> Location:
 	return surface.at(entrances[id]) if entrances.has(id) else null
 
 
+func destination_id() -> StringName:
+	return surface.instance_id if dungeon_link else surface.map_id
+
+
+func departure_error(location: Location, bag: Inventory) -> String:
+	# A menu return starts outside the house. Don't strand a dropped key
+	# behind its own lock when leaving from the inside.
+	if location.surface != surface:
+		return ""
+	for door in doors.values():
+		if not door.is_edge or not door.locked or not door.required_key or bag.has_item(door.required_key.id):
+			continue
+		for p in definition.placements:
+			if p.kind == Kind.HOUSE and p.footprint().has_point(location.tile) and p.footprint().has_point(door.tile):
+				return "Pick up the %s before leaving this locked house." % door.required_key.name.to_lower()
+	return ""
+
+
 func _select_map(id: StringName) -> String:
-	var error := MAPS.validation_error()
+	var catalog: Catalog = MAPS
+	var error := catalog.validation_error()
 	if not error.is_empty():
 		return error
 	if id.is_empty():
-		id = MAPS.default_id
+		id = catalog.default_id
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--map="):
 				id = StringName(arg.trim_prefix("--map="))
-	definition = MAPS.definition_for(id)
+	definition = catalog.definition_for(id)
 	if not definition:
-		var path := MAPS.path_for(id)
+		var path := catalog.path_for(id)
 		if path.is_empty():
 			return "Unknown map ID '%s'." % id
 		return "Expected a map definition with ID '%s' at %s." % [id, path]
@@ -185,24 +222,32 @@ func _build() -> String:
 				_authored_chests += 1
 				# Saved slots (including explicit empties) and removal records
 				# replace authored stock, even after a stack limit reduction.
-				if not (_changes and _changes.lookup(_scope, p.id)) \
-						and (p.starting_coins < 0 or p.starting_coins > Chest.SLOTS * Items.COINS.stack_limit):
-					return "The chest cannot hold %d starting_coins." % p.starting_coins
-			Kind.WALL, Kind.HOUSE:
-				if not _structure(Rect2i(p.tile, p.size), p.kind == Kind.HOUSE):
+				if not (_changes and _changes.lookup(_scope, p.id)) and not _stock_fits(p):
+					return "Chest '%s' cannot hold its starting contents." % p.id
+			Kind.WALL, Kind.HOUSE, Kind.SCENERY:
+				if not _structure(p):
 					return "Structure '%s' overlaps another structure or blocker." % p.id
 			Kind.PILLAR, Kind.ROCK:
 				if cells.has(p.tile) or walls.has(p.tile):
 					return "Blocker '%s' overlaps another placement at %s." % [p.id, p.tile]
 				cells[p.tile] = &"pillar" if p.kind == Kind.PILLAR else &"rock"
-			Kind.ROPE:
+			Kind.GROUND_ITEM:
 				if items.has(p.tile):
 					return "Two ground items occupy %s." % p.tile
 				items[p.tile] = true
-				content[ground.coverage.at(p.tile)].add(Prop.new(ROPE_MODEL, Vector2(p.tile) + p.offset))
+				var owner := content[ground.coverage.at(p.tile)]
+				owner.objects.append(p)
+				owner.models[_model_path(p)] = 1
 	var has_exit := false
+	var edge_walls: Array[Placement] = []
 	for p in definition.placements:
-		if p.kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.STAIRS]:
+		if p.is_prop():
+			error = _add_prop(p)
+			if not error.is_empty():
+				return error
+			if p.kind == Kind.EDGE_WALL:
+				edge_walls.append(p)
+		elif p.kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.STAIRS]:
 			if _occupied.has(p.tile):
 				return "'%s' and '%s' overlap at %s." % [p.id, _occupied[p.tile], p.tile]
 			_occupied[p.tile] = p.id
@@ -221,18 +266,34 @@ func _build() -> String:
 					return "Stairs '%s' need entrance '%s' directly in front." % [p.id, marker]
 			var owner := content[ground.coverage.at(p.tile)]
 			owner.objects.append(p)
-			owner.models[_model_path(p)] = true
+			owner.models[_model_path(p)] = 1
 			if p.kind == Kind.EDGE_DOOR:
 				var axis := Placement.DIRECTIONS[p.facing]
-				if not walls.has(p.tile) or axis not in walls[p.tile]:
+				if axis in walls.get(p.tile, []):
+					walls[p.tile].erase(axis)
+					if walls[p.tile].is_empty():
+						walls.erase(p.tile)
+				elif p.model_path.is_empty():
 					return "%s: Place an edge door on a house perimeter facing out." % p.id
-				walls[p.tile].erase(axis)
-				if walls[p.tile].is_empty():
-					walls.erase(p.tile)
 			elif p.kind == Kind.STONE_DOOR:
 				if cells.get(p.tile) != &"wall":
 					return "%s: Place a stone door on a wall." % p.id
 				cells.erase(p.tile)
+	# Only HOUSE needs generated wall pieces. Authored panels already have
+	# one model for the entire span. Register their edges before checking gates.
+	for tile in walls:
+		for facing: Vector2i in walls[tile]:
+			var point := Vector2(tile) + Vector2(facing) * 0.5
+			content[ground.coverage.at(tile)].add(Prop.new("res://game/world/obstacles/house_wall.glb", point, facing))
+	for panel in edge_walls:
+		var normal := Placement.DIRECTIONS[panel.facing]
+		var step := Vector2i(absi(normal.y), absi(normal.x))
+		for i in panel.footprint().get_area():
+			if not _add_edge(panel.tile + step * i, normal):
+				return "Panel '%s' overlaps another wall edge." % panel.id
+	for tile in items:
+		if cells.has(tile) or (_occupied.has(tile) and placements[_occupied[tile]].kind != Kind.EDGE_DOOR):
+			return "Ground item at %s needs a free tile." % tile
 	if dungeon_link and not has_exit:
 		return "Missing dungeon exit."
 	for id in MAPS.dungeons:
@@ -247,8 +308,13 @@ func _build() -> String:
 		var facing := Placement.DIRECTIONS[placement.facing]
 		if placement.kind == Kind.STAIRS and _occupied.has(tile + facing):
 			return "Stairs '%s' require a clear landing." % placement.id
-		for axis: Vector2i in [facing, -facing] if placement.kind == Kind.STONE_DOOR else [facing]:
+		var custom_edge := placement.kind == Kind.EDGE_DOOR and not placement.model_path.is_empty()
+		var both_sides := placement.kind == Kind.STONE_DOOR or custom_edge
+		for axis: Vector2i in [facing, -facing] if both_sides else [facing]:
 			var approach := tile + axis
+			# The inside position for opening an edge door is one tile back from the leaf.
+			if custom_edge and (not ground.coverage.has_point(approach) or cells.has(approach) or _occupied.has(approach)):
+				return "Door '%s' needs clear approach tiles on both sides." % placement.id
 			if axis in walls.get(tile, []) or -axis in walls.get(approach, []):
 				return "Passage '%s' crosses a house wall at %s." % [placement.id, approach]
 	for upper in ground.coverage.floors:
@@ -265,14 +331,16 @@ func _build() -> String:
 		if cells.has(tile) or (_occupied.has(tile) and placements[_occupied[tile]].kind != Kind.EDGE_DOOR):
 			return "Entrance '%s' is blocked at %s." % [id, tile]
 	for tile in cells:
-		if cells[tile] == &"support":
-			continue  # Its structure is part of the imported surface.
+		if cells[tile] in [&"support", &"scenery"]:
+			continue  # These tiles already share one imported model.
 		var path := "res://game/world/obstacles/%s.glb" % cells[tile]
 		content[ground.coverage.at(tile)].add(Prop.new(path, Vector2(tile)))
-	for tile in walls:
-		for facing: Vector2i in walls[tile]:
-			var point := Vector2(tile) + Vector2(facing) * 0.5
-			content[ground.coverage.at(tile)].add(Prop.new("res://game/world/obstacles/house_wall.glb", point, facing))
+	if _changes:
+		for entry: GroundItem.Entry in _changes.drops_for(_scope):
+			var owner := ground.coverage.at(entry.address[1])
+			if owner.is_empty():
+				return "Ground item outside the map."
+			content[owner].add_drop(entry)
 	for id in ground.regions:
 		error = _populate(id)
 		if not error.is_empty():
@@ -280,22 +348,60 @@ func _build() -> String:
 	return ""
 
 
-func _structure(rect: Rect2i, house: bool) -> bool:
+func _add_prop(p: Placement) -> String:
+	# Tile coordinates refer to centres, including at the first corner.
+	var area := Rect2(p.footprint())
+	area.position -= Vector2.ONE * 0.5
+	var prop := Prop.new(p.model_path, area.get_center(), Placement.DIRECTIONS[p.facing])
+	if p.kind == Kind.EDGE_WALL:
+		prop.center += Vector2(prop.axis) * 0.5
+	elif p.kind == Kind.DECORATION:
+		prop.center += p.offset
+	if p.kind == Kind.ROOF:
+		prop.roof_area = area
+	elif not p.roof_id.is_empty():
+		var roof := placements.get(p.roof_id) as Placement
+		if not roof or roof.kind != Kind.ROOF or not roof.footprint().encloses(p.footprint()):
+			return "Wall '%s' needs a roof covering its entire footprint." % p.id
+		prop.roof_area = Rect2(roof.footprint())
+		prop.roof_area.position -= Vector2.ONE * 0.5
+		if p.kind == Kind.EDGE_WALL:
+			if roof.footprint().has_point(p.tile + prop.axis):
+				return "Panel '%s' must face outward from the roof perimeter." % p.id
+			prop.wall_sides = prop.axis
+		else:
+			# A thick wall occupies the outside row. Corner posts belong to both sides.
+			var inner := prop.roof_area.grow(-1.0)
+			prop.wall_sides = Vector2i((prop.center - prop.center.clamp(inner.position, inner.end)).sign())
+			if prop.wall_sides == Vector2i.ZERO:
+				return "Wall '%s' must sit on the roof perimeter." % p.id
+	content[ground.coverage.at(p.tile)].add(prop)
+	return ""
+
+
+func _add_edge(tile: Vector2i, axis: Vector2i) -> bool:
+	var sides: Array = walls.get_or_add(tile, [])
+	if axis in sides or -axis in walls.get(tile + axis, []):
+		return false
+	sides.append(axis)
+	return true
+
+
+func _structure(placement: Placement) -> bool:
+	var rect := placement.footprint()
 	for x in range(rect.position.x, rect.end.x):
 		for z in range(rect.position.y, rect.end.y):
 			var tile := Vector2i(x, z)
-			if not house:
+			if placement.kind != Kind.HOUSE:
 				if cells.has(tile) or walls.has(tile):
 					return false
-				cells[tile] = &"wall"
+				cells[tile] = &"wall" if placement.kind == Kind.WALL else &"scenery"
 				continue
 			for axis in Placement.DIRECTIONS:
 				if rect.has_point(tile + axis):
 					continue
-				var sides: Array = walls.get_or_add(tile, [])
-				if cells.has(tile) or axis in sides or -axis in walls.get(tile + axis, []):
+				if cells.has(tile) or not _add_edge(tile, axis):
 					return false
-				sides.append(axis)
 	return true
 
 
@@ -304,6 +410,10 @@ func _stair_link(p: Placement) -> Link:
 
 
 func _model_path(p: Placement) -> String:
+	if p.kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.STAIRS] and not p.model_path.is_empty():
+		return p.model_path
+	if p.kind == Kind.GROUND_ITEM:
+		return Items.items[p.item_id].ground_model
 	if p.kind == Kind.STAIRS:
 		return _stair_link(p).model_path
 	if p.kind == Kind.CHEST:
@@ -316,7 +426,26 @@ func _populate(id: StringName) -> String:
 		var error := _add_target(p)
 		if not error.is_empty():
 			return "%s: %s" % [p.id, error]
+	for entry in content[id].drops:
+		_add_drop(id, entry)
 	return ""
+
+
+static func _stock_fits(p: Placement) -> bool:
+	# Preflight covers distant regions too. Only mixed stock needs the
+	# inventory's full stacking rules before the chest becomes resident.
+	if p.starting_items.is_empty():
+		return p.starting_coins >= 0 and p.starting_coins <= Chest.SLOTS * Items.COINS.stack_limit
+	return _fill_chest(Inventory.new(Chest.SLOTS), p)
+
+
+static func _fill_chest(contents: Inventory, p: Placement) -> bool:
+	if p.starting_coins < 0 or contents.add(&"coins", p.starting_coins) != p.starting_coins:
+		return false
+	for item in p.starting_items:
+		if contents.add(item, 1) != 1:
+			return false
+	return true
 
 
 func _add_target(p: Placement) -> String:
@@ -325,30 +454,34 @@ func _add_target(p: Placement) -> String:
 	if state and state.removed:
 		return ""
 	var target: Interactable
-	if p.kind == Kind.STAIRS:
+	if p.kind == Kind.GROUND_ITEM:
+		var data := GroundItem.Entry.new(definition.surface_id, p.tile, [[p.item_id, 1]])
+		target = GroundItem.new(data, 0, p.offset)
+		targets.append(target)
+	elif p.kind == Kind.STAIRS:
 		var instance: StringName = _scope[1] if dungeon_link else p.id
 		target = Passage.new(p.tile, axis, _stair_link(p), instance, dungeon_link != null)
 		targets.append(target)
 	elif p.kind == Kind.CHEST:
-		var box := Chest.new(p.tile, axis)
+		var box := Chest.new(p.tile, axis, Items.items.get(p.required_key), state.locked if state else p.starts_locked)
 		if state:
 			if not box.contents.restore(state.slots):
 				return "Invalid chest contents."
-			box.locked = state.locked
-		elif p.starting_coins < 0 or box.contents.add(&"coins", p.starting_coins) != p.starting_coins:
-			return "The chest cannot hold %d starting_coins." % p.starting_coins
+		elif not _fill_chest(box.contents, p):
+			return "The chest cannot hold its starting contents."
 		target = box
 		targets.append(box)
 		if _authored_chests == 1:
 			chest = box
 	else:
-		var door := Door.new(p.tile, axis, p.kind == Kind.EDGE_DOOR)
+		var door := Door.new(p.tile, axis, p.kind == Kind.EDGE_DOOR, Items.items.get(p.required_key),
+			state.locked if state else p.starts_locked)
 		if state:
-			door.locked = state.locked
 			door.is_open = state.is_open
 			door.progress = 1.0 if state.is_open else 0.0
 		doors[p.tile] = door
 		target = door
+	target.placement_id = p.id
 	targets_by_id[p.id] = target
 	ids_by_target[target] = p.id
 	_watch_removal(target)
@@ -441,10 +574,13 @@ func _on_removed(key: Array, id: StringName) -> void:
 
 
 func _record(target: Interactable) -> void:
-	if _changes and ids_by_target.has(target):
-		if _world and _world._retiring_tile(target.tile):
-			return
-		_changes.record(_scope, ids_by_target[target], target)
+	if not _changes or (_world and _world._retiring_tile(target.tile)):
+		return
+	if target is GroundItem and target.contents.used():
+		target.entry.slots = target.contents.snapshot()
+	elif ids_by_target.has(target):
+		var id := ids_by_target[target]
+		_changes.record(_scope, id, target, placements[id].starts_locked)
 
 
 func _watch_removal(target: Interactable) -> void:
@@ -453,7 +589,11 @@ func _watch_removal(target: Interactable) -> void:
 
 func _forget(target: Interactable) -> void:
 	var id: StringName = ids_by_target.get(target, &"")
-	if _staged and not is_inside_tree():
+	if target is GroundItem and id.is_empty():
+		content[ground.coverage.at(target.tile)].remove_drop(target.entry)
+		if _changes:
+			_changes.remove_drop(_scope, target.entry)
+	elif _staged and not is_inside_tree():
 		# The view only subscribes to removals once it enters the tree.
 		var views := content[ground.coverage.at(target.tile)].views
 		for view in views:
@@ -469,6 +609,22 @@ func _forget(target: Interactable) -> void:
 
 
 func _drop(target: Interactable) -> void:
+	if target is GroundItem:
+		var view := ground_items.get(target.cell) as InteractableView
+		if view:
+			ground_items.erase(target.cell)
+			if view.is_inside_tree():
+				view.collision_layer = 0
+				view.queue_free()
+			else:
+				view.free()
+		if not ids_by_target.has(target):
+			target.state_changed.disconnect(_record)
+			var live := content[ground.coverage.at(target.tile)].live_drops
+			if live.back() == target:
+				live.pop_back()
+			else:
+				live.erase(target)
 	if ids_by_target.has(target):
 		target.state_changed.disconnect(_record)
 		targets_by_id.erase(ids_by_target[target])
@@ -491,7 +647,7 @@ func _ready() -> void:
 	if not load_error.is_empty():
 		return
 	for target in targets:
-		if not ids_by_target.has(target):
+		if not target.removed.is_connected(_forget):
 			_watch_removal(target)
 	for id in ground.regions:
 		_show_region(id)
@@ -507,6 +663,8 @@ func _show_region(id: StringName) -> void:
 		_show_target(id, p, models)
 	for prop in section.props:
 		_show_prop(id, prop, models)
+	for target in section.live_drops:
+		_show_ground(id, target, models[target.entry.model()])
 	models.clear()
 
 
@@ -523,6 +681,9 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 	if not target:
 		return
 	var model: PackedScene = models[_model_path(p)]
+	if target is GroundItem:
+		_show_ground(id, target, model)
+		return
 	var view: InteractableView
 	if target is Passage:
 		view = InteractableView.new(target, model)
@@ -536,9 +697,11 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 func _show_prop(id: StringName, prop: Prop, models: Dictionary) -> void:
 	var model := (models[prop.path] as PackedScene).instantiate() as Node3D
 	model.rotation.y = atan2(prop.axis.x, prop.axis.y)
-	if prop.path == ROPE_MODEL:
-		ground_items[Vector2i(prop.center.round())] = model
 	_place(id, model, prop.center)
+	if prop.wall_sides != Vector2i.ZERO:
+		ground.add_cutaway_wall(model, prop.roof_area, prop.wall_sides)
+	elif prop.roof_area.has_area():
+		ground.roofs[model] = prop.roof_area.grow(MapGround.ROOF_MARGIN)
 
 
 func _place(id: StringName, model: Node3D, center: Vector2) -> void:
@@ -552,16 +715,63 @@ func _place(id: StringName, model: Node3D, center: Vector2) -> void:
 func _retire_object(p: Placement) -> void:
 	var target := targets_by_id.get(p.id) as Interactable
 	if target:
-		# This ends a residency, not the placement's lifetime in the save.
-		target.removed.disconnect(_forget)
-		_drop(target)
-		_world._unregister(target)
+		_retire_target(target)
 
 
 func _retire_view(id: StringName) -> void:
 	var view: Variant = content[id].views.pop_back()
 	if is_instance_valid(view) and not view.is_queued_for_deletion():
-		var tile := Vector2i(roundi(view.position.x), roundi(view.position.z))
-		if ground_items.get(tile) == view:
-			ground_items.erase(tile)
+		ground.forget_prop(view)
 		view.queue_free()
+
+
+func _add_drop(id: StringName, entry: GroundItem.Entry) -> GroundItem:
+	var layer := 0 if entry.address[0] == definition.surface_id else ground.coverage.layer_of(entry.address[0])
+	var target := GroundItem.new(entry, layer)
+	_bind_drop(id, target)
+	return target
+
+
+func _bind_drop(id: StringName, target: GroundItem) -> void:
+	content[id].live_drops.append(target)
+	targets.append(target)
+	_watch_removal(target)
+	target.state_changed.connect(_record, CONNECT_APPEND_SOURCE_OBJECT)
+
+
+func _on_ground_spawned(target: GroundItem) -> void:
+	var id := ground.coverage.at(target.tile)
+	content[id].add_drop(target.entry)
+	if _changes:
+		_changes.add_drop(_scope, target.entry)
+	_bind_drop(id, target)
+	if is_node_ready():
+		_show_ground(id, target, load(target.entry.model()) as PackedScene)
+
+
+func _stage_drop(id: StringName, entry: GroundItem.Entry, models: Dictionary) -> void:
+	var target := _add_drop(id, entry)
+	_world._stage_target(target)
+	_show_ground(id, target, models[entry.model()])
+
+
+func _retire_target(target: Interactable) -> void:
+	# This ends a residency, not the object's lifetime in the save.
+	target.removed.disconnect(_forget)
+	_drop(target)
+	_world._unregister(target)
+
+
+func _show_ground(id: StringName, target: GroundItem, scene: PackedScene) -> void:
+	var view := InteractableView.new(target, scene)
+	var point := target.center
+	var floor_piece := ground.regions[id] if target.layer == 0 else ground.raised[target.layer]
+	var height := floor_piece.height_at(point)
+	# Follow the local surface under the small prop, including bridge ramps.
+	var dx := floor_piece.height_at(point + Vector2(0.1, 0)) - floor_piece.height_at(point - Vector2(0.1, 0))
+	var dz := floor_piece.height_at(point + Vector2(0, 0.1)) - floor_piece.height_at(point - Vector2(0, 0.1))
+	view.quaternion = Quaternion(Vector3.UP, Vector3(-dx, 0.2, -dz).normalized())
+	view.position = Vector3(point.x, height, point.y)
+	ground_items[target.cell] = view
+	ground.regions[id].add_child(view)
+	ground.apply_paint(view)

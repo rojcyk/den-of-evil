@@ -10,9 +10,13 @@ const Region := preload("res://game/world/map_region.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
 const ActorOccupancy := preload("res://game/world/actor_occupancy.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
+const GroundItem := preload("res://game/world/ground_item.gd")
+const Inventory := preload("res://game/items/inventory.gd")
+const Cell := preload("res://game/world/nav_cell.gd")
 const NO_ACTORS: Array[InteractionController] = []
 
 signal region_detached(rect: Rect2i)
+signal ground_spawned(target: GroundItem)
 
 var grid: GridGraph
 var surface: Location.Surface:
@@ -29,6 +33,7 @@ var _tick_order: Array[InteractionController] = NO_ACTORS
 var _targets: Dictionary[Interactable, Dictionary] = {}
 var _active: Dictionary[Interactable, bool] = {}
 var _at: Dictionary[Vector2i, Array] = {}
+var _ground: Dictionary[Vector3i, GroundItem] = {}
 var _solids: Dictionary[Vector2i, int] = {}
 var _resident: Dictionary = {}
 var _coverage: Region.Index
@@ -85,6 +90,14 @@ func _register(target: Interactable, coverage: Region.Index) -> bool:
 			cells[tile] = false
 	cells.make_read_only()
 	_targets[target] = cells
+	if target is GroundItem:
+		if not coverage.on_layer(target.tile, target.layer) or _ground.has(target.cell):
+			_targets.erase(target)
+			placement_error = "Invalid or occupied ground slot at %s." % target.cell
+			return false
+		_ground[target.cell] = target
+		target.state_changed.connect(_check_ground, CONNECT_APPEND_SOURCE_OBJECT)
+		return true
 	for tile in cells:
 		if cells[tile]:
 			_solids[tile] = _solids.get(tile, 0) + 1
@@ -98,6 +111,66 @@ func _register(target: Interactable, coverage: Region.Index) -> bool:
 
 func _wake(target: Interactable) -> void:
 	_active[target] = true
+
+
+func _check_ground(target: GroundItem) -> void:
+	if not target.contents.used() and not _retiring_tile(target.tile):
+		remove_target(target)
+
+
+# A player drops one stack. A loot source supplies up to eight stacks in
+# inventory slot format. A rejected placement leaves the source untouched.
+func _place_stack(item: StringName, quantity: int, origin: Location) -> bool:
+	return _spawn_ground(origin, [[item, quantity]]) != null
+
+
+func spawn_loot(origin: Location, slots: Array) -> GroundItem:
+	if slots.size() > GroundItem.BAG_SLOTS:
+		return null
+	var bag := slots.duplicate(true)
+	bag.resize(GroundItem.BAG_SLOTS)
+	return _spawn_ground(origin, bag)
+
+
+func _spawn_ground(origin: Location, slots: Array) -> GroundItem:
+	var layer := surfaces.layer_for(origin, true)
+	if _closed or layer < 0 or not grid or not grid.has_floor(origin.tile, layer) \
+			or not Inventory.valid_slots(slots, slots.size()) or slots.count(null) == slots.size():
+		return null
+	var cell := _nearest_slot(Cell.at(origin.tile, layer))
+	if cell == Vector3i.MAX:
+		return null
+	var data := GroundItem.Entry.new(origin.surface.surface_id, Cell.tile(cell), slots)
+	var target := GroundItem.new(data, layer)
+	if not _register(target, _coverage):
+		return null
+	ground_spawned.emit(target)
+	return target
+
+
+# Dijkstra over open links, stopping at the first free slot. Keep negative
+# costs sorted so popping the shortest route doesn't shift the whole frontier.
+func _nearest_slot(start: Vector3i) -> Vector3i:
+	var frontier: Array[Vector3i] = [start]
+	var costs: Array[float] = [0.0]
+	var shortest: Dictionary[Vector3i, float] = {start: 0.0}
+	while not frontier.is_empty():
+		var cell: Vector3i = frontier.pop_back()
+		var distance: float = -costs.pop_back()
+		if distance > shortest[cell]:
+			continue
+		var door: Door = grid.doors.get(Cell.tile(cell)) if cell.z == 0 else null
+		if not _ground.has(cell) and (not door or door.is_edge):
+			return cell
+		for next in grid.open_neighbors(cell):
+			var cost := distance + cell.distance_to(next)
+			if cost >= shortest.get(next, INF):
+				continue
+			shortest[next] = cost
+			var index := costs.bsearch(-cost)
+			costs.insert(index, -cost)
+			frontier.insert(index, next)
+	return Vector3i.MAX
 
 
 func _actor_snapshot() -> Array[InteractionController]:
@@ -194,6 +267,11 @@ func _unregister(target: Interactable) -> void:
 		return
 	var cells := _targets[target]
 	_targets.erase(target)
+	if target is GroundItem:
+		_ground.erase(target.cell)
+		target.state_changed.disconnect(_check_ground)
+		target.removed.emit()
+		return
 	target.actions_changed.disconnect(_wake)
 	_active.erase(target)
 	for tile: Vector2i in cells:
@@ -226,6 +304,7 @@ func _place_actor(start: Vector2i, allow_overlap: bool, layer: int) -> Interacti
 	if _closed or not grid or not grid.has_floor(start, layer) or (not allow_overlap and _occupancy.occupied(start, layer)):
 		return null
 	var actor := InteractionController.new(GridWalk.new(grid, start, _occupancy, layer), _targets, surface, surfaces)
+	actor.place_drop = _place_stack
 	_actors[actor] = true
 	_tick_order = NO_ACTORS
 	return actor
@@ -244,12 +323,16 @@ func shutdown() -> void:
 		remove_actor(actor)
 	# Release the whole grid together instead of repairing it per removed target.
 	for target in _targets:
+		if target is GroundItem:
+			target.state_changed.disconnect(_check_ground)
+			continue
 		target.actions_changed.disconnect(_wake)
 		if target is Door:
 			target.occupied = Callable()
 	_targets.clear()
 	_active.clear()
 	_at.clear()
+	_ground.clear()
 	_solids.clear()
 	grid = null
 
@@ -267,7 +350,8 @@ func pick_at(location: Location) -> WorldPick:
 	if not grid or layer < 0 or not grid.is_loaded(location.tile, layer):
 		return null
 	if layer > 0:
-		return WorldPick.new(surfaces.surface_at(layer), location.tile, grid.has_floor(location.tile, layer))
+		return WorldPick.new(surfaces.surface_at(layer), location.tile, grid.has_floor(location.tile, layer),
+			_ground.get(Cell.at(location.tile, layer)))
 	return pick(location.tile)
 
 
@@ -277,6 +361,8 @@ func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
 	if hit:
 		if not has_target(hit):
 			return null
+		if hit.layer != 0:
+			return pick_at(surfaces.at(hit.layer, hit.tile)) if hit is GroundItem else null
 		# An overhanging model can be hit beyond its owning region.
 		tile = hit.nearest_cell(tile)
 		if not grid.is_loaded(tile):
@@ -286,6 +372,11 @@ func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
 	elif grid.tile_state(tile) == GridGraph.TileState.UNLOADED:
 		return null
 	var selection := WorldPick.new(surface, tile, grid.has_floor(tile), hit)
+	var item := _ground.get(Cell.at(tile)) as GroundItem
+	if item and item != hit:
+		selection.targets.append(item)
+		if not hit:
+			selection.primary = item
 	for candidate: Interactable in _at.get(tile, []):
 		if not grid.is_target_loaded(candidate):
 			continue

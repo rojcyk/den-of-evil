@@ -1,0 +1,4 @@
+interface:
+  display_name: "World Mood"
+  short_description: "Set a bleak gothic tone across Den of Evil"
+  default_prompt: "Use $world-mood to give this place a desperate gothic atmosphere through its people, surroundings, approach and sound."

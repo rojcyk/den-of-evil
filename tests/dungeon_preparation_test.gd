@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with godot --headless --script res://tests/run.gd -- dungeon_preparation.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
 const ViewportInput := preload("res://tests/viewport_input.gd")
@@ -26,6 +27,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 

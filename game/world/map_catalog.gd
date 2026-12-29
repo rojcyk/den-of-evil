@@ -23,6 +23,8 @@ func validation_error() -> String:
 	var returns := {}
 	for id in dungeons:
 		var link := dungeons[id]
+		if ids.has(id):
+			return "Dungeon link '%s' conflicts with a map ID." % id
 		if not link or String(id).strip_edges().is_empty() or link.title.strip_edges().is_empty() \
 				or link.model_path.is_empty() or String(link.return_id).strip_edges().is_empty() \
 				or not ids.has(link.surface_map) or not ids.has(link.dungeon_map) \
@@ -32,6 +34,17 @@ func validation_error() -> String:
 			return "Duplicate return entrance '%s'." % link.return_id
 		returns[link.return_point()] = true
 	return ""
+
+
+func surface_destinations() -> Dictionary[StringName, String]:
+	var titles: Dictionary[StringName, String] = {}
+	for file in maps:
+		if file and not file.title.strip_edges().is_empty():
+			titles[file.map_id] = file.title
+	for link in dungeons.values():
+		if link:
+			titles.erase(link.dungeon_map)
+	return titles
 
 
 func path_for(id: StringName) -> String:

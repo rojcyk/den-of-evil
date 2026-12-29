@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <g transform="translate(32 30) rotate(41)">
+    <!-- A round brass bow, with the rim rubbed bright on one side. -->
+    <path fill="#482419" fill-rule="evenodd" d="M-33 -4L-29 -11L-22 -15H-13L-6 -11L-2 -5V5L-6 12L-14 16H-22L-29 12L-33 5ZM-23 -2L-20 -5H-15L-12 -2V2L-15 5H-20L-23 2Z"/>
+    <path fill="#bf661d" fill-rule="evenodd" d="M-30 -4L-27 -9L-21 -12H-14L-8 -9L-5 -4V4L-8 10L-15 13H-21L-27 10L-30 4ZM-25 -3L-21 -7H-14L-10 -3V3L-14 7H-21L-25 3Z"/>
+    <path fill="#ffbf3e" fill-rule="evenodd" d="M-30 -4L-27 -9L-21 -13H-14L-8 -10L-5 -5V3L-9 8L-15 11H-21L-27 8L-30 3ZM-25 -4L-21 -8H-14L-10 -4V2L-14 6H-21L-25 2Z"/>
+    <path fill="#fff3ac" d="M-30 3V-4L-27 -9L-21 -13H-14L-10 -11H-19L-26 -7ZM-24 4L-20 6H-14L-10 2L-12 6L-16 8H-20Z"/>
+    <!-- Dark ferrule and two separate wards. -->
+    <path fill="#482419" d="M-7 -5H31L34 -2V4L31 5V15H22V5H20V11H12V5H-7Z"/>
+    <path fill="#cb7224" d="M-5 -3H31V2L29 3V13H24V3H18V9H14V3H-5Z"/>
+    <path fill="#ffbf35" d="M-5 -3H31V1H27V12H24V1H17V8H14V1H-5Z"/>
+    <path fill="#fff19f" d="M-5 -3H31L29 -1H-5ZM24 3V12L26 10V3ZM14 3V8L16 7V3Z"/>
+    <path fill="#45261d" d="M-5 -7H5L7 -4V5L4 7H-5Z"/>
+    <path fill="#795449" d="M-3 -5H2V3L-3 5Z"/>
+    <path fill="#dbc194" d="M-3 -5H2V-2H-3Z"/>
+    <path fill="#ef972c" d="M3 -5H5V4H3Z"/>
+  </g>
+</svg>

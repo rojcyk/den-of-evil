@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <g transform="translate(32 30) rotate(41)">
+    <!-- The bow and its opening share the pitch of a gable. -->
+    <path fill="#1e2430" fill-rule="evenodd" d="M-35 0L-23 -15H-3V16H-23ZM-24 0L-19 -5H-13V5H-19Z"/>
+    <path fill="#677a92" fill-rule="evenodd" d="M-32 0L-22 -12H-6V13H-22ZM-27 0L-20 -7H-11V7H-20Z"/>
+    <path fill="#bfd5e1" fill-rule="evenodd" d="M-32 0L-22 -13H-6V10H-22ZM-27 0L-20 -9H-10V5H-20Z"/>
+    <path fill="#f3f5ea" d="M-32 0L-22 -13H-6L-9 -10H-21L-29 2ZM-22 8L-20 5H-10L-7 8Z"/>
+    <path fill="#839bb1" d="M-6 -13V10L-10 5V-9Z"/>
+    <!-- Long stepped bit and a contrasting brass binding. -->
+    <path fill="#1e2430" d="M-6 -5H31L34 -2V4L31 5V11H22V16H11V5H-6Z"/>
+    <path fill="#697b92" d="M-5 -3H31V2L29 3V9H20V14H13V3H-5Z"/>
+    <path fill="#c6dce6" d="M-5 -3H31V1H27V6H18V12H13V1H-5Z"/>
+    <path fill="#f8f6df" d="M-5 -3H31L29 -1H-5ZM13 2H27L25 4H15V10L13 12Z"/>
+    <path fill="#28232a" d="M-6 -7H4L7 -4V5L4 7H-6Z"/>
+    <path fill="#c0722a" d="M-4 -5H3V5H-4Z"/>
+    <path fill="#ffbf45" d="M-4 -5H3V1L-4 3Z"/>
+    <path fill="#fff4b7" d="M-4 -5H3V-3L-4 -2Z"/>
+  </g>
+</svg>

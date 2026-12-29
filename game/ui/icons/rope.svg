@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Two turns of flax, with the loose end curled back across the front. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#42261c" stroke-width="12" d="M37 37C46 33 41 25 32 25C18 25 17 38 31 39C51 42 57 23 40 17C21 10 1 24 11 39C17 49 45 53 53 38L56 30"/>
+    <path stroke="#9e6135" stroke-width="9" d="M37 37C46 33 41 25 32 25C18 25 17 38 31 39C51 42 57 23 40 17C21 10 1 24 11 39C17 49 45 53 53 38L56 30"/>
+    <path stroke="#482619" stroke-width="11" d="M37 33C46 29 41 21 32 21C18 21 17 34 31 35C51 38 57 19 40 13C21 6 1 20 11 35C17 45 44 48 53 35C60 25 56 18 51 15"/>
+    <path stroke="#d59650" stroke-width="7" d="M37 33C46 29 41 21 32 21C18 21 17 34 31 35C51 38 57 19 40 13C21 6 1 20 11 35C17 45 44 48 53 35C60 25 56 18 51 15"/>
+    <path stroke="#ffda91" stroke-width="3" d="M24 24Q30 18 38 22M27 32Q39 36 46 28M10 25C12 15 27 6 41 12M15 36Q19 40 29 41M42 40Q54 36 54 26"/>
+    <path stroke="#9b5b30" stroke-width="2.6" d="M21 25L27 27M33 18L35 24M34 32L31 38M42 29L45 33M13 16L20 18M26 8L30 14M37 10L42 17M6 27L12 24M10 35L15 31M16 41L20 36M48 38L53 40M52 30L58 29"/>
+    <path stroke="#42261c" stroke-width="12" d="M55 29C54 42 42 43 29 43C21 43 18 48 9 52"/>
+    <path stroke="#ad6a36" stroke-width="8" d="M55 29C54 42 42 43 29 43C21 43 18 48 9 52"/>
+    <path stroke="#ebac5d" stroke-width="6" d="M55 28C54 41 42 42 29 42C21 42 18 47 9 51"/>
+    <path stroke="#ffdc95" stroke-width="2.4" d="M53 30C50 40 41 40 29 40Q23 40 15 46"/>
+    <path stroke="#94532d" stroke-width="2.5" d="M49 35L54 37M40 39L44 45M31 39L34 45M21 41L25 46M14 46L18 51"/>
+  </g>
+  <path fill="#efd4a7" d="M6 50L10 50L12 54L8 56L5 53Z"/>
+</svg>

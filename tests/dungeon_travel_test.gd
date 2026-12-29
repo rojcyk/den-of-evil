@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with godot --headless --script res://tests/run.gd -- dungeon_travel.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
 const Map := preload("res://game/world/map_instance.gd")
@@ -16,6 +17,7 @@ const Snapshot := preload("res://game/world/world_snapshot.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
 const TerrainProbe := preload("res://tests/measure_journeys.gd").TerrainProbe
 const SuiteResult := preload("res://tests/suite_result.gd")
+const Traveller := preload("res://tests/traveller_fixture.gd")
 const STEP := 1.0 / 60.0
 const YARD := &"test_yard"
 const VAULT := &"watch_vault"
@@ -42,6 +44,7 @@ var _probe := TerrainProbe.new()
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -126,8 +129,13 @@ func _check_input() -> void:
 			"A live touch and context menu are pending during the entrance approach"):
 		return
 	var bag := _game.items.bag
+	var traveller := Traveller.model(_game.figure)
+	var figure_materials := Traveller.materials(_game.figure)
 	if not _record(_finish(&"Enter") and _at(VAULT, LANDING, WEST), "Entry walks to its approach and arrives once"):
 		return
+	_record(is_instance_valid(traveller) and Traveller.model(_game.figure) == traveller
+		and not figure_materials.is_empty() and Traveller.materials(_game.figure) == figure_materials,
+		"Taking the stairs into the vault keeps the same Pixel traveller and materials")
 	Inputs.touch(root, finger, false)
 	_game._select(pick, finger, true)
 	_game._select(pick, finger, false)
@@ -142,6 +150,9 @@ func _check_input() -> void:
 	if not _record(_use(EXIT, &"Exit") and _at(YARD, WEST_WAY) and _use(WEST, &"Enter"),
 			"The same stair can be used after returning and re-entering"):
 		return
+	_record(is_instance_valid(traveller) and Traveller.model(_game.figure) == traveller
+		and not figure_materials.is_empty() and Traveller.materials(_game.figure) == figure_materials,
+		"Leaving and re-entering the vault keeps the same traveller figure")
 	_game._select(pick, finger, true)
 	_game._select(pick, finger, false)
 	_tick(8)
@@ -432,7 +443,8 @@ func _check_history() -> void:
 	old.location[3] = WEST_WAY
 	var previous := old.duplicate(true)
 	var restored := manager.restore(old)
-	_record(restored.is_empty() and old == previous and manager.snapshot().version == 2 and manager.snapshot().return_point == [],
+	_record(restored.is_empty() and old == previous and manager.snapshot().version == Snapshot.VERSION
+		and manager.snapshot().return_point == [],
 		"Read a v1 surface snapshot on a copy without changing the input")
 	for address in [[&"toll_fork", &"fixture", &"ground", Vector2i(1, 2)],
 			[YARD, &"fixture", &"bridge", Vector2i(58, 9)]]:
@@ -441,14 +453,14 @@ func _check_history() -> void:
 			return
 		var before := FileAccess.get_file_as_bytes(old_file)
 		_record(manager.load_snapshot(old_file).is_empty() and manager.snapshot().location == address
-			and manager.snapshot().version == 2 and FileAccess.get_file_as_bytes(old_file) == before,
+			and manager.snapshot().version == Snapshot.VERSION and FileAccess.get_file_as_bytes(old_file) == before,
 			"Legacy preview and bridge load with the original file unchanged")
 		DirAccess.remove_absolute(old_file)
 	if not _place(WEST_WAY) or not _use(WEST, &"Enter"):
 		return
 	var valid := manager.snapshot()
 	var bad_version := valid.duplicate(true)
-	bad_version.version = 3
+	bad_version.version = Snapshot.VERSION + 1
 	var wrong_link := valid.duplicate(true)
 	wrong_link.return_point = [YARD, &"east_return"]
 	var wrong_instance := valid.duplicate(true)
@@ -524,11 +536,16 @@ func _check_cold_resume() -> void:
 	_probe.begin()
 	await _mount("travel")
 	var loaded := _probe.finish()
+	var traveller := Traveller.model(_game.figure)
+	var figure_materials := Traveller.materials(_game.figure)
 	_record(_game.phase == Game.Phase.PLAYING and _at(VAULT, Vector2i(0, -1), WEST)
 		and loaded == [VAULT_MODEL] and _game.yard.chest.contents.used() == 0 and _game.yard.chest.locked
 		and (_target(DOOR) as Door).locked and _game.items.bag.quantity_at(0) == 61
 		and _use(EXIT, &"Exit") and _at(YARD, WEST_WAY),
 		"A cold dungeon checkpoint can return to west without a surface placeholder")
+	_record(is_instance_valid(traveller) and Traveller.model(_game.figure) == traveller
+		and not figure_materials.is_empty() and Traveller.materials(_game.figure) == figure_materials,
+		"Cold resume inside a vault starts with the Pixel traveller and keeps it on return to the surface")
 	await _unmount()
 
 

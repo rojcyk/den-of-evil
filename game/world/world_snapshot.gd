@@ -6,7 +6,8 @@ const WorldChanges := preload("res://game/world/world_changes.gd")
 const Location := preload("res://game/world/world_location.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
-const VERSION := 2
+const VERSION := 6
+const VAULT_RETURNS := {&"west_vault": &"west_return", &"east_vault": &"east_return"}
 const MAGIC := 0x53454f44 # DOES in little-endian order.
 const DIGEST_BYTES := 32
 const HEADER_BYTES := 8 + DIGEST_BYTES
@@ -15,6 +16,8 @@ const MAX_BYTES := 64 * 1024 * 1024
 var location: Location
 var bag: Array
 var changes := WorldChanges.new()
+var old_layout := false
+var relocated := false
 
 
 func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
@@ -24,9 +27,9 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 		# Only surface saves existed in version 1. Migrate the envelope
 		# on a copy and leave both the file and supplied values untouched.
 		data = data.duplicate()
-		data.version = VERSION
+		data.version = 2
 		data.return_point = []
-	if data.version != VERSION:
+	if data.version not in [2, 3, 4, 5, VERSION]:
 		return "Unsupported save version."
 	if data.size() != 5 or not data.get("changes") is Dictionary or not data.get("return_point") is Array:
 		return "Invalid snapshot format."
@@ -38,6 +41,19 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 	if not surface.is_valid():
 		return "Invalid saved location IDs."
 	var origin: Array = data.return_point
+	# Only migrate changed layouts in the current catalog. Historical
+	# catalogs that still provide the yard restore their original records.
+	var prior: int = data.version if data.version < VERSION and catalog.path_for(&"test_yard").is_empty() else 0
+	relocated = prior in [2, 3] and surface.map_id in [&"test_yard", &"toll_fork", &"watch_vault"]
+	var bounds := WorldChanges.previous_bounds(prior, surface.map_id)
+	old_layout = WorldChanges.relocation_area(prior, surface.map_id).has_point(address[3])
+	if relocated:
+		if not _retired_address(surface, address[3], origin):
+			return "Invalid location on a retired map."
+		surface = Location.Surface.new(&"ashwick", surface.instance_id, &"ground")
+		origin = []
+	elif bounds.has_area() and (surface.surface_id != &"ground" or not bounds.has_point(address[3])):
+		return "Invalid location on the previous map."
 	var link := catalog.dungeons.get(surface.instance_id) as DungeonLink
 	if link and link.dungeon_map == surface.map_id:
 		if origin.size() != 2 or not origin[0] is StringName or not origin[1] is StringName \
@@ -47,9 +63,26 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 		return "Unexpected return entrance."
 	if not Inventory.valid_slots(data.get("bag"), capacity):
 		return "Invalid saved inventory."
-	location = surface.at(address[3])
+	location = surface.at(Vector2i.ZERO if relocated else address[3])
 	bag = data.bag.duplicate(true)
-	return changes.restore(data.changes, catalog)
+	return changes.restore(data.changes, catalog, location if data.version == 2 else null, prior)
+
+
+# Keep the old address contract without loading retired terrain or scenes.
+static func _retired_address(surface: Location.Surface, tile: Vector2i, origin: Array) -> bool:
+	if surface.map_id == &"watch_vault":
+		return surface.surface_id == &"ground" and Rect2i(-4, -4, 9, 9).has_point(tile) \
+			and VAULT_RETURNS.has(surface.instance_id) and origin.size() == 2 \
+			and origin[0] is StringName and origin[1] is StringName \
+			and origin == [&"test_yard", VAULT_RETURNS[surface.instance_id]]
+	if not origin.is_empty():
+		return false
+	if surface.map_id == &"test_yard":
+		if surface.surface_id == &"bridge":
+			return Rect2i(58, 4, 1, 13).has_point(tile)
+		if Rect2i(33, 2, 48, 17).has_point(tile):
+			return surface.surface_id == &"ground"
+	return surface.surface_id == &"ground" and Rect2i(-32, -32, 65, 65).has_point(tile)
 
 
 static func _digest(bytes: PackedByteArray) -> PackedByteArray:

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with godot --headless --script res://tests/run.gd -- world_changes.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
 const Chest := preload("res://game/world/chest.gd")
@@ -11,8 +12,9 @@ const MapInstance := preload("res://game/world/map_instance.gd")
 const Placement := preload("res://game/world/map_placement.gd")
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
 const WorldChanges := preload("res://game/world/world_changes.gd")
-const YARD_LAYOUT := preload("res://game/world/test_yard_layout.tres")
-const FORK_LAYOUT := preload("res://game/world/toll_fork.tres")
+const YardFixture := preload("res://tests/yard_fixture.gd")
+const YARD_LAYOUT := preload("res://tests/fixtures/test_yard_layout.tres")
+const FORK_LAYOUT := preload("res://tests/fixtures/toll_fork.tres")
 const YARD := &"test_yard"
 const FORK := &"toll_fork"
 const COINS := &"coins"
@@ -28,6 +30,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 
@@ -59,15 +62,17 @@ func _check_round_trip() -> void:
 	var stone := old_map.targets_by_id[STONE] as Door
 	var edge := old_map.targets_by_id[EDGE] as Door
 	var bag := _game.items.bag
-	if not _record(_open(chest) and _game.items.take_all() == 100,
-			"The player takes all 100 starting coins from the yard chest"):
+	if not _record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 101
+			and bag.quantity_at(0) == 100 and bag.has_item(YardFixture.HOUSE_KEY),
+			"The player unlocks the chest and takes its 100 starting coins and house key"):
 		return
-	chest.perform(&"Close")
-	chest.locked = true
+	var closed := YardFixture.resolve(_game, chest, &"Close")
+	var relocked := YardFixture.resolve(_game, chest, &"Lock")
+	var house_changed := YardFixture.resolve(_game, edge, &"Unlock") and YardFixture.resolve(_game, edge, &"Lock")
 	stone.perform(&"Close")
 	stone.locked = true
-	edge.locked = true
-	if not _record(chest.locked and stone.locked and edge.locked, "Three live lock changes succeed"):
+	if not _record(closed and relocked and house_changed and chest.locked and stone.locked and edge.locked,
+			"Three live lock changes succeed"):
 		return
 	_record(not manager.replace_map(YARD, &"absent").is_empty() and _game.world == old_world
 		and _game.yard == old_map and chest.contents.used() == 0 and chest.locked
@@ -85,7 +90,7 @@ func _check_round_trip() -> void:
 	# The removed tree is still queued for deletion during this frame.
 	chest.contents.add(COINS, 234)
 	stone.locked = false
-	edge.locked = false
+	edge.perform_for(&"Unlock", bag)
 	old_map = null
 	old_world = null
 	chest = null
@@ -107,17 +112,16 @@ func _check_round_trip() -> void:
 		"Both door locks survive and ignore writes to the retired objects")
 	_game.actor.move_to(Vector2i(-4, 4))
 	_record(_advance_until(func() -> bool: return not _game.walk.is_moving())
-		and _game.actor.location.tile == Vector2i(-2, 4) and _game._notice == "Door locked",
+		and _game.actor.location.tile == Vector2i(-2, 4) and _game._notice == "Door locked · Use house key",
 		"The restored house lock stops the approach outside at (-2, 4)")
 	_game.actor.interact(chest, &"Examine")
 	_record(_advance_until(func() -> bool: return not _game.walk.is_moving())
 		and _game.actor.location.tile == Vector2i(1, -2) and _game._notice == "Door locked",
 		"The restored stone lock stops the chest approach outside at (1, -2)")
 	stone.locked = false
-	chest.locked = false
-	_record(_open(chest) and _game.items.take_all() == 0 and bag.quantity_at(0) == 100,
+	_record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 0 and bag.quantity_at(0) == 100,
 		"Unlocking allows reopening, with no second payout from the empty chest")
-	if not _record(edge.perform(&"Unlock").success and edge.perform(&"Open").success and edge.swinging(),
+	if not _record(YardFixture.resolve(_game, edge, &"Unlock") and edge.perform(&"Open").success and edge.swinging(),
 			"The edge door can open and begin swinging before departure"):
 		return
 	if not _record(manager.replace_map(YARD).is_empty(), "A direct reload of the yard succeeds"):
@@ -145,14 +149,16 @@ func _check_deposit_during_reload() -> void:
 	var chest := _game.yard.chest
 	var bag := _game.items.bag
 	var definition := chest.contents.definition_at(0)
-	if not _record(_open(chest) and _game.items.take_all() == 100,
+	if not _record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 101
+			and bag.item_at(0) == COINS and bag.quantity_at(0) == 100 and bag.has_item(YardFixture.HOUSE_KEY),
 			"The player can move the chest stack to the bag before a deposit"):
 		return
 	var errors: Array[String] = []
 	bag.changed.connect(func() -> void:
 		errors.append(_game.manager.replace_map(YARD)), CONNECT_ONE_SHOT)
 	var moved := _game.items.transfer(bag, 0, chest.contents, 7)
-	_record(moved == 100 and errors == [""] and bag.used() == 0 and _game.yard.chest != chest
+	_record(moved == 100 and errors == [""] and bag.used() == 2 and bag.quantity_at(0) == 0
+		and bag.has_item(YardFixture.CHEST_KEY) and bag.has_item(YardFixture.HOUSE_KEY) and _game.yard.chest != chest
 		and _game.yard.chest.contents.used() == 1 and _game.yard.chest.contents.quantity_at(7) == 100,
 		"A bag listener reloading mid-notification sees the complete deposit in its exact slot")
 	var original_limit := definition.stack_limit
@@ -163,7 +169,8 @@ func _check_deposit_during_reload() -> void:
 	definition.stack_limit = original_limit
 	var restored := _game.yard.chest.contents
 	_record(added == 7 and error.is_empty() and restored.snapshot() == slots and restored.item_at(0) == COINS
-		and restored.quantity_at(0) == 7 and restored.quantity_at(7) == 100 and bag.used() == 0,
+		and restored.quantity_at(0) == 7 and restored.quantity_at(7) == 100 and bag.used() == 2
+		and bag.quantity_at(0) == 0 and bag.has_item(YardFixture.CHEST_KEY) and bag.has_item(YardFixture.HOUSE_KEY),
 		"Reload retains sparse slots and a stack above the lowered limit without duplicating coins")
 
 
@@ -279,11 +286,6 @@ func _door_animation(door: Door) -> AnimationPlayer:
 
 func _simulate(map: MapInstance) -> WorldSimulation:
 	return map.create_simulation()
-
-
-func _open(chest: Chest) -> bool:
-	return _game.actor.interact(chest, &"Open") and _advance_until(
-		func() -> bool: return _game.items.container == chest)
 
 
 func _advance_until(ready: Callable) -> bool:

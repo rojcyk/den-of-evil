@@ -60,19 +60,19 @@ Optional entries describe where these features belong if added. They do not comm
 
 The [map catalog](../game/world/maps.tres) holds stable IDs, file paths and [dungeon links](world.md#link-a-dungeon). [MapInstance](../game/world/map_instance.gd) resolves the requested ID, loads the [authored definition](world.md#author-a-map) synchronously and verifies its ID. A dungeon also reads its origin's definition to check the return. Unknown or duplicate map IDs stop startup.
 
-The project has no export preset yet. For selective exports, explicitly include each map definition (`.tres`), its terrain files and the prop scenes loaded by string paths. Include `watch_vault.tres`, `watch_vault.glb` and both `obstacles/vault_west.glb` and `obstacles/vault_east.glb` under `game/world/`.
+The project has no export preset yet. For selective exports, explicitly include each map definition (`.tres`), its terrain files and the prop scenes loaded by string paths. The live definitions are `ashwick.tres`, `ashwick_cellar.tres` and `asset_map.tres` under `game/world/`. Check [scripted placements](ashwick.md#edit-the-kit) for additional paths such as `village/forest_floor.tscn`. The [historical catalog](world.md#historical-test-fixtures) belongs to test processes only.
 
-The main game builds the region index and groups placements and model paths by owner before [loading nearby content](#world-streaming). Each instance has independent doors, chests and inventories. Treat the shared definition as read-only. Standalone maps such as the [yard scene](../game/world/test_yard.tscn) load all regions up front. Views appear in `_ready()`. A manager can use an existing `MapInstance` child named `Map` as its starting layout. A resumed checkpoint takes precedence.
+The main game builds the region index and groups placements and model paths by owner before [loading nearby content](#world-streaming). Each instance has independent doors, chests and inventories. Treat the shared definition as read-only. Standalone maps such as the [yard fixture scene](../tests/fixtures/test_yard.tscn) load all regions up front. Views appear in `_ready()`. A manager can use an existing `MapInstance` child named `Map` as its starting layout. A resumed checkpoint takes precedence.
 
-Pair `definition.map_id` with a local placement ID to identify authored content across edits. Use `placements[id]` for its definition, `entrances[id]` for an arrival tile, `targets_by_id[id]` for a live door, chest or stair and `ids_by_target[target]` for the reverse lookup. [Removing a target](#removing-objects) clears both live lookups and leaves the authored placement intact.
+Pair `definition.map_id` with a local placement ID to identify authored content across edits. Use `placements[id]` for its definition, `entrances[id]` for an arrival tile, `targets_by_id[id]` for a live door, chest, stair or authored collectible and `ids_by_target[target]` for the reverse lookup. [Removing a target](#removing-objects) clears both live lookups and leaves the authored placement intact.
 
 ### Surface regions
 
-[MapGround](../game/world/map_ground.gd) owns each region's base terrain and its [raised pieces](graphics.md#raised-terrain). `ground.height_at(point, layer)` interpolates the baked triangle at world X/Z on that floor. Omitting the layer selects the base. The player and route line follow each surface, while props and interaction hints use base heights.
+[MapGround](../game/world/map_ground.gd) owns each region's base terrain and its [raised pieces](graphics.md#raised-terrain). `ground.height_at(point, layer)` interpolates the baked triangle at world X/Z on that floor. Omitting the layer selects the base. The player, route line, ground items and their interaction hints follow the relevant surface.
 
 Use `map.create_simulation()` to pass the same [region index](../game/world/map_region.gd) to navigation and object registration. `ground.bounds` encloses all regions and can include gaps. Check `world.grid.contains(tile)` for base coverage, `world.grid.is_loaded(tile, layer)` for attached navigation and `world.grid.has_floor(tile, layer)` for available floor. The [tile state table](#regional-navigation) describes the base.
 
-The [tollhouse](world.md#walk-the-east-road) has one placement across two regions. Each wall segment belongs to the region containing its interior tile. The doors keep the map-wide IDs `tollhouse_west` and `tollhouse_east`. Region IDs stay out of location and save keys, so a change in region order preserves object state and existing saves.
+The [tollhouse fixture](world.md#walk-the-east-road) has one placement across two regions. Each wall segment belongs to the region containing its interior tile. The doors keep the map-wide IDs `tollhouse_west` and `tollhouse_east`. Region IDs stay out of location and save keys, so a change in region order preserves object state and existing saves.
 
 ### Regional navigation
 
@@ -80,7 +80,7 @@ The main game's [WorldSimulation](../game/world/world_simulation.gd) starts with
 
 To change navigation alone, call `world.detach_region(id)` or `world.attach_region(id)` between ticks. Both leave terrain, views and registered targets in memory. Attachment requires resident content. Unknown IDs, repeated requests, nested changes and calls during a tick, a streamed graph update or after shutdown return `false`. [Try it in the yard](world.md#try-regional-navigation).
 
-| `world.grid.tile_state(tile)` | Meaning | Example |
+| `world.grid.tile_state(tile)` | Meaning | Yard fixture example |
 | --- | --- | --- |
 | `GridGraph.TileState.OUTSIDE` | No authored region covers this tile | (33, 1) |
 | `UNLOADED` | Authored but navigation is detached | (33, 2) with `toll_approach` detached |
@@ -93,9 +93,13 @@ The [grid](../game/world/grid_graph.gd) assigns separate Godot `AStar2D` point I
 
 ### Player session and map replacement
 
-The [world manager](../game/world/world_manager.gd) owns one active map and its `WorldSimulation`. Its [PlayerSession](../game/world/player_session.gd) keeps the same `ItemSession` and bag across [map replacements](world.md#try-the-second-layout). Subscribe to `manager.session.resolved` once for player action results. Read `manager.session.actor` for the current controller.
+The [world manager](../game/world/world_manager.gd) owns one active map and its `WorldSimulation`. Its [PlayerSession](../game/world/player_session.gd) keeps the same `ItemSession` and bag across [map replacements](world.md#choose-a-map). Subscribe to `manager.session.resolved` once for player action results. Read `manager.session.actor` for the current controller.
 
-Startup, restoration and direct `replace_map()` calls synchronously prepare every region within view of the saved tile or `entrance_location(id)`. Resuming far away skips the default starting area. [Stair travel](#dungeon-travel) prepares the same area over multiple frames. The manager validates the destination and registers the player with `world.add_actor_at(location)` before replacing the active map. An invalid starting layout reports the full error to Godot and offers **Retry**.
+The [main scene](../game/main.tscn) owns the [traveller](../game/characters/player_figure.tscn) under `Player`. Its model and material survive map changes. On restart the scene creates the traveller once and positions it at the restored location. Map definitions and checkpoints carry no player model path.
+
+The [Maps menu](world.md#choose-a-map) lists catalog titles without loading map definitions. During play it calls `manager.visit_map(id)` with a listed surface ID or a listed dungeon link key. Both the menu and the manager respect `DungeonLink.listed`. The cellar link is hidden, so [stair travel](#dungeon-travel) handles entry from the cottage. `visit_map()` returns an empty string on success or a message to display in the menu on failure.
+
+Startup, restoration, Maps and direct `replace_map()` calls synchronously prepare every region within view of the saved tile or `entrance_location(id)`. Resuming far away skips the default starting area. [Stair travel](#dungeon-travel) prepares the same area over multiple frames. The manager validates the destination and registers the player with `world.add_actor_at(location)` before replacing the active map. An invalid starting layout reports the full error to Godot and offers **Retry**.
 
 On success the manager shuts down the old simulation, removes its map subtree and queues it for deletion. Shutdown also runs when the manager exits the tree. It cancels pending commands, releases reservations, ends container access and detaches actors and targets.
 
@@ -115,15 +119,17 @@ Run `godot --headless --script res://tests/run.gd -- dungeon_preparation dungeon
 
 ### World changes
 
-Each world manager owns a [WorldChanges](../game/world/world_changes.gd) store in memory. It keeps one record per changed placement under `[map_id, instance_id]`. Surface changes use an empty instance ID across visits. A dungeon uses its permanent link key. For example, `vault_chest` under `[&"watch_vault", &"west_vault"]` and the same placement under `[&"watch_vault", &"east_vault"]` keep independent slots and locks. Records contain values only, so unloading can release the scene, targets, inventories and assets.
+Each world manager owns a [WorldChanges](../game/world/world_changes.gd) store in memory. It keeps one record per changed placement under `[map_id, instance_id]`. Surface changes use an empty instance ID across visits. A dungeon uses its permanent link key. The cellar chest uses `stores_chest` under `[&"ashwick_cellar", &"cellar_steps"]`. In the historical fixtures, `vault_chest` under `[&"watch_vault", &"west_vault"]` and the same placement under `[&"watch_vault", &"east_vault"]` keep independent slots and locks. Records contain values only, so unloading can release the scene, targets, inventories and assets.
 
 The map listens for `state_changed` on authored objects and records [removals](#removing-objects) separately. A chest records its lock and exact inventory slots. Both ends of a transfer emit `committed` before either emits `changed`, so even a deposit followed by immediate travel retains the items. A door records its lock and whether it is open. Retired objects stop writing to the store before teardown.
+
+Taking an authored [ground item](#ground-items) records its removal by placement ID, such as `house_rope`. Dropping it again creates a separate entry under the current map and instance. Each entry stores a stable surface ID, tile and exact slots. Emptying a pile or bag deletes that entry. Region retirement releases the live target and picking view while retaining the entry for the next visit.
 
 The manager passes `manager.changes` to each replacement. To rebuild an instance directly, use `MapInstance.new(definition, instance_id, &"", manager.changes)`. Construction applies changes before creating navigation and views. A removed door leaves its original opening. A surviving door starts in its final pose, even if it was moving on departure. Chest lids start closed and the player must reopen the chest to transfer items. See the [round-trip checks](../tests/world_changes_test.gd).
 
 ### World locations
 
-A [WorldLocation](../game/world/world_location.gd) identifies a tile by map ID, instance ID, walkable surface ID and integer X/Z coordinates. Each simulation owns all floors of one instance. Use `world.surface` for the base or `world.surfaces.get_surface(&"bridge")` for the yard bridge. Call `.at(Vector2i(58, 9))` on either to get a location for `world.pick_at(location)`, `world.add_actor_at(location)` or `actor.move_to_location(location)`. Read `actor.location` for the logical tile and `actor.destination` for the planned stop.
+A [WorldLocation](../game/world/world_location.gd) identifies a tile by map ID, instance ID, walkable surface ID and integer X/Z coordinates. Each simulation owns all floors of one instance. Use `world.surface` for the base or `world.surfaces.get_surface(&"bridge")` for the yard bridge fixture. Call `.at(Vector2i(58, 9))` on either to get a location for `world.pick_at(location)`, `world.add_actor_at(location)` or `actor.move_to_location(location)`. Read `actor.location` for the logical tile and `actor.destination` for the planned stop.
 
 Within the simulation, [navigation cells](../game/world/nav_cell.gd) store `Vector3i(x, z, layer)`. Layer zero is the base. Higher indices are local to the loaded definition and can change with authoring order. Persist the surface ID. Use `grid.path_cells()` and `walk.remaining_cells()` when floor identity matters. Their planar counterparts project routes onto X/Z.
 
@@ -141,13 +147,13 @@ assert(arrivals.has(same_road.at(Vector2i(1, -4)).key()))
 
 ### Player and world snapshots
 
-The [version 2 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, exact `bag` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds an item ID and quantity. A restore keeps the same session and bag, replaces their gameplay state and leaves [preferences](settings-and-debug.md) alone. Loading twice restores the same quantities. Pending commands, container access and animation progress expire.
+The [version 6 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, exact `bag` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds an item ID and quantity. A restore keeps the same session and bag, replaces their gameplay state and leaves [preferences](settings-and-debug.md) alone. Loading twice restores the same quantities. Pending commands, container access and animation progress expire.
 
-On the surface, `return_point` is `[]`. Inside a dungeon it must match the instance's `[surface_map, return_id]`, for example `[&"test_yard", &"west_return"]`. Publication and restore check the [authored pair](world.md#link-a-dungeon) against the surface definition without loading its scenes. The game checks the actual surface terrain and models when preparing an exit.
+On the surface, `return_point` is `[]`. Inside a dungeon it must match the instance's `[surface_map, return_id]`, for example `[&"ashwick", &"cellar_return"]`. Publication and restore check the [authored pair](world.md#link-a-dungeon) against the surface definition without loading its scenes. The game checks the actual surface terrain and models when preparing an exit.
 
 During [stair travel](#dungeon-travel), a snapshot captures the departure map even if the destination is ready and the player is waiting at the stairs. During activation the manager rejects nested replacements and snapshots. Read the new controller in `map_changed` and capture the arrival after the tick. Restarting discards any pending trip.
 
-The current game tracks authored doors and chests, including removals. Dynamic spawns and character progression will need their own saved state when introduced. There is one game per save directory, with no automatic dungeon reset, periodic autosave or player-selectable slots.
+Within each map's `changes`, placement IDs identify authored doors, chests and removed collectibles. Array keys `[surface_id, tile]` identify loose drops and bags. Their values are slot arrays of length one or eight. Restore checks item IDs, positive quantities, nonempty contents and valid ground positions against map data before loading views. Older snapshots without these entries start with the authored collectibles. There is one game per save directory, with no automatic dungeon reset, periodic autosave or player-selectable slots.
 
 Call the [world manager](../game/world/world_manager.gd) between simulation ticks, outside map changes. During a step the snapshot uses the last committed tile center. The write and restore methods return an empty string on success or an error message on failure.
 
@@ -160,23 +166,41 @@ Call the [world manager](../game/world/world_manager.gd) between simulation tick
 
 The file reader checks the header, payload size (up to 64 MiB) and SHA-256 digest before decoding Godot values with object decoding disabled. Unsupported versions, incompatible content IDs, invalid slots and blocked or out-of-bounds arrival tiles fail validation. Each decode indexes placement IDs and kinds once per changed layout, even across many instances. Region metadata stores terrain paths so this check leaves inactive meshes and collision data unloaded.
 
-**Version 1 compatibility.** The reader upgrades a copy of the four-field snapshot by adding an empty return point. The input and original file remain unchanged. Valid surface saves, including Toll Fork previews and positions above or below the bridge, retain their original location. Midway through a join, the previous tile center determines the floor. Version 1 had no dungeon return data.
+#### Upgrading older saves
 
-A missing floor, an unknown instance, a mismatched return or a ground position now occupied by a [bridge support](world.md#add-a-raised-surface) or either [vault stair](world.md#visit-the-watch-vaults) triggers [checkpoint recovery](#checkpoint-storage-and-recovery) on launch. The game preserves the incompatible file and never silently relocates the player.
+The reader validates versions 1–5 on a copy. Version 1 gains an empty return point. Players with version 1–3 saves in the yard, Toll Fork or watch vaults resume at Ashwick’s square with every bag slot intact. Retired map records, including loose drops and items stored in chests, stay in the original file. The current game cannot retrieve those items.
 
-Run `godot --headless --script res://tests/run.gd -- world_snapshot layered_world dungeon_travel` for [cross-process and rejection checks](../tests/world_snapshot_test.gd), [restoring both heights at the same X/Z](../tests/layered_world_test.gd) and [dungeon restart, migration and recovery](../tests/dungeon_travel_test.gd).
+[WorldChanges](../game/world/world_changes.gd) keeps Ashwick’s surviving placement records. For version 4, it also validates and retires the gallery’s old `house_door` and `door` records while keeping the surviving doors and chest. The new timber and stone doors use their authored defaults.
+
+The reader checks saved positions against the prior layout’s bounds. On a changed layout, a newly blocked player position sends the player to that map’s entrance. This is the square for Ashwick and the starting aisle for the Asset Map. A displaced stack or bag moves intact to the nearest free ground tile after other stacks have reserved their positions.
+
+For version 5, only the new church wall sample on the Asset Map can displace an arrival or a drop. It occupies (11, 34) through (13, 34). The same rule handles gallery drops even when the player saved in Ashwick. Other blocked tiles in version 5 and all blocked arrivals and drops in version 6 still fail validation.
+
+Loading leaves the source file untouched. Before the next save in that folder, the [checkpoint store](#checkpoint-storage-and-recovery) protects the original with a `.keep` marker if it moved the player or a drop, or skipped retired map or door records. The new checkpoint uses version 6. The empty marker protects the source from cleanup. Keep it beside the original checkpoint.
+
+**Yard fixture compatibility.** A test process that installs the historical catalog keeps its original locations and records. Versions 1 and 2 predate the yard keys, so that catalog upgrades locks before validating ground positions.
+
+- A saved chest record takes precedence, including an empty, full or removed chest. The house key goes outside near the crossroads so the original slots stay intact.
+- A prior drop at (1, −1) stays there. The migration marks the new authored chest key as removed and places a single loose copy nearby. Replacement keys use free outdoor tiles starting at (0, −1). If every designated fallback tile is occupied, the affected lock stays unlocked.
+- A player saved inside the house can always leave. Migration unlocks its door if necessary and preserves an open or removed door.
+
+Unknown maps, invalid return points and blocked arrivals outside the migration cases trigger [checkpoint recovery](#checkpoint-storage-and-recovery).
+
+Run `godot --headless --script res://tests/run.gd -- ashwick_journey world_snapshot layered_world dungeon_travel` for [village migration](../tests/ashwick_journey_test.gd), [cross-process and rejection checks](../tests/world_snapshot_test.gd), [restoring both heights at the same X/Z](../tests/layered_world_test.gd) and [dungeon restart, migration and recovery](../tests/dungeon_travel_test.gd).
 
 ### Checkpoint storage and recovery
 
 The [main scene](../game/main.gd) calls `game.request_save_and_exit()` from [Settings or desktop window close](settings-and-debug.md#save-and-exit). It accepts one request, pauses input and simulation and lets the current callback finish. The progress panel appears before synchronous file I/O. There is no periodic autosave. A failed write keeps the session open for retry or continued play.
 
-The [checkpoint store](../game/world/checkpoint_store.gd) keeps one game in `user://saves`. A [map preview](world.md#try-the-second-layout) uses `user://previews/<SHA-256 of map ID>`. Display preferences use `user://settings.cfg`. For tests, set `game.saves.directory` and the HUD's `settings_path` to isolated paths before adding the scene to the tree. A custom settings path defaults to a separate directory with `.saves` appended.
+The [checkpoint store](../game/world/checkpoint_store.gd) keeps one game in `user://saves`. A [map preview](world.md#map-previews) uses `user://previews/<SHA-256 of map ID>`. Display preferences use `user://settings.cfg`. For tests, set `game.saves.directory` and the HUD's `settings_path` to isolated paths before adding the scene to the tree. A custom settings path defaults to a separate directory with `.saves` appended.
 
 1. **Write.** `game.saves.commit(manager)` writes a new numbered `.pending` file. It verifies the bytes, gameplay data and standing tile before renaming it to `.save` in the same directory. If visible terrain is still loading or unavailable, it checks that arrival's terrain and models synchronously. An unusable arrival prevents publication. Saving during a region change still captures the last committed player tile.
-2. **Retain.** Normally two verified generations remain. Cleanup rechecks the backup's data, location, region bounds, asset paths and modification times against the last successful load or save. It keeps older files when that check fails. It checks older snapshots without loading distant scenes. Before publishing after recovery or a fresh start, the store marks skipped files with empty `.save.keep` or `.pending.keep` files. These markers protect the originals from future cleanup and never count as saves. Keep each marker beside its checkpoint.
+2. **Retain.** Normally two verified generations remain. Cleanup rechecks the backup's data, location, region bounds, asset paths and modification times against the last successful load or save. It keeps older files when that check fails. It checks older snapshots without loading distant scenes. Before publishing after [migration](#upgrading-older-saves), recovery or a fresh start, the store marks skipped files with empty `.save.keep` or `.pending.keep` files. These markers protect the originals from future cleanup and never count as saves. Keep each marker beside its checkpoint.
 3. **Resume.** `game.saves.resume(manager)` restores the newest file automatically if it is a usable published save. An interrupted or unusable file pauses play. Recovery tries published saves before pending files. Each candidate must pass a `check_only` restore with actual nearby terrain, collision, objects, navigation and player placement. On confirmation, `game.saves.recover(manager)` checks again. A failed recheck requires another scan. With no usable file, starting fresh requires explicit consent. Folder and read failures offer a retry.
 
-The store detects changes to the list of checkpoint names between loading and saving. Use one game process per directory because there is no cross-process lock.
+The store detects changes to the list of checkpoint names between loading and saving. Use one game process per directory because there is no cross-process lock. After a failure, desktop players can confirm **Quit without saving** or choose **Save elsewhere…**. The latter creates a dedicated subfolder in the selected directory and publishes a verified first checkpoint there. The original checkpoints stay untouched.
+
+[SaveLocation](../game/world/save_location.gd) remembers the new absolute path in a sibling file beside the default folder (`user://saves.location` or `user://previews/<hash>.location`). The main scene checks for changes to this reference before saving. If writing the reference fails, the game shows a warning and can reveal the verified copy. If the remembered folder is disconnected or empty on startup, reconnect it and choose **Retry**. Confirming **Use original folder…** instead follows the default folder's normal recovery flow. The game archives the reference as a `.previous` file only after the original session loads successfully.
 
 Run `godot --headless --script res://tests/run.gd -- save_exit` for [restart, interrupted writes, storage failure, recovery and responsive UI checks](../tests/save_exit_test.gd). The suite simulates storage exhaustion and the iOS restriction on quitting. Physical device checks remain separate.
 
@@ -201,16 +225,16 @@ Run `godot --headless --script res://tests/run.gd -- region_stream region_naviga
 
 ### Measuring repeated journeys
 
-For [vault travel](world.md#visit-the-watch-vaults), time both entrances in a rendered game. Start at (40, 10) or (71, 10), two tiles south of the approach. Exit from the chest front at (0, −2). Repeat from the surface return tile and the interior landing at (0, 3) to measure travel without walking. Record the delay from input to `map_changed`, time waiting at the stairs and frame intervals through the next 200 ms. Compare with the [frame targets](graphics.md#frame-rate-targets) and check that departed scenes and unshared assets leave memory.
+For [cellar travel](ashwick.md#storage-cellar), time both directions in a rendered game. Start inside the western cottage and select the hatch. Repeat from the surface return tile (−10, 0) and the interior landing (0, −1) to measure travel without walking. Record the delay from input to `map_changed`, time waiting at the stairs and frame intervals through the next 200 ms. Compare with the [frame targets](graphics.md#frame-rate-targets) and check that departed scenes and unshared assets leave memory.
 
-For surface journeys, run the [opt-in benchmark](../tests/measure_journeys.gd) from the repository root after importing assets. The first command measures rendered play. The second accelerates loading, cleanup and save checks. Its frame intervals cannot establish FPS.
+For the historical yard route, run the [opt-in benchmark](../tests/measure_journeys.gd) from the repository root after importing assets. The first command measures rendered play. The second accelerates loading, cleanup and save checks. Its frame intervals cannot establish FPS.
 
 ```sh
 godot --rendering-method mobile --resolution 1280x720 --script res://tests/measure_journeys.gd -- 3
 godot --headless --fixed-fps 60 --script res://tests/measure_journeys.gd -- 25
 ```
 
-The last argument counts measured round trips (default 3). The script creates a disposable `user://journeys-…` folder for settings and saves and removes it on completion. It takes all 100 coins, locks the empty chest and walks the [east road](world.md#walk-the-east-road) between (−5, 9) and (75, 9). It saves at both ends, then repeatedly mounts the main scene from each of the last two checkpoints.
+The last argument counts measured round trips (default 3). The script creates a disposable `user://journeys-…` folder for settings and saves and removes it on completion. It collects the chest key, moves it to the last bag slot, unlocks and empties the chest, then locks it again. It checks for 100 coins and the house key in the first two slots and the chest key in the last. The route follows the [east road](world.md#walk-the-east-road) between (−5, 9) and (75, 9). It saves at both ends, then repeatedly mounts the main scene from each of the last two checkpoints.
 
 Read the `JOURNEY` JSON lines by stage. Exclude lap 0 from timings. It includes the warm-up and terrain request audits. Compare memory and live counts at the same endpoint across laps and after each teardown. Walk intervals include waiting between frames. Godot's sampled process and physics peaks are separate observations and can overlap. Check [frame deadlines](graphics.md#frame-rate-targets) separately from checkpoint publication and full scene mounting. A nonzero exit indicates a failed check or invalid argument. Inspect the measurements for growth and missed deadlines even when the script succeeds.
 
@@ -218,7 +242,7 @@ The untimed terrain audit includes every raised scene. Settled commits should re
 
 #### Windows reference run
 
-These are historical #16.8 timings and counts from before the bridge, vaults and version 2 checkpoints. They cover surface journeys only. Measure [dungeon travel](#dungeon-travel) separately.
+These historical #16.8 timings and counts predate the bridge, vaults, ground items, keyed locks and checkpoint versions 2 and 3. They cover the earlier surface route with coins alone. Rerun the benchmark for the current route and measure [dungeon travel](#dungeon-travel) separately.
 
 Godot 4.8 Mobile Vulkan, Ryzen 7 9800X3D, RTX 5070 Ti, 1280 × 720, 160 Hz display and 60 Hz physics. The ranges below compare individual legs.
 
@@ -239,7 +263,7 @@ The [yard interactions](interactions.md#test-yard) use one `WorldSimulation` for
 
 A `WorldPick` retains the location, primary target and context candidates for a gesture. The menu rechecks available actions and keeps the original location for **Walk here**. For an object action, pass the target and location from the same pick to `actor.interact(target, action, pick.location)`. The controller rechecks target identity, action and approach on arrival and reports the result through `resolved`.
 
-Movement accepts a pick on any loaded floor in the current instance. Object actions require a base-floor target and approach. An actor on the bridge can select a ground object and walk down to it. Sharing X/Z grants no access. A stale or foreign pick leaves the pending command intact. A local tap whose target disappeared before release replaces the old command and reports **Action unavailable** once. Direct calls without a location require a registered target. See the [location tests](../tests/world_location_test.gd).
+Movement accepts a pick on any loaded floor in the current instance. An action requires a valid approach on the target's layer. An actor under the bridge can select a bag on the deck and walk up to it. Sharing X/Z grants no access. A stale or foreign pick leaves the pending command intact. A local tap whose target disappeared before release replaces the old command and reports **Action unavailable** once. Direct calls without a location require a registered target. See the [location tests](../tests/world_location_test.gd).
 
 While approaching, the controller listens for `actions_changed` on its pending target. If the chosen action disappears even briefly between simulation ticks, the controller rejects it on the next tick. Locking and immediately unlocking a chest cancels a pending **Open**. A pending **Examine** stays valid because the chest offers it in both states.
 
@@ -288,7 +312,7 @@ For a [blocked destination](navigation.md#destinations-and-actions), the walker 
 
 ### Changes during a walk
 
-Setting `door.locked` uses the same checks as **Lock** and **Unlock**. A successful change updates navigation, available actions and the view once each. Repeated or rejected assignments leave the door unchanged. Use `door.perform(&"Lock")` or `door.perform(&"Unlock")` when the caller needs the result.
+Setting `door.locked` uses the same checks as **Lock** and **Unlock**. A successful change updates navigation, available actions and the view once each. Repeated or rejected assignments leave the door unchanged. Direct assignments and `door.perform(&"Unlock")` supply no inventory, so [keyed locks](#keys-and-locks) reject them.
 
 Opening or closing an unlocked stone door leaves routes intact. Walkers still check each step and wait for the swing to finish. Locks, swinging house doors and obstacle removals can block a route or reveal a shortcut.
 
@@ -300,7 +324,7 @@ An actor blocking the unlocked route cannot redirect a command to an unrelated l
 
 The [Route line setting](settings-and-debug.md#display-switches) shows the remaining walk. Hiding it preserves the destination marker and the cached mesh. Both indicators disappear on arrival.
 
-[`GridWalk`](../game/world/grid_walk.gd) increments `route_revision` when it replaces, shortens or clears a plan. Ordinary steps only advance the cursor. The [route view](../game/world/route_line.gd) checks the walker and ground instance IDs alongside the revision. It rebuilds the ribbon from [terrain heights](graphics.md#yard-terrain) when the ground or planned steps change.
+[`GridWalk`](../game/world/grid_walk.gd) increments `route_revision` when it replaces, shortens or clears a plan. Ordinary steps only advance the cursor. The [route view](../game/world/route_line.gd) checks the walker and ground instance IDs alongside the revision. It rebuilds the ribbon from [terrain heights](graphics.md#terrain) when the ground or planned steps change.
 
 During movement, the view updates the leading edge at the player's interpolated position. The [vertex shader](../game/world/route_line.gdshader) collapses completed sections onto that edge. CPU work per movement update stays constant. Building the mesh and processing its vertices still scale with route length.
 
@@ -308,7 +332,7 @@ During movement, the view updates the leading edge at the player's interpolated 
 
 Use `world.remove_target(target)` for permanent removal. The world drops empty tile entries and the map releases its references to the object. A pending action reports the removal on the next tick and the actor finishes any step underway. For an authored chest or door, `manager.changes.remove(scope, id)` also works while unloaded. Get the scope from `WorldChanges.scope(definition, instance_id)`. During [dungeon travel](#dungeon-travel), the staged map tracks removals through activation. Removing a chest clears its target, view and blocker even before it enters the scene tree. Canceling the trip preserves that removal.
 
-Vault stairs set `removable = false`. Both public removal methods preserve them, even if a caller supplies another placement kind. They still unload with their region and return with the same link when it loads again.
+Dungeon stairs set `removable = false`. Both public removal methods preserve them, even if a caller supplies another placement kind. They still unload with their region and return with the same link when it loads again.
 
 Region unloading disconnects the permanent removal handler before unregistering each target. Real lock and contents changes during construction still reach the store. Once retirement starts, edits through old references no longer change saved state.
 
@@ -324,7 +348,7 @@ In the Windows 160 Hz VSync trial at 1280 × 720, loading took 89 frames and rel
 
 ## Item storage
 
-To add an item, create an [item definition](../game/items/item_definition.gd) resource like [coins.tres](../game/items/coins.tres) and register it in the [catalog](../game/items/catalog.gd) under its unique, stable ID. The resource holds the name, description, icon texture and stack limit. A limit of one gives each item its own slot.
+To add an item, create an [item definition](../game/items/item_definition.gd) resource like [coins.tres](../game/items/coins.tres) and register it in the [catalog](../game/items/catalog.gd) under its unique, stable ID. The resource holds the name, description, icon texture, stack limit and `ground_model` path. Keeping a path lets the region release the scene while the player carries the item. A limit of one gives each item its own slot.
 
 The player bag and external containers share definitions. Each [Inventory](../game/items/inventory.gd) owns its capacity and stores item IDs and quantities per stack. Transfers report the quantity moved and notify observers after both sides agree.
 
@@ -332,11 +356,37 @@ The player bag and external containers share definitions. Each [Inventory](../ga
 
 Lowering a stack limit preserves existing quantities. A stack at or above the new limit can still supply items but accepts no more. Automatic placement skips it and uses other available slots. Only chests without a saved record need to fit their starting stock. Saved slots, including an empty chest, and permanent removals take precedence.
 
+### Keys and locks
+
+Mark an [item definition](../game/items/item_definition.gd) with `is_key` and register its stable ID. A key occupies one slot per copy. Restore rejects quantities other than one for keys in personal inventory, chests and ground slots.
+
+On a [MapPlacement](../game/world/map_placement.gd) for a chest or door, set `required_key` to that ID and `starts_locked` to the initial state. An empty ID permits keyless operation. The [yard](../tests/fixtures/test_yard_layout.tres) uses `chest_key` for `courtyard_chest` and `house_key` for `house_door`. Chest stock fills `starting_coins` first, then adds one copy of each entry in `starting_items`. Validation checks coin-only capacity arithmetically and uses inventory stacking for mixed stock.
+
+Submit **Unlock** or **Lock** through `actor.interact`. After rechecking the target and approach, the controller calls `perform_for(action, inventory)` with the acting character's current bag. The target checks `has_item(required_key.id)` without consuming the key. Unlocking grants neither an automatic **Open** nor chest access. A closed door needs a saved record whenever its lock state differs from `starts_locked`, including a closed, unlocked house door.
+
+Run `godot --headless --script res://tests/run.gd -- keys` for [access checks, the yard route, stock validation and migration](../tests/keys_test.gd).
+
+### Ground items
+
+For an authored single pickup, use `MapPlacement.Kind.GROUND_ITEM` with a catalog `item_id`, a tile and an optional within-tile `offset`. This kind retains the original rope's saved value **8**. The yard's `house_rope` and `courtyard_chest_key` use the same placement rules.
+
+[GroundItem](../game/world/ground_item.gd) extends [ItemContainer](#external-containers). A single slot offers **Take** and **Examine**. A bag offers **Open** and **Examine** and retains eight slots even when only one stack remains. Each action requires the item's tile and layer at rest. The controller resolves **Take** against the actor's current inventory. A partial transfer updates the pile in place.
+
+Call `items.drop(index)` on the player's [ItemSession](../game/items/item_session.gd) for a whole stack. `Inventory.drop_stack` detaches the stack before publishing the ground item, restores it on failure and returns whether placement succeeded. The actor supplies the last committed location. To create a bag, pass the active world's location and up to eight inventory slots to [WorldSimulation](../game/world/world_simulation.gd).
+
+```gdscript
+var loot := world.spawn_loot(actor.location, [[&"coins", 7], [&"rope", 1]])
+```
+
+The call returns the registered bag or `null` on failure. The caller retains responsibility for the source items. Both paths try the origin first, then search open links in order of walking distance, counting diagonal lengths. The search stays on one loaded floor, skips stone thresholds and ignores actor occupancy. The map listens for `ground_spawned` to record the entry and add its view. Reloading a region rebuilds views from retained data without spawning a second copy.
+
+Run `godot --headless --script res://tests/run.gd -- ground_items ground_item_view` for [placement, transfers and persistence](../tests/ground_items_test.gd) and [picking and input](../tests/ground_item_view_test.gd).
+
 ### External containers
 
 Extend [ItemContainer](../game/world/item_container.gd) and pass the tile, facing, title, slot count and access action to `super()`. Each instance owns its `contents` inventory. Supply an optional close action if dismissing the window should also operate the object. An optional [footprint](#object-footprints) follows the close action. Pass `&""` for a container without a close action.
 
-By default, a successful access action starts a session. Override `grants_access(action)` to accept additional actions. The [chest](../game/world/chest.gd) uses **Search** for continued access, also accepts **Open** and shuts its lid on **Close**. The [yard layout](../game/world/test_yard_layout.tres) sets the starting coin count.
+By default, a successful access action starts a session. Override `grants_access(action)` to accept additional actions. The [chest](../game/world/chest.gd) uses **Search** for continued access, also accepts **Open** and shuts its lid on **Close**. The [yard layout](../tests/fixtures/test_yard_layout.tres) sets the starting coin count.
 
 [ItemSession](../game/items/item_session.gd) checks that the container is registered and its access action is available and in reach before granting access and before each transfer. Emit `actions_changed` to trigger an immediate recheck. Removing the actor or container ends access.
 

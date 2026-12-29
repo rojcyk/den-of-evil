@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with godot --headless --script res://tests/run.gd -- surface_regions.
 
+const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
 const MapInstance := preload("res://game/world/map_instance.gd")
@@ -14,7 +15,7 @@ const Door := preload("res://game/world/door.gd")
 const DoorView := preload("res://game/world/door_view.gd")
 const Placement := preload("res://game/world/map_placement.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
-const YARD_LAYOUT := "res://game/world/test_yard_layout.tres"
+const YARD_LAYOUT := "res://tests/fixtures/test_yard_layout.tres"
 const APPROACH_MESH := "res://game/world/toll_approach.glb"
 const WEST := &"tollhouse_west"
 const EAST := &"tollhouse_east"
@@ -28,6 +29,7 @@ var _failed := 0
 
 
 func _initialize() -> void:
+	YardCatalog.install()
 	_run.call_deferred()
 
 

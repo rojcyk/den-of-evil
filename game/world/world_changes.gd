@@ -1,5 +1,5 @@
 extends RefCounted
-## Only changed placements survive unloading. These values never reference
+## Changed placements and player drops survive unloading. These values never reference
 ## a live target, its inventory, a scene or a shared map resource.
 
 const Definition := preload("res://game/world/map_definition.gd")
@@ -9,6 +9,15 @@ const Chest := preload("res://game/world/chest.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
 const Kind := preload("res://game/world/map_placement.gd").Kind
+const GroundItem := preload("res://game/world/ground_item.gd")
+const Region := preload("res://game/world/map_region.gd")
+const Location := preload("res://game/world/world_location.gd")
+
+const V4_GALLERY_DOORS := {&"house_door": Kind.EDGE_DOOR, &"door": Kind.STONE_DOOR}
+const RETIRED_SCOPES := [
+	[&"test_yard", &""], [&"toll_fork", &""],
+	[&"watch_vault", &"west_vault"], [&"watch_vault", &"east_vault"],
+]
 
 signal placement_removed(key: Array, id: StringName)
 
@@ -20,7 +29,24 @@ class Record:
 	var slots: Array = []
 
 
+## The original checkpoint is the only copy of retired records or old drop positions.
+var migrated_on_load := false
+var retired_maps_on_load := false
 var _maps: Dictionary[Array, Dictionary] = {}
+var _drops: Dictionary[Array, Dictionary] = {}
+
+
+func drops_for(key: Array) -> Array:
+	return _drops[key].values() if _drops.has(key) else []
+
+
+func add_drop(key: Array, entry: GroundItem.Entry) -> void:
+	_drops.get_or_add(key, {})[entry.address] = entry
+
+
+func remove_drop(key: Array, entry: GroundItem.Entry) -> void:
+	if _drops.has(key) and _drops[key].erase(entry.address) and _drops[key].is_empty():
+		_drops.erase(key)
 
 
 static func scope(definition: Definition, instance_id: StringName) -> Array:
@@ -35,10 +61,10 @@ func lookup(key: Array, id: StringName) -> Record:
 	return _maps[key].get(id) if _maps.has(key) else null
 
 
-func record(key: Array, id: StringName, target: Interactable) -> void:
+func record(key: Array, id: StringName, target: Interactable, starts_locked := false) -> void:
 	var state := Record.new()
 	if target is Door:
-		if not target.locked and not target.is_open:
+		if target.locked == starts_locked and not target.is_open:
 			if _maps.has(key) and _maps[key].erase(id) and _maps[key].is_empty():
 				_maps.erase(key)
 			return
@@ -74,7 +100,7 @@ func remove(key: Array, id: StringName, kind := -1) -> void:
 
 # Live maps already know the authored kind and can skip the catalog scan.
 func _remove(key: Array, id: StringName, kind: int) -> void:
-	if kind not in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST]:
+	if kind not in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.GROUND_ITEM]:
 		return
 	var state := Record.new()
 	state.kind = kind
@@ -107,19 +133,51 @@ func snapshot() -> Dictionary:
 				"is_open": state.is_open, "slots": state.slots.duplicate(true),
 			}
 		maps[key.duplicate()] = records
+	# A dynamic ground slot is identified by its floor and tile, never by
+	# a generated placement name that could collide with authored content.
+	for key in _drops:
+		var records: Dictionary = maps.get_or_add(key.duplicate(), {})
+		for entry: GroundItem.Entry in _drops[key].values():
+			records[entry.address.duplicate()] = entry.slots.duplicate(true)
 	return maps
+
+
+# Validate saved positions against the entire former map, even for a local change.
+static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
+	if version in [2, 3] and map_id == &"ashwick":
+		return Rect2i(-32, -32, 65, 65)
+	if version == 4 and map_id == &"ashwick":
+		return Rect2i(-48, -48, 97, 97)
+	if version in [4, 5] and map_id == &"asset_map":
+		# The gallery widened during v4, before the next save version.
+		return Rect2i(-41, -44, 83, 89)
+	return Rect2i()
+
+
+# Only the new church front sample covers previously open floor in v5.
+static func relocation_area(version: int, map_id: StringName) -> Rect2i:
+	if version == 5 and map_id == &"asset_map":
+		return Rect2i(11, 34, 3, 1)
+	return previous_bounds(version, map_id)
 
 
 # Validate all saved IDs against catalog resources, without instantiating
 # terrain, navigation or objects for any inactive area.
-func restore(maps: Dictionary, catalog: Catalog) -> String:
+func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = null,
+		prior_version := 0) -> String:
+	var migrated := false
+	var retired := false
 	var restored: Dictionary[Array, Dictionary] = {}
+	var drops: Dictionary[Array, Dictionary] = {}
 	# All instances of the same layout share its authored placement IDs.
 	var layouts: Dictionary[StringName, Definition] = {}
 	var kinds_by_map: Dictionary[StringName, Dictionary] = {}
 	for key in maps:
 		if not _valid_scope(key) or not maps[key] is Dictionary or maps[key].is_empty():
 			return "Invalid saved map changes."
+		if prior_version in [2, 3] and key in RETIRED_SCOPES:
+			retired = true
+			continue
 		var definition := layouts.get(key[0]) as Definition
 		if not definition:
 			definition = catalog.definition_for(key[0])
@@ -135,20 +193,168 @@ func restore(maps: Dictionary, catalog: Catalog) -> String:
 			kinds_by_map[key[0]] = index
 		var kinds := kinds_by_map[key[0]]
 		var records := {}
+		var loose := {}
 		for id in maps[key]:
+			if id is Array:
+				var slots: Variant = maps[key][id]
+				if id.size() != 2 or not id[0] is StringName or not id[1] is Vector2i \
+						or not slots is Array or slots.size() not in [1, GroundItem.BAG_SLOTS] \
+						or not Inventory.valid_slots(slots, slots.size()) or slots.count(null) == slots.size():
+					return "Invalid saved ground item on '%s'." % key[0]
+				var entry := GroundItem.Entry.new(id[0], id[1], slots.duplicate(true))
+				loose[entry.address] = entry
+				continue
+			if prior_version == 4 and definition.map_id == &"asset_map" and id is StringName \
+					and V4_GALLERY_DOORS.has(id):
+				if not _decode(maps[key][id], V4_GALLERY_DOORS[id]):
+					return "Invalid saved state for retired door '%s'." % id
+				migrated = true
+				continue
 			if not id is StringName or not kinds.has(id):
 				return "Unknown placement on '%s'." % key[0]
 			var state := _decode(maps[key][id], kinds[id])
 			if not state:
 				return "Invalid saved state for '%s' on '%s'." % [id, key[0]]
 			records[id] = state
-		restored[scope(definition, key[1])] = records
+		var address := scope(definition, key[1])
+		if legacy_location and definition.map_id == &"test_yard":
+			_upgrade_yard(records, loose)
+		if not records.is_empty():
+			restored[address] = records
+		if not loose.is_empty():
+			var bounds := previous_bounds(prior_version, definition.map_id)
+			var movable := relocation_area(prior_version, definition.map_id)
+			if not _valid_drops(definition, records, loose, bounds, movable):
+				return "A saved ground item has no free floor on '%s'." % key[0]
+			if bounds.has_area() and not maps[key].has_all(loose.keys()):
+				migrated = true
+			drops[address] = loose
+	# A player could previously save inside after locking the only exit.
+	# Keep all other saved door state, including open or permanently removed.
+	if legacy_location and legacy_location.surface.map_id == &"test_yard" \
+			and legacy_location.surface.surface_id == &"ground" \
+			and Rect2i(-6, 2, 4, 4).has_point(legacy_location.tile):
+		_unlock_house(restored.get_or_add([&"test_yard", &""], {}))
+	retired_maps_on_load = retired
+	migrated_on_load = migrated or retired
 	_maps = restored
+	_drops = drops
 	return ""
 
 
+# Versions 1 and 2 predate the two yard keys. Work on decoded copies before
+# validating floor slots, since a prior drop can occupy the new key's tile.
+static func _upgrade_yard(records: Dictionary, loose: Dictionary) -> void:
+	if loose.has([&"ground", Vector2i(1, -1)]):
+		var removed := Record.new()
+		removed.kind = Kind.GROUND_ITEM
+		removed.removed = true
+		records[&"courtyard_chest_key"] = removed
+		if not _place_legacy_key(loose, &"chest_key"):
+			# Even a completely packed yard must remain playable.
+			var chest: Record = records.get_or_add(&"courtyard_chest", Record.new())
+			chest.kind = Kind.CHEST
+			chest.locked = false
+			if not chest.removed and chest.slots.is_empty():
+				chest.slots = [[&"coins", 100], [&"house_key", 1]]
+				chest.slots.resize(Chest.SLOTS)
+				return
+	# Explicit chest contents, including empty slots and removal, must win
+	# over the new starting stock. Place the house key outside in that case.
+	if records.has(&"courtyard_chest") and not _place_legacy_key(loose, &"house_key"):
+		_unlock_house(records)
+
+
+static func _unlock_house(records: Dictionary) -> void:
+	var door: Record = records.get_or_add(&"house_door", Record.new())
+	door.kind = Kind.EDGE_DOOR
+	door.locked = false
+
+
+static func _place_legacy_key(loose: Dictionary, item: StringName) -> bool:
+	# Start beside the new pickup. Leave the key tile, two rocks and
+	# the east pillar clear if old drops force us farther afield.
+	for z in range(-1, 33):
+		for x in range(33):
+			var tile := Vector2i(x, z)
+			if tile in [Vector2i(1, -1), Vector2i(3, -1), Vector2i(4, 0), Vector2i(1, 3)]:
+				continue
+			if loose.has([&"ground", tile]):
+				continue
+			var entry := GroundItem.Entry.new(&"ground", tile, [[item, 1]])
+			loose[entry.address] = entry
+			return true
+	return false
+
+
+# Validate distant drops using only catalog metadata. The stone door replaces
+# its wall tile, so a permanently removed door makes that tile available.
+static func _valid_drops(definition: Definition, records: Dictionary, drops: Dictionary,
+		old_bounds: Rect2i, movable: Rect2i) -> bool:
+	var coverage := Region.Index.new()
+	var blocked := {}
+	for region in definition.regions:
+		if not region or not region.bounds.has_area():
+			return false
+		coverage.add(region.id, region.bounds)
+		for upper in region.surfaces:
+			if not coverage.add_surface(region.id, upper).is_empty():
+				return false
+			for tile in upper.supports:
+				blocked[tile] = true
+	var openings := {}
+	for p in definition.placements:
+		var removed: bool = records.has(p.id) and records[p.id].removed
+		if p.kind in [Kind.WALL, Kind.SCENERY]:
+			for x in range(p.tile.x, p.tile.x + p.size.x):
+				for z in range(p.tile.y, p.tile.y + p.size.y):
+					blocked[Vector2i(x, z)] = true
+		elif p.kind == Kind.STONE_DOOR and removed:
+			openings[p.tile] = true
+		elif p.kind in [Kind.ROCK, Kind.PILLAR, Kind.STAIRS, Kind.CHEST, Kind.GROUND_ITEM] and not removed:
+			blocked[p.tile] = true
+	for address in drops.keys():
+		var tile: Vector2i = address[1]
+		if address[0] == definition.surface_id:
+			if not coverage.has_point(tile) or (old_bounds.has_area() and not old_bounds.has_point(tile)):
+				return false
+			if blocked.has(tile) and not openings.has(tile):
+				if not movable.has_point(tile) or not _move_drop(drops, address, coverage, blocked):
+					return false
+		else:
+			var layer := coverage.layer_of(address[0])
+			if not coverage.on_layer(tile, layer):
+				return false
+	return true
+
+
+# A new house or tree can cover an old drop. Reserve every surviving
+# stack first, then move each displaced one intact to the nearest free tile.
+static func _move_drop(drops: Dictionary, address: Array, coverage: Region.Index, blocked: Dictionary) -> bool:
+	var start: Vector2i = address[1]
+	var best := Vector2i.MAX
+	var distance := INF
+	for area: Rect2i in [Rect2i(start, Vector2i.ONE).grow(3), coverage.bounds]:
+		for z in range(area.position.y, area.end.y):
+			for x in range(area.position.x, area.end.x):
+				var tile := Vector2i(x, z)
+				var d := start.distance_squared_to(tile)
+				if d >= distance or blocked.has(tile) or not coverage.has_point(tile) or drops.has([address[0], tile]):
+					continue
+				best = tile
+				distance = d
+		if distance < 16:
+			break
+	if best == Vector2i.MAX:
+		return false
+	var moved := GroundItem.Entry.new(address[0], best, drops[address].slots)
+	drops.erase(address)
+	drops[moved.address] = moved
+	return true
+
+
 static func _decode(data: Variant, kind: int) -> Record:
-	if kind not in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST] or not data is Dictionary \
+	if kind not in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.GROUND_ITEM] or not data is Dictionary \
 			or data.size() != 5 or not data.get("kind") is int or data.kind != kind \
 			or not data.get("removed") is bool or not data.get("locked") is bool \
 			or not data.get("is_open") is bool or not data.get("slots") is Array:
@@ -156,6 +362,8 @@ static func _decode(data: Variant, kind: int) -> Record:
 	if data.removed:
 		if data.locked or data.is_open or not data.slots.is_empty():
 			return null
+	elif kind == Kind.GROUND_ITEM:
+		return null  # An authored collectible can only be removed, never modified.
 	elif kind == Kind.CHEST:
 		if data.is_open or not Inventory.valid_slots(data.slots, Chest.SLOTS):
 			return null

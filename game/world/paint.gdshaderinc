@@ -14,6 +14,8 @@ instance uniform bool wall_cutaway : instance_index(1) = false;
 // Pausable clock, height in metres and the energy of the local flame.
 instance uniform vec3 flame : instance_index(2) = vec3(0.0);
 instance uniform bool has_embers : instance_index(3) = false;
+uniform float wind_phase;
+instance uniform vec2 tree_bend : instance_index(5) = vec2(0.0);
 
 varying vec2 world_xz;
 #endif
@@ -25,6 +27,16 @@ void vertex() {
 #ifndef PLAYER_SURFACE
 	if (base_color.a > 0.0) {
 		COLOR = base_color;
+	}
+	if (tree_bend.y > 0.0) {
+		// Sample both waves at the trunk so nearby crowns move together.
+		vec2 trunk = MODEL_MATRIX[3].xz;
+		float breeze = 0.6 * sin(5.0 * wind_phase - dot(trunk, vec2(0.16, -0.12)))
+				+ 0.4 * sin(8.0 * wind_phase - dot(trunk, vec2(0.34, -0.17)));
+		// Undo the placement's quarter turn to keep a common world direction.
+		vec3 wind = vec3(0.8, 0.0, -0.6) * mat3(MODEL_MATRIX);
+		float height = max(VERTEX.y - tree_bend.x, 0.0);
+		VERTEX.xz += wind.xz * (height * height * tree_bend.y * breeze);
 	}
 	// UV2 stores the distance up each tongue and its individual phase.
 	// Keep the bases fixed on the wick or embers while the tips curl.

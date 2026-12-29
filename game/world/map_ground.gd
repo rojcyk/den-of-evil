@@ -10,6 +10,16 @@ const PAINT_DOUBLE := preload("res://game/world/paint_double.gdshader")
 const SAMPLE_SPACING := Ground.SAMPLE_SPACING
 const VIEW_LIMIT := 29.0  # Leave three tiles of headroom inside the prefetch band.
 const ROOF_MARGIN := 0.1
+# Fixed trunk height and bend per metre squared. The ash stays rigid through
+# the rope attachment, including when nested in the church's tree scene.
+const TALL_TREE_BEND := Vector2(1.2, 0.0016)
+const TREE_BENDS := {
+	"res://game/world/village/ash.glb": Vector2(3.9, 0.00818),
+	"res://game/world/village/birch.glb": TALL_TREE_BEND,
+	"res://game/world/village/blackpine.glb": TALL_TREE_BEND,
+	"res://game/world/village/cedar.glb": TALL_TREE_BEND,
+	"res://game/world/village/windpine.glb": TALL_TREE_BEND,
+}
 
 # Share the coverage test between a roof and all its cutaway walls. Build
 # the margin once per section so the player can cross a seam without a flash.
@@ -108,6 +118,8 @@ var _walls: Dictionary[Node3D, CutawayWall] = {}
 var _raised_bounds := AABB()
 var _region_bounds: Dictionary[StringName, AABB] = {}
 var _paint: Dictionary[Array, ShaderMaterial] = {}
+var _wind_materials: Array[ShaderMaterial] = []
+var _wind_phase := 0.0
 var _brushwork := load("res://game/world/brushwork.png") as Texture2D
 var _background: Color
 var regions: Dictionary[StringName, Ground] = {}
@@ -150,6 +162,13 @@ func build(layout: Array[Region], show_road: bool, streamed := false) -> String:
 			if not error.is_empty():
 				return error
 	return ""
+
+
+# SceneTree pause freezes this clock. Both waves finish whole cycles in 40s.
+func _process(delta: float) -> void:
+	_wind_phase = fposmod(_wind_phase + delta * TAU / 40.0, TAU)
+	for material in _wind_materials:
+		material.set_shader_parameter(&"wind_phase", _wind_phase)
 
 
 func set_background(color: Color) -> void:
@@ -206,6 +225,7 @@ func forget_prop(model: Node3D) -> void:
 func apply_paint(root: Node3D) -> void:
 	# Share matte material variants without retaining source meshes or scenes.
 	for visual: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var bend: Vector2 = TREE_BENDS.get(visual.get_parent().scene_file_path, Vector2.ZERO)
 		for i in visual.mesh.get_surface_count():
 			var source := visual.get_active_material(i) as StandardMaterial3D
 			if not source or source.albedo_texture or source.metallic != 0.0 \
@@ -225,6 +245,11 @@ func apply_paint(root: Node3D) -> void:
 					material.set_shader_parameter(&"base_color", source.albedo_color)
 				_paint[key] = material
 			visual.set_surface_override_material(i, _paint[key])
+			if bend != Vector2.ZERO:
+				visual.set_instance_shader_parameter(&"tree_bend", bend)
+				visual.extra_cull_margin = 0.1  # The tallest windpine moves up to 9.2 cm.
+				if _paint[key] not in _wind_materials:
+					_wind_materials.append(_paint[key])
 	model_attached.emit(root)
 
 

@@ -1,6 +1,8 @@
 extends Node3D
 ## One grid material across all terrain, with a layer index per mesh.
 
+signal model_attached(model: Node3D)
+
 const Ground := preload("res://game/world/ground.gd")
 const Region := preload("res://game/world/map_region.gd")
 const PAINT := preload("res://game/world/paint.gdshader")
@@ -8,6 +10,25 @@ const PAINT_DOUBLE := preload("res://game/world/paint_double.gdshader")
 const SAMPLE_SPACING := Ground.SAMPLE_SPACING
 const VIEW_LIMIT := 29.0  # Leave three tiles of headroom inside the prefetch band.
 const ROOF_MARGIN := 0.1
+
+# A cutaway is a camera aid. It still blocks daylight inside the house.
+class CutawayRoof:
+	var area: Rect2
+	var meshes: Array[Node]
+	var cut := false
+
+	func _init(model: Node3D, footprint: Rect2) -> void:
+		area = footprint.grow(ROOF_MARGIN)
+		meshes = model.find_children("*", "MeshInstance3D", true, false)
+
+	func set_cut(value: bool) -> void:
+		if value == cut:
+			return
+		cut = value
+		for mesh: MeshInstance3D in meshes:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if cut \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
 
 # Cache the affected nodes once when a wall streams in. Its grid tiles or edges
 # never change. Only the visible height and mouse/touch picking are adjusted.
@@ -37,7 +58,7 @@ class CutawayWall:
 var grid := ShaderMaterial.new()
 var raised: Dictionary[int, Ground] = {}
 ## Only resident roofs. Cutaways follow the rendered player, including after a restore.
-var roofs: Dictionary[Node3D, Rect2] = {}
+var _roofs: Dictionary[Node3D, CutawayRoof] = {}
 var sheltered := false
 var _walls: Dictionary[Node3D, CutawayWall] = {}
 var _raised_bounds := AABB()
@@ -100,9 +121,10 @@ func follow(pos: Vector3, layer: int) -> void:
 	for key in _paint:
 		_paint[key].set_shader_parameter("player_position", point)
 	sheltered = false
-	for roof in roofs:
-		roof.visible = layer != 0 or not roofs[roof].has_point(point)
-		sheltered = sheltered or not roof.visible
+	for model in _roofs:
+		var roof := _roofs[model]
+		roof.set_cut(layer == 0 and roof.area.has_point(point))
+		sheltered = sheltered or roof.cut
 	if _walls.is_empty() or not is_inside_tree():
 		return
 	var camera := get_viewport().get_camera_3d()
@@ -118,12 +140,16 @@ func follow(pos: Vector3, layer: int) -> void:
 			offset.x * wall.sides.x > 0.0 or offset.z * wall.sides.y > 0.0))
 
 
+func add_roof(model: Node3D, area: Rect2) -> void:
+	_roofs[model] = CutawayRoof.new(model, area)
+
+
 func add_cutaway_wall(model: Node3D, area: Rect2, sides: Vector2i) -> void:
 	_walls[model] = CutawayWall.new(model, area, sides)
 
 
 func forget_prop(model: Node3D) -> void:
-	roofs.erase(model)
+	_roofs.erase(model)
 	_walls.erase(model)
 
 
@@ -149,6 +175,7 @@ func apply_paint(root: Node3D) -> void:
 					material.set_shader_parameter(&"base_color", source.albedo_color)
 				_paint[key] = material
 			visual.set_surface_override_material(i, _paint[key])
+	model_attached.emit(root)
 
 
 func terrain_paths(id: StringName) -> Array[String]:

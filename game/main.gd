@@ -336,6 +336,7 @@ func _on_map_changed() -> void:
 	hud.items.cancel_gesture()
 	_clear_notice()
 	ground = yard.ground
+	hud.map_displayed.emit(ground, yard.definition.kind == MapDefinition.Kind.SURFACE)
 	ground.set_background($WorldEnvironment.environment.background_color)
 	route.set_background($WorldEnvironment.environment.background_color)
 	grid = ground.grid
@@ -403,7 +404,6 @@ func _apply_preferences() -> void:
 	$Music.set_music_volume(hud.music_volume.ratio)
 	$Cues.set_effects_volume(hud.effects_volume.ratio)
 	$Ambience.set_enabled(hud.effects_volume.ratio > 0.0)
-	RenderingServer.global_shader_parameter_set(&"pixel_textures", hud.pixel_textures.button_pressed)
 	if not grid:
 		return
 	var outline := preload("res://game/characters/occlusion_outline.tres") if hud.player_outline.button_pressed else null

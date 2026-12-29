@@ -5,6 +5,8 @@ static func local_lights(game: Node3D, map: Node3D, omni_count: int, spot_count:
 	var omnis := 0
 	var spots := 0
 	for light: Light3D in game.find_children("*", "Light3D", true, false):
+		if light is DirectionalLight3D:
+			continue
 		if not map.is_ancestor_of(light) or light.light_energy <= 0.0:
 			return false
 		if light is OmniLight3D and light.omni_range > 0.0:

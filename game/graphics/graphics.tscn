@@ -1,0 +1,245 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/graphics/graphics.gd" id="1_graphics"]
+[ext_resource type="Script" path="res://game/ui/settings_slider.gd" id="2_slider"]
+[ext_resource type="PackedScene" path="res://game/graphics/intensity.tscn" id="3_intensity"]
+
+[node name="Graphics" type="VBoxContainer"]
+theme_type_variation = &"SettingsRows"
+script = ExtResource("1_graphics")
+
+[node name="Globals" type="ShaderGlobalsOverride" parent="."]
+
+[node name="SurfaceRow" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"EffectRow"
+
+[node name="PixelTextures" type="CheckButton" parent="SurfaceRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 40)
+custom_maximum_size = Vector2(214, -1)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+tooltip_text = "Show pixel textures on characters, scenery and terrain"
+theme_type_variation = &"SettingSwitch"
+text = "Pixel textures"
+
+[node name="Edges" type="HBoxContainer" parent="SurfaceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Label" type="Label" parent="SurfaceRow/Edges"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Anti-aliasing"
+
+[node name="AntiAliasing" type="OptionButton" parent="SurfaceRow/Edges"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 40)
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Smooth 3D edges with MSAA or the finished image with SMAA"
+theme_type_variation = &"SettingChoice"
+action_mode = 1
+alignment = 1
+item_count = 4
+selected = 0
+popup/item_0/text = "Off"
+popup/item_0/id = 0
+popup/item_1/text = "MSAA 2×"
+popup/item_1/id = 1
+popup/item_2/text = "MSAA 4×"
+popup/item_2/id = 2
+popup/item_3/text = "SMAA"
+popup/item_3/id = 3
+
+[node name="Divider" type="HSeparator" parent="."]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="Brightness" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"SettingsRows"
+
+[node name="Row" type="HFlowContainer" parent="Brightness"]
+layout_mode = 2
+theme_type_variation = &"EffectRow"
+
+[node name="Label" type="Label" parent="Brightness/Row"]
+custom_minimum_size = Vector2(150, 0)
+custom_maximum_size = Vector2(214, -1)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SettingLabel"
+text = "Base brightness"
+
+[node name="Controls" type="HBoxContainer" parent="Brightness/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BaseBrightness" type="HSlider" parent="Brightness/Row/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+tooltip_text = "Adjust the light beyond the reach of lanterns and fires"
+theme_type_variation = &"SettingVolume"
+min_value = 40.0
+step = 5.0
+value = 45.0
+scrollable = false
+script = ExtResource("2_slider")
+
+[node name="BrightnessLevel" type="Label" parent="Brightness/Row/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+horizontal_alignment = 2
+
+[node name="ShadowDivider" type="HSeparator" parent="."]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="ShadowsRow" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"EffectRow"
+
+[node name="Shadows" type="CheckButton" parent="ShadowsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(214, 40)
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Cast shadows in daylight and under lanterns"
+theme_type_variation = &"SettingSwitch"
+text = "Shadows"
+
+[node name="Intensity" parent="ShadowsRow" instance=ExtResource("3_intensity")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ShadowColorRow" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"EffectRow"
+
+[node name="Label" type="Label" parent="ShadowColorRow"]
+custom_minimum_size = Vector2(214, 0)
+layout_mode = 2
+theme_type_variation = &"SettingLabel"
+text = "Shadow color"
+
+[node name="Controls" type="HBoxContainer" parent="ShadowColorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ShadowColor" type="ColorPickerButton" parent="ShadowColorRow/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+tooltip_text = "Tint the shadows cast by daylight on the ground"
+theme_type_variation = &"ToolbarButton"
+edit_alpha = false
+
+[node name="ColorHex" type="Label" parent="ShadowColorRow/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+horizontal_alignment = 1
+
+[node name="ResetShadowColor" type="Button" parent="ShadowColorRow/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 40)
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Restore the warm default shadow color"
+theme_type_variation = &"ToolbarButton"
+text = "Reset"
+
+[node name="BloomDivider" type="HSeparator" parent="."]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="LightBloomRow" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"EffectRow"
+
+[node name="LightBloom" type="CheckButton" parent="LightBloomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(214, 40)
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Soften the light around lantern glass and flames"
+theme_type_variation = &"SettingSwitch"
+text = "Light bloom"
+
+[node name="Bloom" parent="LightBloomRow" instance=ExtResource("3_intensity")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ContactDivider" type="HSeparator" parent="."]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="ContactShadowsRow" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"EffectRow"
+
+[node name="ContactShadows" type="CheckButton" parent="ContactShadowsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(214, 40)
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Darken the floor where furnishings meet it"
+theme_type_variation = &"SettingSwitch"
+text = "Contact shadows"
+
+[node name="Contact" parent="ContactShadowsRow" instance=ExtResource("3_intensity")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="OcclusionDivider" type="HSeparator" parent="."]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="AmbientOcclusionRow" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"EffectRow"
+
+[node name="AmbientOcclusion" type="CheckButton" parent="AmbientOcclusionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(214, 40)
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Shade nearby surfaces where they meet in corners and creases"
+theme_type_variation = &"SettingSwitch"
+text = "Ambient occlusion"
+
+[node name="Occlusion" parent="AmbientOcclusionRow" instance=ExtResource("3_intensity")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FilmDivider" type="HSeparator" parent="."]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="FilmGrainRow" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"EffectRow"
+
+[node name="FilmGrain" type="CheckButton" parent="FilmGrainRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(214, 40)
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Add a fine moving grain to the scene"
+theme_type_variation = &"SettingSwitch"
+text = "Film grain"
+
+[node name="Film" parent="FilmGrainRow" instance=ExtResource("3_intensity")]
+unique_name_in_owner = true
+layout_mode = 2

@@ -2,6 +2,7 @@ extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/ui_theme_test.gd.
 
 const HUD := preload("res://game/ui/hud.gd")
+const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const HUDScene := preload("res://game/ui/hud.tscn")
 
 var _passed := 0
@@ -54,10 +55,26 @@ func _run() -> void:
 			and gear.get_theme_stylebox(state) == backpack.get_theme_stylebox(state),
 			"Both toolbar buttons use the same project Theme style for %s" % state)
 	_check(gear.icon != null, "Settings uses the toolbar button icon for its gear")
+	var graphics := GraphicsFixture.plugin(hud.settings_tabs)
+	_check(hud.settings_tabs.get_theme_stylebox(&"tab_selected")
+		== theme.get_stylebox(&"tab_selected", &"SettingsTabs"),
+		"Settings tabs use the shared native Theme")
+	_check(graphics.base_brightness.get_theme_stylebox(&"slider")
+		== hud.music_volume.get_theme_stylebox(&"slider"),
+		"Base brightness and Music use the shared slider style")
+	for slider: HSlider in [graphics.occlusion_intensity, graphics.film_intensity]:
+		_check(slider.get_theme_stylebox(&"slider") == graphics.base_brightness.get_theme_stylebox(&"slider"),
+			"%s shares the Settings slider style" % slider.tooltip_text)
+	var anti_aliasing := graphics.anti_aliasing
+	_check(anti_aliasing.get_theme_stylebox(&"normal") == theme.get_stylebox(&"normal", &"SettingChoice")
+		and anti_aliasing.get_popup().get_theme_stylebox(&"panel") == theme.get_stylebox(&"panel", &"SettingMenu"),
+		"The Anti-aliasing selector and its native menu use the shared Theme")
 	var checked := theme.get_icon(&"checked", &"SettingSwitch")
 	var unchecked := theme.get_icon(&"unchecked", &"SettingSwitch")
 	for toggle: Button in [hud.grid_toggle, hud.fps_counter, hud.route_line, hud.player_outline,
-			hud.pixel_textures, hud.actor_collision]:
+			graphics.pixel_textures, graphics.shadows, graphics.light_bloom, graphics.contact_shadows,
+			graphics.ambient_occlusion, graphics.film_grain,
+			hud.actor_collision]:
 		_check(toggle is CheckButton and toggle.toggle_mode and toggle.focus_mode == Control.FOCUS_ALL
 			and checked != null and unchecked != null and checked != unchecked
 			and toggle.get_theme_icon(&"checked") == checked and toggle.get_theme_icon(&"unchecked") == unchecked,

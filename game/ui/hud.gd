@@ -5,17 +5,21 @@ const ActionMenu := preload("res://game/ui/action_menu.gd")
 const GroundItemLabels := preload("res://game/ui/ground_item_labels.gd")
 const InventoryView := preload("res://game/ui/inventory_view.gd")
 const MapMenu := preload("res://game/ui/map_menu.gd")
+const Preferences := preload("res://game/ui/preferences.gd")
+const UIPlugin := preload("res://game/ui/ui_plugin.gd")
 const SettingsSlider := preload("res://game/ui/settings_slider.gd")
 const WindowHeader := preload("res://game/ui/window_header.gd")
 
 signal preferences_changed
 signal modal_opened
+signal map_displayed(ground: UIPlugin.MapGround, outdoors: bool)
 
 enum SaveOptions { NONE, DESKTOP_FAILURE, SAVED_COPY, ORIGINAL_FOLDER }
 
 const SAVE_HEIGHT := 340.0
 
 @export_file("*.cfg") var settings_path := "user://settings.cfg"
+@export var plugins: Array[PackedScene] = []
 
 @onready var _window_left: float = $Strip.get_rect().end.x
 @onready var gear: Button = $Gear
@@ -23,12 +27,12 @@ const SAVE_HEIGHT := 340.0
 @onready var map_menu: MapMenu = $MapMenu
 @onready var panel: PanelContainer = $Settings
 @onready var settings_header: WindowHeader = $Settings/Rows/Header/Drag
-@onready var settings_scroll: ScrollContainer = %SettingsScroll
+@onready var settings_tabs: TabContainer = %SettingsTabs
+@onready var settings_scroll: ScrollContainer = %General
 @onready var grid_toggle: CheckButton = %Grid
 @onready var fps_counter: CheckButton = %FpsCounter
 @onready var route_line: CheckButton = %RouteLine
 @onready var player_outline: CheckButton = %PlayerOutline
-@onready var pixel_textures: CheckButton = %PixelTextures
 @onready var music_volume: SettingsSlider = %MusicVolume
 @onready var effects_volume: SettingsSlider = %EffectsVolume
 @onready var actor_collision: CheckButton = %ActorCollision
@@ -45,19 +49,19 @@ const SAVE_HEIGHT := 340.0
 @onready var ground_labels: GroundItemLabels = $GroundItemLabels
 @onready var items: InventoryView = $Items
 
-var _config := ConfigFile.new()
+var _preferences: Preferences
 var _last_fps := -1
 
 
 func _ready() -> void:
-	_config.load(settings_path)
-	_bind(grid_toggle, "grid", _config.get_value("display", "debug_overlay", OS.is_debug_build()))
+	_preferences = Preferences.new(settings_path)
+	_bind(grid_toggle, "grid", _preferences.get_value("display", "debug_overlay", OS.is_debug_build()))
 	_bind(fps_counter, "fps_counter", true)
 	_bind(route_line, "route_line", true)
 	_bind(player_outline, "player_outline", true)
-	_bind(pixel_textures, "pixel_textures", true)
 	_bind_volume(music_volume, "music_volume", %MusicLevel)
 	_bind_volume(effects_volume, "effects_volume", %EffectsLevel)
+	_mount_plugins()
 	actor_collision.visible = OS.is_debug_build()
 	%AppearanceDivider.visible = actor_collision.visible
 	gear.toggled.connect(_set_open)
@@ -84,43 +88,47 @@ func _ready() -> void:
 	%Close.pressed.connect(_close_settings)
 
 
+func _mount_plugins() -> void:
+	for scene in plugins:
+		if not scene or not scene.can_instantiate():
+			continue
+		var plugin := scene.instantiate()
+		if not plugin is UIPlugin:
+			push_warning("Expected a UI plugin in " + scene.resource_path)
+			plugin.free()
+			continue
+		if plugin.placement == UIPlugin.Placement.SETTINGS:
+			var page := ScrollContainer.new()
+			page.name = plugin.name
+			settings_tabs.add_child(page)
+			plugin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			page.add_child(plugin)
+		else:
+			%SidebarPlugins.add_child(plugin)
+		plugin.configure(_preferences)
+		map_displayed.connect(plugin.map_displayed)
+	for page: ScrollContainer in settings_tabs.get_children():
+		page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		page.mouse_force_pass_scroll_events = false
+		page.follow_focus = true
+		page.scroll_deadzone = SettingsSlider.SCROLL_DEADZONE
+
+
 func _bind(button: CheckButton, key: String, default_value: bool) -> void:
-	button.button_pressed = _config.get_value("display", key, default_value)
-	button.toggled.connect(_save_option.bind(key))
-
-
-func _bind_window(header: WindowHeader, key: String) -> void:
-	header.restore(_config.get_value("display", key, Vector2.INF))
-	header.committed.connect(_save_display.bind(key))
-
-
-func _bind_volume(slider: SettingsSlider, key: String, label: Label) -> void:
-	var saved: Variant = _config.get_value("audio", key, slider.value)
-	if (saved is float or saved is int) and is_finite(saved):
-		slider.value = saved
-	label.text = "%d%%" % slider.value
-	slider.preview_changed.connect(func(value: float) -> void: label.text = "%d%%" % value)
-	slider.adjusted.connect(func(value: float) -> void:
-		_config.set_value("audio", key, value)
-		_save_settings()
+	_preferences.bind_switch(button, key, default_value)
+	button.toggled.connect(func(_value: bool) -> void:
+		refresh_status()
 		preferences_changed.emit())
 
 
-func _save_option(enabled: bool, key: String) -> void:
-	_save_display(enabled, key)
-	refresh_status()
-	preferences_changed.emit()
+func _bind_window(header: WindowHeader, key: String) -> void:
+	header.restore(_preferences.get_value("display", key, Vector2.INF))
+	header.committed.connect(_preferences.store.bind("display", key))
 
 
-func _save_display(value: Variant, key: String) -> void:
-	_config.set_value("display", key, value)
-	_save_settings()
-
-
-func _save_settings() -> void:
-	var result := _config.save(settings_path)
-	if result != OK:
-		push_warning("Could not save settings: " + error_string(result))
+func _bind_volume(slider: SettingsSlider, key: String, label: Label) -> void:
+	_preferences.bind_percent(slider, label, "audio", key)
+	slider.adjusted.connect(preferences_changed.emit.unbind(1))
 
 
 func refresh_status() -> void:
@@ -144,6 +152,7 @@ func _set_open(open: bool) -> void:
 		map_menu.hide()
 		maps.set_pressed_no_signal(false)
 		gear.show()
+		settings_tabs.current_tab = 0
 		settings_scroll.scroll_vertical = 0
 	maps.visible = not open
 	panel.visible = open
@@ -169,10 +178,14 @@ func close_maps() -> void:
 
 func _pause_world(open: bool) -> void:
 	items.visible = not open
+	$SidebarScroll.visible = not open
 	if open:
 		action_menu.hide()
 		action_hint.hide()
 		modal_opened.emit()
+	# Keep the input barrier, but show graphics adjustments in the actual light.
+	var preview: bool = $Settings/Rows/Options.is_visible_in_tree()
+	$Backdrop.self_modulate.a = 0.0 if preview else 1.0
 	$Backdrop.visible = open
 	get_tree().paused = open
 

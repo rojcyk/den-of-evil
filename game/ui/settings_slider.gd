@@ -5,7 +5,7 @@ extends HSlider
 signal adjusted(amount: float)
 signal preview_changed(amount: float)
 
-@onready var _list: ScrollContainer = %SettingsScroll
+const SCROLL_DEADZONE := 8
 
 var _touch := false
 var _scrolling := false
@@ -29,7 +29,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif _touch and not _scrolling and event is InputEventMouseMotion:
 		# Once the drag is horizontal, small vertical drift must not start a swipe.
 		var travel: Vector2 = (event.global_position - _press).abs()
-		if travel.x > maxf(_list.scroll_deadzone, travel.y):
+		if travel.x > maxf(SCROLL_DEADZONE, travel.y):
 			mouse_filter = MOUSE_FILTER_STOP
 
 

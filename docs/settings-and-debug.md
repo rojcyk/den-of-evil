@@ -4,11 +4,13 @@ Separate player-facing preferences from developer diagnostics. The core settings
 
 ## Player controls and pause
 
-The player can switch between walking and running during play. Graphics and audio options belong to player-facing settings when those features are available. The character collision override is a debug tool.
+The player can switch between walking and running during play. The character collision override is a debug tool.
 
-Use the gear at the bottom of the left menu to open **Settings**. This modal dialog starts centered when space permits. Moving it keeps the game paused and the gear accessible. Clicking or tapping the dimmed backdrop does nothing. While Settings is open, movement, enemies, attacks and gameplay timers stop. Use the gear, × or Escape to close Settings and resume play along the same route.
+Use the gear at the bottom of the left menu to open **Settings**. The window starts centered when space permits. It opens on **General**, with [display switches](#display-switches), audio and a collision override in debug builds. Select [Graphics](#graphics) to adjust lighting and surface detail.
 
-If the options extend below the window, use the mouse wheel or swipe up to see the rest. The title bar, close button and **Save and Exit** stay in place while the list scrolls.
+Opening Settings pauses movement, attacks and gameplay timers. The scene stays at normal brightness for live previews. Drag the title bar to uncover the view. The transparent backdrop blocks clicks, taps and camera zoom. Use the gear, × or Escape to close Settings and resume the same route. Maps, saving and recovery still dim the scene.
+
+Use the mouse wheel or swipe up to see the rest of a tab. The title bar, close button and **Save and Exit** stay in place while the list scrolls.
 
 **Music** starts at 70% and **Effects** at 80%. Drag a slider to zero to mute it. Each level saves separately from your game progress. Closing Settings resumes [the score or its current quiet interval](audio.md#ashwick).
 
@@ -52,7 +54,7 @@ On narrow portrait screens the standalone bag defaults to the bottom. A covered 
 
 ## Display switches
 
-Each switch takes effect while Settings is open. The game saves each change immediately in the current settings file, independently of game checkpoints. Changing the display leaves movement, collision and selection unchanged.
+These switches on **General** take effect while Settings is open. The game saves each change immediately in the current settings file, independently of game checkpoints. Changing the display leaves movement, collision and selection unchanged.
 
 | Control | Default | Effect |
 | --- | --- | --- |
@@ -60,7 +62,28 @@ Each switch takes effect while Settings is open. The game saves each change imme
 | FPS counter | On | Show frames per second beside the left strip. |
 | Route line | On | Trace the [remaining route](navigation.md) to the destination. Hiding the line leaves the destination marker visible. |
 | Player outline | On | Draw a [thin outline](graphics.md#player-outline) around the parts of the player hidden by scenery. Walls and bridges stay opaque either way. |
-| Pixel textures | On | Apply the [Pixel finish](ashwick.md#pixel-finish) to the traveller, terrain, scenery and drops on every map. Turn it off to see their underlying colors. |
+
+## Graphics
+
+Open **Settings → Graphics** and drag the window aside to compare the same view as you adjust it. Try a cast shadow by the well, the lanterns at the church door and the legs of a table inside a cottage. See [how the lighting effects work](graphics.md#optional-enhanced-graphics).
+
+| Control | Default | Effect |
+| --- | --- | --- |
+| Pixel textures | On | Apply the [Pixel finish](ashwick.md#pixel-finish) to the traveller, terrain, scenery and drops. Turning it off reveals the underlying colors. Your previous choice carries over to this tab. |
+| [Anti-aliasing](graphics.md#anti-aliasing) | Off | Choose **MSAA 2×** or **MSAA 4×** to smooth model edges, or **SMAA** to smooth the rendered image. Compare the church roof and window frames as you switch. |
+| Base brightness | 45% | Set the brightness of painted surfaces from 40% to 100%. The difference is clearest beyond the reach of lanterns and fires. |
+| Shadows | On, 85% | Adjust shadows cast by daylight and by the traveller under hooded lanterns. |
+| Shadow color | `#706960` | Tint daylight shadows on the ground. Lantern shadows, figures, props and contact shading keep their own colors. |
+| Light bloom | On, 35% | Soften the edges of lantern glass, hearth flames and altar candles. |
+| Contact shadows | On, 55% | Darken the ground at the base of the well and under furniture legs, sacks and barrels. |
+| [Ambient occlusion](graphics.md#ambient-occlusion) | On, 50% | Shade tight corners and creases where visible surfaces meet. |
+| [Film grain](graphics.md#film-grain) | On, 20% | Add fine moving grain over the 3D scene. The pattern holds still in Settings, so resume play to see the motion. |
+
+All sliders move in steps of five percentage points. Each effect with an intensity slider has its own 0–100% range. Zero stops the effect with the slider still visible. Switching the effect off hides its controls and remembers the values.
+
+With **Shadows** on, select the color swatch. Pick a hue on the strip and drag in the square, or enter a six-digit RGB hex value and press Enter. Watch the ground change as you adjust the color. Click or tap outside the picker to close it and save the color. **Reset** restores the warm default without changing intensity.
+
+Changes preview immediately while play is paused. The game remembers each graphics preference across maps and restarts, separately from game progress.
 
 ## Debug collision override
 

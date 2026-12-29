@@ -397,3 +397,12 @@ When the active container changes, the session emits `container_changed`. The [i
 Give each module the information and Godot facilities it needs. Graphics can configure the viewport and environment directly, share resources and budget lights across the scene. Gameplay code should not check which graphics options are active.
 
 Use the smallest interface that preserves ownership. For example, a loot table chooses the contents of a bag, the loot system places it, and inventory validates transfers from it. A new loot table should require no changes to inventory or pathfinding.
+
+### Internal UI plugins
+
+1. Create a scene with a `VBoxContainer` root whose script extends [UIPlugin](../game/ui/ui_plugin.gd). Give it a unique, readable name and add its `PackedScene` to `HUD.plugins` in [hud.tscn](../game/ui/hud.tscn). The [HUD](../game/ui/hud.gd) mounts scenes in array order and skips empty entries.
+2. Choose one `placement`. `Placement.SETTINGS` creates a scrollable tab named after the root, following **General** in the native `TabContainer`. The HUD owns the fixed title bar and Save and Exit button. `Placement.SIDEBAR` puts the plugin's own button and action in the scrolling left strip between Maps and Settings. The strip blocks world clicks, taps and wheel input even in gaps and hides while a modal is open.
+3. Use `configure(preferences)` after mounting to bind native controls with the [project Theme](platforms-and-ui.md#shared-ui-theme). [Preferences](../game/ui/preferences.gd) shares the HUD's settings file. Use `bind_switch()` for display switches and `bind_percent()` with [SettingsSlider](../game/ui/settings_slider.gd) for percentages. A touch swipe can cancel a preview before the value is saved.
+4. For map visuals, implement `map_displayed(ground, outdoors)`. The first regions are already in the scene tree. Configure their models once and listen to `ground.model_attached` for later arrivals. Parent map effects to the current ground and release references when the map changes. Follow [world streaming](#world-streaming) for region ownership.
+
+The [Graphics scene](../game/graphics/graphics.tscn) uses the Settings placement. Its [preferences](settings-and-debug.md#graphics) live under `display` in `user://settings.cfg`, including the existing `pixel_textures` key and the opaque RGB `shadow_color`. Game checkpoints contain none of these options.

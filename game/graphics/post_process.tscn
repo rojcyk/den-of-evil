@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://game/graphics/post_process.gdshader" id="1_post"]
+
+[sub_resource type="ShaderMaterial" id="Overlay"]
+resource_local_to_scene = true
+render_priority = -1
+shader = ExtResource("1_post")
+shader_parameter/film_frame = 0
+
+[sub_resource type="QuadMesh" id="Screen"]
+size = Vector2(2, 2)
+flip_faces = true
+
+[node name="PostProcess" type="MeshInstance3D"]
+visible = false
+position = Vector3(0, 0, -1)
+cast_shadow = 0
+gi_mode = 0
+ignore_occlusion_culling = true
+mesh = SubResource("Screen")
+material_override = SubResource("Overlay")
+
+[node name="FilmClock" type="Timer" parent="."]
+process_mode = 1
+wait_time = 0.041666667

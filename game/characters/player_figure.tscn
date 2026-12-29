@@ -13,6 +13,7 @@ shader_parameter/brushwork = ExtResource("3_brushwork")
 [node name="Model" parent="." instance=ExtResource("1_model")]
 
 [node name="AshwickTraveller" parent="Model" index="0"]
+layers = 3
 surface_material_override/0 = SubResource("Traveller")
 
 [editable path="Model"]

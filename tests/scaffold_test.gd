@@ -2,6 +2,7 @@ extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/scaffold_test.gd.
 
 const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
+const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
 const GridGraph := preload("res://game/world/grid_graph.gd")
 const Game := preload("res://game/main.gd")
@@ -419,12 +420,12 @@ func _check_yard_and_settings() -> void:
 		and not game.hud.player_outline.button_pressed and _outline_matches(game, false),
 		"Reloading preferences keeps the player outline off")
 	_record(legacy.get_value("display", "pixel_textures", true) == false
-		and not game.hud.pixel_textures.button_pressed,
+		and not GraphicsFixture.plugin(game.hud.settings_tabs).pixel_textures.button_pressed,
 		"Reloading preferences keeps Pixel textures off")
 	var village := game.manager.visit_map(&"ashwick").is_empty()
-	var village_preference := not game.hud.pixel_textures.button_pressed
+	var village_preference := not GraphicsFixture.plugin(game.hud.settings_tabs).pixel_textures.button_pressed
 	var yard := game.manager.visit_map(&"test_yard").is_empty()
-	_record(village and yard and village_preference and not game.hud.pixel_textures.button_pressed,
+	_record(village and yard and village_preference and not GraphicsFixture.plugin(game.hud.settings_tabs).pixel_textures.button_pressed,
 		"Travelling to Ashwick and back preserves the Pixel textures preference")
 	await _check_outline_after_restore(game)
 
@@ -462,8 +463,11 @@ func _check_settings(game: Game, destination: Vector2i) -> void:
 		and game.walk.position == stopped_at and game.walk.destination == destination,
 		"Clicking Player outline removes the effect immediately while Settings keeps the walk paused")
 
-	var pixel := game.hud.pixel_textures
-	await _reveal_setting(game, pixel)
+	var tabs := game.hud.settings_tabs
+	GraphicsFixture.click_tab(root, tabs, 1)
+	await process_frame
+	await process_frame
+	var pixel := GraphicsFixture.plugin(tabs).pixel_textures
 	_record(pixel.is_visible_in_tree() and pixel.button_pressed,
 		"Pixel textures defaults to on with other preferences already stored")
 	var before := game.manager.snapshot()
@@ -478,6 +482,7 @@ func _check_settings(game: Game, destination: Vector2i) -> void:
 		and game.walk.destination == destination,
 		"Disabling Pixel textures saves the preference immediately and leaves the paused route and other settings alone")
 
+	GraphicsFixture.click_tab(root, tabs, 0)
 	await _reveal_setting(game, game.hud.grid_toggle)
 	_click_control(game.hud.grid_toggle)
 	var grid_on := _displays_match(game, true, true, true)
@@ -573,7 +578,7 @@ func _check_outline_after_restore(game: Game) -> void:
 	await process_frame
 	await process_frame
 	var option := game.hud.player_outline
-	var pixel := game.hud.pixel_textures
+	var pixel := GraphicsFixture.plugin(game.hud.settings_tabs).pixel_textures
 	var scroll := game.hud.settings_scroll
 	var frame := game.hud.panel.get_global_rect()
 	var footer := game.hud.save_exit.get_global_rect()
@@ -594,7 +599,11 @@ func _check_outline_after_restore(game: Game) -> void:
 		and _settings_state_matches(game, true) and game.walk.layer == 1
 		and _at_rest(game.walk, Vector2i(58, 5)),
 		"A touch restores the material on the raised floor without moving the player")
-	var pixel_revealed := await _wheel_to_setting(scroll, pixel)
+	GraphicsFixture.click_tab(root, game.hud.settings_tabs, 1)
+	await process_frame
+	await process_frame
+	var graphics_scroll := game.hud.settings_tabs.get_current_tab_control() as ScrollContainer
+	var pixel_revealed := await _wheel_to_setting(graphics_scroll, pixel)
 	point = pixel.get_global_rect().get_center()
 	ViewportInput.touch(root, point, true)
 	ViewportInput.touch(root, point, false)
@@ -604,7 +613,7 @@ func _check_outline_after_restore(game: Game) -> void:
 		and option.button_pressed and _outline_matches(game, true)
 		and footer == game.hud.save_exit.get_global_rect()
 		and _settings_state_matches(game, true) and _at_rest(game.walk, Vector2i(58, 5)),
-		"After scrolling, tapping Pixel textures saves it with Save and Exit fixed and the player still paused")
+		"On Graphics, tapping Pixel textures saves it with Save and Exit fixed and the player still paused")
 	_click_control(game.hud.gear)
 	root.size = desktop_size
 	root.min_size = desktop_min
@@ -625,6 +634,7 @@ func _wheel_to_setting(scroll: ScrollContainer, option: Control) -> bool:
 		var direction := MOUSE_BUTTON_WHEEL_UP if bounds.position.y < clip.position.y else MOUSE_BUTTON_WHEEL_DOWN
 		var pointer := clip.get_center()
 		_mouse_event(pointer, direction, true)
+		_mouse_event(pointer, direction, false)
 		await process_frame
 		await process_frame
 	return false

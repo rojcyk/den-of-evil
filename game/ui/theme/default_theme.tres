@@ -122,6 +122,28 @@ color = Color(0.29, 0.35, 0.405, 0.45)
 content_margin_top = 4.0
 content_margin_bottom = 4.0
 
+[sub_resource type="StyleBoxFlat" id="SelectedTab"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.238, 0.19, 0.149, 1)
+border_width_bottom = 2
+border_color = Color(0.94, 0.74, 0.47, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+
+[sub_resource type="StyleBoxFlat" id="IdleTab"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.155, 0.202, 0.253, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+
+[sub_resource type="StyleBoxEmpty" id="TabPanel"]
+
 [sub_resource type="StyleBoxFlat" id="Primary"]
 bg_color = Color(0.83, 0.567, 0.254, 1)
 border_width_top = 1
@@ -236,6 +258,19 @@ PrimaryButton/styles/normal = SubResource("Primary")
 PrimaryButton/styles/pressed = SubResource("Primary")
 RowDivider/base_type = &"HSeparator"
 RowDivider/styles/separator = SubResource("RowDivider")
+EffectRow/base_type = &"HFlowContainer"
+EffectRow/constants/h_separation = 16
+EffectRow/constants/v_separation = 2
+SettingChoice/base_type = &"OptionButton"
+SettingChoice/styles/normal = SubResource("Toolbar")
+SettingChoice/styles/hover = SubResource("ToolbarActive")
+SettingChoice/styles/pressed = SubResource("ToolbarActive")
+SettingMenu/base_type = &"PopupMenu"
+SettingMenu/constants/v_separation = 16
+SettingMenu/constants/item_start_padding = 5
+SettingMenu/constants/item_end_padding = 5
+SettingMenu/styles/panel = SubResource("Toolbar")
+SettingMenu/styles/hover = SubResource("ToolbarActive")
 SettingLabel/base_type = &"Label"
 SettingLabel/font_sizes/font_size = 19
 SettingVolume/base_type = &"HSlider"
@@ -261,6 +296,18 @@ SettingsOptions/base_type = &"VBoxContainer"
 SettingsOptions/constants/separation = 10
 SettingsRows/base_type = &"VBoxContainer"
 SettingsRows/constants/separation = 2
+SettingsTabs/base_type = &"TabContainer"
+SettingsTabs/colors/font_selected_color = Color(1, 0.82, 0.56, 1)
+SettingsTabs/colors/font_unselected_color = Color(0.83, 0.903, 0.94, 1)
+SettingsTabs/styles/panel = SubResource("TabPanel")
+SettingsTabs/styles/tab_selected = SubResource("SelectedTab")
+SettingsTabs/styles/tab_unselected = SubResource("IdleTab")
+SettingsTabs/styles/tab_hovered = SubResource("IdleTab")
+ShadowPicker/base_type = &"ColorPicker"
+ShadowPicker/constants/sv_width = 212
+ShadowPicker/constants/sv_height = 196
+SidebarButtons/base_type = &"VBoxContainer"
+SidebarButtons/constants/separation = 8
 Sidebar/base_type = &"Panel"
 Sidebar/styles/panel = SubResource("Strip")
 SmallWindowTitle/base_type = &"WindowTitle"

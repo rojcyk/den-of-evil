@@ -155,7 +155,7 @@ func _check_village() -> void:
 	_check(_game.ground.bounds.size.x > 65 and _game.ground.bounds.size.y > 65
 		and tree_count > 539 and outer_tree_count > 0 and not _game.world.grid.is_region_loaded(&"north_wood"),
 		"The larger woods extend beyond the village and distant trees begin off-screen")
-	_check_ash_with_rope(&"church_ash", Vector2i(6, -4))
+	await _check_ash_with_rope(&"church_ash", Vector2i(6, -4))
 	_check_understory()
 	await _check_square_and_lanes()
 
@@ -309,7 +309,7 @@ func _check_gallery() -> void:
 	var trees := _row(TREES)
 	var bushes := _row(BUSHES)
 	var turf := _row(GRASS)
-	_check_ash_with_rope(&"ash_with_rope", ROPE_ASH_SAMPLE)
+	await _check_ash_with_rope(&"ash_with_rope", ROPE_ASH_SAMPLE)
 	_check(trees != null and bushes != null and turf != null and
 		absi(trees.tile.y - bushes.tile.y) >= 3 and absi(bushes.tile.y - turf.tile.y) >= 3,
 		"Trees, bushes and grass occupy separate horizontal rows with at least two clear tiles")
@@ -478,12 +478,70 @@ func _check_ash_with_rope(id: StringName, tile: Vector2i) -> void:
 	var ash := model.get_node_or_null("Ash") as Node3D if model else null
 	var rope := model.get_node_or_null("HangmansRope") as Node3D if model else null
 	var center := model.global_position if model else Vector3.ZERO
-	_check(model and model.get_class() == "Node3D" and model.get_child_count() == 2
+	if _check(model and model.get_class() == "Node3D" and model.get_child_count() == 2
 		and Vector2(center.x, center.z).is_equal_approx(Vector2(tile))
 		and ash and ash.scene_file_path == ASH_MODEL
 		and rope and rope.scene_file_path == ROPE_MODEL and model.global_basis.z.is_equal_approx(Vector3.FORWARD)
 		and model.find_children("*", "CollisionObject3D", true, false).is_empty(),
-		"%s displays separate tree and rope model instances without extra collision" % id)
+		"%s displays separate tree and rope model instances without extra collision" % id):
+		await _check_rope_sway(rope, id)
+
+
+func _check_rope_sway(rope: Node3D, id: StringName) -> void:
+	var player := rope.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if not _check(player and player.is_playing(), "%s starts its rope animation automatically" % id):
+		return
+	var clip := player.get_animation(player.current_animation)
+	var initial_time := player.current_animation_position
+	for frame in 8:
+		await process_frame
+	if not _check(clip and clip.loop_mode != Animation.LOOP_NONE
+			and not is_equal_approx(player.current_animation_position, initial_time),
+			"%s advances a looping rope animation" % id) or id != &"church_ash":
+		return
+
+	var hanging := rope.get_node_or_null("HangingLoop") as MeshInstance3D
+	var support := rope.get_node_or_null("HangmansRope") as MeshInstance3D
+	if not _check(hanging and support, "The rope has separate hanging and supported geometry"):
+		return
+	# Both placements share this mesh and clip. Measure the sway once across the cycle.
+	var before_seek := player.current_animation_position
+	player.seek(0.0, true)
+	var support_transform := support.global_transform
+	var pivot := hanging.global_position
+	var bounds := hanging.get_aabb()
+	var tip := bounds.get_center()
+	tip.y = bounds.position.y
+	var reference := hanging.to_global(tip)
+	var excursion := 0.0
+	var fixed := true
+	for sample in range(1, 12):
+		player.seek(clip.length * sample / 12.0, true)
+		var offset := hanging.to_global(tip) - reference
+		excursion = maxf(excursion, Vector2(offset.x, offset.z).length())
+		fixed = fixed and support.global_transform.is_equal_approx(support_transform) \
+			and hanging.global_position.is_equal_approx(pivot)
+	_check(fixed and excursion > 0.01 and excursion < bounds.size.y * 0.2,
+		"The hanging loop sways slightly while its pivot and attachment stay fixed")
+	player.seek(clip.length * 0.99, true)
+	player.advance(clip.length * 0.02)
+	_check(player.is_playing() and player.current_animation_position < clip.length,
+		"The rope keeps playing through the end of its cycle")
+	player.seek(before_seek, true)
+
+	Inputs.click(root, _game.hud.gear.get_global_rect().get_center())
+	await process_frame
+	var paused_time := player.current_animation_position
+	var paused_pose := hanging.transform
+	for frame in 8:
+		await process_frame
+	_check(paused and _game.hud.panel.visible and is_equal_approx(player.current_animation_position, paused_time)
+		and hanging.transform.is_equal_approx(paused_pose), "Opening Settings freezes the rope")
+	_tap_key(KEY_ESCAPE)
+	for frame in 8:
+		await process_frame
+	_check(not paused and not is_equal_approx(player.current_animation_position, paused_time)
+		and not hanging.transform.is_equal_approx(paused_pose), "Closing Settings resumes the rope's sway")
 
 
 func _space_between_models(ids: Array) -> bool:
@@ -522,12 +580,16 @@ func _row(ids: Array, compare_centres := false) -> Placement:
 	return previous
 
 
-func _select_map(id: StringName) -> bool:
+func _tap_key(keycode: Key) -> void:
 	for pressed in [true, false]:
 		var key := InputEventKey.new()
-		key.keycode = KEY_M
+		key.keycode = keycode
 		key.pressed = pressed
 		root.push_input(key)
+
+
+func _select_map(id: StringName) -> bool:
+	_tap_key(KEY_M)
 	await process_frame
 	var menu := _game.hud.map_menu
 	if (not menu.visible or menu._buttons.size() != 2 or not menu._buttons.has(ASHWICK)

@@ -2,6 +2,7 @@ extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/chest_test.gd.
 
 const Game := preload("res://game/main.gd")
+const YardScene := preload("res://game/world/test_yard.tscn")
 const MainScene := preload("res://game/main.tscn")
 const Chest := preload("res://game/world/chest.gd")
 const ChestView := preload("res://game/world/chest_view.gd")
@@ -377,7 +378,7 @@ func _check_chest_picking_shapes() -> void:
 	var first := _game.yard.chest
 	var first_view: ChestView
 	var second_view: ChestView
-	for child: Node in _game.yard.get_children():
+	for child: Node in _game.yard.find_children("*", "Node3D", true, false):
 		if child is ChestView:
 			if child.target == first:
 				first_view = child
@@ -476,7 +477,9 @@ func _mount(locked := false, alternate: Chest = null, show_alternate := false) -
 		_game.queue_free()
 		await process_frame
 	_game = MainScene.instantiate() as Game
-	var yard = _game.get_node("WorldManager/Map")
+	var yard = YardScene.instantiate()
+	yard.name = "Map"
+	_game.get_node("WorldManager").add_child(yard)
 	if locked:
 		yard.doors[STONE].locked = true
 	if alternate:

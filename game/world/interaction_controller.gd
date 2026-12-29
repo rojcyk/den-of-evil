@@ -5,21 +5,31 @@ const Interactable := preload("res://game/world/interactable.gd")
 const Location := preload("res://game/world/world_location.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
 const Door := preload("res://game/world/door.gd")
+const Passage := preload("res://game/world/passage.gd")
 
 signal resolved(target: Interactable, action: StringName, result: Interactable.Result)
 signal removed
 
 var walk: GridWalk
+# A session can keep using a target after the action itself resolves.
+var active_access: Callable
+# Only the player has a world manager to accept a trip.
+var request_travel: Callable
+var passage: Passage:
+	get: return _target as Passage
 var location: Location:
-	get: return _surface.at(walk.tile)
+	get: return _surfaces.at(walk.layer, walk.tile)
 var destination: Location:
-	get: return _surface.at(walk.destination)
+	get: return _surfaces.at(walk.destination_layer, walk.destination)
 var _surface: Location.Surface
+var _surfaces: Location.Surfaces
 var _targets: Dictionary[Interactable, Dictionary]
 var _action: StringName
 var _invalidated := false
+var _at_stairs := false
 var _target: Interactable:
 	set(value):
+		_at_stairs = false
 		if _target:
 			_target.actions_changed.disconnect(_check_pending)
 		_target = value
@@ -28,50 +38,80 @@ var _target: Interactable:
 			_target.actions_changed.connect(_check_pending)
 
 
-func _init(movement: GridWalk, registry: Dictionary[Interactable, Dictionary], scope: Location.Surface) -> void:
+func _init(movement: GridWalk, registry: Dictionary[Interactable, Dictionary], scope: Location.Surface,
+		floors: Location.Surfaces = null) -> void:
 	walk = movement
 	_targets = registry
 	_surface = scope
+	_surfaces = floors if floors else Location.Surfaces.new(scope)
 
 
 func _detach() -> void:
 	_target = null
+	active_access = Callable()
+	request_travel = Callable()
 	_targets = {}
 	walk._detach()
 	removed.emit()
 
 
+func uses_region(rect: Rect2i) -> bool:
+	if walk.uses_region(rect) or (_target and _target.uses_region(rect)):
+		return true
+	if active_access.is_valid():
+		var held: Interactable = active_access.call()
+		return held and held.uses_region(rect)
+	return false
+
+
 func move_to_location(goal: Location) -> bool:
-	return _surface.contains(goal) and move_to(goal.tile)
+	var layer := _surfaces.layer_for(goal)
+	if layer < 0 or not walk.grid or not walk.grid.is_loaded(goal.tile, layer):
+		return false
+	_target = null
+	return walk.move_to(goal.tile, layer)
 
 
 func move_to(tile: Vector2i) -> bool:
-	if not walk.grid or not walk.grid.bounds.has_point(tile):
-		return false
-	_target = null
-	return walk.move_to(tile)
+	return move_to_location(_surface.at(tile))
 
 
-func interact(target: Interactable, action: StringName, source: Location = null) -> bool:
+func accepts_interaction(target: Interactable, source: Location = null) -> bool:
 	if not walk.grid:
 		return false
 	# A retained local tap still replaces the command if its target disappeared.
 	# Without a pick, only a registered target establishes local ownership.
 	if source:
-		if not _surface.contains(source) or not walk.grid.bounds.has_point(source.tile):
+		if not _surface.contains(source) or not walk.grid.is_loaded(source.tile):
 			return false
 	elif not _targets.has(target):
 		return false
+	return not target or walk.grid.is_target_loaded(target)
+
+
+func interact(target: Interactable, action: StringName, source: Location = null) -> bool:
+	if not accepts_interaction(target, source):
+		return false
+	if target is Passage and target == _target and action == _action and _valid():
+		return true
 	_action = action
 	_target = target
 	if not _valid():
 		return _refuse("Action unavailable")
-	var passage := target as Door
-	if not walk.follow(target.action_cells(action), passage):
+	var door := target as Door
+	if not walk.follow(target.action_cells(action), door):
 		return _refuse("Can't reach it")
 	if walk.barrier:
 		_target = null
 	return true
+
+
+# Consume only the original command, after all actors have had their turn.
+func take_passage(stairs: Passage) -> bool:
+	if not _at_stairs or _target != stairs:
+		return false
+	_target = null
+	return in_reach(stairs, stairs.action)
 
 
 # A command that disappeared between ticks stays canceled even if it is
@@ -88,7 +128,8 @@ func _valid() -> bool:
 # Continued access (for example to an open container) cannot outlive the
 # interaction's target, allowed positions or a replacement command.
 func in_reach(target: Interactable, action: StringName) -> bool:
-	return not _target and not walk.is_moving() and _targets.has(target) \
+	return walk.layer == 0 and not _target and not walk.is_moving() and _targets.has(target) \
+		and walk.grid.is_loaded(walk.tile) and walk.grid.is_target_loaded(target) \
 		and target.allows(action) and walk.tile in target.action_cells(action)
 
 
@@ -103,6 +144,8 @@ func _refuse(message: String) -> bool:
 func advance(delta: float) -> void:
 	if _target and not _valid():
 		_refuse("Action unavailable")
+	if _at_stairs:
+		return
 	if not walk.advance(delta):
 		# A blocked walk stops silently. Only a pending interaction needs
 		# a refusal, and detaching an actor already cleared its command.
@@ -121,7 +164,7 @@ func advance(delta: float) -> void:
 		walk.direction = lock.face_from(walk.tile)
 		resolved.emit(lock, &"Open", Interactable.Result.new(false, "Door locked"))
 	elif _target:
-		if not _valid() or walk.tile not in _target.action_cells(_action):
+		if not _valid() or walk.layer != 0 or walk.tile not in _target.action_cells(_action):
 			_refuse("Action unavailable")
 			return
 		var target := _target
@@ -129,5 +172,12 @@ func advance(delta: float) -> void:
 		_target = null
 		walk.direction = target.face_from(walk.tile)
 		var result := target.perform(action)
+		if target is Passage and result.success:
+			if request_travel.is_valid() and request_travel.call(target):
+				# Keep the command and its region pinned through the wait.
+				_target = target
+				_at_stairs = true
+				return
+			result = Interactable.Result.new(false, "Travel unavailable")
 		if walk.grid:
 			resolved.emit(target, action, result)

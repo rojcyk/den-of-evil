@@ -1,23 +1,28 @@
 extends RefCounted
-## One walkable surface of one map instance. All spatial indexes are local to it.
+## One map instance. Walkable surfaces share a clock and a navigation graph.
 
 const Location := preload("res://game/world/world_location.gd")
 const Door := preload("res://game/world/door.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractionController := preload("res://game/world/interaction_controller.gd")
 const GridGraph := preload("res://game/world/grid_graph.gd")
+const Region := preload("res://game/world/map_region.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
 const ActorOccupancy := preload("res://game/world/actor_occupancy.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
 const NO_ACTORS: Array[InteractionController] = []
 
+signal region_detached(rect: Rect2i)
+
 var grid: GridGraph
 var surface: Location.Surface:
 	get: return _surface
 var _surface: Location.Surface
+var surfaces: Location.Surfaces
 var placement_error := ""
 var _actors: Dictionary[InteractionController, bool] = {}
 var _closed := false
+var _busy := false
 var _occupancy := ActorOccupancy.new()
 var _tick_order: Array[InteractionController] = NO_ACTORS
 # Retain the exact context tiles and blockers indexed at registration.
@@ -25,44 +30,56 @@ var _targets: Dictionary[Interactable, Dictionary] = {}
 var _active: Dictionary[Interactable, bool] = {}
 var _at: Dictionary[Vector2i, Array] = {}
 var _solids: Dictionary[Vector2i, int] = {}
+var _resident: Dictionary = {}
+var _coverage: Region.Index
+var _batch_id: StringName
+var _adding := false
 
 
 func _init(cells: Dictionary = {}, doors: Dictionary[Vector2i, Door] = {}, walls: Dictionary = {},
 		targets: Array[Interactable] = [], bounds := GridGraph.BOUNDS,
-		scope := Location.Surface.new(&"standalone", Location.fresh_instance_id(), &"ground")) -> void:
+		scope := Location.Surface.new(&"standalone", Location.fresh_instance_id(), &"ground"),
+		coverage: Region.Index = null, resident: Array = [], floors: Location.Surfaces = null,
+		staged_capacity := 0) -> void:
 	if not scope or not scope.is_valid():
 		placement_error = "A simulation needs map, instance and surface IDs."
 		return
 	_surface = scope
+	if not coverage:
+		coverage = Region.Index.new(bounds)
+	_coverage = coverage
+	surfaces = floors if floors else Location.Surfaces.new(scope, coverage.floors)
 	var passages: Dictionary[Vector2i, Door] = {}
 	for tile in doors:
 		var door := doors[tile]
 		if tile != door.tile:
 			placement_error = "Door at %s is indexed at %s." % [door.tile, tile]
 			continue
-		if _register(door, bounds):
+		if _register(door, coverage):
 			door.occupied = _occupancy.occupied
 			passages[tile] = door
 	for target in targets:
-		_register(target, bounds)
-	grid = GridGraph.new(cells, passages, walls, _solids, bounds)
+		_register(target, coverage)
+	for id in resident:
+		_resident[id] = true
+	grid = GridGraph.new(cells, passages, walls, _solids, bounds, coverage, resident, staged_capacity)
 
 
-func _register(target: Interactable, bounds: Rect2i) -> bool:
+func _register(target: Interactable, coverage: Region.Index) -> bool:
 	if _targets.has(target):
 		return false
-	if target.facing.length_squared() != 1 or not bounds.has_point(target.tile):
+	if target.facing.length_squared() != 1 or not coverage.has_point(target.tile):
 		placement_error = "%s needs an in-bounds anchor and cardinal facing, got %s facing %s." % [
 			target.title, target.tile, target.facing]
 		return false
 	var cells := target.footprint_cells()
 	for tile in cells:
-		if not bounds.has_point(tile):
+		if not coverage.has_point(tile):
 			placement_error = "%s at %s covers %s outside the map." % [target.title, target.tile, tile]
 			return false
 	# An edge door also offers actions on the other side of the boundary.
 	for tile in target.extra_context_cells():
-		if not cells.has(tile) and bounds.has_point(tile):
+		if not cells.has(tile) and coverage.has_point(tile):
 			if cells.is_read_only():
 				cells = cells.duplicate()
 			cells[tile] = false
@@ -89,7 +106,90 @@ func _actor_snapshot() -> Array[InteractionController]:
 	return _tick_order
 
 
+# Navigation residency is local to this simulation. Detaching preserves
+# registered objects, their current state, and their observers.
+func attach_region(id: StringName) -> bool:
+	if not _batch_id.is_empty() or (not _resident.is_empty() and not _resident.has(id)):
+		return false
+	if _busy or _closed or not grid or grid.is_region_loaded(id) or not grid.region_bounds(id).has_area():
+		return false
+	grid._attach_region(id)
+	return true
+
+
+func detach_region(id: StringName) -> bool:
+	return _detach(id, false)
+
+
+func _detach(id: StringName, staged: bool) -> bool:
+	if _busy or _closed or not grid or not _batch_id.is_empty() or not grid.is_region_loaded(id):
+		return false
+	var rect := grid.region_bounds(id)
+	_busy = true
+	for actor in _actor_snapshot():
+		if actor.uses_region(rect):
+			_busy = false
+			return false
+	if staged:
+		_batch_id = id
+		_adding = false
+		_resident.erase(id)
+	grid._detach_region(id, staged)
+	region_detached.emit(rect)
+	_busy = false
+	return true
+
+
+func _begin_stream(id: StringName, adding: bool) -> bool:
+	if _busy or _closed or not grid or not _batch_id.is_empty() or not grid.region_bounds(id).has_area():
+		return false
+	if not adding and grid.is_region_loaded(id):
+		return _detach(id, true)
+	# A region can still own assets after a navigation-only detach.
+	if _resident.has(id) == adding:
+		return false
+	_batch_id = id
+	_adding = adding
+	_resident.erase(id)
+	grid._begin_batch(id)
+	return true
+
+
+func _stage_target(target: Interactable) -> void:
+	if _register(target, _coverage):
+		if target is Door:
+			target.occupied = _occupancy.occupied
+			grid._stage_door(target)
+		else:
+			grid._stage_solids(_targets[target])
+
+
+func _step_stream(limit: int) -> bool:
+	return grid._step_batch(_adding, limit)
+
+
+func _retiring_tile(tile: Vector2i) -> bool:
+	return not _adding and not _batch_id.is_empty() and _coverage.by_id[_batch_id].has_point(tile)
+
+
+func _cancel_stream() -> void:
+	_adding = false
+	grid._begin_batch(_batch_id)
+
+
+func _finish_stream() -> void:
+	grid._finish_batch(_batch_id, _adding)
+	if _adding:
+		_resident[_batch_id] = true
+	_batch_id = &""
+
+
 func remove_target(target: Interactable) -> void:
+	if target and target.removable:
+		_unregister(target)
+
+
+func _unregister(target: Interactable) -> void:
 	if not _targets.has(target):
 		return
 	var cells := _targets[target]
@@ -112,15 +212,20 @@ func remove_target(target: Interactable) -> void:
 
 
 func add_actor_at(start: Location, allow_overlap := false) -> InteractionController:
-	if not surface or not surface.contains(start):
+	var layer := surfaces.layer_for(start) if surfaces else -1
+	if layer < 0:
 		return null
-	return add_actor(start.tile, allow_overlap)
+	return _place_actor(start.tile, allow_overlap, layer)
 
 
 func add_actor(start := Vector2i.ZERO, allow_overlap := false) -> InteractionController:
-	if _closed or not grid or not grid.bounds.has_point(start) or (not allow_overlap and _occupancy.occupied(start)):
+	return _place_actor(start, allow_overlap, 0)
+
+
+func _place_actor(start: Vector2i, allow_overlap: bool, layer: int) -> InteractionController:
+	if _closed or not grid or not grid.has_floor(start, layer) or (not allow_overlap and _occupancy.occupied(start, layer)):
 		return null
-	var actor := InteractionController.new(GridWalk.new(grid, start, _occupancy), _targets, surface)
+	var actor := InteractionController.new(GridWalk.new(grid, start, _occupancy, layer), _targets, surface, surfaces)
 	_actors[actor] = true
 	_tick_order = NO_ACTORS
 	return actor
@@ -158,20 +263,32 @@ func has_target(target: Interactable) -> bool:
 
 
 func pick_at(location: Location) -> WorldPick:
-	if not grid or not surface.contains(location) or not grid.bounds.has_point(location.tile):
+	var layer := surfaces.layer_for(location) if surfaces else -1
+	if not grid or layer < 0 or not grid.is_loaded(location.tile, layer):
 		return null
+	if layer > 0:
+		return WorldPick.new(surfaces.surface_at(layer), location.tile, grid.has_floor(location.tile, layer))
 	return pick(location.tile)
 
 
 func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
-	if _closed or not grid or (hit and not has_target(hit)):
+	if _closed or not grid:
 		return null
 	if hit:
+		if not has_target(hit):
+			return null
+		# An overhanging model can be hit beyond its owning region.
 		tile = hit.nearest_cell(tile)
+		if not grid.is_loaded(tile):
+			return null
 		if hit.primary_action().is_empty():
 			hit = null
+	elif grid.tile_state(tile) == GridGraph.TileState.UNLOADED:
+		return null
 	var selection := WorldPick.new(surface, tile, grid.has_floor(tile), hit)
 	for candidate: Interactable in _at.get(tile, []):
+		if not grid.is_target_loaded(candidate):
+			continue
 		if candidate != hit:
 			selection.targets.append(candidate)
 		if candidate.claims_floor():
@@ -182,8 +299,9 @@ func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
 
 
 func advance(delta: float) -> void:
-	if _closed:
+	if _closed or _busy:
 		return
+	_busy = true
 	# Signals can change membership during either phase. Keep this tick's
 	# order stable while door checks see changes to occupancy immediately.
 	var actors := _actor_snapshot()
@@ -193,3 +311,4 @@ func advance(delta: float) -> void:
 				_active.erase(target)
 	for actor in actors:
 		actor.advance(delta)
+	_busy = false

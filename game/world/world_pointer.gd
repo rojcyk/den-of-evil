@@ -33,6 +33,11 @@ func cancel() -> void:
 	_target = null
 
 
+func cancel_region(rect: Rect2i) -> void:
+	if _target and _target.uses_region(rect):
+		cancel()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return

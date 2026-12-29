@@ -18,9 +18,15 @@ Commands do not wait for an OSRS-style 600 ms action cycle. Movement speed, atta
 
 ## Destinations and actions
 
-For a ground command, walk to the selected tile if reachable. If an actor, solid object or wall blocks it, choose the reachable tile closest to it by straight-line distance between tile centers. Break ties with the shortest legal walk. When redirecting between centers, include the distance to finish or retrace the current step. Stay put if already at the closest tile.
+Walk to the selected tile on the selected floor if reachable. If an actor, solid object or wall blocks it, choose the closest reachable tile on that floor by straight-line X/Z distance. Only consider other floors if the requested floor is unreachable. Break ties with the shortest legal walk. When redirecting between centers, include the distance to finish or retrace the current step. Stay put if already at the closest tile.
+
+The [yard bridge](world.md#cross-the-bridge) connects to ground only at its two ramp ends. Each crossing is a cardinal step. Matching X/Z coordinates never allow a vertical shortcut. If both landings are occupied, selecting the deck from below can take the player only as far as the road underneath. Select the deck again when a landing clears.
 
 The destination marker shows where the player will stop. The optional [route line](settings-and-debug.md) traces the remaining steps to that tile. Both disappear on arrival. The game shows no warning when it selects the closest reachable tile. Clicking the sky or beyond the map leaves the current route intact.
+
+On the [east road](world.md#walk-the-east-road), a boundary between loaded regions behaves like any other tile edge. At the road's northwest corner, (32, 2) connects to (33, 2). A diagonal from (32, 1) to (33, 2) would cut across missing terrain at (33, 1), so the player must turn first.
+
+Clicking past the [visible horizon](graphics.md#streaming-horizon), on a tile with [detached navigation](architecture.md#regional-navigation) or on a wholly unavailable target leaves the current command intact. If the destination itself is loaded but a missing region cuts off the route, a ground command still chooses the closest reachable floor. Routes never cross a missing tile or cut its corner. Select the destination again after the region loads.
 
 For an [interaction](interactions.md), route to a position from which the action is valid. A player can stand on a dropped item but may need to stand beside a solid chest.
 

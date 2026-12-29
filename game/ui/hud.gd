@@ -18,6 +18,10 @@ signal settings_opened
 @onready var fps_counter: CheckButton = %FpsCounter
 @onready var route_line: CheckButton = %RouteLine
 @onready var actor_collision: CheckButton = %ActorCollision
+@onready var save_exit: Button = %SaveExit
+@onready var save_message: Label = %Message
+@onready var save_primary: Button = %SavePrimary
+@onready var save_secondary: Button = %SaveSecondary
 @onready var action_menu: ActionMenu = $ActionMenu
 @onready var action_hint: Label = $ActionHint
 @onready var items: InventoryView = $Items
@@ -32,7 +36,7 @@ func _ready() -> void:
 	_bind(fps_counter, "fps_counter", true)
 	_bind(route_line, "route_line", true)
 	actor_collision.visible = OS.is_debug_build()
-	$Settings/Rows/RouteDivider.visible = actor_collision.visible
+	$Settings/Rows/Options/RouteDivider.visible = actor_collision.visible
 	gear.toggled.connect(_set_open)
 	items.layout.left_edge = _window_left
 	items.opened.connect(action_menu.hide)
@@ -85,6 +89,9 @@ func covered_by_items(label: Label) -> bool:
 
 
 func _set_open(open: bool) -> void:
+	if not open and $Settings/Rows/SaveStatus.visible:
+		gear.set_pressed_no_signal(true)
+		return
 	items.visible = not open
 	if open:
 		action_menu.hide()
@@ -96,6 +103,33 @@ func _set_open(open: bool) -> void:
 	get_tree().paused = open
 
 
+func show_save_status(title: String, message: String, primary := "", secondary := "") -> void:
+	gear.disabled = true
+	%Close.hide()
+	$Settings/Rows/Header/Drag/Title.text = title
+	$Settings/Rows/Options.hide()
+	save_message.text = message
+	save_primary.text = primary
+	save_secondary.text = secondary
+	save_primary.visible = not primary.is_empty()
+	save_secondary.visible = not secondary.is_empty()
+	$Settings/Rows/SaveStatus.show()
+	gear.set_pressed_no_signal(true)
+	_set_open(true)
+
+
+func resume_game() -> void:
+	if not $Settings/Rows/SaveStatus.visible:
+		return
+	$Settings/Rows/SaveStatus.hide()
+	$Settings/Rows/Options.show()
+	$Settings/Rows/Header/Drag/Title.text = "Settings"
+	%Close.show()
+	gear.disabled = false
+	gear.set_pressed_no_signal(false)
+	_set_open(false)
+
+
 func _fit_settings() -> void:
 	if not panel.visible:
 		return
@@ -103,6 +137,8 @@ func _fit_settings() -> void:
 	var size := get_viewport().get_visible_rect().size
 	# Center on the viewport when the themed controls fit between equal margins.
 	var width := minf(roundf(size.x * 0.8), size.x - 2.0 * _window_left)
+	if $Settings/Rows/SaveStatus.visible:
+		width = maxf(width, minf(size.x - _window_left - 8.0, 248.0))
 	panel.size = Vector2(width, size.y - 32.0).min(panel.custom_maximum_size)
 	var origin := settings_header.preferred
 	if origin == Vector2.INF:
@@ -115,7 +151,8 @@ func _place_settings(origin: Vector2) -> void:
 
 
 func _close_settings() -> void:
-	gear.button_pressed = false
+	if not gear.disabled:
+		gear.button_pressed = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

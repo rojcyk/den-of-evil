@@ -25,14 +25,14 @@ class CountedGrid extends "res://game/world/grid_graph.gd":
 	func _init(passages: Dictionary[Vector2i, Door], walls: Dictionary = {}, cells: Dictionary = {}) -> void:
 		super(cells, passages, walls)
 
-	func reachable(start: Vector2i, footprint: ActorOccupancy.Footprint = null) -> Dictionary[Vector2i, bool]:
+	func reachable_cells(start: Vector3i, footprint: ActorOccupancy.Footprint = null) -> Dictionary[Vector3i, bool]:
 		reachability_scans += 1
-		return super.reachable(start, footprint)
+		return super.reachable_cells(start, footprint)
 
-	func path(start: Vector2i, goal: Vector2i, operating: Door = null,
-			through_locks := false, footprint: ActorOccupancy.Footprint = null) -> Array[Vector2i]:
+	func path_cells(start: Vector3i, goal: Vector3i, operating: Door = null,
+			through_locks := false, footprint: ActorOccupancy.Footprint = null) -> Array[Vector3i]:
 		path_requests += 1
-		return super.path(start, goal, operating, through_locks, footprint)
+		return super.path_cells(start, goal, operating, through_locks, footprint)
 
 	func _filter_neighbor(from_id: int, to_id: int) -> bool:
 		filter_checks += 1
@@ -298,7 +298,7 @@ func _check_yard_redirect() -> void:
 	var door: Door = yard.doors[STONE]
 	var chest := yard.chest
 	door.locked = true
-	var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+	var world := yard.create_simulation()
 	var actor := world.add_actor()
 	var messages: Array[String] = []
 	var examined: Array[Interactable] = []
@@ -635,7 +635,7 @@ func _check_actor_blocks_exit() -> void:
 func _check_actor_blocks_house_fallback() -> void:
 	var yard := Yard.new()
 	var door: Door = yard.doors[HOUSE]
-	var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+	var world := yard.create_simulation()
 	yard.free()
 	var blocker := world.add_actor(Vector2i(-4, 4))
 	var actor := world.add_actor(Vector2i(-4, 5))
@@ -648,7 +648,7 @@ func _check_actor_blocks_house_fallback() -> void:
 func _check_actor_blocks_entering_house() -> void:
 	var yard := Yard.new()
 	var door: Door = yard.doors[HOUSE]
-	var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+	var world := yard.create_simulation()
 	yard.free()
 	# The actors block two exits from the threshold. The open leaf blocks the third.
 	var rear := Vector2i(-4, 4)

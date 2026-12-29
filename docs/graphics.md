@@ -29,20 +29,50 @@ Use **Blender** to block out, model, shade, rig and animate 3D assets. Use **God
 
 ### Yard terrain
 
-1. Edit [terrain.blend](../art/blender/world/terrain.blend) and re-export it to [game/world/terrain.glb](../game/world/terrain.glb). Keep one mesh named `Terrain` with transforms applied and one indexed triangle surface.
-2. Keep the outer edges on half-integer tile boundaries. Sample one height every half tile along both axes, including the edges. The [current yard](world.md#playable-test-yard) has 131 × 131 samples. Split every quad along the same diagonal, from its minimum X and Z corner to its maximum X and Z corner in Godot coordinates.
-3. Keep mesh compression and LOD generation off. In Advanced Import Settings, enable **Generate Physics** on `Terrain` with a static body and triangle mesh shape for picking. The [import script](../game/world/import_terrain.gd) validates the mesh and stores the tile bounds and heights in the imported scene. No separate height file is needed. After changing only the import script, select `terrain.glb` and click **Reimport**.
+1. Edit each [region](world.md#walk-the-east-road) in Blender at its world coordinates. The sources are [terrain](../art/blender/world/terrain.blend), [toll_approach](../art/blender/world/toll_approach.blend), [toll_road](../art/blender/world/toll_road.blend) and [east_road](../art/blender/world/east_road.blend). Export each to the matching `.glb` under `game/world/`. Keep one mesh named `Terrain` with transforms applied and one indexed triangle surface.
+2. Keep the outer edges on half-integer tile boundaries. Sample one height every half tile along both axes, including the edges. The original yard has 131 × 131 samples and each road piece has 33 × 35. Match heights, normals and vertex colors along shared edges. Split every quad along the same diagonal, from its minimum X and Z corner to its maximum X and Z corner in Godot coordinates.
+3. Keep mesh compression and LOD generation off. In Advanced Import Settings, enable **Generate Physics** on `Terrain` with a static body and triangle mesh shape. Assign [import_terrain.gd](../game/world/import_terrain.gd) as the import script. After changing only the script, select all affected meshes and click **Reimport**.
 4. Check for import errors. Walk across slopes and click near each boundary. Verify the player, route line and destination marker follow the surface, and that walls, doorways and the chest sit level on their pads.
+
+The importer validates the triangle grid, stores tile bounds and full-precision sample heights in the scene and replaces the generated triangle shape with one native `HeightMapShape3D` on the static body. A quarter turn and uniform half-tile scale match Godot's heightmap diagonals to the original mesh. This avoids constructing a large triangle collision tree as regions load. Earlier triangle imports still work. Check `Terrain` and its collision in the imported scene after reimporting.
+
+Export the vertex color attribute as `COLOR_0`. RGB carries the ground color and alpha controls the [cart track](../game/world/grid.gdshader), with 1 preserving the original color and 0 giving full coverage. Enable `show_road` on the map definition to reveal it. [Toll Fork](world.md#try-the-second-layout) leaves it off. Check the joins with **Grid** both on and off.
+
+### Raised terrain
+
+Export [bridge.blend](../art/blender/world/bridge.blend) to [bridge.glb](../game/world/bridge.glb) with three sibling meshes. Use the same terrain import script and half-tile grid as the road. Keep the mesh names used by [picking](../game/main.gd).
+
+| Mesh | Import and role |
+| --- | --- |
+| `Terrain` | Generate static triangle physics. The importer bakes a native heightmap for the ramps and deck. The bridge has 3 × 27 samples, from Z = 3.5 to 16.5. Both ends meet the road at +1.50 and the span runs level at +4.00 from Z = 7.5 to 12.5. |
+| `Supports` | Generate static triangle physics and keep that shape. Fit the masonry inside the [blocked ground footprint](world.md#add-a-raised-surface). Picking samples just inside the hit face. |
+| `Structure` | Leave decorative beams and trim free of collision. |
+
+The map shares one [grid material](../game/world/grid.gdshader). Each `Terrain` mesh stores its own `surface_layer` instance uniform. Shared player, hover and destination layers limit contact shadows and highlights to the correct floor. The player's height and the route ribbon follow the terrain through the midpoint of each join.
+
+The [cutaway](../game/world/overpass.gdshaderinc) clears a small area above the player's head on elevated scenery and the route. Keep its projection and height threshold in sync with `Main._cutaway()`. A ray resumes just beyond a hidden face so another visible face on the same body can still be selected. Near mesh seams, matching hits on opposite sides of the pointer can recover a missed deck triangle. Check the [bridge](world.md#cross-the-bridge) at low, oblique and overhead angles after reimporting.
 
 ### Interactive models
 
 For the yard's static walls, pillars and rocks, enable **Generate Physics** in the mesh's advanced import settings with a static body and triangle mesh shape. This supplies the picking geometry. The grid still determines movement and which edges block passage. Leave decorative items such as the rope free of picking shapes so clicks reach the ground.
 
-[InteractableView](../game/world/interactable_view.gd) builds one triangle picking shape per immutable imported mesh and caches it on that mesh for the resource's lifetime. Instances share the shape. Each view retains its own collision nodes, transforms, visibility and animation, so opening one chest leaves the others unchanged.
+For chests, doors and [vault stairs](#vault-models), assign [import_interactable.gd](../game/world/import_interactable.gd) as the import script. It stores one triangle picking shape on each distinct mesh, including moving parts. [InteractableView](../game/world/interactable_view.gd) shares these shapes between instances and builds a missing shape once for older imports. Each view retains its own collision nodes, transforms, visibility and animation, so opening one chest leaves the others unchanged.
 
 Static props need no animation. The yard's animated views sample a non-looping `Open` clip on the model's `AnimationPlayer` using simulation progress, reversing it to close.
 
 The chest export has sibling meshes `Body` and `Lid`. The lid pivots at its hinge over 0.30 seconds. Both door exports have a `Leaf` mesh with a `Leaf/Lock` child and a 0.20-second swing. The lock is visible and pickable only while locked.
+
+### Vault models
+
+Export [watch_vault.blend](../art/blender/world/watch_vault.blend) to [watch_vault.glb](../game/world/watch_vault.glb) with the [terrain import settings](#yard-terrain). The flat 11 × 11 floor has 23 × 23 samples at Y = 0. Keep the walls, divider, chest and exit in the [map definition](../game/world/watch_vault.tres).
+
+Export [vault_west.blend](../art/blender/world/obstacles/vault_west.blend) and [vault_east.blend](../art/blender/world/obstacles/vault_east.blend) to the matching `.glb` files in `game/world/obstacles/`. Center each static arch on one tile with its front toward local +Z in Godot. Use the [interactive model importer](#interactive-models) so the gold caps are pickable. Each [link](world.md#link-a-dungeon) reuses the same model inside and out. Check that the single west cap and twin east caps remain visible above the player at a low camera angle and that tapping either east cap selects the stairs.
+
+### Streaming horizon
+
+The [shared fade](../game/world/horizon.gdshaderinc) uses horizontal distance from the interpolated player position. Terrain, grid lines, the route and painted props keep their colors through 22 tiles and blend into the environment background by 29 tiles. The boundary stays fixed during orbit, tilt and zoom. At and beyond 29 tiles the shaders discard fragments and world picking rejects hits. The [streaming margins](architecture.md#world-streaming) start loading the next region before it enters view.
+
+The terrain and [painted props](../game/world/paint.gdshaderinc) use Godot's spatial shader `FOG` output. The unshaded route mixes its tint directly. The map shares prop materials by roughness, culling mode and cutaway behavior. Keep the current matte vertex palette opaque, nonmetallic and untextured, with white albedo and color in `COLOR_0`. Other materials can retain their own shaders and need a separate fade check. Look west from (68, 9) and walk east past (69, 9) at maximum zoom out and a low camera angle. Check that the yard fades before its scenery leaves memory.
 
 ## Optional enhanced graphics
 

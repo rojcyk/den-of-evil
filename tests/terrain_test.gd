@@ -41,7 +41,9 @@ func _check_imported_terrain() -> void:
 	var ground := imported as Ground
 	_record(ground != null and ground.bounds == YARD_BOUNDS,
 		"The imported terrain declares the 65 by 65 yard footprint before entering the scene tree")
-	_record(_terrain_shape(imported) != null, "The imported terrain already carries static triangle collision")
+	var shape := _terrain_shape(imported)
+	_record(shape != null and shape.map_width == 131 and shape.map_depth == 131,
+		"The imported terrain already carries the baked half-tile heightmap collider")
 
 	if ground and ground.bounds == YARD_BOUNDS:
 		var matches := true
@@ -63,8 +65,8 @@ func _check_imported_terrain() -> void:
 func _check_yard_instances() -> void:
 	var first := YardScene.instantiate() as MapInstance
 	var second := YardScene.instantiate() as MapInstance
-	var first_ground := first.get_node("Ground") as Ground
-	var second_ground := second.get_node("Ground") as Ground
+	var first_ground := first.ground.regions[&"yard"]
+	var second_ground := second.ground.regions[&"yard"]
 	var first_shape := _terrain_shape(first_ground)
 	_record(first_shape != null and first_shape == _terrain_shape(second_ground),
 		"Two yard instances share the imported terrain collision resource")
@@ -83,17 +85,17 @@ func _check_yard_instances() -> void:
 	second.free()
 
 
-func _terrain_shape(terrain: Node) -> ConcavePolygonShape3D:
+func _terrain_shape(terrain: Node) -> HeightMapShape3D:
 	for shape: CollisionShape3D in terrain.find_children("*", "CollisionShape3D", true, false):
-		if shape.get_parent() is StaticBody3D and shape.shape is ConcavePolygonShape3D and not shape.disabled:
-			return shape.shape as ConcavePolygonShape3D
+		if shape.get_parent() is StaticBody3D and shape.shape is HeightMapShape3D and not shape.disabled:
+			return shape.shape as HeightMapShape3D
 	return null
 
 
 func _check_yard_spawn() -> void:
 	var yard := YardScene.instantiate() as MapInstance
-	var ground := yard.get_node("Ground") as Ground
-	var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets, ground.bounds)
+	var ground := yard.ground.regions[&"yard"]
+	var world := yard.create_simulation()
 	_record(yard.startup_error(world.grid).is_empty(), "The authored yard spawn passes validation")
 	for sample: Array in [
 		[ground.bounds.end, "outside the map"],
@@ -142,7 +144,7 @@ func _check_playable_yard() -> void:
 	await physics_frame
 	await process_frame
 
-	_record(game.yard.is_ancestor_of(game.ground) and game.ground.bounds == YARD_BOUNDS
+	_record(game.yard.is_ancestor_of(game.ground) and game.ground.regions[&"yard"].bounds == YARD_BOUNDS
 		and game.walk.tile == game.yard.spawn and game.world.grid.has_floor(Vector2i(32, 32))
 		and not game.world.grid.has_floor(Vector2i(33, 32)),
 		"The playable yard owns its terrain and supplies its spawn and map boundary")

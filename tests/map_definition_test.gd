@@ -2,7 +2,7 @@ extends SceneTree
 ## Run with Godot --headless --script res://tests/run.gd -- map_definition.
 
 const Main := preload("res://game/main.tscn")
-const YardScene := preload("res://game/world/test_yard.tscn")
+const Region := preload("res://game/world/map_region.gd")
 const Game := preload("res://game/main.gd")
 const MapInstance := preload("res://game/world/map_instance.gd")
 const Definition := preload("res://game/world/map_definition.gd")
@@ -10,7 +10,6 @@ const Placement := preload("res://game/world/map_placement.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
 const MapEntry := preload("res://game/world/map_file.gd")
 const Chest := preload("res://game/world/chest.gd")
-const World := preload("res://game/world/world_simulation.gd")
 const InputScript := preload("res://tests/viewport_input.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
 const Kind := Placement.Kind
@@ -180,7 +179,7 @@ func _check_identities() -> void:
 	road.perform(&"Lock")
 	_record(road.locked and not fresh_road.locked and road.contents.quantity_at(0) == 22
 		and fresh_road.contents.quantity_at(0) == 17, "Instances sharing one definition isolate chest state")
-	var world := World.new(original.cells, original.doors, original.walls, original.targets, original.ground.bounds)
+	var world := original.create_simulation()
 	world.remove_target(road)
 	_record(not original.targets_by_id.has(&"road_box") and not original.ids_by_target.has(road)
 		and not original.targets.has(road) and original.placements.has(&"road_box") and world.grid.has_floor(road.tile)
@@ -223,7 +222,7 @@ func _check_bad_layouts() -> void:
 	definition.map_id = &""
 	_reject(definition, "map needs an ID", "A map requires an explicit ID")
 	definition = _test_definition()
-	definition.terrain = YardScene
+	definition.regions[0].terrain_path = "res://game/world/test_yard.tscn"
 	_reject(definition, "imported terrain", "A map scene cannot be used as its own terrain")
 
 	definition = _test_definition()
@@ -251,7 +250,11 @@ func _reject(definition: Definition, message: String, description: String) -> vo
 func _test_definition() -> Definition:
 	var definition := Definition.new()
 	definition.map_id = &"fixture_map"
-	definition.terrain = load("res://game/world/terrain.glb")
+	var region := Region.new()
+	region.id = &"yard"
+	region.bounds = Rect2i(-32, -32, 65, 65)
+	region.terrain_path = "res://game/world/terrain.glb"
+	definition.regions = [region]
 	definition.spawn_id = &"entry"
 	definition.placements = [_placement(&"entry", Kind.ENTRANCE, Vector2i.ZERO)]
 	return definition

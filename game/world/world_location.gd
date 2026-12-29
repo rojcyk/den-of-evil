@@ -28,6 +28,43 @@ class Surface:
 		return location != null and location.surface != null and _ids == location.surface._ids
 
 
+## Shared by the map, simulation and actors. Matching IDs suffice on restore.
+## Gestures additionally require object identity to reject stale scene hits.
+class Surfaces:
+	var _ordered: Array[Surface] = []
+	var _indices: Dictionary[StringName, int] = {}
+
+	func _init(base: Surface, floors: Array = []) -> void:
+		_ordered.append(base)
+		_indices[base.surface_id] = 0
+		for i in range(1, floors.size()):
+			var id: StringName = floors[i].id
+			_indices[id] = i
+			_ordered.append(Surface.new(base.map_id, base.instance_id, id))
+
+	func get_surface(id: StringName) -> Surface:
+		return _ordered[_indices[id]] if _indices.has(id) else null
+
+	func surface_at(layer: int) -> Surface:
+		return _ordered[layer]
+
+	func layer_of(id: StringName) -> int:
+		return _indices.get(id, -1)
+
+	func at(layer: int, tile: Vector2i) -> WorldLocation:
+		return _ordered[layer].at(tile)
+
+	func layer_for(location: WorldLocation, require_live := false) -> int:
+		if not location or not location.surface:
+			return -1
+		var layer := layer_of(location.surface.surface_id)
+		if layer < 0 or not _ordered[layer].contains(location):
+			return -1
+		if require_live and _ordered[layer] != location.surface:
+			return -1
+		return layer
+
+
 var surface: Surface:
 	get: return _surface
 var tile: Vector2i:

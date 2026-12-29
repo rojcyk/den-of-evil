@@ -1,10 +1,9 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_game"]
 [ext_resource type="Script" path="res://game/world/world_manager.gd" id="2_manager"]
 [ext_resource type="PackedScene" path="res://game/characters/mannequin.tscn" id="3_figure"]
 [ext_resource type="Script" path="res://game/camera/orbit_camera.gd" id="4_camera"]
-[ext_resource type="PackedScene" path="res://game/world/test_yard.tscn" id="5_yard"]
 [ext_resource type="Script" path="res://game/world/route_line.gd" id="6_route"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://game/world/world_pointer.gd" id="9_pointer"]
@@ -30,8 +29,6 @@ light_energy = 0.62
 
 [node name="WorldManager" type="Node3D" parent="."]
 script = ExtResource("2_manager")
-
-[node name="Map" parent="WorldManager" instance=ExtResource("5_yard")]
 
 [node name="WorldPointer" type="Node" parent="."]
 script = ExtResource("9_pointer")

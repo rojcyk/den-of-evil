@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://game/characters/occlusion_outline.gdshader" id="1_outline"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_contour"]
+render_priority = 1
+shader = ExtResource("1_outline")
+
+[resource]
+next_pass = SubResource("ShaderMaterial_contour")
+transparency = 1
+shading_mode = 0
+depth_draw_mode = 2
+no_depth_test = true
+albedo_color = Color(1, 1, 1, 0)
+stencil_mode = 3
+stencil_flags = 2
+stencil_reference = 1

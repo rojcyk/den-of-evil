@@ -2,6 +2,7 @@ extends "res://game/world/item_container.gd"
 ## Only the front gives access to the lid and contents.
 
 const LID_TIME := 0.30
+const SLOTS := 8
 
 var is_open := false
 var progress := 0.0
@@ -11,12 +12,14 @@ var locked := false:
 			return
 		locked = value
 		title = "Locked chest" if locked else "Chest"
+		state_changed.emit()
 		actions_changed.emit()
 		changed.emit()
 
 
 func _init(cell: Vector2i, axis := Vector2i.DOWN) -> void:
-	super(cell, axis, "Chest", 8, &"Search", &"Close")
+	super(cell, axis, "Chest", SLOTS, &"Search", &"Close")
+	contents.committed.connect(state_changed.emit)
 	solid = true
 
 

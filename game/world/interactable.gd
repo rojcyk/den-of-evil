@@ -4,6 +4,9 @@ extends RefCounted
 
 signal changed
 signal actions_changed
+## Emit after committing a lasting change, before other observers can
+## replace the map. A pose update or a temporary action does not qualify.
+signal state_changed
 signal removed
 
 const SINGLE_CELL: Dictionary[Vector2i, bool] = {}
@@ -21,6 +24,8 @@ var tile: Vector2i
 var facing: Vector2i
 var center: Vector2
 var title: String
+## Fixed map features can retire with their region but cannot be destroyed.
+var removable := true
 # Only the default one-tile placement uses this flag.
 var solid := false
 var _footprint: Dictionary[Vector2i, bool] = SINGLE_CELL
@@ -111,6 +116,15 @@ func footprint_cells() -> Dictionary[Vector2i, bool]:
 	if _footprint.is_empty():
 		return {tile: solid}
 	return _footprint
+
+
+func uses_region(rect: Rect2i) -> bool:
+	if _footprint.is_empty():
+		return rect.has_point(tile)
+	for cell in _footprint:
+		if rect.has_point(cell):
+			return true
+	return false
 
 
 # Additional menu locations outside the owned footprint. These never block.

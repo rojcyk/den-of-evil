@@ -3,24 +3,31 @@ extends Resource
 ## Shared, authored data. Mutable objects belong to an individual MapInstance.
 
 const Placement := preload("res://game/world/map_placement.gd")
+const Region := preload("res://game/world/map_region.gd")
 enum Kind { SURFACE, DUNGEON }
 
 @export var map_id: StringName
 @export var kind: Kind
-## This layout describes one walkable surface, including its slopes.
+## The continuous base surface, including slopes. Regions can own other floors.
 @export var surface_id: StringName = &"ground"
-## Imported ground owns both the height samples and the playable bounds.
-@export var terrain: PackedScene
+@export var regions: Array[Region] = []
+## Reveal the cart track painted in the terrain's vertex alpha.
+@export var show_road := false
 ## ID of an entrance placement.
 @export var spawn_id: StringName
+## A direct dungeon preview needs an authored link to get back out.
+@export var preview_instance: StringName
 @export var placements: Array[Placement] = []
 
 
-func validation_error(bounds: Rect2i) -> String:
+func validation_error(coverage: Region.Index) -> String:
 	if String(map_id).strip_edges().is_empty() or kind < 0 or kind >= Kind.size():
 		return "A map needs an ID and a valid map kind."
 	if String(surface_id).strip_edges().is_empty():
 		return "A map needs a walkable surface ID."
+	for floor in coverage.floors:
+		if floor and floor.id == surface_id:
+			return "Duplicate base surface ID '%s'." % surface_id
 	var ids: Dictionary[StringName, bool] = {}
 	var has_spawn := false
 	for placement in placements:
@@ -29,9 +36,12 @@ func validation_error(bounds: Rect2i) -> String:
 		if ids.has(placement.id):
 			return "Duplicate placement or entrance ID '%s'." % placement.id
 		ids[placement.id] = true
-		var error := placement.validation_error(bounds)
+		var error := placement.validation_error(coverage.bounds)
 		if not error.is_empty():
 			return "%s: %s" % [placement.id, error]
+		var size := placement.size if placement.kind in [Placement.Kind.WALL, Placement.Kind.HOUSE] else Vector2i.ONE
+		if not coverage.covers(Rect2i(placement.tile, size)):
+			return "%s: footprint extends outside the map." % placement.id
 		if placement.id == spawn_id and placement.kind == Placement.Kind.ENTRANCE:
 			has_spawn = true
 	if not has_spawn:

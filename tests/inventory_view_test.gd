@@ -2,6 +2,7 @@ extends SceneTree
 ## Run with Godot --headless --path . --script res://tests/inventory_view_test.gd.
 
 const Game := preload("res://game/main.gd")
+const YardScene := preload("res://game/world/test_yard.tscn")
 const MainScene := preload("res://game/main.tscn")
 const HudItems := preload("res://game/ui/inventory_view.gd")
 const ViewportInput := preload("res://tests/viewport_input.gd")
@@ -819,7 +820,9 @@ func _mount(reset_preferences := true, alternate: Chest = null, supply: StorageF
 		DirAccess.remove_absolute(_settings_path)
 	root.size = DESKTOP
 	_game = MainScene.instantiate() as Game
-	var yard = _game.get_node("WorldManager/Map")
+	var yard = YardScene.instantiate()
+	yard.name = "Map"
+	_game.get_node("WorldManager").add_child(yard)
 	if alternate:
 		yard.targets.append(alternate)
 		yard.add_child(ChestView.new(alternate))

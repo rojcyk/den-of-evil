@@ -22,6 +22,11 @@ func _ready() -> void:
 	get_window().focus_exited.connect(hide)
 
 
+func cancel_region(rect: Rect2i) -> void:
+	if _pick and _pick.uses_region(rect):
+		hide()
+
+
 func show_for(selection: WorldPick, point: Vector2) -> void:
 	hide()
 	if selection.targets.is_empty():
@@ -77,6 +82,8 @@ func _choose(target: Interactable, action: StringName) -> void:
 
 
 func _walk() -> void:
+	if not visible or not _pick:
+		return
 	var location := _pick.location
 	hide()
 	ground_chosen.emit(location)

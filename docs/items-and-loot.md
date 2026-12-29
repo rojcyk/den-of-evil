@@ -19,7 +19,9 @@ Only the finger that pressed a stack can drag or drop it. Moving another finger 
 
 Drag either title bar to [move Inventory or Chest](settings-and-debug.md#window-positions). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
 
-**Current yard.** Closing or locking the chest preserves the contents of both containers. [Replacing the map](world.md#try-the-second-layout) closes the chest and keeps the player's bag. Returning creates a fresh chest with its starting contents and lock state. Restarting the game also resets the bag. The planned [Save and Exit](world-plan.md#save-and-exit) feature will restore the bag, chest contents and lock state together.
+**Keeping loot.** [Replacing the map](world.md#try-the-second-layout) or restarting after [Save and Exit](settings-and-debug.md#save-and-exit) closes the lid and ends access. The bag and chest keep their exact slots together, even for stacks above a newly reduced stack limit. To check, use **Take All** on the fresh yard chest, close and lock it, then save and restart. The bag should hold 100 coins and the chest should still be locked. Unlock and open it to confirm that it stayed empty.
+
+The [west and east vaults](world.md#visit-the-watch-vaults) each start with 61 coins. Both use the same player bag. Deposits, withdrawals and locks affect only the chest you used. Returning to an empty vault chest leaves it empty.
 
 Coins are the only playable item. Purchasing extra bags to expand capacity is a future option. Ground pickups, drops and equipment are outside the current yard.
 

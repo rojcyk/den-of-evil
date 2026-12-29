@@ -22,7 +22,7 @@ Character collision has a [debug override](settings-and-debug.md). It does not c
 
 ## Actors sharing a map
 
-An actor holds its current tile. Starting a step also reserves the destination and, for a diagonal, both tiles beside the crossing. These reservations stay in place through a reversal or cancellation until the actor reaches a tile center. Removing the actor releases them immediately.
+An actor holds its current tile. Starting a step also reserves the destination and, for a diagonal, both tiles beside the crossing. A step onto a [bridge ramp](world.md#cross-the-bridge) reserves the ground landing and the ramp tile on their respective floors. These reservations stay in place through a reversal or cancellation until the actor reaches a tile center. Removing the actor releases them immediately.
 
 Actors take turns in registration order within each simulation tick. If two actors try to enter the same free tile, the first to start the step claims it. The other actor tries a detour or stops safely. Actors cannot swap places through each other or cut a corner through a moving character. A blocked interaction needs a valid approach before it can run.
 
@@ -53,6 +53,8 @@ An arch can own five tiles in a row. Its two pillars block movement while its th
 [Author the footprint](architecture.md#object-footprints) and designated [interaction positions](interactions.md) in local coordinates. Placing the object facing any cardinal direction rotates both around its anchor. A chest opens from the front. A wide object can allow several approaches.
 
 Hover feedback follows the selected tile. Selecting a part of the model that overhangs its footprint uses the nearest covered tile. By default, the actor faces the nearest part of the object on arrival and action feedback appears there.
+
+A target spanning [regions](architecture.md#regional-navigation) remains usable from either loaded side. Resolve an overhanging hit to its nearest covered tile first, then require that tile to be loaded. A hole at an object's anchor does not count toward its footprint. The actor must also reach a loaded approach before the action can run.
 
 The current footprint rules support blocked and passable tiles. A seat that allows entry only while sitting would need an additional rule.
 

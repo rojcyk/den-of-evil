@@ -6,9 +6,25 @@ Separate player-facing preferences from developer diagnostics. The core settings
 
 The player can switch between walking and running during play. Graphics and audio options belong to player-facing settings when those features are available. The character collision override is a debug tool.
 
-**Only opening Settings pauses gameplay.** Use the gear at the bottom of the left menu to open Settings. This modal dialog starts centered when space permits. Moving it keeps the game paused and the gear accessible. Clicking or tapping the dimmed backdrop does nothing. While Settings is open, movement, enemies, attacks and gameplay timers stop. Use the gear, × or Escape to close Settings and resume play along the same route.
+Use the gear at the bottom of the left menu to open **Settings**. This modal dialog starts centered when space permits. Moving it keeps the game paused and the gear accessible. Clicking or tapping the dimmed backdrop does nothing. While Settings is open, movement, enemies, attacks and gameplay timers stop. Use the gear, × or Escape to close Settings and resume play along the same route.
 
 Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
+
+## Save and Exit
+
+Choose **Save and Exit** in Settings. Closing the desktop game window during play starts the same save. The game finishes any accepted transfer, cancels an unfinished drag and shows progress in the movable Settings window. Repeated close requests and Escape cannot skip the save.
+
+- **Success.** The desktop game exits. On iOS, wait for **Game saved**, then close the app yourself or choose **Return to game** to keep playing.
+- **Save failed.** The session stays paused and the previous save remains available. Resolve the problem and choose **Retry**, or choose **Return to game** to keep playing with your current changes. If nearby terrain is unavailable, you can walk back to a loaded area and save there.
+- **Restart.** Even if a region was loading or unloading during the save, you resume at the last tile center reached with the surrounding area ready. Routes and open chest access end. There is no gameplay autosave. Forcing the app to stop can lose changes since the last successful save.
+
+Saving while approaching or waiting at [vault stairs](world.md#visit-the-watch-vaults) keeps you on the departure map. After restarting, select the stairs again to travel. Saving after the switch keeps you at your destination. Entering or leaving a vault alone does not save the game.
+
+If a save was interrupted, damaged or incompatible, check the message before continuing. **Recover save** loads a verified alternative and can roll back recent progress. If no usable save exists, **Start new game** begins fresh and keeps the existing files. **Retry** checks again after a read or folder error. On desktop, **Quit** or closing the window at a load prompt leaves the files untouched.
+
+If **Cannot start** appears, the starting map failed to load. After repairing the map files, choose **Retry** to start again.
+
+Display preferences and window positions save separately as you change them. Recovering a [game checkpoint](architecture.md#checkpoint-storage-and-recovery) leaves those preferences alone.
 
 ## Window positions
 

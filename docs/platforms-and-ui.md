@@ -18,7 +18,7 @@ Edit [default_theme.tres](../game/ui/theme/default_theme.tres) in Godot's Theme 
 | --- | --- |
 | Window background, border and corners | The `panel` StyleBox shared by `WindowFrame` and `InventoryPanel`. Settings, the action menu, Inventory and Chest all use this frame without a drop shadow. |
 | Window headings | `WindowTitle` for the standard size and `AccentLabel` for the shared gold text. Narrow item panels use `CompactWindowTitle` and `SmallWindowTitle`. |
-| Buttons | `ToolbarButton` for the gear and backpack frames, `SettingsButton` for gear icon colors, `WindowClose` for the Settings, Inventory and Chest close buttons and `PrimaryButton` for Take All. |
+| Buttons | `ToolbarButton` for the gear, backpack and secondary actions, `SettingsButton` for gear icon colors, `WindowClose` for window close buttons and `PrimaryButton` for Take All, Save and Exit and primary recovery actions. |
 | Settings switches | `SettingSwitch` for the full-row CheckButton style, font size and checked and unchecked icons. The icons are embedded DPITexture resources so the project Theme loads before the first asset import. |
 | Inventory slots, highlights and stack counts | The custom styles, colors and font sizes on `InventoryPanel`. |
 
@@ -42,4 +42,5 @@ Drag the title bar with the mouse or one finger. A window may cover the characte
 
 - On each desktop platform, resize from a small narrow window to a wide window and back. Check the camera center, tile selection, action menu and walk/run toggle.
 - On iOS, rotate in both directions while moving, with a context menu open and with Settings open. Check the control positions and resume behavior.
+- At 320 × 568 and 568 × 320, check [Save and Exit](settings-and-debug.md#save-and-exit) and recovery while paused. Keep the whole message and all actions visible beside the left menu. The Settings frame limits its own size without passing its desktop width to the wrapping label. On iOS, check **Return to game** after saving and confirm that load prompts omit **Quit**.
 - Compare the same action on the same target across layouts. Differences in available screen space must not change its range or outcome.

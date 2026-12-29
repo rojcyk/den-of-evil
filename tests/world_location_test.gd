@@ -160,7 +160,7 @@ func _check_foreign_picks() -> void:
 	var passable := Chest.new(Vector2i(2, 2))
 	passable.solid = false
 	var foreign := World.new(other_map.cells, other_map.doors, other_map.walls, [passable],
-		other_map.ground.bounds, other_map.surface)
+		other_map.ground.bounds, other_map.surface, other_map.ground.coverage)
 	var pointer := _game.get_node("WorldPointer") as Pointer
 	var local_picker := pointer.pick
 	var picks: Array[WorldPick] = []

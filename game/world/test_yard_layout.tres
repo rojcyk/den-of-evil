@@ -2,7 +2,41 @@
 
 [ext_resource type="Script" path="res://game/world/map_definition.gd" id="1_map"]
 [ext_resource type="Script" path="res://game/world/map_placement.gd" id="2_placement"]
-[ext_resource type="PackedScene" path="res://game/world/terrain.glb" id="3_floor"]
+[ext_resource type="Script" path="res://game/world/map_region.gd" id="3_region"]
+[ext_resource type="Script" path="res://game/world/map_surface.gd" id="4_surface"]
+
+[sub_resource type="Resource" id="Region_yard"]
+script = ExtResource("3_region")
+id = &"yard"
+bounds = Rect2i(-32, -32, 65, 65)
+terrain_path = "res://game/world/terrain.glb"
+
+[sub_resource type="Resource" id="Region_toll_approach"]
+script = ExtResource("3_region")
+id = &"toll_approach"
+bounds = Rect2i(33, 2, 16, 17)
+terrain_path = "res://game/world/toll_approach.glb"
+
+[sub_resource type="Resource" id="Surface_bridge"]
+script = ExtResource("4_surface")
+id = &"bridge"
+bounds = Rect2i(58, 4, 1, 13)
+terrain_path = "res://game/world/bridge.glb"
+joins = Dictionary[Vector2i, Vector2i]({Vector2i(58, 4): Vector2i(58, 3), Vector2i(58, 16): Vector2i(58, 17)})
+supports = Array[Vector2i]([Vector2i(58, 4), Vector2i(58, 5), Vector2i(58, 6), Vector2i(58, 7), Vector2i(58, 13), Vector2i(58, 14), Vector2i(58, 15), Vector2i(58, 16)])
+
+[sub_resource type="Resource" id="Region_toll_road"]
+script = ExtResource("3_region")
+id = &"toll_road"
+bounds = Rect2i(49, 2, 16, 17)
+terrain_path = "res://game/world/toll_road.glb"
+surfaces = Array[ExtResource("4_surface")]([SubResource("Surface_bridge")])
+
+[sub_resource type="Resource" id="Region_east_road"]
+script = ExtResource("3_region")
+id = &"east_road"
+bounds = Rect2i(65, 2, 16, 17)
+terrain_path = "res://game/world/east_road.glb"
 
 [sub_resource type="Resource" id="Placement_crossroads"]
 script = ExtResource("2_placement")
@@ -119,9 +153,57 @@ kind = 8
 tile = Vector2i(-5, 2)
 offset = Vector2(-0.32, -0.3)
 
+[sub_resource type="Resource" id="Placement_tollhouse"]
+script = ExtResource("2_placement")
+id = &"tollhouse"
+kind = 2
+tile = Vector2i(46, 7)
+size = Vector2i(6, 5)
+
+[sub_resource type="Resource" id="Placement_tollhouse_west"]
+script = ExtResource("2_placement")
+id = &"tollhouse_west"
+kind = 4
+tile = Vector2i(46, 9)
+facing = 3
+
+[sub_resource type="Resource" id="Placement_tollhouse_east"]
+script = ExtResource("2_placement")
+id = &"tollhouse_east"
+kind = 4
+tile = Vector2i(51, 9)
+facing = 1
+
+[sub_resource type="Resource" id="Placement_west_vault"]
+script = ExtResource("2_placement")
+id = &"west_vault"
+kind = 9
+tile = Vector2i(40, 7)
+facing = 2
+
+[sub_resource type="Resource" id="Placement_west_return"]
+script = ExtResource("2_placement")
+id = &"west_return"
+kind = 0
+tile = Vector2i(40, 8)
+
+[sub_resource type="Resource" id="Placement_east_vault"]
+script = ExtResource("2_placement")
+id = &"east_vault"
+kind = 9
+tile = Vector2i(71, 7)
+facing = 2
+
+[sub_resource type="Resource" id="Placement_east_return"]
+script = ExtResource("2_placement")
+id = &"east_return"
+kind = 0
+tile = Vector2i(71, 8)
+
 [resource]
 script = ExtResource("1_map")
 map_id = &"test_yard"
-terrain = ExtResource("3_floor")
+regions = Array[ExtResource("3_region")]([SubResource("Region_yard"), SubResource("Region_toll_approach"), SubResource("Region_toll_road"), SubResource("Region_east_road")])
+show_road = true
 spawn_id = &"crossroads"
-placements = Array[ExtResource("2_placement")]([SubResource("Placement_crossroads"), SubResource("Placement_west_wing"), SubResource("Placement_east_wing"), SubResource("Placement_cross_wall"), SubResource("Placement_north_wall"), SubResource("Placement_south_wall"), SubResource("Placement_west_wall"), SubResource("Placement_east_wall"), SubResource("Placement_stone_door"), SubResource("Placement_house"), SubResource("Placement_house_door"), SubResource("Placement_west_pillar"), SubResource("Placement_east_pillar"), SubResource("Placement_east_rock"), SubResource("Placement_road_rock"), SubResource("Placement_courtyard_chest"), SubResource("Placement_house_rope")])
+placements = Array[ExtResource("2_placement")]([SubResource("Placement_crossroads"), SubResource("Placement_west_wing"), SubResource("Placement_east_wing"), SubResource("Placement_cross_wall"), SubResource("Placement_north_wall"), SubResource("Placement_south_wall"), SubResource("Placement_west_wall"), SubResource("Placement_east_wall"), SubResource("Placement_stone_door"), SubResource("Placement_house"), SubResource("Placement_house_door"), SubResource("Placement_west_pillar"), SubResource("Placement_east_pillar"), SubResource("Placement_east_rock"), SubResource("Placement_road_rock"), SubResource("Placement_courtyard_chest"), SubResource("Placement_house_rope"), SubResource("Placement_tollhouse"), SubResource("Placement_tollhouse_west"), SubResource("Placement_tollhouse_east"), SubResource("Placement_west_vault"), SubResource("Placement_west_return"), SubResource("Placement_east_vault"), SubResource("Placement_east_return")])

@@ -3,6 +3,7 @@ extends SceneTree
 
 const Actor := preload("res://game/world/interaction_controller.gd")
 const Game := preload("res://game/main.gd")
+const YardScene := preload("res://game/world/test_yard.tscn")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractableView := preload("res://game/world/interactable_view.gd")
 const MainScene := preload("res://game/main.tscn")
@@ -295,7 +296,10 @@ func _check_viewport_feedback() -> void:
 	var game := MainScene.instantiate() as Game
 	var settings_path := "user://den-of-evil-footprint-test-%d-%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	game.get_node("HUD").settings_path = settings_path
-	game.get_node("WorldManager/Map").targets.append(target)
+	var yard = YardScene.instantiate()
+	yard.name = "Map"
+	yard.targets.append(target)
+	game.get_node("WorldManager").add_child(yard)
 	root.size = Vector2i(1056, 672)
 	root.add_child(game)
 	game.camera._orbit(Vector2(230, 520))

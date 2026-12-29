@@ -96,7 +96,8 @@ icon_alignment = 1
 
 [node name="Settings" type="PanelContainer" parent="."]
 visible = false
-custom_maximum_size = Vector2(620, 316)
+custom_maximum_size = Vector2(620, 340)
+propagate_maximum_size = false
 mouse_filter = 0
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"WindowFrame"
@@ -109,6 +110,7 @@ theme_type_variation = &"SettingsRows"
 layout_mode = 2
 
 [node name="Drag" type="Control" parent="Settings/Rows/Header"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_force_pass_scroll_events = false
@@ -133,52 +135,89 @@ theme_type_variation = &"WindowClose"
 text = "×"
 
 [node name="Divider" type="HSeparator" parent="Settings/Rows"]
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 
-[node name="Grid" type="CheckButton" parent="Settings/Rows"]
+[node name="Options" type="VBoxContainer" parent="Settings/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"SettingsRows"
+
+[node name="Grid" type="CheckButton" parent="Settings/Rows/Options"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_vertical = 3
 tooltip_text = "Show grid lines"
 theme_type_variation = &"SettingSwitch"
 text = "Grid"
 
-[node name="GridDivider" type="HSeparator" parent="Settings/Rows"]
+[node name="GridDivider" type="HSeparator" parent="Settings/Rows/Options"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="FpsCounter" type="CheckButton" parent="Settings/Rows"]
+[node name="FpsCounter" type="CheckButton" parent="Settings/Rows/Options"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
 text = "FPS counter"
 
-[node name="FpsDivider" type="HSeparator" parent="Settings/Rows"]
+[node name="FpsDivider" type="HSeparator" parent="Settings/Rows/Options"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="RouteLine" type="CheckButton" parent="Settings/Rows"]
+[node name="RouteLine" type="CheckButton" parent="Settings/Rows/Options"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
 text = "Route line"
 
-[node name="RouteDivider" type="HSeparator" parent="Settings/Rows"]
+[node name="RouteDivider" type="HSeparator" parent="Settings/Rows/Options"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="ActorCollision" type="CheckButton" parent="Settings/Rows"]
+[node name="ActorCollision" type="CheckButton" parent="Settings/Rows/Options"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_vertical = 3
 tooltip_text = "Turn off to walk through other characters for this session"
 theme_type_variation = &"SettingSwitch"
 button_pressed = true
 text = "Actor collision"
+
+[node name="SaveExit" type="Button" parent="Settings/Rows/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Save and Exit"
+
+[node name="SaveStatus" type="VBoxContainer" parent="Settings/Rows"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Message" type="Label" parent="Settings/Rows/SaveStatus"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="SavePrimary" type="Button" parent="Settings/Rows/SaveStatus"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+
+[node name="SaveSecondary" type="Button" parent="Settings/Rows/SaveStatus"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"ToolbarButton"

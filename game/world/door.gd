@@ -86,6 +86,7 @@ func perform(action: StringName) -> Result:
 		&"Lock", &"Unlock":
 			_locked = action == &"Lock"
 			title = "Locked door" if locked else "Door"
+	state_changed.emit()
 	# An unlocked stone door can always be crossed. Its swing only affects
 	# the wait at the threshold. An edge door also changes the route.
 	if is_edge or action in [&"Lock", &"Unlock"]:

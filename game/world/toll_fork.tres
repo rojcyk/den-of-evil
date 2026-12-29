@@ -2,7 +2,13 @@
 
 [ext_resource type="Script" path="res://game/world/map_definition.gd" id="1_map"]
 [ext_resource type="Script" path="res://game/world/map_placement.gd" id="2_placement"]
-[ext_resource type="PackedScene" path="res://game/world/terrain.glb" id="3_floor"]
+[ext_resource type="Script" path="res://game/world/map_region.gd" id="3_region"]
+
+[sub_resource type="Resource" id="Region_yard"]
+script = ExtResource("3_region")
+id = &"yard"
+bounds = Rect2i(-32, -32, 65, 65)
+terrain_path = "res://game/world/terrain.glb"
 
 [sub_resource type="Resource" id="Placement_south_road"]
 script = ExtResource("2_placement")
@@ -48,6 +54,6 @@ starting_coins = 43
 [resource]
 script = ExtResource("1_map")
 map_id = &"toll_fork"
-terrain = ExtResource("3_floor")
+regions = Array[ExtResource("3_region")]([SubResource("Region_yard")])
 spawn_id = &"south_road"
 placements = Array[ExtResource("2_placement")]([SubResource("Placement_south_road"), SubResource("Placement_north_road"), SubResource("Placement_divider"), SubResource("Placement_fork_pillar"), SubResource("Placement_road_box"), SubResource("Placement_toll_box")])

@@ -13,17 +13,18 @@ var _shapes: Dictionary[MeshInstance3D, CollisionShape3D] = {}
 func _init(state: Interactable, scene: PackedScene) -> void:
 	target = state
 	model = scene.instantiate()
+	# Stage picking shapes and paintable geometry together off-tree.
+	add_child(model)
 	position = Vector3(state.center.x, 0, state.center.y)
 	rotation.y = atan2(state.facing.x, state.facing.y)
-
-
-func _ready() -> void:
-	add_child(model)
 	for visual: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
 		var collider := CollisionShape3D.new()
 		collider.shape = _picking_shape(visual.mesh)
 		add_child(collider)
 		_shapes[visual] = collider
+
+
+func _ready() -> void:
 	target.changed.connect(_sync)
 	target.removed.connect(queue_free)
 	_sync()
@@ -50,6 +51,10 @@ func _pose(clip: StringName, progress: float) -> void:
 
 
 func _sync() -> void:
+	# A retained target can change after its map leaves the tree but before
+	# deferred deletion disconnects this view.
+	if not is_inside_tree():
+		return
 	_apply_state()
 	for visual in _shapes:
 		_shapes[visual].disabled = not visual.visible

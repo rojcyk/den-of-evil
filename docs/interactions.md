@@ -33,7 +33,7 @@ These are design examples. The [test yard](#test-yard) has its own set of availa
 | --- | --- |
 | Open | Pass through and continue. |
 | Closed and unlocked | Open automatically and continue without an extra command. |
-| Locked | Approach the door and stop on the near side. The player must unlock it before crossing. |
+| Locked | Use an open route around the door if available. Otherwise stop on the near side until the player unlocks it and issues a new command. |
 
 The same rules apply when approaching an object beyond the door. A player cannot open a chest through a locked door. A particular lock's requirements belong to the [world content](world.md).
 
@@ -49,4 +49,12 @@ The chest starts closed and unlocked. Right-click or press and hold the closed c
 
 Right-click or press and hold a target to see its current actions. When targets overlap, the menu identifies each object's actions. **Walk here** selects the floor where available. Opening the menu leaves the world running. [Settings](settings-and-debug.md#player-controls-and-pause) pauses both movement and object animations.
 
-Both doors start closed and unlocked. Click or tap a door to open or close it from either side. Select the floor beyond it to walk through. From outside the courtyard, choose **Lock** on the closed stone door, then select the chest. The player stops at the door. Choose **Unlock** and select the chest again. Neither lock requires a key in the yard.
+Doors start closed and unlocked. Click or tap a door to open or close it from either side. Select the floor beyond it to walk through. From outside the courtyard, choose **Lock** on the closed stone door, then select the chest. The player stops at the door. Choose **Unlock** and select the chest again. Yard locks require no key. On the [east road](world.md#walk-the-east-road), a locked tollhouse door leaves a route around the building.
+
+## Vault stairs
+
+The [vault arches](world.md#visit-the-watch-vaults) block one tile each. On the road their only action is **Enter**. Inside it is **Exit**. Click or tap to perform it, or right-click or hold to open the menu. Releasing a hold leaves the choice to you. Only the player can travel.
+
+The destination starts loading as you approach the front of the stairs. If you reach them first, you wait there briefly. Repeated taps on the same stairs keep the trip in progress. You can still cancel by choosing another destination or action, even if the new action fails. Settings pauses the approach and prevents travel until you resume.
+
+If the destination cannot load, **Travel unavailable** leaves you at the departure point with your bag. Select the stairs again to retry. Once you arrive, held touches, menus and commands from the previous map expire. Leaving requires another explicit action.

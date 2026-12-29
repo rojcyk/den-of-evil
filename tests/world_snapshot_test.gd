@@ -1,0 +1,354 @@
+extends SceneTree
+## Run with godot --headless --script res://tests/run.gd -- world_snapshot.
+
+const Game := preload("res://game/main.gd")
+const Main := preload("res://game/main.tscn")
+const Chest := preload("res://game/world/chest.gd")
+const Door := preload("res://game/world/door.gd")
+const Items := preload("res://game/items/catalog.gd")
+const SuiteResult := preload("res://tests/suite_result.gd")
+const YARD := &"test_yard"
+const FORK := &"toll_fork"
+const COINS := &"coins"
+const STONE := &"stone_door"
+const EDGE := &"house_door"
+const ROAD_BOX := &"road_box"
+const FORK_TILE := Vector2i(0, 1)
+const EXTRA_SLOT := 6
+const CHILD_TIMEOUT_MS := 20000
+
+var _game: Game
+var _folder: String
+var _passing := 0
+var _failing := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() == 2 and args[0] in ["write", "read"]:
+		_folder = args[1]
+		await _run_workload(args[0])
+	else:
+		_folder = ProjectSettings.globalize_path("user://snapshot-test-%d-%d" % [
+			OS.get_process_id(), Time.get_ticks_usec()])
+		var storage := DirAccess.make_dir_absolute(_folder) == OK \
+			and DirAccess.make_dir_absolute(_folder.path_join("write")) == OK \
+			and DirAccess.make_dir_absolute(_folder.path_join("read")) == OK
+		if _record(storage, "Create isolated checkpoint and settings paths for the two processes"):
+			if _run_child("write"):
+				_run_child("read")
+		_clean()
+	print("World snapshot tests: %d passed, %d failed" % [_passing, _failing])
+	quit(1 if _failing else 0)
+
+
+func _run_child(role: String) -> bool:
+	var path := _folder.path_join(role).path_join("run.log")
+	var args := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--log-file", path, "--fixed-fps", "60", "--quit-after", "10000",
+		"--script", get_script().resource_path, "--", role, _folder])
+	var pid := OS.create_process(OS.get_executable_path(), args)
+	if not _record(pid > 0, "Start a separate process to %s the checkpoint" % role):
+		return false
+	var deadline := Time.get_ticks_msec() + CHILD_TIMEOUT_MS
+	while OS.is_process_running(pid) and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(10)
+	var timed_out := OS.is_process_running(pid)
+	if timed_out:
+		OS.kill(pid)
+	var code := -1 if timed_out else OS.get_process_exit_code(pid)
+	var log := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	var result := SuiteResult.new(log, code)
+	for raw in log.split("\n", false):
+		var line := raw.strip_edges()
+		if line.begins_with("PASS ") or line.begins_with("FAIL "):
+			_record(line.begins_with("PASS "), line.substr(5))
+		elif line.begins_with("ERROR:") or line.begins_with("SCRIPT ERROR:"):
+			print("Child %s diagnostic: %s" % [role, line])
+	return _record(not timed_out and result.error.is_empty(), "The checkpoint %s process exits cleanly (%s)" % [
+		role, "timeout" if timed_out else result.error if not result.error.is_empty() else "exit 0"])
+
+
+func _clean() -> void:
+	for file in ["checkpoint.doe", "expected.bin", "truncated.doe", "damaged.doe",
+			"write/run.log", "read/run.log", "write/settings.cfg", "read/settings.cfg"]:
+		var path := _folder.path_join(file)
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	for directory in ["write", "read", ""]:
+		var path := _folder.path_join(directory)
+		if DirAccess.dir_exists_absolute(path):
+			DirAccess.remove_absolute(path)
+
+
+func _run_workload(role: String) -> void:
+	_game = Main.instantiate() as Game
+	_game.get_node("HUD").settings_path = _folder.path_join(role).path_join("settings.cfg")
+	root.add_child(_game)
+	current_scene = _game
+	if role == "write":
+		_write_checkpoint()
+	else:
+		_read_checkpoint()
+	current_scene = null
+	_game.queue_free()
+	for frame in 3:
+		await process_frame
+	_game = null
+
+
+func _write_checkpoint() -> void:
+	var manager := _game.manager
+	var bag := _game.items.bag
+	var chest := _game.yard.chest
+	var stone := _game.yard.targets_by_id[STONE] as Door
+	if not _record(_open(chest) and _game.items.take_all() == 100, "Loot all 100 coins in the yard"):
+		return
+	chest.perform(&"Close")
+	chest.locked = true
+	stone.perform(&"Close")
+	stone.locked = true
+	_game.world.remove_target(_game.yard.targets_by_id[EDGE])
+	if not _record(chest.locked and stone.locked and not _game.yard.targets_by_id.has(EDGE)
+			and manager.replace_map(FORK).is_empty(), "Leave a locked empty chest, a locked door and a removed door in the unloaded yard"):
+		return
+	var roadside := _game.yard.targets_by_id[ROAD_BOX] as Chest
+	if not _record(_open(roadside), "Open the roadside chest at Toll Fork"):
+		return
+	var observations: Array[Dictionary] = []
+	bag.changed.connect(func() -> void: observations.append(manager.snapshot()), CONNECT_ONE_SHOT)
+	var moved := _game.items.transfer(roadside.contents, 0, bag, EXTRA_SLOT)
+	_record(moved == 17 and observations.size() == 1 and observations[0] == manager.snapshot()
+		and roadside.contents.used() == 0 and bag.quantity_at(EXTRA_SLOT) == 17,
+		"A transfer listener captures the bag deposit and emptied chest together")
+	_game.actor.move_to(Vector2i(0, 3))
+	manager.advance(1.0 / 60.0)
+	var checkpoint := manager.snapshot()
+	if not _record(not checkpoint.is_empty() and _game.walk.is_moving() and _game.walk.tile == FORK_TILE
+			and _game.walk.position != Vector2(FORK_TILE) and checkpoint.location[3] == FORK_TILE,
+			"A mid-step snapshot captures the last standing tile"):
+		return
+	# Mutating the captured values must never modify the live session.
+	var expected := checkpoint.duplicate(true)
+	checkpoint.bag[0][1] = 900
+	checkpoint.changes[[FORK, &""]][ROAD_BOX].slots[0] = [COINS, 4]
+	_record(manager.snapshot() == expected, "Captured bag and object values are detached from live state")
+	var path := _folder.path_join("checkpoint.doe")
+	var error := manager.write_snapshot(path)
+	if not _record(error.is_empty(), "Write the verified versioned checkpoint to a new file"):
+		return
+	var bytes := FileAccess.get_file_as_bytes(path)
+	bag.add(COINS, 1)
+	_record(not manager.write_snapshot(path).is_empty() and FileAccess.get_file_as_bytes(path) == bytes,
+		"Writing again cannot replace the existing checkpoint")
+	var file := FileAccess.open(_folder.path_join("expected.bin"), FileAccess.WRITE)
+	if not _record(file != null, "Open a test-only file for the writer's expected state"):
+		return
+	_record(file.store_var({"checkpoint": expected, "writer": OS.get_process_id()}),
+		"Record the exact location and state for verification in the new process")
+	file.close()
+
+
+func _read_checkpoint() -> void:
+	var file := FileAccess.open(_folder.path_join("expected.bin"), FileAccess.READ)
+	if not _record(file != null, "The read process can read the writer's expectation"):
+		return
+	var evidence: Variant = file.get_var(false)
+	file.close()
+	if not _record(evidence is Dictionary and evidence.writer != OS.get_process_id(),
+			"The reader has a different process ID from the writer"):
+		return
+	var expected: Dictionary = evidence.checkpoint
+	var manager := _game.manager
+	var bag := _game.items.bag
+	var previous_actor := _game.actor
+	var previous_world := _game.world
+	var previous_chest := _game.yard.chest
+	if not _record(bag.used() == 0 and _game.yard.definition.map_id == YARD and _open(previous_chest),
+			"The reader starts a fresh game with active access to a different chest"):
+		return
+	var path := _folder.path_join("checkpoint.doe")
+	var before := manager.snapshot()
+	var notifications: Array[bool] = []
+	var watch := func() -> void: notifications.append(true)
+	manager.map_changed.connect(watch)
+	bag.changed.connect(watch)
+	_record(manager.load_snapshot(path, true).is_empty() and manager.snapshot() == before
+		and _game.actor == previous_actor and _game.world == previous_world
+		and _game.items.container == previous_chest and notifications.is_empty(),
+		"Validation alone preserves the live session and emits no changes")
+	manager.map_changed.disconnect(watch)
+	bag.changed.disconnect(watch)
+
+	var initial_limit: int = Items.items[COINS].stack_limit
+	Items.items[COINS].stack_limit = 50
+	var success := _restore_once(path, expected)
+	Items.items[COINS].stack_limit = initial_limit
+	if not success:
+		return
+	_record(_game.items.bag == bag and bag.used() == 2 and bag.quantity_at(0) == 100
+		and bag.quantity_at(EXTRA_SLOT) == 17 and not _game.items.container
+		and not _game.hud.items.container.visible and not _game.walk.is_moving()
+		and _game.walk.position == Vector2(FORK_TILE) and not _game.route.visible,
+		"Restore keeps exact sparse slots and old quantities after a lower stack limit, with no old interaction or route")
+	var roadside := _game.yard.targets_by_id[ROAD_BOX] as Chest
+	_record(roadside.contents.used() == 0 and not roadside.is_open,
+		"The saved Toll Fork chest stays empty and its transient lid state resets")
+	var stale := _game.world.pick(Vector2i(0, 3))
+	var stale_actor := _game.actor
+	bag.add(COINS, 1)
+	roadside.contents.add(COINS, 5)
+	if not _record(_open(roadside), "The live game can change its bag and reopen the saved chest between restores"):
+		return
+	_game.actor.move_to(Vector2i(0, 3))
+	if not _record(_game.walk.is_moving() and _restore_once(path, expected), "Rereading the same file yields the same exact checkpoint"):
+		return
+	_game._select(stale, Vector2.ZERO, false)
+	_record(stale.location.key() == _game.world.surface.at(stale.tile).key() and not _game.walk.is_moving()
+		and stale_actor != _game.actor and not _game.items.container and not _game.hud.items.container.visible,
+		"A pick from the prior load is rejected even when its logical location matches")
+	_game._select(_game.world.pick(stale.tile), Vector2.ZERO, false)
+	_record(_game.walk.is_moving(), "A ground pick from the newly restored map still works")
+	if not _record(manager.replace_map(YARD).is_empty(), "Return to the yard that was unloaded when saving"):
+		return
+	var stone := _game.yard.targets_by_id[STONE] as Door
+	_record(_game.yard.chest.contents.used() == 0 and _game.yard.chest.locked and stone.locked
+		and not _game.yard.targets_by_id.has(EDGE) and _game.world.grid.connected(Vector2i(-3, 4), Vector2i(-2, 4)),
+		"The unloaded yard restores the empty locked chest, locked stone door and permanently removed edge door")
+	var saved_yard := manager.snapshot()
+	stone.locked = false
+	_game.yard.chest.locked = false
+	if _record(_open(_game.yard.chest), "Have open chest access before testing failed restores"):
+		_check_rejections(path, saved_yard)
+
+
+func _restore_once(path: String, expected: Dictionary) -> bool:
+	var manager := _game.manager
+	var bag := _game.items.bag
+	var events: Array[String] = []
+	var coherent: Array[bool] = []
+	var see_map := func() -> void:
+		events.append("map")
+		coherent.append(bag.snapshot() == expected.bag and _game.actor.location.key() == expected.location)
+	var see_bag := func() -> void:
+		events.append("bag")
+		coherent.append(manager.snapshot().is_empty() and not manager.restore(expected).is_empty()
+			and _game.ground == _game.yard.ground and _game.walk == _game.actor.walk
+			and bag.snapshot() == expected.bag and _game.actor.location.key() == expected.location)
+	manager.map_changed.connect(see_map)
+	bag.changed.connect(see_bag)
+	var error := manager.load_snapshot(path)
+	manager.map_changed.disconnect(see_map)
+	bag.changed.disconnect(see_bag)
+	_record(events == ["map", "bag"] and coherent == [true, true],
+		"Publish the complete map and bag once in order, and reject nested snapshot operations")
+	return _record(error.is_empty() and _game.manager.snapshot() == expected
+			and manager.get_child_count() == 1 and _game.world._actors.size() == 1,
+			"Load all four location fields, all saved values, one map and one player exactly")
+
+
+func _check_rejections(path: String, good: Dictionary) -> void:
+	var manager := _game.manager
+	var actor := _game.actor
+	var world := _game.world
+	var session := _game.items
+	var bag := session.bag
+	var chest := session.container
+	var before := manager.snapshot()
+	var notifications: Array[bool] = []
+	var watch := func() -> void: notifications.append(true)
+	manager.map_changed.connect(watch)
+	bag.changed.connect(watch)
+	var world_records := manager.changes.snapshot()
+	manager.changes.remove([YARD, &""], &"absent")
+	manager.changes.remove([YARD], EDGE)
+	manager.changes.remove([String(YARD), &""], EDGE)
+	manager.changes.remove([YARD, &"wrong_instance"], EDGE)
+	manager.changes.remove([YARD, &""], &"crossroads")
+	_record(manager.changes.snapshot() == world_records, "An invalid removal by ID cannot poison the save journal")
+
+	var bad := good.duplicate(true)
+	bad.version += 1
+	_reject(bad, "Reject an unsupported checkpoint version")
+	bad = good.duplicate(true)
+	bad.erase("bag")
+	_reject(bad, "Reject a missing inventory")
+	bad = good.duplicate(true)
+	bad.bag[0] = [&"unknown_item", 1]
+	_reject(bad, "Reject an unknown item")
+	bad.bag[0] = [COINS, -1]
+	_reject(bad, "Reject a negative quantity")
+	for index in 3:
+		bad = good.duplicate(true)
+		bad.location[index] = &" " if index == 1 else &"unknown_id"
+		_reject(bad, "Reject an invalid map, instance or surface ID at index %d" % index)
+	for tile in [Vector2i(-200, 0), Vector2i(0, -6), Vector2i(1, -3), Vector2i(3, -1)]:
+		bad = good.duplicate(true)
+		bad.location[3] = tile
+		_reject(bad, "Reject a blocked or absent standing tile at %s" % tile)
+	bad = good.duplicate(true)
+	bad.changes[[FORK, &""]][ROAD_BOX].slots[0] = [COINS, "not a count"]
+	_reject(bad, "Reject invalid slots in an unloaded map")
+	bad = good.duplicate(true)
+	bad.changes[[FORK, &""]][&"removed_from_catalog"] = bad.changes[[FORK, &""]][ROAD_BOX]
+	_reject(bad, "Reject an unknown placement in an unloaded map")
+	bad = good.duplicate(true)
+	bad.changes[[YARD, &""]][STONE].is_open = true
+	_reject(bad, "Reject a door marked open and locked")
+
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var damaged := bytes.duplicate()
+	damaged[damaged.size() - 1] = damaged[damaged.size() - 1] ^ 1
+	var corrupt_path := _folder.path_join("damaged.doe")
+	var truncated_path := _folder.path_join("truncated.doe")
+	_record(_write_bytes(corrupt_path, damaged) and not manager.load_snapshot(corrupt_path).is_empty(),
+		"Reject a checkpoint with damaged contents")
+	_record(_write_bytes(truncated_path, bytes.slice(0, bytes.size() - 1))
+		and not manager.load_snapshot(truncated_path).is_empty(),
+		"Reject a truncated checkpoint")
+	_record(not manager.load_snapshot(_folder.path_join("missing.doe")).is_empty(),
+		"Report a missing checkpoint safely")
+	_record(FileAccess.get_file_as_bytes(path) == bytes and manager.snapshot() == before
+		and _game.actor == actor and _game.world == world and _game.items == session
+		and session.bag == bag and session.container == chest and _game.hud.items.container.visible
+		and notifications.is_empty(),
+		"Rejected data and files leave the original checkpoint, live world, bag and open access untouched")
+	manager.map_changed.disconnect(watch)
+	bag.changed.disconnect(watch)
+
+
+func _reject(data: Dictionary, label: String) -> void:
+	_record(not _game.manager.restore(data).is_empty(), label)
+
+
+func _write_bytes(path: String, bytes: PackedByteArray) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		return false
+	var stored := file.store_buffer(bytes)
+	file.close()
+	return stored
+
+
+func _open(chest: Chest) -> bool:
+	if not chest or not _game.actor.interact(chest, &"Open"):
+		return false
+	for tick in 240:
+		_game.manager.advance(1.0 / 60.0)
+		if _game.items.container == chest:
+			return true
+	return false
+
+
+func _record(passed: bool, label: String) -> bool:
+	if passed:
+		_passing += 1
+		print("PASS ", label)
+	else:
+		_failing += 1
+		printerr("FAIL ", label)
+	return passed

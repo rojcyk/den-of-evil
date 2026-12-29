@@ -2,7 +2,7 @@ class_name MapPlacement
 extends Resource
 ## One authored object, structure or entrance. Tile coordinates are in world X/Z.
 
-enum Kind { ENTRANCE, WALL, HOUSE, STONE_DOOR, EDGE_DOOR, CHEST, PILLAR, ROCK, ROPE }
+enum Kind { ENTRANCE, WALL, HOUSE, STONE_DOOR, EDGE_DOOR, CHEST, PILLAR, ROCK, ROPE, STAIRS }
 enum Facing { NORTH, EAST, SOUTH, WEST }
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
@@ -10,7 +10,7 @@ const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN,
 @export var id: StringName
 @export var kind: Kind
 @export var tile: Vector2i
-## Doors and chests. Edge doors face outward from their house.
+## Doors, chests and stairs. Edge doors face outward from their house.
 @export var facing: Facing = Facing.SOUTH
 ## Wall or house footprint, extending from tile toward positive X and Z.
 @export var size := Vector2i.ONE

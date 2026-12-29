@@ -4,6 +4,7 @@ extends Node3D
 
 const SAMPLE_SPACING := 0.5
 
+var layer := 0
 @export var grid: ShaderMaterial
 @export_storage var heights: PackedFloat32Array
 @export_storage var bounds: Rect2i:
@@ -20,6 +21,7 @@ var _last_cell: Vector2i
 
 func _ready() -> void:
 	$Terrain.material_override = grid
+	$Terrain.set_instance_shader_parameter(&"surface_layer", layer)
 
 
 func height_at(point: Vector2) -> float:

@@ -26,6 +26,7 @@ func _init(actor: Actor = null) -> void:
 func attach(actor: Actor) -> void:
 	assert(not _actor, "Remove the previous actor before attaching another.")
 	_actor = actor
+	_actor.active_access = _held_container
 	_actor.resolved.connect(_on_result)
 	_actor.removed.connect(_detach, CONNECT_ONE_SHOT)
 
@@ -55,6 +56,12 @@ func _set_container(target: ItemContainer) -> void:
 		_container.actions_changed.connect(check_access)
 		_container.removed.connect(check_access)
 	container_changed.emit()
+
+
+func _held_container() -> ItemContainer:
+	# A departure can be redirected before the next access check. Pin the
+	# target until that check actually revokes the session's access.
+	return _container
 
 
 func check_access() -> ItemContainer:

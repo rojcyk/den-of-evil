@@ -13,6 +13,8 @@ func _post_import(scene: Node) -> Object:
 	var shape := shapes[0] as CollisionShape3D if shapes.size() == 1 else null
 	if not shape or shape.disabled or not shape.get_parent() is StaticBody3D or not shape.shape is ConcavePolygonShape3D:
 		return _reject("Enable Generate Physics with a static triangle mesh on Terrain.")
+	if not shape.transform.is_equal_approx(Transform3D.IDENTITY):
+		return _reject("Apply transforms to Terrain before generating collision.")
 	var mesh := terrain.mesh as ArrayMesh
 	if not mesh or mesh.get_surface_count() != 1 or mesh.surface_get_primitive_type(0) != Mesh.PRIMITIVE_TRIANGLES:
 		return _reject("Export Terrain as one triangulated surface.")
@@ -64,6 +66,22 @@ func _post_import(scene: Node) -> Object:
 		covered[a] |= half
 
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A regular heightmap avoids rebuilding a full concave triangle tree
+	# when the physics server receives an imported region. Godot splits
+	# each quad on the opposite diagonal, so turn local +X toward world -Z.
+	var baked := HeightMapShape3D.new()
+	baked.map_width = cells.y + 1
+	baked.map_depth = cells.x + 1
+	var samples := PackedFloat32Array()
+	samples.resize(heights.size())
+	for x in cells.x + 1:
+		for z in cells.y + 1:
+			samples[x * (cells.y + 1) + cells.y - z] = heights[z * stride + x] / Ground.SAMPLE_SPACING
+	baked.map_data = samples
+	var center := origin + size * 0.5
+	var basis := Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT).scaled(Vector3.ONE * Ground.SAMPLE_SPACING)
+	shape.shape = baked
+	shape.transform = Transform3D(basis, Vector3(center.x, 0, center.y))
 	scene.set_script(Ground)
 	var ground := scene as Ground
 	ground.bounds = Rect2i(Vector2i(first.round()), Vector2i(size.round()))

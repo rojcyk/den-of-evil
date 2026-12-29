@@ -68,7 +68,8 @@ func _run() -> void:
 func _check_wall_fallbacks() -> void:
 	var yard := Yard.new()
 	var door: Door = yard.doors[THRESHOLD]
-	var world := World.new(yard.cells, yard.doors, yard.walls)
+	var world := World.new(yard.cells, yard.doors, yard.walls, [],
+		yard.ground.bounds, yard.surface, yard.ground.coverage)
 	var actor := world.add_actor()
 	var walk := actor.walk
 	actor.move_to(NEAR)
@@ -129,7 +130,8 @@ func _check_wall_fallbacks() -> void:
 func _check_stale_action() -> void:
 	var yard := Yard.new()
 	var door: Door = yard.doors[THRESHOLD]
-	var world := World.new(yard.cells, yard.doors, yard.walls)
+	var world := World.new(yard.cells, yard.doors, yard.walls, [],
+		yard.ground.bounds, yard.surface, yard.ground.coverage)
 	var actor := world.add_actor()
 	var walk := actor.walk
 	var refused: Array[String] = []
@@ -196,7 +198,8 @@ func _check_house_locks() -> void:
 	var yard := Yard.new()
 	var original: Door = yard.doors[THRESHOLD]
 	var house: Door = yard.doors[HOUSE_INSIDE]
-	var world := World.new(yard.cells, yard.doors, yard.walls)
+	var world := World.new(yard.cells, yard.doors, yard.walls, [],
+		yard.ground.bounds, yard.surface, yard.ground.coverage)
 	var actor := world.add_actor()
 	var walk := actor.walk
 	var notices: Array[Door] = []
@@ -289,7 +292,8 @@ func _leaf_links_match(graph: Graph, links: Array, direct: bool) -> bool:
 func _check_house_swing_walk() -> void:
 	var yard := Yard.new()
 	var house: Door = yard.doors[HOUSE_INSIDE]
-	var world := World.new(yard.cells, yard.doors, yard.walls)
+	var world := World.new(yard.cells, yard.doors, yard.walls, [],
+		yard.ground.bounds, yard.surface, yard.ground.coverage)
 	var actor := world.add_actor()
 	var walk := actor.walk
 	actor.move_to(HOUSE_SOUTH)
@@ -351,7 +355,7 @@ func _wait_through_swing(world: World, walk: Walk, house: Door, safe: Vector2i) 
 func _check_door_geometry() -> void:
 	await _mount_game()
 	var standard_neighbors: Array[Vector2i] = []
-	for node in _game.yard.get_children():
+	for node in _game.yard.find_children("*", "Node3D", true, false):
 		if node is Node3D and node.scene_file_path == STANDARD_WALL:
 			var tile := Vector2i(roundi(node.position.x), roundi(node.position.z))
 			if tile == THRESHOLD + Vector2i.LEFT or tile == THRESHOLD + Vector2i.RIGHT:
@@ -368,6 +372,27 @@ func _check_door_geometry() -> void:
 	var house_depth := _measure_door(house_view)
 	_record(stone_depth.is_equal_approx(house_depth) and stone_depth.x > stone_depth.y and stone_depth.y > 0.0,
 		"Both closed leaves match in crown and trim depth, measured %s and %s" % [stone_depth, house_depth])
+	_check_shared_door_leaf(stone_view)
+	_check_shared_door_leaf(house_view)
+
+
+func _check_shared_door_leaf(view: DoorView) -> void:
+	var original := view.target as Door
+	var other := DoorView.new(Door.new(original.tile + Vector2i(12, 0), original.facing, original.is_edge))
+	_game.yard.add_child(other)
+	var first := view._shapes[view.model.get_node("Leaf") as MeshInstance3D]
+	var second := other._shapes[other.model.get_node("Leaf") as MeshInstance3D]
+	var initial := first.transform
+	var fixed := second.transform
+	original.perform(&"Open")
+	original.advance(1.0)
+	_record(first != second and first.shape == second.shape and first.shape != null
+		and not first.transform.is_equal_approx(initial) and second.transform.is_equal_approx(fixed),
+		"Each %s leaf shares the imported shape but follows only its own animation" % [
+			"house door" if original.is_edge else "stone door"])
+	original.perform(&"Close")
+	original.advance(1.0)
+	other.queue_free()
 
 
 func _measure_door(view: DoorView) -> Vector2:
@@ -737,7 +762,7 @@ func _level_room(room: Rect2i) -> bool:
 
 
 func _view_for(door: Door) -> DoorView:
-	for node in _game.yard.get_children():
+	for node in _game.yard.find_children("*", "Node3D", true, false):
 		if node is DoorView and node.target == door:
 			return node
 	return null

@@ -7,6 +7,9 @@ const ItemDefinition := preload("res://game/items/item_definition.gd")
 const AUTO := -1
 
 signal changed
+## Internal state owners commit both endpoints before a changed listener
+## can request a save or leave the map during a deposit.
+signal committed
 
 class Stack:
 	var item: StringName
@@ -46,10 +49,45 @@ func definition_at(index: int) -> ItemDefinition:
 	return _items.get(item_at(index))
 
 
+func snapshot() -> Array:
+	var slots := []
+	slots.resize(capacity)
+	for i in capacity:
+		if _slots[i]:
+			slots[i] = [_slots[i].item, _slots[i].quantity]
+	return slots
+
+
+static func valid_slots(slots: Variant, size: int, items := Catalog.items) -> bool:
+	if not slots is Array or slots.size() != size:
+		return false
+	for slot in slots:
+		if slot == null:
+			continue
+		if not slot is Array or slot.size() != 2 or not slot[0] is StringName \
+				or not items.has(slot[0]) or not slot[1] is int or slot[1] <= 0:
+			return false
+	return true
+
+
+func restore(slots: Array, before_changed := Callable()) -> bool:
+	if not valid_slots(slots, capacity, _items):
+		return false
+	# Preserve exact slots and previously legal quantities after a limit change.
+	for i in capacity:
+		_slots[i] = Stack.new(slots[i][0], slots[i][1]) if slots[i] != null else null
+	committed.emit()
+	if before_changed.is_valid():
+		before_changed.call()
+	changed.emit()
+	return true
+
+
 # Initial contents and later rewards use the same stacking rules as a transfer.
 func add(item: StringName, quantity: int) -> int:
 	var placed := _place(item, quantity, AUTO)
 	if placed > 0:
+		committed.emit()
 		changed.emit()
 	return placed
 
@@ -87,6 +125,9 @@ func _move_stack(index: int, destination, slot: int) -> int:
 
 
 func _notify_transfer(destination) -> void:
+	committed.emit()
+	if destination != self:
+		destination.committed.emit()
 	changed.emit()
 	if destination != self:
 		destination.changed.emit()

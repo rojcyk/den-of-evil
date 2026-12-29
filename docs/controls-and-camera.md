@@ -8,7 +8,7 @@ The working bindings follow the Old School RuneScape interaction model. The same
 
 | Intent | Desktop | iOS |
 | --- | --- | --- |
-| Move to a tile | Left click on the ground | Tap the ground |
+| Move to a tile | Left click the visible floor | Tap the visible floor |
 | Perform a target's default action | Left click the target | Tap the target |
 | Show contextual actions | Right click | Long press |
 | Open or close [Inventory](items-and-loot.md#inventory-and-chest-contents) | Click the backpack | Tap the backpack |
@@ -31,9 +31,13 @@ Keep the player centered as the character moves. The camera can orbit continuous
 
 On desktop, drag up with the middle mouse button or hold Up to lower the camera to 22.5° above the ground. Drag down or hold Down to raise it to 90° directly overhead. You can still rotate the view while looking straight down. The perspective camera keeps the same focal length and zoom throughout the tilt. Scroll up to zoom in or down to zoom out. A larger window shows more of the world at the same scale.
 
+The [horizon](graphics.md#streaming-horizon) follows the player. At a shallow angle or wide zoom, distant ground and objects fade out between 22 and 29 tiles away. Zooming out leaves that distance unchanged. Click or tap closer ground to bring the next stretch of road into view.
+
 Distinguish a tap from a swipe, pinch or long press. For example, lifting a finger after orbiting the camera should not send the player walking. Choosing a menu action or pressing the run toggle should not also select the ground behind the UI.
 
 ## Selection feedback
+
+On the [yard bridge](world.md#cross-the-bridge), aim at the visible deck or the road below. Tilt the camera to separate them. Looking down from overhead, the opening around a player underneath the bridge lets you select the road. The hover highlight and destination marker each appear only on their own floor.
 
 Use subtle feedback for the destination and interactable targets, with hover feedback where a pointer is available. Touch users must be able to choose actions without hovering. The [Grid switch](settings-and-debug.md#display-switches) shows or hides grid lines without affecting hover feedback or the destination marker.
 

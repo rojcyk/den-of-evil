@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game/world/map_catalog.gd" id="1_catalog"]
 [ext_resource type="Script" path="res://game/world/map_file.gd" id="2_file"]
+[ext_resource type="Script" path="res://game/world/dungeon_link.gd" id="3_link"]
 
 [sub_resource type="Resource" id="Map_yard"]
 script = ExtResource("2_file")
@@ -13,7 +14,29 @@ script = ExtResource("2_file")
 map_id = &"toll_fork"
 path = "res://game/world/toll_fork.tres"
 
+[sub_resource type="Resource" id="Map_vault"]
+script = ExtResource("2_file")
+map_id = &"watch_vault"
+path = "res://game/world/watch_vault.tres"
+
+[sub_resource type="Resource" id="West"]
+script = ExtResource("3_link")
+surface_map = &"test_yard"
+return_id = &"west_return"
+dungeon_map = &"watch_vault"
+title = "West vault"
+model_path = "res://game/world/obstacles/vault_west.glb"
+
+[sub_resource type="Resource" id="East"]
+script = ExtResource("3_link")
+surface_map = &"test_yard"
+return_id = &"east_return"
+dungeon_map = &"watch_vault"
+title = "East vault"
+model_path = "res://game/world/obstacles/vault_east.glb"
+
 [resource]
 script = ExtResource("1_catalog")
 default_id = &"test_yard"
-maps = Array[ExtResource("2_file")]([SubResource("Map_yard"), SubResource("Map_fork")])
+maps = Array[ExtResource("2_file")]([SubResource("Map_yard"), SubResource("Map_fork"), SubResource("Map_vault")])
+dungeons = Dictionary[StringName, ExtResource("3_link")]({&"west_vault": SubResource("West"), &"east_vault": SubResource("East")})

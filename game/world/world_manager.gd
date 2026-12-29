@@ -4,22 +4,67 @@ extends Node3D
 
 const MapInstance := preload("res://game/world/map_instance.gd")
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
+const WorldChanges := preload("res://game/world/world_changes.gd")
+const Snapshot := preload("res://game/world/world_snapshot.gd")
 const PlayerSession := preload("res://game/world/player_session.gd")
 const Location := preload("res://game/world/world_location.gd")
+const GridGraph := preload("res://game/world/grid_graph.gd")
+const RegionStream := preload("res://game/world/region_stream.gd")
+const Passage := preload("res://game/world/passage.gd")
+const Interactable := preload("res://game/world/interactable.gd")
 
 signal map_changed
 
+class Arrival:
+	var stairs: Passage
+	var destination: StringName
+	var entrance: StringName
+	var map: MapInstance
+	var simulation: WorldSimulation
+	var stream: RegionStream
+
+	func _init(via: Passage, leaving: bool, changes: WorldChanges) -> void:
+		stairs = via
+		destination = via.link.surface_map if leaving else via.link.dungeon_map
+		var instance := Location.fresh_instance_id() if leaving else via.instance_id
+		map = MapInstance.new(null, instance, destination, changes, true)
+		if not map.load_error.is_empty():
+			return
+		entrance = via.link.return_id if leaving else map.definition.spawn_id
+		var arrival := map.entrance_location(entrance)
+		if not arrival or not map.can_stand(arrival.tile):
+			map.load_error = "Missing or blocked entrance '%s'." % entrance
+			return
+		var ids := map.ground.arrival_regions(arrival.tile)
+		var capacity := 0
+		for id in ids:
+			capacity += map.ground.coverage.nav_tiles[id]
+		simulation = map.create_simulation(capacity)
+		map.track_changes(changes)
+		stream = RegionStream.new(map, simulation)
+		stream.request_arrival(ids)
+
+
 var session := PlayerSession.new()
+var changes := WorldChanges.new()
 var active_map: MapInstance
 var world: WorldSimulation
 var _busy := false
+var _stream: RegionStream
+var _retired: Array[RegionStream] = []
+var _arrival: Arrival
 
 
 func start() -> String:
 	if _busy or active_map or not is_inside_tree():
 		return "Start the world once after it enters the tree."
 	_busy = true
-	var error := _install($Map, &"")
+	var candidate := get_node_or_null("Map") as MapInstance
+	if not candidate:
+		candidate = MapInstance.new(null, Location.fresh_instance_id(), &"", changes, true)
+	var error := _install(candidate, &"")
+	if not error.is_empty() and not candidate.get_parent():
+		candidate.free()
 	_busy = false
 	return error
 
@@ -30,7 +75,7 @@ func replace_map(map_id: StringName, entrance_id: StringName = &"") -> String:
 	if map_id.is_empty():
 		return "A destination needs a map ID."
 	_busy = true
-	var candidate := MapInstance.new(null, Location.fresh_instance_id(), map_id)
+	var candidate := MapInstance.new(null, Location.fresh_instance_id(), map_id, changes, true)
 	var error := _install(candidate, entrance_id)
 	if not error.is_empty():
 		candidate.free()
@@ -38,37 +83,178 @@ func replace_map(map_id: StringName, entrance_id: StringName = &"") -> String:
 	return error
 
 
-func _install(candidate: MapInstance, entrance_id: StringName) -> String:
+static func _can_stand(grid: GridGraph, tile: Vector2i, layer: int) -> bool:
+	var door = grid.doors.get(tile) if layer == 0 else null
+	return grid.has_floor(tile, layer) and (not door or not door.claims_floor())
+
+
+func snapshot() -> Dictionary:
+	if _busy or not world or not is_inside_tree() or not session.actor:
+		return {}
+	# The logical tile is the last committed center, including mid-step.
+	var location := session.actor.location
+	if not _can_stand(world.grid, location.tile, world.surfaces.layer_for(location)):
+		return {}
+	return {
+		"version": Snapshot.VERSION, "location": location.key().duplicate(),
+		"bag": session.items.bag.snapshot(), "changes": changes.snapshot(),
+		"return_point": active_map.dungeon_link.return_point() if active_map.dungeon_link else [],
+	}
+
+
+func write_snapshot(path: String) -> String:
+	var data := snapshot()
+	if data.is_empty():
+		return "Saving requires a safe standing tile between simulation ticks."
+	return Snapshot.write_new(path, data)
+
+
+func load_snapshot(path: String, check_only := false) -> String:
+	if _busy or not is_inside_tree():
+		return "Restoring requires an active world between simulation ticks."
+	var data := {}
+	var error := Snapshot.read(path, data)
+	return error if not error.is_empty() else restore(data, check_only)
+
+
+func verify_checkpoint(path: String, previous_arrival: Array = [], publishing := false) -> String:
+	# Commits validate the file and authored state. Checking a recovery
+	# candidate instead uses load_snapshot(path, true) to prove actual entry.
+	if _busy or not world or not is_inside_tree():
+		return "Cannot verify a checkpoint during a world change."
+	var data := {}
+	var error := Snapshot.read(path, data)
+	var saved := Snapshot.new()
+	if error.is_empty():
+		error = saved.decode(data, session.items.bag.capacity, MapInstance.MAPS)
+	if not error.is_empty():
+		return error
+	var location := saved.location
+	var candidate := MapInstance.new(null, location.surface.instance_id, location.surface.map_id, saved.changes, true)
+	error = candidate.load_error
+	if error.is_empty():
+		var layer := candidate.surfaces.layer_for(location)
+		if not candidate.can_stand(location.tile, layer):
+			error = "The arrival tile is blocked or outside the map."
+		elif publishing:
+			# Usually the entire visible area has already been proven usable.
+			# A slow or failed request near a seam needs a real preflight of
+			# that arrival before publication, never of any distant backup.
+			var ready := verified_arrival()
+			if ready.is_empty() or ready != candidate.arrival_signature(location):
+				if not candidate.load_arrival(location.tile, layer).is_empty():
+					error = "Nearby terrain is unavailable. Retry or return to game and move back."
+		elif not previous_arrival.is_empty() and previous_arrival != candidate.arrival_signature(location):
+			error = "The previous checkpoint's arrival area has changed."
+	candidate.free()
+	return error
+
+
+func verified_arrival() -> Array:
+	return active_map.arrival_signature(session.actor.location, true)
+
+
+func restore(data: Dictionary, check_only := false) -> String:
+	if _busy or not is_inside_tree():
+		return "Restoring requires an active world between simulation ticks."
+	_busy = true
+	var saved := Snapshot.new()
+	var error := saved.decode(data, session.items.bag.capacity, MapInstance.MAPS)
+	if error.is_empty():
+		var surface := saved.location.surface
+		var candidate := MapInstance.new(null, surface.instance_id, surface.map_id, saved.changes, true)
+		error = _install(candidate, &"", saved, check_only)
+		if check_only or not error.is_empty():
+			candidate.free()
+	_busy = false
+	return error
+
+
+func _install(candidate: MapInstance, entrance_id: StringName, saved: Snapshot = null,
+		check_only := false, trip: Arrival = null) -> String:
 	if not candidate.load_error.is_empty():
 		return candidate.load_error
+	var via := trip.stairs if trip else null
+	if via and ((active_map.dungeon_link and candidate.dungeon_link) \
+			or (not active_map.dungeon_link and candidate.dungeon_link != via.link)):
+		return "The passage does not match the destination."
 	if entrance_id.is_empty():
 		entrance_id = candidate.definition.spawn_id
-	var arrival := candidate.entrance_location(entrance_id)
+	var arrival := saved.location if saved else candidate.entrance_location(entrance_id)
 	if not arrival:
 		return "%s: unknown entrance '%s'." % [candidate.definition.map_id, entrance_id]
-	var next := WorldSimulation.new(candidate.cells, candidate.doors, candidate.walls,
-		candidate.targets, candidate.ground.bounds, candidate.surface)
+	var layer := candidate.surfaces.layer_for(arrival)
+	if layer < 0:
+		return "The saved location belongs to an unavailable surface."
+	var next: WorldSimulation
+	if trip:
+		next = trip.simulation
+		for id in candidate.ground.arrival_regions(arrival.tile):
+			if not next.grid.is_region_loaded(id) or not candidate.ground.ready_for(candidate.ground.entries[id]):
+				return "Arrival region '%s' is incomplete." % id
+	else:
+		var error := candidate.load_arrival(arrival.tile, layer)
+		if not error.is_empty():
+			return error
+		next = candidate.create_simulation()
 	if not next.placement_error.is_empty():
 		return next.placement_error
 	var problem := candidate.startup_error(next.grid)
 	if not problem.is_empty():
 		return problem
+	if not _can_stand(next.grid, arrival.tile, layer):
+		return "The arrival tile is blocked or outside the map."
 	var player := next.add_actor_at(arrival)
 	if not player:
 		return "%s: cannot enter at '%s'." % [candidate.definition.map_id, entrance_id]
-
+	if check_only:
+		next.shutdown()
+		return ""
+	if not trip:
+		_cancel_arrival()
+		candidate.track_changes(saved.changes if saved else changes)
+	if via:
+		# The destination is ready. Report the committed action before the
+		# departing controller disconnects from the persistent session.
+		session.actor.resolved.emit(via, via.action, Interactable.Result.new(true))
 	# Stage off-tree until both the map and its arrival tile are usable.
 	# Signals from teardown or activation must not start a second replacement.
 	if active_map:
+		_retire_stream()
+		active_map.track_changes(null)
 		world.shutdown()
-		remove_child(active_map)
-		active_map.queue_free()
+		if active_map:
+			var departing := active_map
+			remove_child(departing)
+			departing.queue_free()
+	elif not via and not candidate.get_parent() and has_node("Map"):
+		# A resumed checkpoint takes precedence over an embedded start map.
+		var initial := $Map
+		remove_child(initial)
+		initial.queue_free()
+	# Any of the departure signals above may have torn down this manager.
+	if not is_inside_tree() or (via and not active_map):
+		candidate.track_changes(null)
+		next.shutdown()
+		return "World closed during map replacement."
+	if not candidate.get_parent():
 		candidate.name = "Map"
 		add_child(candidate)
+	if saved:
+		changes = saved.changes
 	active_map = candidate
 	world = next
+	if active_map.streamed:
+		_stream = RegionStream.new(active_map, world)
+		active_map.streamer = _stream
 	session.attach(player)
-	map_changed.emit()
+	player.request_travel = _request_travel
+	if saved:
+		# The bag was validated and copied before teardown. Refresh map bindings
+		# with the new contents in place before notifying inventory observers.
+		session.items.bag.restore(saved.bag, map_changed.emit)
+	else:
+		map_changed.emit()
 	return ""
 
 
@@ -78,12 +264,94 @@ func advance(delta: float) -> void:
 	_busy = true
 	world.advance(delta)
 	session.items.check_access()
+	if _arrival and not get_tree().paused:
+		_finish_travel()
 	_busy = false
+
+
+func _request_travel(stairs: Passage) -> bool:
+	return _busy and active_map.ids_by_target.has(stairs)
+
+
+func _prepare_travel(frame_start: int) -> void:
+	var stairs := session.actor.passage if session.actor else null
+	if _arrival and _arrival.stairs != stairs:
+		_cancel_arrival()
+	if not stairs or not active_map.ids_by_target.has(stairs):
+		return
+	if not _arrival:
+		_arrival = Arrival.new(stairs, active_map.dungeon_link != null, changes)
+	if _arrival.stream and _arrival.stream.busy():
+		_arrival.stream.advance_arrival(frame_start)
+		_arrival.map.load_error = _arrival.stream.arrival_error
+
+
+func _finish_travel() -> void:
+	# Only a fixed tick can consume the action. While loading, the controller
+	# still owns the original target so any local redirect can replace it.
+	var trip := _arrival
+	if not session.actor or session.actor.passage != trip.stairs:
+		_cancel_arrival()
+		return
+	if trip.map.load_error.is_empty() and trip.stream.busy():
+		return
+	if not session.actor.take_passage(trip.stairs):
+		return
+	_arrival = null
+	var problem := _install(trip.map, trip.entrance, null, false, trip)
+	if not problem.is_empty():
+		_cancel_arrival(trip)
+		push_warning("Travel to '%s' failed: %s" % [trip.destination, problem])
+		if session.actor:
+			session.actor.resolved.emit(trip.stairs, trip.stairs.action, Interactable.Result.new(false, "Travel unavailable"))
+
+
+func _cancel_arrival(trip: Arrival = _arrival) -> void:
+	if not trip:
+		return
+	_arrival = null
+	if trip.stream:
+		_retire_stream(trip.stream)
+		trip.map.track_changes(null)
+		trip.simulation.shutdown()
+	trip.map.free()
+
+
+func stream() -> void:
+	if _busy or not world:
+		return
+	_busy = true
+	var frame_start := Time.get_ticks_usec()
+	for i in range(_retired.size() - 1, -1, -1):
+		if _retired[i].poll():
+			_retired.remove_at(i)
+	if _stream and session.actor:
+		_stream.advance(session.actor.location.tile)
+	if _arrival or (session.actor and session.actor.passage):
+		_prepare_travel(frame_start)
+	_busy = false
+
+
+func _retire_stream(streamer: RegionStream = _stream) -> void:
+	if streamer:
+		streamer.retire()
+		if not streamer.poll():
+			_retired.append(streamer)
+	if streamer == _stream:
+		_stream = null
 
 
 func _exit_tree() -> void:
 	_busy = true
+	_cancel_arrival()
+	_retire_stream()
+	# Only final shutdown may wait for a read. Replacement and traversal
+	# drain obsolete loads asynchronously on subsequent frames.
+	for retired in _retired:
+		retired.poll(true)
+	_retired.clear()
 	if world:
+		active_map.track_changes(null)
 		world.shutdown()
 	world = null
 	active_map = null

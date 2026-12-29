@@ -248,7 +248,7 @@ func _check_changed_lock() -> void:
 		var door: Door = yard.doors[STONE]
 		var chest: Chest = yard.chest
 		door.locked = true
-		var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+		var world := yard.create_simulation()
 		yard.free()
 		var actor := world.add_actor()
 		var results := Results.new()
@@ -341,7 +341,7 @@ func _check_occupied_passage() -> void:
 		var outside := HOUSE_OUTSIDE if edge else NEAR
 		var inside := HOUSE_SAFE if edge else FAR
 		var door: Door = yard.doors[threshold]
-		var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+		var world := yard.create_simulation()
 		var crossing := world.add_actor(outside)
 		var operator := world.add_actor(inside)
 		var results := Results.new()
@@ -654,7 +654,7 @@ func _check_actor_removal_in_doorway() -> void:
 	var yard := Yard.new()
 	var door: Door = yard.doors[STONE]
 	var chest: Chest = yard.chest
-	var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+	var world := yard.create_simulation()
 	yard.free()
 	var graph := world.grid
 	door.perform(&"Open")
@@ -727,7 +727,7 @@ func _check_removed_actor_lock_stop() -> void:
 	var door: Door = yard.doors[STONE]
 	var chest: Chest = yard.chest
 	door.locked = true
-	var world := World.new(yard.cells, yard.doors, yard.walls, yard.targets)
+	var world := yard.create_simulation()
 	yard.free()
 	var actor := world.add_actor()
 	var results := Results.new()

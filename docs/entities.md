@@ -1,0 +1,61 @@
+# Entities and capabilities
+
+An entity's category tells us what it is. Its capabilities determine what it can do and what can happen to it. Its current state determines which actions are available now. A locked chest can store items, take damage and offer **Examine** even while **Open** is unavailable.
+
+These are design rules. The examples illustrate possible content. The [Ashwick guide](ashwick.md) describes the playable village.
+
+## Five entity categories
+
+| Category | What belongs here | Capabilities |
+| --- | --- | --- |
+| Player | The character the player controls | Move, fight, carry and equip items, use abilities, trade and pursue quests. |
+| NPC | Any other character or creature, including villagers, enemies and wildlife | Move, fight, carry and equip items, use abilities, trade and offer quests as circumstances allow. |
+| World Object | Doors, chests, chairs, beds, fireplaces and levers | Define actions individually. A chair offers a seat, a chest holds items and a door controls passage. Any of them can be made destructible. |
+| Scenery | Trees, rocks, walls and vegetation | Can block movement. Choose which features merit a name, a short description and **Examine**. |
+| Item | Anything the player can pick up and store in an inventory | [Item functions](items-and-loot.md#item-functions) can overlap. A ring can grant a passive and also be a quest item. |
+
+Keep [collision and footprints](grid-and-occupancy.md) independent of actions. A decorative rock can block a tile without offering any action. A dropped key remains an item on a walkable tile.
+
+## Identity and classification
+
+Give each reusable definition a stable ID. Characters, world objects and items have display names and short descriptions. Instances can share the same text. An individual placement or a change in state can supply a more specific description. [Examine](interactions.md#examine-and-discoveries) can also reveal something new.
+
+Use the classifications relevant to each entity.
+
+- **Creature family** describes what kind of creature it is. Examples include human, undead, demon, beast and construct.
+- **Rank** distinguishes creatures within a family. Examples include normal, magic, rare, unique and boss.
+- **World object type** identifies a door, container, seat, bed, fireplace or other fixture.
+- **Equipment type and item functions** describe what a character can wear, wield or do with an item.
+
+Weapons and skills determine whether an NPC fights up close or at range. There is no separate combat role classification.
+
+There is **no gameplay material system**. Assign [defenses](combat.md#armor-and-resistances), immunities and passives directly. Calling a chest wooden gives it no automatic weakness to fire. Two identical-looking chests can have different defenses.
+
+## NPCs and relationships
+
+Villagers and enemies use the same rules for movement, attributes, health, defenses, inventory, equipment, active abilities and [passives](combat.md#passives-and-effects). A villager can walk around from time to time, carry goods and fight with an equipped weapon. **Every NPC is killable**, including merchants and quest givers.
+
+An NPC's relationship to the player can change between **ally**, **neutral** and **enemy**. A neutral creature can leave the player alone until provoked. An ally can become hostile without changing its identity, equipment or family.
+
+Any NPC can trade or offer quests. The current relationship, quest progress and the NPC's circumstances determine whether those actions are available. Recheck availability when the [interaction resolves](interactions.md#from-selection-to-execution). For example, cancel a pending trade if the trader becomes hostile during the approach.
+
+## Health and lifecycle
+
+Check separately whether an ability can select a target, whether the attacker can attack it, whether it can take damage and what happens at zero health. An examinable object need not accept attacks. A temporary immunity can prevent damage to an otherwise killable enemy.
+
+Characters and destructible objects have hit points (HP). An entity that never takes damage needs no HP. Use the states that apply to the individual entity.
+
+| Entity | Possible states |
+| --- | --- |
+| Character | Alive, wounded, incapacitated, dead, corpse, removed |
+| World object | Intact, damaged, destroyed, remains, removed |
+
+Death or destruction can leave a body, debris or [surviving loot](interactions.md#breaking-doors-and-chests). Removing the entity is a separate step. Unloading its region does none of these things.
+
+## What survives a return
+
+Follow the [world changes](architecture.md#world-changes) and [Save and Exit](world-plan.md#save-and-exit) rules. Keep shared definitions unchanged. Track lasting changes against the individual entity. For an authored placement use its map and placement ID, with the dungeon instance key where applicable. A moving NPC keeps its identity when it crosses a region boundary.
+
+Restore the player and affected entities together, including changed health, relationships, equipment, lasting passives, discoveries, deaths and destruction. Restore the outcome of an action exactly once. Reloading must never grant a discovered key again, apply an equipment bonus twice or reroll what survived a broken chest.
+
+**Open decisions.** How a quest continues after an NPC dies, whether any quest items survive destruction automatically, and the rules for respawning and temporary passive timers remain open.

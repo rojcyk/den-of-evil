@@ -13,14 +13,15 @@ These pages describe the agreed design. They do not imply that a feature is impl
 | Area | Decisions |
 | --- | --- |
 | [Architecture](architecture.md) | Core rules, extensible content, internal modules and optional features |
+| [Entities and capabilities](entities.md) | Player, NPCs, world objects, scenery, items, relationships and lifecycle |
 | [Ashwick](ashwick.md) | Village tour, storage cellar, Asset Map and editable world kit |
 | [World](world.md) | Open surface world, streaming, dungeon instances, elevation and future generation |
 | [World implementation plan](world-plan.md) | Steps for streaming, Save and Exit, recovery, multiple surfaces and dungeons |
 | [Grid and occupancy](grid-and-occupancy.md) | Logical positions, irregular footprints, rotation and collision |
 | [Navigation](navigation.md) | Continuous movement, eight directions, running and interruption |
-| [Interactions](interactions.md) | Action menus, automatic approaches, seats and doors |
-| [Combat](combat.md) | Basic attacks, manual abilities and the rules shared by skills |
-| [Items and loot](items-and-loot.md) | Inventory, equipment, loot bags and drop placement |
+| [Interactions](interactions.md) | Approaches, examination, discoveries, locks and destruction |
+| [Combat](combat.md) | Attacks, abilities, damage types, defenses, immunities and passives |
+| [Items and loot](items-and-loot.md) | Item functions, inventory, equipment, loot bags and drop placement |
 | [Controls and camera](controls-and-camera.md) | Mouse, touch, orbit, tilt and zoom |
 | [Platforms and UI](platforms-and-ui.md) | Desktop resizing, mobile orientation and responsive layouts |
 | [Settings and debug tools](settings-and-debug.md) | Player preferences, pause behavior, grid and character collision |
@@ -29,6 +30,6 @@ These pages describe the agreed design. They do not imply that a feature is impl
 
 ## A trip through the world
 
-Consider a player selecting a chest on the far side of a door. The selected action determines where the player needs to stand. Navigation finds a route to that position. An unlocked door opens along the way. A locked door stops the player on the near side until they unlock it. A new destination cancels the pending chest action.
+Consider a player selecting a chest on the far side of a door. The selected action determines where the player needs to stand. Navigation finds a route to that position. An unlocked door opens along the way. If a lock blocks every route, the player stops on the near side. They can choose to unlock the door or [break it down](interactions.md#breaking-doors-and-chests) if it is destructible, then select the chest again. A new destination cancels the pending chest action.
 
 This sequence should work with a mouse in a narrow desktop window and with touch on a phone in either orientation. Enabling enhanced graphics must leave the route, available actions and outcome unchanged.

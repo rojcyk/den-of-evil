@@ -34,11 +34,11 @@ Automation uses `--fixed-fps 60`. Elapsed times measure the test run only. For r
 | [Grid](grid-and-occupancy.md) | Coordinates, occupancy, elevation | Tile properties | Grid overlay |
 | [Navigation](navigation.md) | Pathfinding, movement, collision | Movement modifiers | — |
 | [Interactions](interactions.md) | Action execution, range, interruption | New action types | — |
-| [Combat](combat.md) | Targeting, damage resolution, attack execution | Skills, abilities, status effects | — |
+| [Combat](combat.md) | Targeting, damage resolution, attack execution | Skills, passives, effects | — |
 | [Inventory](items-and-loot.md) | Storage, capacity, transfers, stacking | Item types, special containers | — |
 | [Equipment](items-and-loot.md) | Equipping, validation, stat application | Weapons, armor, modifiers | — |
 | [Loot](items-and-loot.md) | Dropping, spawning, placement | Loot tables, rarity distributions | — |
-| Characters | Entity lifecycle, attributes, movement | Enemies, NPCs, character classes | — |
+| [Characters](entities.md#npcs-and-relationships) | Lifecycle, attributes, movement, relationships | Creature families, ranks, NPC behavior | — |
 | [World](world.md) | Region streaming, instance lifetime, transitions, persistence | Surface regions, dungeons, locations | Procedural generation |
 | [Game saves](world-plan.md#save-and-exit) | Consistent player and world snapshots, storage and recovery | State owned by each gameplay system | — |
 | [Rendering](graphics.md) | Base rendering and visual representation | Materials, shaders, visual effects | Enhanced graphics |

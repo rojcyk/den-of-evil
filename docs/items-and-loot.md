@@ -1,12 +1,30 @@
 # Items, equipment and loot
 
+## Item functions
+
+An [item](entities.md#five-entity-categories) can serve several purposes. A ring can grant fire resistance while worn and also be the object of a quest. Picking it up or dropping it preserves those properties.
+
+| Function | What the player can do |
+| --- | --- |
+| Equippable | Wear or wield the item. Equipment can change attributes or resistances and grant [passives](combat.md#passives-and-effects). |
+| Consumable | Use the item for an immediate effect or a temporary or permanent passive. |
+| Quest item | Carry or hand over the item as a quest requires. |
+| Key | Operate a matching [lock](interactions.md#keys-and-access). |
+| Currency | Spend coins in a trade. |
+| Container | Store other items in a bag or pouch. |
+| Readable | Read a book, journal or letter. |
+| Usable | Use a tool such as a shovel. |
+| Crafting supply | Supply an ingredient such as iron ore. |
+
+In the world, [Examine](interactions.md#examine-and-discoveries) gives a short description or a discovery. In Inventory, the player can read an item's details without approaching a world target.
+
 ## Inventory and chest contents
 
 Select the backpack at the top of the left menu to open **Inventory**. The starter bag has 20 slots in four columns and five rows. It starts empty. Open the [chest in the test yard](interactions.md#test-yard) to see both panels. Its eight slots start with a stack of 100 coins and a separate house key.
 
 | Action | How to use it |
 | --- | --- |
-| Inspect | Hover, right-click or press and hold a stack to see its name, quantity and description. With only Inventory open, a click or tap also inspects. |
+| View details | Hover, right-click or press and hold a stack to see its name, quantity and description. With only Inventory open, a click or tap also shows these details. |
 | [Drop](#ground-items-and-pickups) | With only Inventory open, click or tap your stack, then select **Drop**. Right-clicking or holding your stack also shows **Drop**, even with a container open. |
 | Take or deposit | With both panels open, click or tap a stack to move it to the other panel. |
 | Choose a slot | Drag a stack with the mouse or one finger to a visible slot in the same panel or the other panel. A window covering a slot blocks drops onto it. |

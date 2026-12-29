@@ -13,6 +13,20 @@ Use the [primary input](controls-and-camera.md) for the default action and the c
 
 Selecting a different destination or action on the way cancels the old action, even if the new approach fails. If the object disappears, the action becomes unavailable or no valid approach remains, the player stops safely. A brief result message takes priority over hover text.
 
+## Examine and discoveries
+
+**Examine** is the single world action for inspection. The character approaches a valid position and faces the target. Recheck the action on arrival. The required distance can vary by target. Show a short description of what the character observes. Detailed item statistics belong in Inventory.
+
+The result can depend on the target's state, earlier discoveries, items the player carries or quest progress. Examination can grant an item, reveal a new action, advance a quest or change the world. The following examples illustrate the design.
+
+| Target | First examination | Later visits |
+| --- | --- | --- |
+| Birch tree chosen for examination | “A birch tree.” | The same description can serve many trees. |
+| Prayer book | A brass key falls from the pages. The player receives it. | The book describes the missing pages. It never gives a second key. |
+| Extinguished fireplace | The player notices a lever behind the ashes. | **Pull lever** appears in the context menu when its conditions are met. The player chooses when to pull it. |
+
+Record a discovery and any reward together. Rebuilding the [entity](entities.md#what-survives-a-return) after travel or **Save and Exit** restores the revealed action or the result of using it. Merely opening the context menu reveals nothing hidden.
+
 ## Examples of object behavior
 
 | Object | Movement | Example actions |
@@ -45,7 +59,7 @@ Candles and fireplaces start lit and need no fuel. Each table, altar and firepla
 | --- | --- |
 | Open | Pass through and continue. |
 | Closed and unlocked | Open automatically and continue without an extra command. |
-| Locked | Use an open route around the door if available. Otherwise stop on the near side until the player unlocks it and issues a new command. |
+| Locked | Use an open route around the door if available. Otherwise stop on the near side. The player must clear the obstruction and issue a new command. |
 
 The same rules apply when approaching an object beyond the door. A player cannot open a chest through a locked door. A particular lock's requirements belong to the [world content](world.md).
 
@@ -57,7 +71,15 @@ Click or tap a locked, keyed chest or door to **Unlock** it. The hover hint name
 
 To lock it again, close it, then right-click or hold and choose **Lock**. Both **Lock** and **Unlock** check for the matching key in your own Inventory when the action resolves. Dropping the key on the way, leaving it in a container or carrying a different key fails the check. You keep the key after use. Once unlocked, the object stays unlocked through closing, travel and restart until you lock it again.
 
-Walking toward a locked door never uses a key. Even with the right key, you must choose **Unlock** and issue a new command to continue.
+Walking toward a locked door never uses a key or attacks the door. To use the key, choose **Unlock** and issue a new command to continue.
+
+### Breaking doors and chests
+
+Ordinary doors and chests are generally destructible. Their definitions determine whether the player can attack them and supply their HP, [armor, resistances](combat.md#armor-and-resistances) and immunities. A lightly built Ashwick door might have little health or armor. A dungeon door might withstand many blows. Lockpicking is outside the design.
+
+The player can deliberately attack a destructible door or chest without its key. A destroyed door leaves its passage open. Breaking a chest risks destroying some of its contents. The surviving items become [ground loot](items-and-loot.md#ground-items-and-pickups). Unlocking and opening the chest avoids that risk.
+
+Resolve the loss once. Record the chest's destruction, remaining ground loot and items taken by the player in the same [checkpoint](world-plan.md#save-and-exit). Returning to the area must never refill the chest or roll for losses again. The chance of loss and any protection for quest items remain open.
 
 ### Test yard
 

@@ -33,7 +33,9 @@ World actions and item inspection use a 450 ms hold. Keep [TouchFilter](../game/
 
 Keep the player centered as the character moves. The camera can orbit continuously in either direction. Camera gestures change the view without changing the route, target or movement speed.
 
-On desktop, drag up with the middle mouse button or hold Up to lower the camera to 22.5° above the ground. Drag down or hold Down to raise it to 90° directly overhead. You can still rotate the view while looking straight down. The perspective camera keeps the same focal length and zoom throughout the tilt. Scroll up to zoom in or down to zoom out. A larger window shows more of the world at the same scale.
+On desktop, drag up with the middle mouse button or hold Up to lower the camera to 22.5° above the ground. Drag down or hold Down to raise it to 90° directly overhead. You can still rotate the view while looking straight down. The perspective camera keeps the same focal length and zoom throughout the tilt.
+
+Scroll up to zoom in or down to zoom out. A close-up can reach four times the starting scale. Resizing normally changes how much of the world you see at the same scale. Short windows limit zoom to keep the standing hero in frame. Enlarge the window again without scrolling to restore your chosen zoom.
 
 Selecting the [Asset Map](ashwick.md#asset-map) aligns the camera with the rows. You can still orbit, tilt and zoom. Returning to Ashwick restores the horizontal angle you used before entering the gallery during that session.
 

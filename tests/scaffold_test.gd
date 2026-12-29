@@ -184,14 +184,72 @@ func _check_camera_input(game: Game) -> void:
 	_record(root.get_visible_rect().has_point(next_screen) and _at_rest(game.walk, redirect),
 		"Tile picking uses the resized and zoomed camera")
 
+	await _check_close_zoom(game, base_pixels)
+
+
+func _check_close_zoom(game: Game, base_pixels: float) -> void:
+	const TICKS_TO_OLD_LIMIT := (896.0 - 512.0) / 25.0
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	var pointer := root.get_visible_rect().get_center()
+	var camera := game.camera
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_DOWN, true)
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true, TICKS_TO_OLD_LIMIT)
+	var old_limit_pixels := _camera_scale(camera)
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true, 0.25)
+	var closer_pixels := _camera_scale(camera)
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_DOWN, true, 0.5)
+	var below_limit_pixels := _camera_scale(camera)
+	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true, 0.5)
+	var crossed_back := is_equal_approx(_camera_scale(camera), closer_pixels)
+	_record(is_equal_approx(old_limit_pixels, base_pixels * 896.0 / 512.0)
+		and closer_pixels > old_limit_pixels and below_limit_pixels < old_limit_pixels and crossed_back,
+		"Fractional wheel input crosses the previous zoom limit in either direction")
+
+	for tick in range(12):
+		_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true)
+	var max_pixels := _camera_scale(camera)
 	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true, 100.0)
-	var max_pixels := _camera_scale(game.camera)
+	_record(is_equal_approx(max_pixels, base_pixels * 4.0)
+		and is_equal_approx(_camera_scale(camera), max_pixels),
+		"Twelve extra wheel notches reach the closest view and more scrolling leaves it there")
+
+	var nearby := game.walk.tile + Vector2i.UP
+	var selected := _click_tile(game, nearby)
+	await _wait_for_walk(game)
+	_record(selected and _at_rest(game.walk, nearby) and is_equal_approx(_camera_scale(camera), max_pixels),
+		"A nearby tile stays selectable at maximum zoom and the camera follows the walk")
+
+	var tilt_to_low := (MIN_PITCH - _camera_angles(camera).y) / DEGREES_PER_CAMERA_UNIT
+	_drag(pointer, Vector2(0, tilt_to_low))
+	root.size = Vector2i(600, 400)
+	await process_frame
+	var short_view := root.get_visible_rect()
+	var short_scale := _camera_scale(camera)
+	var feet := game.player.global_position
+	var head := feet + Vector3.UP * 1.8
+	var fits := short_view.has_point(camera.unproject_position(feet)) \
+		and short_view.has_point(camera.unproject_position(head))
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	var regained_close_up := is_equal_approx(_camera_scale(camera), max_pixels)
+	root.size = Vector2i(600, 400)
+	await process_frame
+	_mouse_event(short_view.get_center(), MOUSE_BUTTON_WHEEL_DOWN, true)
+	var backed_out := _camera_scale(camera) < short_scale
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	_drag(pointer, Vector2(0, -tilt_to_low))
+	_record(short_view.size == Vector2(600, 400) and fits and backed_out and regained_close_up
+		and short_scale > old_limit_pixels and short_scale < max_pixels,
+		"The short window frames the hero, scrolls out immediately, and restores the close-up on resize")
+
 	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_DOWN, true, 100.0)
-	var min_pixels := _camera_scale(game.camera)
-	_record(is_equal_approx(max_pixels, base_pixels * 896.0 / 512.0)
-		and is_equal_approx(min_pixels, base_pixels * 128.0 / 512.0),
-		"Wheel clamps zoom to 128–896 units")
+	var min_pixels := _camera_scale(camera)
 	_mouse_event(pointer, MOUSE_BUTTON_WHEEL_UP, true, (512.0 - 128.0) / 25.0)
+	_record(is_equal_approx(min_pixels, base_pixels * 128.0 / 512.0)
+		and is_equal_approx(_camera_scale(camera), base_pixels),
+		"Zooming back out still reaches the previous wide limit and default scale")
 
 
 func _check_orbit_input(game: Game) -> void:

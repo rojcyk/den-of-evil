@@ -37,7 +37,7 @@ In the first row south, try both beds and the chair, then put out and relight th
 
 ## Pixel finish
 
-The [Pixel finish](../skills/visual-design/SKILL.md) uses a limited palette, dithered transitions and square marks at 14 pixels per metre. Turn off **Pixel textures** in [Settings](settings-and-debug.md#display-switches) to see the underlying colors. The choice carries over to every map. The interface and route stay at display resolution either way.
+The [Pixel finish](../skills/visual-design/SKILL.md) uses a limited palette, dithered transitions and square marks at 14 pixels per metre. Turn off **Pixel textures** in [Settings → Graphics](settings-and-debug.md#graphics) to see the underlying colors. The choice carries over to every map. The interface and route stay at display resolution either way.
 
 To inspect the finish, leave **Pixel textures** on and turn off **Grid**. Orbit the traveller in the square and beside the hearth to check that the marks stay on the cloth and stone as the camera moves.
 

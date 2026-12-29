@@ -9,10 +9,12 @@
 [ext_resource type="Texture2D" path="res://game/ui/icons/maps.svg" id="7_maps"]
 [ext_resource type="PackedScene" path="res://game/ui/map_menu.tscn" id="8_menu"]
 [ext_resource type="Script" path="res://game/ui/settings_slider.gd" id="9_slider"]
+[ext_resource type="PackedScene" path="res://game/graphics/graphics.tscn" id="10_graphics"]
 
 [node name="HUD" type="CanvasLayer"]
 process_mode = 3
 script = ExtResource("1_hud")
+plugins = Array[PackedScene]([ExtResource("10_graphics")])
 
 [node name="GroundItemLabels" type="Control" parent="."]
 process_mode = 1
@@ -27,6 +29,24 @@ anchor_bottom = 1.0
 offset_right = 64.0
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"Sidebar"
+
+[node name="SidebarScroll" type="ScrollContainer" parent="."]
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 114.0
+offset_right = 64.0
+offset_bottom = -62.0
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+horizontal_scroll_mode = 0
+follow_focus = true
+scroll_deadzone = 8
+
+[node name="SidebarPlugins" type="VBoxContainer" parent="SidebarScroll"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+theme_type_variation = &"SidebarButtons"
 
 [node name="FPS" type="Label" parent="."]
 offset_left = 80.0
@@ -163,31 +183,29 @@ tooltip_text = "Close Settings"
 theme_type_variation = &"WindowClose"
 text = "×"
 
-[node name="Divider" type="HSeparator" parent="Settings/Rows"]
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-
 [node name="Options" type="VBoxContainer" parent="Settings/Rows"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"SettingsOptions"
 
-[node name="SettingsScroll" type="ScrollContainer" parent="Settings/Rows/Options"]
+[node name="SettingsTabs" type="TabContainer" parent="Settings/Rows/Options"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
 mouse_force_pass_scroll_events = false
-follow_focus = true
-scroll_deadzone = 8
+theme_type_variation = &"SettingsTabs"
 
-[node name="Switches" type="VBoxContainer" parent="Settings/Rows/Options/SettingsScroll"]
+[node name="General" type="ScrollContainer" parent="Settings/Rows/Options/SettingsTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Switches" type="VBoxContainer" parent="Settings/Rows/Options/SettingsTabs/General"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_type_variation = &"SettingsRows"
 
-[node name="Grid" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="Grid" type="CheckButton" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -197,11 +215,11 @@ tooltip_text = "Show grid lines"
 theme_type_variation = &"SettingSwitch"
 text = "Grid"
 
-[node name="GridDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="GridDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="FpsCounter" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="FpsCounter" type="CheckButton" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -211,11 +229,11 @@ size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
 text = "FPS counter"
 
-[node name="FpsDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="FpsDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="RouteLine" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="RouteLine" type="CheckButton" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -225,11 +243,11 @@ size_flags_vertical = 3
 theme_type_variation = &"SettingSwitch"
 text = "Route line"
 
-[node name="RouteDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="RouteDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="PlayerOutline" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="PlayerOutline" type="CheckButton" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -240,27 +258,12 @@ tooltip_text = "Outline the player behind scenery"
 theme_type_variation = &"SettingSwitch"
 text = "Player outline"
 
-[node name="OutlineDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
-layout_mode = 2
-theme_type_variation = &"RowDivider"
-
-[node name="PixelTextures" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-mouse_filter = 1
-size_flags_horizontal = 3
-size_flags_vertical = 3
-tooltip_text = "Show pixel textures on characters, scenery and terrain"
-theme_type_variation = &"SettingSwitch"
-text = "Pixel textures"
-
-[node name="AppearanceDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="AppearanceDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="ActorCollision" type="CheckButton" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="ActorCollision" type="CheckButton" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -271,22 +274,22 @@ theme_type_variation = &"SettingSwitch"
 button_pressed = true
 text = "Actor collision"
 
-[node name="VolumeDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="VolumeDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="Music" type="HBoxContainer" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="Music" type="HBoxContainer" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Label" type="Label" parent="Settings/Rows/Options/SettingsScroll/Switches/Music"]
+[node name="Label" type="Label" parent="Settings/Rows/Options/SettingsTabs/General/Switches/Music"]
 custom_minimum_size = Vector2(74, 0)
 layout_mode = 2
 theme_type_variation = &"SettingLabel"
 text = "Music"
 
-[node name="MusicVolume" type="HSlider" parent="Settings/Rows/Options/SettingsScroll/Switches/Music"]
+[node name="MusicVolume" type="HSlider" parent="Settings/Rows/Options/SettingsTabs/General/Switches/Music"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(48, 36)
 layout_mode = 2
@@ -299,29 +302,29 @@ step = 5.0
 value = 70.0
 script = ExtResource("9_slider")
 
-[node name="MusicLevel" type="Label" parent="Settings/Rows/Options/SettingsScroll/Switches/Music"]
+[node name="MusicLevel" type="Label" parent="Settings/Rows/Options/SettingsTabs/General/Switches/Music"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
 theme_type_variation = &"AccentLabel"
 horizontal_alignment = 2
 
-[node name="MusicDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="MusicDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 layout_mode = 2
 theme_type_variation = &"RowDivider"
 
-[node name="Effects" type="HBoxContainer" parent="Settings/Rows/Options/SettingsScroll/Switches"]
+[node name="Effects" type="HBoxContainer" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Label" type="Label" parent="Settings/Rows/Options/SettingsScroll/Switches/Effects"]
+[node name="Label" type="Label" parent="Settings/Rows/Options/SettingsTabs/General/Switches/Effects"]
 custom_minimum_size = Vector2(74, 0)
 layout_mode = 2
 theme_type_variation = &"SettingLabel"
 text = "Effects"
 
-[node name="EffectsVolume" type="HSlider" parent="Settings/Rows/Options/SettingsScroll/Switches/Effects"]
+[node name="EffectsVolume" type="HSlider" parent="Settings/Rows/Options/SettingsTabs/General/Switches/Effects"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(48, 36)
 layout_mode = 2
@@ -334,7 +337,7 @@ step = 5.0
 value = 80.0
 script = ExtResource("9_slider")
 
-[node name="EffectsLevel" type="Label" parent="Settings/Rows/Options/SettingsScroll/Switches/Effects"]
+[node name="EffectsLevel" type="Label" parent="Settings/Rows/Options/SettingsTabs/General/Switches/Effects"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2

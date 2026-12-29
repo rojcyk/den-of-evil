@@ -5,6 +5,7 @@ const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Game := preload("res://game/main.gd")
 const YardFixture := preload("res://tests/yard_fixture.gd")
 const MainScene := preload("res://game/main.tscn")
+const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const HudItems := preload("res://game/ui/inventory_view.gd")
 const ViewportInput := preload("res://tests/viewport_input.gd")
 const Chest := preload("res://game/world/chest.gd")
@@ -722,7 +723,7 @@ func _check_moved_settings() -> void:
 func _tab_through_settings(close: Button, scroll: ScrollContainer) -> bool:
 	var hud := _game.hud
 	var pending: Array[Control] = [hud.grid_toggle, hud.fps_counter, hud.route_line,
-		hud.player_outline, hud.pixel_textures, hud.music_volume, hud.effects_volume]
+		hud.player_outline, hud.music_volume, hud.effects_volume]
 	if OS.is_debug_build():
 		pending.append(hud.actor_collision)
 	var focus_steps := pending.size() + 4
@@ -736,8 +737,38 @@ func _tab_through_settings(close: Button, scroll: ScrollContainer) -> bool:
 		if pending.has(focused) and scroll.get_global_rect().encloses(focused.get_global_rect()):
 			pending.erase(focused)
 		if pending.is_empty():
-			return true
-	return false
+			break
+	if not pending.is_empty():
+		return false
+	var tabs := hud.settings_tabs
+	var tab_bar := tabs.get_tab_bar()
+	tab_bar.grab_focus()
+	_press_key(KEY_RIGHT)
+	await _ticks(2)
+	if tabs.current_tab != 1 or root.gui_get_focus_owner() != tab_bar:
+		return false
+	var graphics := GraphicsFixture.plugin(tabs)
+	var panel := tabs.get_current_tab_control() as ScrollContainer
+	var film_enabled := graphics.film_grain.button_pressed
+	graphics.film_grain.button_pressed = true
+	await _ticks(1)
+	pending = [graphics.pixel_textures, graphics.anti_aliasing, graphics.base_brightness,
+		graphics.shadows, graphics.shadow_intensity, graphics.shadow_color, graphics.reset_shadow_color,
+		graphics.light_bloom, graphics.bloom_intensity, graphics.contact_shadows, graphics.contact_intensity,
+		graphics.ambient_occlusion, graphics.occlusion_intensity, graphics.film_grain, graphics.film_intensity]
+	for step in pending.size() + 4:
+		_press_key(KEY_TAB)
+		await _ticks(1)
+		var focused := root.gui_get_focus_owner()
+		if pending.has(focused) and panel.get_global_rect().encloses(focused.get_global_rect()):
+			pending.erase(focused)
+		if pending.is_empty():
+			break
+	graphics.film_grain.button_pressed = film_enabled
+	tab_bar.grab_focus()
+	_press_key(KEY_LEFT)
+	await _ticks(2)
+	return pending.is_empty() and tabs.current_tab == 0
 
 
 func _check_settings_swipes() -> void:
@@ -765,7 +796,7 @@ func _exercise_settings_swipes() -> void:
 	var position := hud.panel.position
 	var switches_changed := [false]
 	for option: CheckButton in [hud.grid_toggle, hud.fps_counter, route, hud.player_outline,
-			hud.pixel_textures, hud.actor_collision]:
+			GraphicsFixture.plugin(hud.settings_tabs).pixel_textures, hud.actor_collision]:
 		option.toggled.connect(func(_value: bool) -> void: switches_changed[0] = true)
 	if not _record(scroll.get_global_rect().encloses(route.get_global_rect()),
 			"A switch is visible as a starting point for the Settings swipe"):
@@ -831,6 +862,115 @@ func _exercise_settings_swipes() -> void:
 		and scroll.scroll_vertical == before_slider_drag and paused and _game.manager.snapshot() == live
 		and hud.panel.position == position and hud.save_exit.get_global_rect() == footer,
 		"A horizontal drag saves the music volume without scrolling the list or moving the paused window")
+
+	await _check_brightness_swipe()
+
+
+func _check_brightness_swipe() -> void:
+	var hud := _game.hud
+	var tabs := hud.settings_tabs
+	GraphicsFixture.click_tab(root, tabs, 1)
+	await _ticks(3)
+	var scroll := tabs.get_current_tab_control() as ScrollContainer
+	var graphics := GraphicsFixture.plugin(tabs)
+	var slider := graphics.base_brightness
+	var shader := graphics.get_node("Globals")
+	var before := slider.value
+	var before_shader: Variant = shader.get("params/base_brightness")
+	var before_scroll := scroll.scroll_vertical
+	var before_file := FileAccess.get_file_as_bytes(_settings_path)
+	var snapshot := _game.manager.snapshot()
+	var rect := slider.get_global_rect()
+	if not _record(tabs.current_tab == 1 and scroll.get_global_rect().encloses(rect)
+			and scroll.get_v_scroll_bar().max_value > scroll.get_v_scroll_bar().page,
+			"Base brightness fits in the scrollable Graphics tab"):
+		return
+	await _settings_swipe(rect.get_center(), Vector2(0, -9))
+	_record(scroll.scroll_vertical > before_scroll and slider.value == before
+		and shader.get("params/base_brightness") == before_shader
+		and FileAccess.get_file_as_bytes(_settings_path) == before_file,
+		"A vertical swipe cancels the brightness preview and leaves the saved preference alone")
+	scroll.ensure_control_visible(slider)
+	await _ticks(3)
+	before_scroll = scroll.scroll_vertical
+	rect = slider.get_global_rect()
+	var point := Vector2(lerpf(rect.position.x, rect.end.x, 0.75), rect.get_center().y)
+	await _settings_swipe(point, Vector2(-5, 1))
+	var saved := ConfigFile.new()
+	_record(slider.value > before and scroll.scroll_vertical == before_scroll and paused
+		and _game.manager.snapshot() == snapshot and saved.load(_settings_path) == OK
+		and float(saved.get_value("display", "base_brightness", -1.0)) == slider.value,
+		"A horizontal touch drag saves brightness without scrolling or changing the paused game")
+	await _check_anti_aliasing_swipe(scroll, graphics.anti_aliasing)
+	await _check_lighting_slider_swipes(scroll, graphics)
+
+
+func _check_anti_aliasing_swipe(scroll: ScrollContainer, choice: OptionButton) -> void:
+	var popup := choice.get_popup()
+	var openings := [0]
+	popup.about_to_popup.connect(func() -> void: openings[0] += 1)
+	scroll.ensure_control_visible(choice)
+	await _ticks(3)
+	var before := scroll.scroll_vertical
+	var selection := choice.selected
+	var preferences := FileAccess.get_file_as_bytes(_settings_path)
+	if not _record(scroll.get_global_rect().encloses(choice.get_global_rect()),
+			"Anti-aliasing is reachable in the short Graphics tab"):
+		return
+	await _settings_swipe(_center(choice), Vector2(0, -9))
+	_record(scroll.scroll_vertical > before and openings[0] == 0 and not popup.visible
+		and choice.selected == selection and FileAccess.get_file_as_bytes(_settings_path) == preferences and paused,
+		"A vertical swipe over Anti-aliasing scrolls without opening the menu or changing preferences")
+	scroll.ensure_control_visible(choice)
+	await _ticks(3)
+	var tap := InputEventScreenTouch.new()
+	tap.position = _center(choice)
+	tap.pressed = true
+	Input.parse_input_event(tap)
+	await _ticks(1)
+	tap = InputEventScreenTouch.new()
+	tap.position = _center(choice)
+	Input.parse_input_event(tap)
+	await _ticks(2)
+	_record(openings[0] == 1 and popup.visible and root.get_visible_rect().encloses(Rect2(popup.position, popup.size)),
+		"A touch tap opens the native AA choices fully inside the short viewport")
+	popup.hide()
+
+
+func _check_lighting_slider_swipes(scroll: ScrollContainer, graphics: GraphicsFixture.Graphics) -> void:
+	var sliders := [graphics.shadow_intensity, graphics.bloom_intensity, graphics.contact_intensity,
+		graphics.occlusion_intensity, graphics.film_intensity]
+	var keys := ["shadow_intensity", "bloom_intensity", "contact_intensity", "occlusion_intensity", "film_intensity"]
+	for i in sliders.size():
+		var slider: HSlider = sliders[i]
+		scroll.ensure_control_visible(slider)
+		await _ticks(3)
+		var clip := scroll.get_global_rect()
+		var rect := slider.get_global_rect()
+		if not _record(clip.encloses(rect), "%s is reachable on the short Graphics tab" % slider.tooltip_text):
+			continue
+		var initial := slider.value
+		var snapshot := _game.manager.snapshot()
+		var file := FileAccess.get_file_as_bytes(_settings_path)
+		var before := scroll.scroll_vertical
+		var scrollbar := scroll.get_v_scroll_bar()
+		var direction := 9 if before >= scrollbar.max_value - scrollbar.page - 1 else -9
+		await _settings_swipe(rect.get_center(), Vector2(0, direction))
+		_record(scroll.scroll_vertical != before and slider.value == initial
+			and FileAccess.get_file_as_bytes(_settings_path) == file,
+			"Scrolling cancels the %s touch preview without saving" % slider.tooltip_text)
+		scroll.ensure_control_visible(slider)
+		await _ticks(3)
+		before = scroll.scroll_vertical
+		rect = slider.get_global_rect()
+		var horizontal_start := Vector2(lerpf(rect.position.x, rect.end.x, 0.90), rect.get_center().y)
+		await _settings_swipe(horizontal_start, Vector2(3, 1))
+		var saved := ConfigFile.new()
+		_record(slider.value > initial and scroll.scroll_vertical == before and paused
+			and _game.manager.snapshot() == snapshot and saved.load(_settings_path) == OK
+			and float(saved.get_value("display", keys[i], -1.0)) == slider.value,
+			"A horizontal %s drag commits without moving the world" % slider.tooltip_text)
+
 
 
 func _settings_swipe(start: Vector2, delta: Vector2) -> void:

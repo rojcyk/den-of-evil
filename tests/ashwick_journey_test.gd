@@ -14,6 +14,7 @@ const Chest := preload("res://game/world/chest.gd")
 const Passage := preload("res://game/world/passage.gd")
 const Snapshot := preload("res://game/world/world_snapshot.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
+const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const LightFixture := preload("res://tests/village_light_fixture.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 
@@ -293,10 +294,10 @@ func _check_smithy() -> void:
 	_check(blocked and tally == {"forge.glb": 1, "anvil.glb": 1, "crates.glb": 1, "cask.glb": 2,
 		"pergola_post.glb": 4}, "The forge, anvil, crates, casks and supports fit under the pergola and block their own tiles")
 	var roof := _scenery_models().get(covers[0].model_path) as Node3D
-	_check(roof != null and roof.visible and await _walk_to(Vector2i(11, 3))
-		and not roof.visible and not _game.ground.sheltered
-		and await _walk_to(Vector2i(11, 4)) and not roof.visible
-		and await _walk_to(Vector2i(11, 6)) and roof.visible,
+	_check(GraphicsFixture.roof_matches(roof, false) and await _walk_to(Vector2i(11, 3))
+		and GraphicsFixture.roof_matches(roof, true) and not _game.ground.sheltered
+		and await _walk_to(Vector2i(11, 4)) and GraphicsFixture.roof_matches(roof, true)
+		and await _walk_to(Vector2i(11, 6)) and GraphicsFixture.roof_matches(roof, false),
 		"The outdoor pergola cuts away at the forge and anvil and returns beyond the posts")
 	_check(await _walk_to(_game.yard.spawn), "The smithy lane leads back to the well")
 
@@ -493,9 +494,9 @@ func _check_smithy_gallery() -> void:
 	if cover:
 		center = cover.tile + cover.size / 2
 	var roof := _scenery_models().get(cover.model_path) as Node3D if cover else null
-	_check(clearance and roof != null and roof.visible and _game.world.grid.has_floor(center)
-		and await _walk_to(center) and not roof.visible and not _game.ground.sheltered
-		and await _walk_to(center + Vector2i(0, 2)) and roof.visible,
+	_check(clearance and GraphicsFixture.roof_matches(roof, false) and _game.world.grid.has_floor(center)
+		and await _walk_to(center) and GraphicsFixture.roof_matches(roof, true) and not _game.ground.sheltered
+		and await _walk_to(center + Vector2i(0, 2)) and GraphicsFixture.roof_matches(roof, false),
 		"The smithy display keeps clear gaps and cuts away only beneath the pergola")
 
 

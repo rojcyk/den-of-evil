@@ -9,6 +9,7 @@ const Door := preload("res://game/world/door.gd")
 const DoorView := preload("res://game/world/door_view.gd")
 const RouteLine := preload("res://game/world/route_line.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
+const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const Traveller := preload("res://tests/traveller_fixture.gd")
 const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const LightFixture := preload("res://tests/village_light_fixture.gd")
@@ -137,13 +138,14 @@ func _check_permanent_pixel() -> void:
 
 	var initial := _game.manager.snapshot()
 	var materials := Traveller.materials(_game.figure)
-	var pixel := _game.hud.pixel_textures.button_pressed
+	var textures := GraphicsFixture.plugin(_game.hud.settings_tabs).pixel_textures
+	var pixel := textures.button_pressed
 	var unchanged := _has_shared_finish()
 	var same_lights := _village_lights()
 	for key: Key in [KEY_1, KEY_2, KEY_3]:
 		_press_key(key)
 		unchanged = unchanged and _has_shared_finish() and Traveller.materials(_game.figure) == materials
-		unchanged = unchanged and _game.hud.pixel_textures.button_pressed == pixel
+		unchanged = unchanged and textures.button_pressed == pixel
 		same_lights = _village_lights() and same_lights
 	_record(unchanged and _game.manager.snapshot() == initial
 		and _game.walk.destination == _game.yard.spawn and not _game.walk.is_moving(),
@@ -155,6 +157,8 @@ func _check_shared_finish() -> void:
 	YardCatalog.install()
 	var model := Traveller.model(_game.figure)
 	var materials := Traveller.materials(_game.figure)
+	var shadows := GraphicsFixture.plugin(_game.hud.settings_tabs).shadows
+	shadows.button_pressed = false
 	var left := _game.manager.replace_map(&"test_yard", &"west_return").is_empty()
 	await process_frame
 	var unlit := _no_lights()
@@ -190,6 +194,7 @@ func _check_shared_finish() -> void:
 	await process_frame
 	_record(back and _has_shared_finish() and _same_traveller(model, materials),
 		"Returning to Ashwick still uses the original player model and its materials")
+	shadows.button_pressed = true
 	_record(unlit and _village_lights(),
 		"The older fixtures keep unlit materials and Ashwick restores its local model lights on return")
 
@@ -203,7 +208,8 @@ func _village_lights() -> bool:
 
 
 func _no_lights() -> bool:
-	return _game.find_children("*", "Light3D", true, false).is_empty()
+	return _game.find_children("*", "Light3D", true, false).all(
+		func(light: Light3D) -> bool: return not light.is_visible_in_tree())
 
 
 func _same_traveller(model: Node3D, materials: Array[ShaderMaterial]) -> bool:
@@ -484,8 +490,8 @@ func _check_house_wing(id: StringName, door_id: StringName, hall: Vector2i, bedr
 		"The %s partition uses %s to match the house" % [id, partition_model])
 	_check_bedroom_beds(placement, bedroom, expected_beds)
 
-	var entered := _walk_to(hall) and not roof.is_visible_in_tree() and _game.ground.sheltered
-	var explored := entered and _walk_to(bedroom) and not roof.is_visible_in_tree() and _game.ground.sheltered
+	var entered := _walk_to(hall) and GraphicsFixture.roof_matches(roof, true) and _game.ground.sheltered
+	var explored := entered and _walk_to(bedroom) and GraphicsFixture.roof_matches(roof, true) and _game.ground.sheltered
 	_record(explored and door.is_open and is_equal_approx(door.progress, 1.0),
 		"Walking into the %s bedroom opens its door and keeps the roof cut away" % id)
 	if explored:
@@ -497,7 +503,7 @@ func _check_house_wing(id: StringName, door_id: StringName, hall: Vector2i, bedr
 		_record(closed and _walk_to(hall) and door.is_open and is_equal_approx(door.progress, 1.0),
 			"The %s bedroom door can close behind the player and opens again on the way out" % id)
 
-	var outside := _walk_to(notch) and roof.is_visible_in_tree() and not _game.ground.sheltered
+	var outside := _walk_to(notch) and GraphicsFixture.roof_matches(roof, false) and not _game.ground.sheltered
 	_record(outside and _walk_to(_game.yard.spawn),
 		"The exterior corner of the %s stays open to the sky and has a route to the well" % id)
 
@@ -647,17 +653,18 @@ func _mesh_bounds(model: Node3D) -> AABB:
 
 
 func _roofs_at(tile: Vector2i, inside: bool) -> bool:
-	var under_roof := false
+	var sheltered := false
 	for item in _game.yard.definition.placements:
 		if item.kind != Kind.ROOF:
 			continue
-		var hide := item.footprint().has_point(tile)
-		under_roof = under_roof or hide
-		var model := _find_prop(item)
-		if not model or model.is_visible_in_tree() == hide:
+		var cut := item.footprint().has_point(tile)
+		if not item.roof_sections.is_empty():
+			cut = item.roof_sections.any(func(section: Rect2i) -> bool:
+				return section.has_point(tile - item.tile))
+		sheltered = sheltered or (cut and not item.open_air)
+		if not GraphicsFixture.roof_matches(_find_prop(item), cut):
 			return false
-	return under_roof == inside
-
+	return sheltered == inside and _game.ground.sheltered == inside
 
 func _walk_to(tile: Vector2i) -> bool:
 	if not _game.actor.move_to(tile):

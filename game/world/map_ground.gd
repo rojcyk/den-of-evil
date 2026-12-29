@@ -1,6 +1,8 @@
 extends Node3D
 ## One grid material across all terrain, with a layer index per mesh.
 
+signal model_attached(model: Node3D)
+
 const Ground := preload("res://game/world/ground.gd")
 const Region := preload("res://game/world/map_region.gd")
 const PAINT := preload("res://game/world/paint.gdshader")
@@ -30,6 +32,25 @@ class RoofArea:
 			if section.has_point(point):
 				return true
 		return false
+
+
+# A cutaway is a camera aid. It still blocks daylight inside the house.
+class CutawayRoof:
+	var area: RoofArea
+	var meshes: Array[Node]
+	var cut := false
+
+	func _init(model: Node3D, footprint: RoofArea) -> void:
+		area = footprint
+		meshes = model.find_children("*", "MeshInstance3D", true, false)
+
+	func set_cut(value: bool) -> void:
+		if value == cut:
+			return
+		cut = value
+		for mesh: MeshInstance3D in meshes:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if cut \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 # Cache the affected nodes once when a wall streams in. Its grid tiles or edges
@@ -81,7 +102,7 @@ class CutawayWall:
 var grid := ShaderMaterial.new()
 var raised: Dictionary[int, Ground] = {}
 ## Only resident roofs. Cutaways follow the rendered player, including after a restore.
-var roofs: Dictionary[Node3D, RoofArea] = {}
+var roofs: Dictionary[Node3D, CutawayRoof] = {}
 var sheltered := false
 var _walls: Dictionary[Node3D, CutawayWall] = {}
 var _raised_bounds := AABB()
@@ -144,10 +165,10 @@ func follow(pos: Vector3, layer: int) -> void:
 	for key in _paint:
 		_paint[key].set_shader_parameter("player_position", point)
 	sheltered = false
-	for roof in roofs:
-		var area := roofs[roof]
-		roof.visible = layer != 0 or not area.has_point(point)
-		if not roof.visible and not area.open_air:
+	for model in roofs:
+		var roof := roofs[model]
+		roof.set_cut(layer == 0 and roof.area.has_point(point))
+		if roof.cut and not roof.area.open_air:
 			sheltered = true
 	if _walls.is_empty() or not is_inside_tree():
 		return
@@ -161,13 +182,18 @@ func follow(pos: Vector3, layer: int) -> void:
 			and wall.obstructs(model.global_position, eye, point))
 
 
+func add_roof(model: Node3D, area: RoofArea) -> void:
+	roofs[model] = CutawayRoof.new(model, area)
+
+
 func add_cutaway_wall(model: Node3D, area: RoofArea, sides: Vector2i, panel: MapPlacement) -> void:
 	_walls[model] = CutawayWall.new(model, area, sides, panel)
 
 
 func under_visible_roof(point: Vector2) -> bool:
-	for roof in roofs:
-		if roof.visible and roofs[roof].has_point(point):
+	for model in roofs:
+		var roof := roofs[model]
+		if not roof.cut and model.is_visible_in_tree() and roof.area.has_point(point):
 			return true
 	return false
 
@@ -199,6 +225,7 @@ func apply_paint(root: Node3D) -> void:
 					material.set_shader_parameter(&"base_color", source.albedo_color)
 				_paint[key] = material
 			visual.set_surface_override_material(i, _paint[key])
+	model_attached.emit(root)
 
 
 func terrain_paths(id: StringName) -> Array[String]:

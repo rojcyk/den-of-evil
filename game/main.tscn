@@ -13,9 +13,17 @@
 [ext_resource type="Script" path="res://game/audio/ambience.gd" id="13_ambience"]
 
 [sub_resource type="Environment" id="Environment_slate"]
+resource_local_to_scene = true
 background_mode = 1
 background_color = Color(0.055, 0.075, 0.105, 1)
 ambient_light_source = 1
+glow_levels/1 = 0.45
+glow_levels/2 = 0.65
+glow_levels/3 = 0.4
+glow_levels/4 = 0.0
+glow_blend_mode = 0
+glow_hdr_threshold = 1.2
+glow_hdr_scale = 0.6
 
 [node name="Game" type="Node3D"]
 script = ExtResource("1_game")

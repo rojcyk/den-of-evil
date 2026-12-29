@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[node name="Sunlight" type="DirectionalLight3D"]
+rotation_degrees = Vector3(-58, -45, 0)
+light_color = Color(1, 0.975, 0.95, 1)
+light_specular = 0.0
+shadow_bias = 0.045
+shadow_normal_bias = 1.0
+shadow_blur = 1.15
+directional_shadow_mode = 1
+directional_shadow_split_1 = 0.32
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 72.0

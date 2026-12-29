@@ -8,6 +8,7 @@ const Target := preload("res://game/world/interactable.gd")
 const Door := preload("res://game/world/door.gd")
 const View := preload("res://game/world/interactable_view.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
+const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 const ASHWICK := &"ashwick"
 const GALLERY := &"asset_map"
@@ -127,7 +128,7 @@ func _cottage_roof(bed: Target, placement: Placement, door: Door) -> void:
 	var pick := _game._pick(point)
 	Inputs.click(root, point, MOUSE_BUTTON_RIGHT)
 	await process_frame
-	_check(roof.visible and root.get_visible_rect().has_point(point)
+	_check(GraphicsFixture.roof_matches(roof, false) and root.get_visible_rect().has_point(point)
 		and pick and not pick.primary and bed not in pick.targets
 		and not _game.hud.action_menu.visible,
 		"The roof hides the bed from overhead picking and its menu while the floor stays selectable")
@@ -136,7 +137,7 @@ func _cottage_roof(bed: Target, placement: Placement, door: Door) -> void:
 	if _check(door.perform(&"Unlock").success and await _walk_to(Vector2i(-12, 1)),
 			"Walk into the cottage through the unlocked door"):
 		point = await _screen_point(bed)
-		var exposed := not roof.visible and point != Vector2.INF
+		var exposed := GraphicsFixture.roof_matches(roof, true) and point != Vector2.INF
 		_check(exposed, "The same bed is pickable after the roof cuts away on entry")
 		if exposed:
 			Inputs.click(root, point)
@@ -153,13 +154,13 @@ func _check_covered_table(roof: Node3D) -> void:
 		return
 	var point := _game.camera.unproject_position(view.global_position + Vector3.UP * 0.75)
 	var pick := _game._pick(point)
-	_check(roof.visible and root.get_visible_rect().has_point(point)
+	_check(GraphicsFixture.roof_matches(roof, false) and root.get_visible_rect().has_point(point)
 		and pick and not pick.primary and table not in pick.targets,
 		"The visible roof conceals the table candle action while leaving floor picking available")
 
 
 func _touch_while_leaving(bed: Target, roof: Node3D) -> void:
-	if not _check(await _walk_to(Vector2i(-8, 1)) and not roof.visible,
+	if not _check(await _walk_to(Vector2i(-8, 1)) and GraphicsFixture.roof_matches(roof, true),
 			"Stand just inside the open cottage doorway with the roof cut away"):
 		return
 	var exit_tile := Vector2i(-7, 1)
@@ -169,7 +170,7 @@ func _touch_while_leaving(bed: Target, roof: Node3D) -> void:
 		return
 	var before := _successes(bed, &"Lie down")
 	Inputs.touch(root, point, true)
-	var reached_exit := await _settle() and _game.walk.tile == exit_tile and roof.visible
+	var reached_exit := await _settle() and _game.walk.tile == exit_tile and GraphicsFixture.roof_matches(roof, false)
 	Inputs.touch(root, point, false)
 	_check(reached_exit and await _settle() and _game.walk.tile == exit_tile
 		and _successes(bed, &"Lie down") == before and not _resting(),

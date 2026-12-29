@@ -728,7 +728,7 @@ func _show_prop(id: StringName, prop: Prop, models: Dictionary) -> void:
 	if prop.wall_sides != Vector2i.ZERO:
 		ground.add_cutaway_wall(model, prop.roof_area, prop.wall_sides, prop.edge_panel)
 	elif prop.roof_area:
-		ground.roofs[model] = prop.roof_area
+		ground.add_roof(model, prop.roof_area)
 
 
 func _place(id: StringName, model: Node3D, center: Vector2) -> void:

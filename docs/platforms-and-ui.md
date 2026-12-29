@@ -19,7 +19,9 @@ Edit [default_theme.tres](../game/ui/theme/default_theme.tres) in Godot's Theme 
 | Window background, border and corners | The `panel` StyleBox shared by `WindowFrame` and `InventoryPanel`. Settings, the action menu, Inventory and Chest all use this frame without a drop shadow. |
 | Window headings | `WindowTitle` for the standard size and `AccentLabel` for the shared gold text. Narrow item panels use `CompactWindowTitle` and `SmallWindowTitle`. |
 | Buttons | `ToolbarButton` for the gear, backpack and secondary actions, `SettingsButton` for gear icon colors, `WindowClose` for window close buttons and `PrimaryButton` for Take All, Save and Exit and primary recovery actions. |
-| Settings switches | `SettingSwitch` for the full-row CheckButton style, font size and checked and unchecked icons. The icons are embedded DPITexture resources so the project Theme loads before the first asset import. |
+| Settings switches | `SettingSwitch` for the CheckButton style, font size and checked and unchecked icons. The icons are embedded DPITexture resources so the project Theme loads before the first asset import. |
+| Settings menus | `SettingChoice` for the option button and `SettingMenu` for its popup and row spacing. |
+| Settings tabs and effects | `SettingsTabs` for tab styles, `EffectRow` for spacing when controls wrap, `SettingVolume` for sliders and `ShadowPicker` for the compact color picker. |
 | Inventory slots, highlights and stack counts | The custom styles, colors and font sizes on `InventoryPanel`. |
 
 Set the Theme's default font to change the typeface across the UI. Keep placement and responsive layout in the scenes and scripts. Custom drawing reads its styles from the same Theme through the control's `get_theme_*` methods.

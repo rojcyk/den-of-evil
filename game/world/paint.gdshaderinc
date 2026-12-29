@@ -6,6 +6,8 @@ varying vec3 local_normal;
 #ifndef PLAYER_SURFACE
 #include "res://game/world/horizon.gdshaderinc"
 uniform vec2 player_position;
+global uniform float light_bloom;
+instance uniform bool lantern_glass : instance_index(4) = false;
 // Solid-colour materials supply an opaque swatch in place of vertex paint.
 uniform vec4 base_color : source_color = vec4(0.0);
 instance uniform bool wall_cutaway : instance_index(1) = false;
@@ -45,7 +47,7 @@ void vertex() {
 	}
 	// Preserve the stone footing and compress the courses above it to a
 	// narrow cap. Keep their order so overlapping top surfaces don't fight.
-	if (wall_cutaway && VERTEX.y > 0.32) {
+	if (wall_cutaway && !IN_SHADOW_PASS && VERTEX.y > 0.32) {
 		VERTEX.y = 0.32 + (VERTEX.y - 0.32) * 0.03;
 	}
 	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -61,13 +63,21 @@ void fragment() {
 		surface_position = local_position.xz;
 	}
 	vec3 color = finish_prop(COLOR, surface_position, UV);
-	// The paint supplies the entire base image. Only nearby lamps add light.
+	// Keep the flames luminous even under cover.
 	float fade = 0.0;
 #ifndef PLAYER_SURFACE
 	fade = horizon_fade(world_xz - player_position);
-	EMISSION = mix(color, horizon_color.rgb, fade);
+	bool fire = flame.y > 0.0 && flame.z > 0.0 && UV2.y > 0.0;
+	vec3 emission = fire ? color : color * paint_fill();
+	if (light_bloom > 0.0) {
+		bool glass = lantern_glass && COLOR.r > 0.64 && COLOR.g > 0.4 && COLOR.b < 0.205;
+		if (glass || fire) {
+			emission += vec3(4.8, fire ? 1.45 : 1.85, 0.38) * light_bloom * (fire ? flame.z : 1.0);
+		}
+	}
+	EMISSION = mix(emission, horizon_color.rgb, fade);
 #else
-	EMISSION = color;
+	EMISSION = color * paint_fill();
 #endif
 	ALBEDO = color * (1.0 - fade);
 }

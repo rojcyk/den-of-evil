@@ -15,6 +15,7 @@ script = ExtResource("4_figure")
 [node name="Model" parent="." instance=ExtResource("1_model")]
 
 [node name="AshwickTraveller" parent="Model" index="0"]
+layers = 5
 surface_material_override/0 = SubResource("Traveller")
 
 [editable path="Model"]

@@ -61,3 +61,15 @@ pixel_textures={
 "type": "bool",
 "value": true
 }
+base_brightness={
+"type": "float",
+"value": 0.45
+}
+daylight_share={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+light_bloom={
+"type": "float",
+"value": 0.0
+}

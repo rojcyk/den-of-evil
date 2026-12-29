@@ -29,9 +29,11 @@ Use **Blender** to block out, model, shade, rig and animate 3D assets. Use **God
 
 ### Pixel materials
 
+The Pixel finish shades actual 3D geometry. Each model supplies its shape, material colors and optional vertex paint. A shared [brushwork texture](../game/world/brushwork.png) provides masks for brush marks, wood grain, masonry and gravel. The shader combines these with the model's surface and UV data, so each asset can have its own finish without a separate hand-painted texture.
+
 The [player figure](../game/characters/player_figure.tscn) has its own material. [MapGround](../game/world/map_ground.gd) applies the [same palette and brushwork](../game/world/finish.gdshaderinc) to terrain, scenery and drops. Surface marks sit at 14 pixels per metre. The terrain uses continuous world coordinates across region seams. Rigid models use local coordinates so a swinging door keeps its grain. Keep the grid, route, outline and text at display resolution.
 
-The [Pixel textures switch](settings-and-debug.md#display-switches) sets the global shader parameter `pixel_textures`. Turning it off bypasses brushwork, dithering and palette changes. Newly loaded regions pick up the same setting automatically.
+The [Pixel textures switch](settings-and-debug.md#graphics) sets the global shader parameter `pixel_textures`. Turning it off bypasses brushwork, dithering and palette changes. Newly loaded regions pick up the same setting automatically.
 
 - Use opaque, matte, nonmetallic materials without an albedo texture. Paint `COLOR_0` over white albedo and use the [kit's alpha and panel UV conventions](ashwick.md#edit-the-kit) for different surfaces. A solid albedo also works for an unpainted mesh. Map materials share culling mode and, for solids, the same base colour.
 - Set terrain U to 0 for earth, 0.5 for paving as in the vault or 1 for boards as on the bridge. Terrain without UVs uses earth. Vertex alpha remains available for roads.
@@ -39,11 +41,13 @@ The [Pixel textures switch](settings-and-debug.md#display-switches) sets the glo
 
 ### Local lights
 
-The terrain and model shaders emit their painted base color and receive diffuse light from nearby sources. The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at all three house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, dining tables, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and candle flames together with their light. The forge uses the same flame animation without an additional light. Pausing freezes the effect.
+Much of the light comes from painted color emitted by the terrain and model shaders. There is no simulated light bouncing between surfaces. **Base brightness** scales that paint to 45% by default, adjustable from 40% to 100%. Nearby lights add diffuse light separately. Flames, the interface and navigation cues stay readable as the paint darkens.
+
+The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at all three house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, dining tables, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and candle flames together with their light. The forge uses the same flame animation without an additional light. Pausing freezes the effect.
 
 Extinguishing a fixture stops its clock and hides its lights. The altar has one light for each group of three candles. Both switch together. The [paint shader](../game/world/paint.gdshaderinc) collapses the flame triangles at zero energy. Only the hearth has painted embers to cool. Keep a positive phase in `UV2.y` on all three vertices of every flame triangle and zero on the surrounding model.
 
-When moving a light source in Blender, adjust its local mounting point in the importer and reimport the affected model. Keep table lights on the furnishings by excluding the terrain render layer from their light masks. This reserves the eight omni lights per terrain mesh for larger sources even on sloping ground. Check the meal, lit floor, nearby traveller and door motion in [Ashwick and the Asset Map](ashwick.md#asset-map). The same importer also bakes the picking shapes on doors, stairs, tables, altars and fireplaces.
+When moving a light source in Blender, adjust its local mounting point in the importer and reimport the affected model. Keep table lights on the furnishings by excluding terrain render layer 2 from their light masks. This reserves the eight omni lights per terrain mesh for larger sources even on sloping ground. Check the meal, lit floor, nearby traveller and door motion in [Ashwick and the Asset Map](ashwick.md#asset-map). The same importer also bakes the picking shapes on doors, stairs, tables, altars and fireplaces.
 
 ### Terrain
 
@@ -104,16 +108,49 @@ The terrain, [painted props](../game/world/paint.gdshaderinc) and route blend di
 
 ## Optional enhanced graphics
 
-The future [internal graphics module](architecture.md#integrating-an-internal-module) can add directional shadows and post-processing. It can use Godot's rendering facilities directly. The renderer is chosen at startup. Enhanced graphics settings can change supported effects within that renderer.
+The [Graphics plugin](../game/graphics/graphics.gd) applies [live settings](settings-and-debug.md#graphics) within the Mobile renderer. It uses scene-owned shader overrides, the main scene's own environment and lights attached to the active map. See [internal UI plugins](architecture.md#internal-ui-plugins) for registration.
 
-| Area | Initial presentation | Possible enhancements |
-| --- | --- | --- |
-| Geometry and edges | Shared low-poly models, anti-aliasing off | Configurable anti-aliasing |
-| Light and color | Painted colors and local lights | Directional shadows, bloom, color grading |
-| Surfaces and atmosphere | Pixel-art surfaces, minimal atmosphere | Water shaders, atmospheric effects, ambient occlusion where supported |
-| Item and ability effects | Essential visual cues | Extra particles, trails and other effects |
+### Anti-aliasing
 
-For example, a sword can use an orange material to identify fire damage in the base view. The optional module can use the same material properties to add bloom, embers or a nearby light. Other objects using those properties can benefit too. Equipping, dropping or attacking with the sword follows identical gameplay rules in both modes.
+The Graphics tab selects one mode for the active viewport. **Off** is the default. **MSAA 2×** and **MSAA 4×** use `msaa_3d` to smooth polygon edges. The higher sample count costs more memory and bandwidth. **SMAA** uses `screen_space_aa` to smooth edges in the rendered image, which can soften fine pixel detail. The plugin restores the previous viewport settings when it leaves the scene.
+
+### Daylight and shadows
+
+With **Shadows** active, surface maps including the Asset Map use one [directional light](../game/graphics/sunlight.tscn) from the southwest. Its two shadow splits follow the camera. The shaders shift some painted light into direct daylight so open ground keeps its brightness. With the default settings, the traveller and props retain more painted fill than the ground. Roofs hidden by a cutaway still cast shadows, and lowered walls cast at full height. Furniture picking uses the roof cutaway state. An open-sided roof cuts away without muffling outdoor sounds. Dungeons have no daylight.
+
+The [terrain shader](../game/world/grid.gdshader) scales the chosen shadow color by the floor's lightness, preserving grain and limiting each channel to its sunlit value. The swatch sets a tint, so the result varies with the surface and shadow intensity. Route and destination cues keep their own colors. Movement no longer adds a pool of light around the traveller.
+
+Hooded spotlights use the same shadow intensity on every map. Only the traveller casts into these lights, using render layer 3, so the housing cannot block its own beam. The hearth, dining tables, altar, hatch and ladder use unshadowed omnidirectional lights. Zero intensity or switching off Shadows disables the sun and shadow maps while leaving local lights in place.
+
+### Light bloom
+
+Godot's environment glow softens bright glass and fire. The [paint shader](../game/world/paint.gdshaderinc) boosts only marked glass and flame faces. The glow pass uses screen brightness, so check new bright materials near lamps. Keep the traveller, loot highlights and route below the glow threshold. The destination corners use emission alone so direct light cannot push them over it.
+
+For a new lantern, register its imported model and glass-bearing mesh in `_configure_lanterns()` alongside the [local light](#local-lights). Existing doors use `Portal`. Provisions, cellar steps and the cellar exit use `Model`. On those meshes reserve vertex colors with red above 0.64, green above 0.4 and blue below 0.205 for glass. Animated fire uses positive `UV2.y` on flame faces and the `flame` parameter from [Firelight](../game/world/village/firelight.gd).
+
+### Contact shadows
+
+A [shared floor mask](../game/graphics/contact_mask.gd) shades the base terrain around the supports of tables, chairs, beds, pews, the hearth, altar, well, casks, sacks and provision shelves. It skips raised floors, the traveller, loot, doors and roofs. It works independently of daylight, including in the cellar.
+
+To give a stationary village prop contact shadows, add its model name to `MODELS`. Keep the feet at local Y = 0 in the imported mesh. The mask samples edges with both ends within 5 cm of the base and fades out over 21 cm. Check the gaps between legs on the [Asset Map](ashwick.md#asset-map).
+
+The mask reuses samples cached on each mesh and batches changes as props appear or leave. One single-channel texture covers the visible props at up to 16 pixels per metre. Widely spaced props share a lower resolution to keep each side near or below 2048 pixels. Changing strength reuses the mask. Zero or off releases the texture.
+
+### Ambient occlusion
+
+On Mobile, the [camera shader](../game/graphics/post_process.gdshader) uses the visible depth buffer to estimate how much nearby geometry shelters a surface. It checks eight nearby points in the image. Their influence fades out by 35 cm in the world. Look at a door frame or the corners of a wall. Hidden and offscreen surfaces provide no depth samples, so the shading can change with the view.
+
+The effect is weaker on upward-facing surfaces to leave room for [contact shadows](#contact-shadows). Those follow the supports of specific props even when their feet are hidden. Both settings work independently of cast shadows.
+
+### Film grain
+
+Film grain adds fine monochrome variation to the 3D image at screen-pixel scale. Its pattern changes 24 times per second during play and holds still while paused. Adjust its strength in Settings, then resume to see it move. The [surface brushwork](#pixel-materials) stays attached to the models and terrain at its original strength.
+
+Film grain and ambient occlusion share [one camera pass](../game/graphics/post_process.tscn) before the player outline and HUD. Its cost scales with screen resolution. At zero strength or with an effect off, the shader skips that calculation. The grain clock stops when grain is inactive. Disabling both effects skips the entire pass.
+
+### Future options
+
+Color grading, water shaders and extra particles remain possible additions. For example, an orange sword could signal fire damage even with optional embers turned off. Keep essential cues and gameplay behavior independent of optional effects.
 
 ## Performance and integration
 

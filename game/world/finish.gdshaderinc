@@ -1,9 +1,17 @@
 // Pixel surfaces shared by the ground, characters and props.
 global uniform bool pixel_textures;
+global uniform float base_brightness;
+global uniform vec3 daylight_share;
 const float PIXELS_PER_METRE = 14.0;
 
 // Four independent linear masks: dry brush, split grain, stonework, gravel.
 uniform sampler2D brushwork : repeat_enable, filter_linear_mipmap;
+
+// Match the sun's slightly warm linear colour. The remaining paint
+// provides cool fill in shade and the full image without daylight.
+vec3 paint_fill() {
+	return base_brightness * (1.0 - daylight_share);
+}
 
 vec2 sample_position(vec2 p) {
 	return (floor(p * PIXELS_PER_METRE) + 0.5) / PIXELS_PER_METRE;

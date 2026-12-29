@@ -15,7 +15,7 @@ const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN,
 @export var id: StringName
 @export var kind: Kind
 @export var tile: Vector2i
-## The model's local +Z faces this way. Edge doors face out from their house.
+## The model's local +Z faces this way. Edge doors swing into their anchor tile.
 @export var facing: Facing = Facing.SOUTH
 ## Extends toward positive world X and Z, independent of model rotation.
 ## Scenery blocks these tiles. Decorations and roofs leave the ground open.
@@ -24,8 +24,13 @@ const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN,
 ## Required for props. Doors and stairs may override their usual model.
 ## An edge door with its own model can stand without a house.
 @export_file("*.glb", "*.tscn") var model_path: String
-## Perimeter scenery linked to this roof cuts away on the camera side of the room.
+## Scenery linked to this roof cuts away on the camera side of the room.
 @export var roof_id: StringName
+## A partition has covered tiles on both sides and can cut away from either room.
+@export var interior_wall := false
+## Optional rectangles of covered tiles, relative to tile in world X/Z like size.
+## Empty means the roof covers its entire rectangular footprint.
+@export var roof_sections: Array[Rect2i] = []
 ## Lockable chests and doors. An empty key ID permits keyless operation.
 @export var required_key: StringName
 @export var starts_locked := false
@@ -55,6 +60,9 @@ func validation_error(bounds: Rect2i) -> String:
 	var extent := footprint().size
 	if extent.x < 1 or extent.y < 1 or extent.x > available.x or extent.y > available.y:
 		return "Size %s must fit inside the map." % size
+	for section in roof_sections:
+		if kind != Kind.ROOF or not section.has_area() or not Rect2i(Vector2i.ZERO, size).encloses(section):
+			return "Roof sections must fit inside the roof footprint."
 	if kind == Kind.EDGE_WALL:
 		var axis := DIRECTIONS[facing]
 		if (axis.x != 0 and size.x != 1) or (axis.y != 0 and size.y != 1):
@@ -63,7 +71,9 @@ func validation_error(bounds: Rect2i) -> String:
 		if not model_path.begins_with("res://") or model_path.get_extension() not in ["glb", "tscn"]:
 			return "Select a .glb or .tscn model in the project."
 	if not roof_id.is_empty() and kind not in [Kind.SCENERY, Kind.EDGE_WALL]:
-		return "Only perimeter scenery can link to a roof."
+		return "Only wall panels and scenery can link to a roof."
+	if interior_wall and (kind != Kind.EDGE_WALL or roof_id.is_empty()):
+		return "An interior wall needs an edge panel linked to a roof."
 	if (starts_locked or not required_key.is_empty()) and kind not in [Kind.CHEST, Kind.EDGE_DOOR, Kind.STONE_DOOR]:
 		return "Only a door or chest can have a lock."
 	if not required_key.is_empty() and (not Items.items.has(required_key) or not Items.items[required_key].is_key):

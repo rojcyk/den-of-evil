@@ -12,6 +12,9 @@ func _post_import(scene: Node) -> Object:
 			# Cast from the lip of the firebox to keep the glow inside the cottage.
 			_ember(scene, Vector3(0, 0.46, 0.46), 1.45, 2.3)
 			scene.set_script(Firelight)
+		"forge.glb":
+			# The coal bed is painted so the commons keeps its eight omni lights.
+			scene.set_script(Firelight)
 		"altar.glb":
 			for side in [-1, 1]:
 				_ember(scene, Vector3(side, 1.68, 0), 2.55, 1.3)

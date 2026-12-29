@@ -20,7 +20,7 @@ After 2–5 seconds in town the first piece fades in. The [scheduler](../game/au
 
 The distant wolf waits 4–9 minutes before its first call and between calls. Under a roof the outdoor sounds fall by about 8 dB over a second. Stepping outside restores the current breeze or lull without restarting the wind.
 
-Opening the church door or any of the five house doors plays a short wooden latch sound. The church favors *Before the Last Amen* and the houses favor *A Place Kept Warm* at the next opening if the piece still has a turn. Closing and reopening a door cannot keep restarting its theme. An existing rest continues. Loading a save with an open door does not sound the latch again.
+Opening the church door, any of the five house entrances or either bedroom door plays a short wooden latch sound. Bedroom doors leave the music schedule unchanged. The church favors *Before the Last Amen* and the houses favor *A Place Kept Warm* at the next opening if the piece still has a turn. Closing and reopening a door cannot keep restarting its theme. An existing rest continues. Loading a save with an open door does not sound the latch again.
 
 ## Author a location
 

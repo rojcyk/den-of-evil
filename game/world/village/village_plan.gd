@@ -38,11 +38,12 @@ func _prop(model: String, x: int, z: int, facing: Placement.Facing = SOUTH,
 
 
 func _wall(roof: StringName, model: String, x: int, z: int,
-		facing: Placement.Facing, width := 1, thin := false) -> void:
+		facing: Placement.Facing, width := 1, thin := false) -> Placement:
 	var p := _prop(model, x, z, facing, width)
 	p.roof_id = roof
 	if thin:
 		p.kind = Placement.Kind.EDGE_WALL
+	return p
 
 
 func _name_scenery() -> void:

@@ -1,12 +1,11 @@
 extends Node3D
-## Only the hearth and altar own a clock. SceneTree pause stops both flame
-## motion and the corresponding light on nearby surfaces.
+## Pausing freezes the flame mesh and any lights that share its pulse.
 
 var _mesh: MeshInstance3D
 var _lights: Array[OmniLight3D] = []
 var _energy: float
 var _time: float
-var _height: float
+var _height := 0.175
 
 
 func _ready() -> void:
@@ -15,8 +14,13 @@ func _ready() -> void:
 			_mesh = child
 		elif child is OmniLight3D:
 			_lights.append(child)
-	_energy = _lights.front().light_energy
-	_height = 0.58 if _mesh.name == &"Hearth" else 0.175
+	if not _lights.is_empty():
+		_energy = _lights.front().light_energy
+	match _mesh.name:
+		&"Hearth":
+			_height = 0.58
+		&"Forge":
+			_height = 0.31
 	_time = fposmod(global_position.x * 2.7 + global_position.z * 1.3, 10.0)
 	_process(0.0)
 

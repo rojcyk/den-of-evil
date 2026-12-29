@@ -6,7 +6,7 @@ const WorldChanges := preload("res://game/world/world_changes.gd")
 const Location := preload("res://game/world/world_location.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
-const VERSION := 6
+const VERSION := 7
 const VAULT_RETURNS := {&"west_vault": &"west_return", &"east_vault": &"east_return"}
 const MAGIC := 0x53454f44 # DOES in little-endian order.
 const DIGEST_BYTES := 32
@@ -29,7 +29,7 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 		data = data.duplicate()
 		data.version = 2
 		data.return_point = []
-	if data.version not in [2, 3, 4, 5, VERSION]:
+	if data.version not in [2, 3, 4, 5, 6, VERSION]:
 		return "Unsupported save version."
 	if data.size() != 5 or not data.get("changes") is Dictionary or not data.get("return_point") is Array:
 		return "Invalid snapshot format."
@@ -46,7 +46,7 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 	var prior: int = data.version if data.version < VERSION and catalog.path_for(&"test_yard").is_empty() else 0
 	relocated = prior in [2, 3] and surface.map_id in [&"test_yard", &"toll_fork", &"watch_vault"]
 	var bounds := WorldChanges.previous_bounds(prior, surface.map_id)
-	old_layout = WorldChanges.relocation_area(prior, surface.map_id).has_point(address[3])
+	old_layout = WorldChanges.can_relocate(prior, surface.map_id, address[3])
 	if relocated:
 		if not _retired_address(surface, address[3], origin):
 			return "Invalid location on a retired map."

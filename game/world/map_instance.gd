@@ -29,8 +29,9 @@ class Prop:
 	var path: String
 	var center: Vector2
 	var axis: Vector2i
-	var roof_area: Rect2
+	var roof_area: MapGround.RoofArea
 	var wall_sides: Vector2i
+	var edge_panel: Placement
 
 	func _init(model: String, point: Vector2, facing := Vector2i.DOWN) -> void:
 		path = model
@@ -206,6 +207,7 @@ func _build() -> String:
 
 	# Build the static footprint before cutting doors, regardless of authoring order.
 	var items: Dictionary[Vector2i, bool] = {}
+	var roofs: Dictionary[StringName, MapGround.RoofArea] = {}
 	for id in ground.entries:
 		content[id] = Content.new()
 		for upper in ground.entries[id].surfaces:
@@ -216,6 +218,8 @@ func _build() -> String:
 	for p in definition.placements:
 		placements[p.id] = p
 		match p.kind:
+			Kind.ROOF:
+				roofs[p.id] = MapGround.RoofArea.new(p)
 			Kind.ENTRANCE:
 				entrances[p.id] = p.tile
 			Kind.CHEST:
@@ -242,7 +246,7 @@ func _build() -> String:
 	var edge_walls: Array[Placement] = []
 	for p in definition.placements:
 		if p.is_prop():
-			error = _add_prop(p)
+			error = _add_prop(p, roofs)
 			if not error.is_empty():
 				return error
 			if p.kind == Kind.EDGE_WALL:
@@ -348,7 +352,7 @@ func _build() -> String:
 	return ""
 
 
-func _add_prop(p: Placement) -> String:
+func _add_prop(p: Placement, roofs: Dictionary[StringName, MapGround.RoofArea]) -> String:
 	# Tile coordinates refer to centres, including at the first corner.
 	var area := Rect2(p.footprint())
 	area.position -= Vector2.ONE * 0.5
@@ -358,20 +362,27 @@ func _add_prop(p: Placement) -> String:
 	elif p.kind == Kind.DECORATION:
 		prop.center += p.offset
 	if p.kind == Kind.ROOF:
-		prop.roof_area = area
+		prop.roof_area = roofs[p.id]
 	elif not p.roof_id.is_empty():
-		var roof := placements.get(p.roof_id) as Placement
-		if not roof or roof.kind != Kind.ROOF or not roof.footprint().encloses(p.footprint()):
-			return "Wall '%s' needs a roof covering its entire footprint." % p.id
-		prop.roof_area = Rect2(roof.footprint())
-		prop.roof_area.position -= Vector2.ONE * 0.5
+		prop.roof_area = roofs.get(p.roof_id)
+		for x in range(p.tile.x, p.tile.x + p.size.x):
+			for z in range(p.tile.y, p.tile.y + p.size.y):
+				var tile := Vector2(x, z)
+				if not prop.roof_area or not prop.roof_area.has_point(tile):
+					return "Wall '%s' needs a roof covering its entire footprint." % p.id
+				if p.kind == Kind.EDGE_WALL:
+					var covered := prop.roof_area.has_point(tile + Vector2(prop.axis))
+					if p.interior_wall and not covered:
+						return "Partition '%s' needs roof coverage on both sides." % p.id
+					if not p.interior_wall and covered:
+						return "Panel '%s' must face outward from the roof perimeter." % p.id
 		if p.kind == Kind.EDGE_WALL:
-			if roof.footprint().has_point(p.tile + prop.axis):
-				return "Panel '%s' must face outward from the roof perimeter." % p.id
 			prop.wall_sides = prop.axis
+			prop.edge_panel = p
 		else:
 			# A thick wall occupies the outside row. Corner posts belong to both sides.
-			var inner := prop.roof_area.grow(-1.0)
+			var inner := Rect2(placements[p.roof_id].footprint()).grow(-1.0)
+			inner.position -= Vector2.ONE * 0.5
 			prop.wall_sides = Vector2i((prop.center - prop.center.clamp(inner.position, inner.end)).sign())
 			if prop.wall_sides == Vector2i.ZERO:
 				return "Wall '%s' must sit on the roof perimeter." % p.id
@@ -699,9 +710,9 @@ func _show_prop(id: StringName, prop: Prop, models: Dictionary) -> void:
 	model.rotation.y = atan2(prop.axis.x, prop.axis.y)
 	_place(id, model, prop.center)
 	if prop.wall_sides != Vector2i.ZERO:
-		ground.add_cutaway_wall(model, prop.roof_area, prop.wall_sides)
-	elif prop.roof_area.has_area():
-		ground.roofs[model] = prop.roof_area.grow(MapGround.ROOF_MARGIN)
+		ground.add_cutaway_wall(model, prop.roof_area, prop.wall_sides, prop.edge_panel)
+	elif prop.roof_area:
+		ground.roofs[model] = prop.roof_area
 
 
 func _place(id: StringName, model: Node3D, center: Vector2) -> void:

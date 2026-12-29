@@ -9,21 +9,63 @@ const SAMPLE_SPACING := Ground.SAMPLE_SPACING
 const VIEW_LIMIT := 29.0  # Leave three tiles of headroom inside the prefetch band.
 const ROOF_MARGIN := 0.1
 
+# Share the coverage test between a roof and all its cutaway walls. Build
+# the margin once per section so the player can cross a seam without a flash.
+class RoofArea:
+	var sections: Array[Rect2] = []
+
+	func _init(roof: MapPlacement) -> void:
+		var origin := Vector2(roof.tile) - Vector2.ONE * 0.5
+		if roof.roof_sections.is_empty():
+			sections.append(Rect2(origin, Vector2(roof.size)).grow(ROOF_MARGIN))
+		for section in roof.roof_sections:
+			var area := Rect2(section)
+			area.position += origin
+			sections.append(area.grow(ROOF_MARGIN))
+
+	func has_point(point: Vector2) -> bool:
+		for section in sections:
+			if section.has_point(point):
+				return true
+		return false
+
+
 # Cache the affected nodes once when a wall streams in. Its grid tiles or edges
 # never change. Only the visible height and mouse/touch picking are adjusted.
 class CutawayWall:
-	var area: Rect2
+	var area: RoofArea
 	var sides: Vector2i
+	var interior := false
+	var half_span := Vector2.ZERO
 	var meshes: Array[Node]
 	var layers: Dictionary[StaticBody3D, int] = {}
 	var cut := false
 
-	func _init(model: Node3D, footprint: Rect2, edges: Vector2i) -> void:
-		area = footprint.grow(ROOF_MARGIN)
+	func _init(model: Node3D, footprint: RoofArea, edges: Vector2i, panel: MapPlacement) -> void:
+		area = footprint
 		sides = edges
+		if panel:
+			interior = panel.interior_wall
+			if not interior and area.sections.size() > 1:
+				half_span = Vector2(sides).orthogonal() * (panel.size.x * panel.size.y * 0.5)
 		meshes = model.find_children("*", "MeshInstance3D", true, false)
 		for body: StaticBody3D in model.find_children("*", "StaticBody3D", true, false):
 			layers[body] = body.collision_layer
+
+	func obstructs(origin: Vector3, eye: Vector3, player: Vector2) -> bool:
+		var offset := eye - origin
+		var near := offset.x * sides.x > 0.0 or offset.z * sides.y > 0.0
+		if not interior and (near or half_span == Vector2.ZERO):
+			return near
+		var center := Vector2(origin.x, origin.z)
+		var player_side := (player - center).dot(Vector2(sides))
+		if interior:
+			# Lower a partition from either room when the camera is across it.
+			return player_side * Vector2(offset.x, offset.z).dot(Vector2(sides)) < 0.0
+		# From the other arm of an L, a recessed outside wall can also
+		# block the view from behind. Only cut the span crossing this sightline.
+		return player_side > 0.0 and Geometry2D.segment_intersects_segment(
+			player, Vector2(eye.x, eye.z), center - half_span, center + half_span) != null
 
 	func set_cut(value: bool) -> void:
 		if value == cut:
@@ -37,7 +79,7 @@ class CutawayWall:
 var grid := ShaderMaterial.new()
 var raised: Dictionary[int, Ground] = {}
 ## Only resident roofs. Cutaways follow the rendered player, including after a restore.
-var roofs: Dictionary[Node3D, Rect2] = {}
+var roofs: Dictionary[Node3D, RoofArea] = {}
 var sheltered := false
 var _walls: Dictionary[Node3D, CutawayWall] = {}
 var _raised_bounds := AABB()
@@ -111,15 +153,12 @@ func follow(pos: Vector3, layer: int) -> void:
 	var eye := camera.global_position
 	for model in _walls:
 		var wall := _walls[model]
-		# Cut only when the camera is beyond this side of the room. An
-		# overhead camera can see the interior with every wall still standing.
-		var offset := eye - model.global_position
-		wall.set_cut(layer == 0 and wall.area.has_point(point) and (
-			offset.x * wall.sides.x > 0.0 or offset.z * wall.sides.y > 0.0))
+		wall.set_cut(layer == 0 and wall.area.has_point(point)
+			and wall.obstructs(model.global_position, eye, point))
 
 
-func add_cutaway_wall(model: Node3D, area: Rect2, sides: Vector2i) -> void:
-	_walls[model] = CutawayWall.new(model, area, sides)
+func add_cutaway_wall(model: Node3D, area: RoofArea, sides: Vector2i, panel: MapPlacement) -> void:
+	_walls[model] = CutawayWall.new(model, area, sides, panel)
 
 
 func forget_prop(model: Node3D) -> void:

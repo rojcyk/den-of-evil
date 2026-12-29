@@ -146,19 +146,42 @@ func snapshot() -> Dictionary:
 static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 	if version in [2, 3] and map_id == &"ashwick":
 		return Rect2i(-32, -32, 65, 65)
-	if version == 4 and map_id == &"ashwick":
+	if version in [4, 5, 6] and map_id == &"ashwick":
 		return Rect2i(-48, -48, 97, 97)
-	if version in [4, 5] and map_id == &"asset_map":
+	if version in [4, 5, 6] and map_id == &"asset_map":
 		# The gallery widened during v4, before the next save version.
 		return Rect2i(-41, -44, 83, 89)
 	return Rect2i()
 
 
-# Only the new church front sample covers previously open floor in v5.
-static func relocation_area(version: int, map_id: StringName) -> Rect2i:
-	if version == 5 and map_id == &"asset_map":
-		return Rect2i(11, 34, 3, 1)
-	return previous_bounds(version, map_id)
+# Versions 5 and 6 can only move positions that were open in those layouts.
+# Exclude the old briar and fence under the smithy, the thorn beneath the
+# grave's spoil pile and the byre table tiles that used to hold the hearth.
+static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
+	if version not in [5, 6]:
+		return previous_bounds(version, map_id).has_point(tile)
+	if map_id == &"ashwick":
+		return tile in [
+			Vector2i(10, 2), Vector2i(11, 2), Vector2i(13, 2), Vector2i(14, 2),
+			Vector2i(14, 3), Vector2i(14, 4), Vector2i(14, 5), Vector2i(12, 4),
+			Vector2i(-14, 8), Vector2i(-14, 9), Vector2i(-11, 8), Vector2i(-11, 9),
+			Vector2i(-14, 13), Vector2i(-14, 14), Vector2i(-14, 15), Vector2i(-14, 16),
+			Vector2i(-12, 16), Vector2i(-12, 15), Vector2i(-10, 15),
+			Vector2i(-13, -11), Vector2i(-12, -11),
+			Vector2i(-14, -10), Vector2i(-13, -10), Vector2i(-12, -10),
+			Vector2i(-14, -9), Vector2i(-13, -9), Vector2i(-12, -9),
+			Vector2i(14, 16), Vector2i(14, 17), Vector2i(13, 17), Vector2i(12, 17), Vector2i(14, 14),
+		]
+	if map_id == &"asset_map":
+		if Rect2i(10, 7, 3, 3).has_point(tile):
+			return true  # Fresh grave display.
+		if version == 5 and Rect2i(11, 34, 3, 1).has_point(tile):
+			return true  # The church front was added in version 6.
+		return tile in [
+			Vector2i(17, 18), Vector2i(21, 18), Vector2i(17, 21), Vector2i(21, 21),
+			Vector2i(25, 20), Vector2i(26, 20), Vector2i(30, 20), Vector2i(34, 20),
+		]
+	return false
 
 
 # Validate all saved IDs against catalog resources, without instantiating
@@ -223,8 +246,7 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 			restored[address] = records
 		if not loose.is_empty():
 			var bounds := previous_bounds(prior_version, definition.map_id)
-			var movable := relocation_area(prior_version, definition.map_id)
-			if not _valid_drops(definition, records, loose, bounds, movable):
+			if not _valid_drops(definition, records, loose, bounds, prior_version):
 				return "A saved ground item has no free floor on '%s'." % key[0]
 			if bounds.has_area() and not maps[key].has_all(loose.keys()):
 				migrated = true
@@ -290,7 +312,7 @@ static func _place_legacy_key(loose: Dictionary, item: StringName) -> bool:
 # Validate distant drops using only catalog metadata. The stone door replaces
 # its wall tile, so a permanently removed door makes that tile available.
 static func _valid_drops(definition: Definition, records: Dictionary, drops: Dictionary,
-		old_bounds: Rect2i, movable: Rect2i) -> bool:
+		old_bounds: Rect2i, prior_version: int) -> bool:
 	var coverage := Region.Index.new()
 	var blocked := {}
 	for region in definition.regions:
@@ -319,7 +341,8 @@ static func _valid_drops(definition: Definition, records: Dictionary, drops: Dic
 			if not coverage.has_point(tile) or (old_bounds.has_area() and not old_bounds.has_point(tile)):
 				return false
 			if blocked.has(tile) and not openings.has(tile):
-				if not movable.has_point(tile) or not _move_drop(drops, address, coverage, blocked):
+				if not can_relocate(prior_version, definition.map_id, tile) \
+						or not _move_drop(drops, address, coverage, blocked):
 					return false
 		else:
 			var layer := coverage.layer_of(address[0])

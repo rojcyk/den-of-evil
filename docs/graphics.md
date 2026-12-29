@@ -39,7 +39,7 @@ The [Pixel textures switch](settings-and-debug.md#display-switches) sets the glo
 
 ### Local lights
 
-The terrain and model shaders emit their painted base color and receive diffuse light from nearby sources. The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at all three house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and altar candles together with their light. Pausing freezes the effect.
+The terrain and model shaders emit their painted base color and receive diffuse light from nearby sources. The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at all three house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and altar candles together with their light. The smithy uses the same flame animation on the forge without adding a light to the village’s mobile light budget. Pausing freezes the effect.
 
 When moving a light source in Blender, adjust its local mounting point in the importer and reimport the affected model. Check the lit floor, nearby traveller and door motion in [Ashwick and the Asset Map](ashwick.md#asset-map). The same importer also bakes the picking shapes on the doors and stairs.
 
@@ -86,7 +86,7 @@ For chests and [fixture doors and stairs](#vault-models), assign [import_interac
 
 Static props need no animation. Door and chest views sample a non-looping `Open` clip on the model's `AnimationPlayer` using simulation progress, reversing it to close.
 
-The chest export has sibling meshes `Body` and `Lid`. The lid pivots at its hinge over 0.30 seconds. Each of the four village door exports has a `Leaf` mesh with a `Leaf/Lock` child and a 0.20-second swing. The lock is visible and pickable only while locked.
+The chest export has sibling meshes `Body` and `Lid`. The lid pivots at its hinge over 0.30 seconds. Each of the five village door exports has a `Leaf` mesh with a `Leaf/Lock` child and a 0.20-second swing. The lock is visible and pickable only while locked.
 
 ### Vault models
 

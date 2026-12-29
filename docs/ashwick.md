@@ -6,10 +6,11 @@ Run `godot --path .` from the repository root with Godot 4.8. A new game starts 
 
 Coordinates give X then Z. North is decreasing Z. Click or tap the ground to walk. Select a closed door to open it or walk through an unlocked doorway. Inside, the roof disappears and the near walls lower as you [orbit](controls-and-camera.md#camera-behavior). The walls still block movement.
 
-- **North** — Follow the paving from the nearly level square to the church door at (0, −7). Watch **Elevation** as the path rises about 38 cm and levels out at the threshold. The old stone church spans 11 × 13 tiles. A square belfry and steep, flared spire rise above the gabled porch. A tall, narrow window stands on each side of the porch, and two lanterns flank the plain timber door. Walk up the aisle between the pews to see candlelight move across the altar.
-- **Northwest** — Take the gap in the palings west of the church. Thirteen graves stand at uneven intervals. Look for upright, leaning, sunken and ivy-covered stones, with grass growing over some bases. Orbit to see the crosses on the fronts only.
-- **Around the square** — Short and tall tufts break up the lawns. Grass and bushes thin out near the well, and the busiest lanes are worn clear of grass. Five houses have beds, lit hearths, plain wooden shutters and different roofs and chimney positions. Look for repairs on the western cottage, a round table in the weaver’s house to the east and a slate roof to the northeast. The southwestern plank house has two beds and a long table. The southeastern house has stone walls. The plaster, timber and stone houses each have their own door design. The doors and windows throughout the village are free of iron grilles, including the timber house entrance.
-- **Beyond the lanes** — The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 844 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. Walk through the grass and around the trunks and bushes.
+- **North** — Follow the paving from the nearly level square to the church door at (0, −7). Watch **Elevation** as the path rises about 85 cm and levels out at the threshold. The old stone church spans 11 × 13 tiles. A square belfry and steep, flared spire rise above the gabled porch. A tall, narrow window stands on each side of the porch, and two lanterns flank the plain timber door. Walk up the aisle between the pews to see candlelight move across the altar.
+- **Northwest** — Take the gap in the palings west of the church. The cemetery shares the church’s rise. Look for thirteen upright, leaning, sunken and ivy-covered markers. A spade and a pile of fresh earth stand beside the empty grave at (−13, −10).
+- **Around the square** — Five houses have beds, lit hearths, plain wooden shutters and different roofs and chimney positions. Look for repairs on the western cottage and a slate roof to the northeast. Follow the short lane east past the well, then round the weaver’s house to the south. The blacksmith’s pergola shelters a forge, an anvil, crates and two barrels. Walk between the posts to stand at the anvil.
+- **South** — A narrow path forks between two L-shaped houses. Turn west to the east-facing timber door at (−8, 14). A plank partition separates the long table from a bedroom with two beds in the north wing. The other fork leads to the stone house at (8, 11). Its east wing holds a single bed, a table and a chair behind a stone partition. The plain wooden bedroom doors open from either side. Both rooms share the roof cutaway, and the recessed yard stays outdoors.
+- **Beyond the lanes** — The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 830 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. The ground rises and falls gently between the level house floors and through the surrounding woods.
 
 The [three village themes](audio.md#ashwick) play in changing order with quiet stretches between them. Adjust **Music** and **Effects** separately in Settings.
 
@@ -21,13 +22,13 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 83 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 92 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
-| Immediately ahead | From left to right, the timber house, plaster house, church and stone house doors. Open each one, walk through and close it from the other side. |
+| Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Step underneath to check the cutaway. |
-| South | Furniture, gravestones, storage, small items, outdoor fittings, hatch and ladder, then cottage, church and masonry panels. |
+| South | Furniture, gravestones and the open grave, storage, small items, outdoor fittings and the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 
 Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
 
@@ -43,7 +44,11 @@ The [map](../game/world/ashwick.tres) defines regions and sound cues. Edit the [
 
 Ashwick references [Godot assets](../game/world/village/) exported from the [Blender sources](../art/blender/world/village/). The [traveller](../art/blender/characters/ashwick_traveller.blend) is separate. Follow the [export and import workflow](graphics.md#blender-to-godot). A wall panel faces local +Z in Godot. Its edge lies half a tile outward from the row of interior tile centres. Use a matching `roof_id` for walls that cut away.
 
-The [woodland layout](../game/world/village/ashwick_woods.gd) starts at (−48, −48). Edit `ROWS` for trees, shrubs and individual tufts. The `GROUND` layer covers 7,176 tiles with dark grass. Use `+` for thick grass, outward arrows for edges and `1` through `4` for corners opening southeast, northeast, northwest and southwest. A dot leaves the tile clear. The [forest floor](../game/world/village/forest_floor.gd) groups the three patch meshes into region-owned `MultiMesh` batches in 12 × 12 areas. Grass needs no collision or saved state.
+For an L, set `roof_sections` to the hall and wing rectangles relative to the northwest corner of the entire roof. The village layout rotates both sections with the house. Each bedroom has three one-tile edge panels with `interior_wall` enabled and a door that swings into the hall. Roof coverage on both sides lets the panels lower when they stand between the camera and the player. Keep the two door IDs `byre_bedroom` and `spinney_bedroom` stable across edits.
+
+The open grave occupies three tiles by three. Its origin sits at the bottom of a 1.35 m recess in the [commons](../art/blender/world/village/commons.blend) and the [display floor](../art/blender/world/asset_map.blend). Move the hollow with the model to keep the soil lip flush with the ground.
+
+The [woodland layout](../game/world/village/ashwick_woods.gd) starts at (−48, −48). Edit `ROWS` for trees, shrubs and individual tufts. The `GROUND` layer covers 7,166 tiles with dark grass. Use `+` for thick grass, outward arrows for edges and `1` through `4` for corners opening southeast, northeast, northwest and southwest. A dot leaves the tile clear. The [forest floor](../game/world/village/forest_floor.gd) samples the terrain height at each tile and groups the three patch meshes into region-owned `MultiMesh` batches in 12 × 12 areas. Grass needs no collision or saved state.
 
 The placement grid blocks each tree trunk. Leave generated mesh physics off for trees so the player can select the ground beneath overhanging branches. Keep pavers and cloth below the 15 mm route ribbon and leave the four destination corners clear.
 

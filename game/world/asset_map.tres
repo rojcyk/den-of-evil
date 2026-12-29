@@ -52,16 +52,18 @@ model_path = "res://game/world/village/cottage_roof_slate.glb"
 script = ExtResource("2_prop")
 id = &"cottage_roof_byre"
 kind = 12
-tile = Vector2i(9, -34)
-size = Vector2i(7, 5)
+tile = Vector2i(9, -36)
+size = Vector2i(7, 9)
+roof_sections = Array[Rect2i]([Rect2i(0, 4, 7, 5), Rect2i(0, 0, 4, 4)])
 model_path = "res://game/world/village/cottage_roof_byre.glb"
 
 [sub_resource type="Resource" id="cottage_roof_spinney"]
 script = ExtResource("2_prop")
 id = &"cottage_roof_spinney"
 kind = 12
-tile = Vector2i(20, -34)
-size = Vector2i(7, 5)
+tile = Vector2i(20, -36)
+size = Vector2i(7, 9)
+roof_sections = Array[Rect2i]([Rect2i(0, 0, 7, 5), Rect2i(0, 5, 4, 4)])
 model_path = "res://game/world/village/cottage_roof_spinney.glb"
 
 [sub_resource type="Resource" id="cellar_ceiling"]
@@ -225,6 +227,13 @@ kind = 4
 tile = Vector2i(7, -3)
 model_path = "res://game/world/village/stone_door.glb"
 
+[sub_resource type="Resource" id="bedroom_door"]
+script = ExtResource("2_prop")
+id = &"bedroom_door"
+kind = 4
+tile = Vector2i(11, -3)
+model_path = "res://game/world/village/bedroom_door.glb"
+
 [sub_resource type="Resource" id="bed"]
 script = ExtResource("2_prop")
 id = &"bed"
@@ -324,6 +333,14 @@ id = &"headstone_ivy"
 kind = 10
 tile = Vector2i(6, 8)
 model_path = "res://game/world/village/headstone_ivy.glb"
+
+[sub_resource type="Resource" id="fresh_grave"]
+script = ExtResource("2_prop")
+id = &"fresh_grave"
+kind = 10
+tile = Vector2i(10, 7)
+size = Vector2i(3, 3)
+model_path = "res://game/world/village/fresh_grave.glb"
 
 [sub_resource type="Resource" id="provisions"]
 script = ExtResource("2_prop")
@@ -426,6 +443,64 @@ tile = Vector2i(9, 20)
 facing = 1
 model_path = "res://game/world/village/runner.glb"
 
+[sub_resource type="Resource" id="pergola"]
+script = ExtResource("2_prop")
+id = &"pergola"
+kind = 11
+tile = Vector2i(17, 18)
+size = Vector2i(5, 4)
+model_path = "res://game/world/village/pergola.glb"
+
+[sub_resource type="Resource" id="pergola_post"]
+script = ExtResource("2_prop")
+id = &"pergola_post"
+kind = 10
+tile = Vector2i(17, 18)
+model_path = "res://game/world/village/pergola_post.glb"
+
+[sub_resource type="Resource" id="pergola_post_ne"]
+script = ExtResource("2_prop")
+id = &"pergola_post_ne"
+kind = 10
+tile = Vector2i(21, 18)
+model_path = "res://game/world/village/pergola_post.glb"
+
+[sub_resource type="Resource" id="pergola_post_sw"]
+script = ExtResource("2_prop")
+id = &"pergola_post_sw"
+kind = 10
+tile = Vector2i(17, 21)
+model_path = "res://game/world/village/pergola_post.glb"
+
+[sub_resource type="Resource" id="pergola_post_se"]
+script = ExtResource("2_prop")
+id = &"pergola_post_se"
+kind = 10
+tile = Vector2i(21, 21)
+model_path = "res://game/world/village/pergola_post.glb"
+
+[sub_resource type="Resource" id="forge"]
+script = ExtResource("2_prop")
+id = &"forge"
+kind = 10
+tile = Vector2i(25, 20)
+size = Vector2i(2, 1)
+model_path = "res://game/world/village/forge.glb"
+
+[sub_resource type="Resource" id="anvil"]
+script = ExtResource("2_prop")
+id = &"anvil"
+kind = 10
+tile = Vector2i(30, 20)
+model_path = "res://game/world/village/anvil.glb"
+
+[sub_resource type="Resource" id="crates"]
+script = ExtResource("2_prop")
+id = &"crates"
+kind = 10
+tile = Vector2i(34, 20)
+model_path = "res://game/world/village/crates.glb"
+
 [sub_resource type="Resource" id="cellar_steps"]
 script = ExtResource("2_prop")
 id = &"cellar_steps"
@@ -469,6 +544,13 @@ kind = 10
 tile = Vector2i(-22, 29)
 size = Vector2i(3, 1)
 model_path = "res://game/world/village/plank_shutter.glb"
+
+[sub_resource type="Resource" id="plank_partition"]
+script = ExtResource("2_prop")
+id = &"plank_partition"
+kind = 13
+tile = Vector2i(-17, 29)
+model_path = "res://game/world/village/plank_partition.glb"
 
 [sub_resource type="Resource" id="oak_corner"]
 script = ExtResource("2_prop")
@@ -561,6 +643,13 @@ tile = Vector2i(31, 29)
 size = Vector2i(3, 1)
 model_path = "res://game/world/village/stone_shutter.glb"
 
+[sub_resource type="Resource" id="stone_partition"]
+script = ExtResource("2_prop")
+id = &"stone_partition"
+kind = 13
+tile = Vector2i(37, 29)
+model_path = "res://game/world/village/stone_partition.glb"
+
 [sub_resource type="Resource" id="quoin"]
 script = ExtResource("2_prop")
 id = &"quoin"
@@ -642,4 +731,4 @@ map_id = &"asset_map"
 align_camera_to_grid = true
 regions = Array[ExtResource("3_region")]([SubResource("Gallery")])
 spawn_id = &"aisle"
-placements = Array[ExtResource("2_prop")]([SubResource("aisle"), SubResource("chapel_roof"), SubResource("cottage_roof"), SubResource("cottage_roof_patch"), SubResource("cottage_roof_slate"), SubResource("cottage_roof_byre"), SubResource("cottage_roof_spinney"), SubResource("cellar_ceiling"), SubResource("birch"), SubResource("blackpine"), SubResource("ash"), SubResource("windpine"), SubResource("cedar"), SubResource("juniper"), SubResource("hazel"), SubResource("thorn"), SubResource("briar"), SubResource("grass_bent"), SubResource("grass_short"), SubResource("rushes"), SubResource("grass_dry"), SubResource("grass_seed"), SubResource("grass_thick"), SubResource("grass_edge"), SubResource("grass_corner"), SubResource("plank_door"), SubResource("cottage_door"), SubResource("chapel_door_sill"), SubResource("chapel_door"), SubResource("stone_door"), SubResource("bed"), SubResource("bed_quilt"), SubResource("chair"), SubResource("table_small"), SubResource("table"), SubResource("table_long"), SubResource("pew"), SubResource("hearth"), SubResource("altar"), SubResource("headstone"), SubResource("headstone_leaning"), SubResource("headstone_sunken"), SubResource("headstone_ivy"), SubResource("provisions"), SubResource("grain_sacks"), SubResource("cask"), SubResource("chest"), SubResource("chest_key"), SubResource("house_key"), SubResource("coins"), SubResource("rope"), SubResource("loot_bag"), SubResource("pale_fence"), SubResource("well"), SubResource("rock"), SubResource("pavers"), SubResource("runner"), SubResource("cellar_steps"), SubResource("cellar_exit"), SubResource("plank_corner"), SubResource("plank_post"), SubResource("plank_wall"), SubResource("plank_shutter"), SubResource("oak_corner"), SubResource("daub_post"), SubResource("daub_wall"), SubResource("daub_wall_mended"), SubResource("shutter_wall"), SubResource("shutter_wall_boarded"), SubResource("house_wall"), SubResource("burnt_rafters"), SubResource("stone_corner"), SubResource("stone_post"), SubResource("stone_wall"), SubResource("stone_shutter"), SubResource("quoin"), SubResource("buttress"), SubResource("barred_wall"), SubResource("lancet_wall"), SubResource("chapel_wing"), SubResource("chapel_front"), SubResource("cellar_wall"), SubResource("cellar_post"), SubResource("pillar"), SubResource("wall")])
+placements = Array[ExtResource("2_prop")]([SubResource("aisle"), SubResource("chapel_roof"), SubResource("cottage_roof"), SubResource("cottage_roof_patch"), SubResource("cottage_roof_slate"), SubResource("cottage_roof_byre"), SubResource("cottage_roof_spinney"), SubResource("cellar_ceiling"), SubResource("birch"), SubResource("blackpine"), SubResource("ash"), SubResource("windpine"), SubResource("cedar"), SubResource("juniper"), SubResource("hazel"), SubResource("thorn"), SubResource("briar"), SubResource("grass_bent"), SubResource("grass_short"), SubResource("rushes"), SubResource("grass_dry"), SubResource("grass_seed"), SubResource("grass_thick"), SubResource("grass_edge"), SubResource("grass_corner"), SubResource("plank_door"), SubResource("cottage_door"), SubResource("chapel_door_sill"), SubResource("chapel_door"), SubResource("stone_door"), SubResource("bedroom_door"), SubResource("bed"), SubResource("bed_quilt"), SubResource("chair"), SubResource("table_small"), SubResource("table"), SubResource("table_long"), SubResource("pew"), SubResource("hearth"), SubResource("altar"), SubResource("headstone"), SubResource("headstone_leaning"), SubResource("headstone_sunken"), SubResource("headstone_ivy"), SubResource("fresh_grave"), SubResource("provisions"), SubResource("grain_sacks"), SubResource("cask"), SubResource("chest"), SubResource("chest_key"), SubResource("house_key"), SubResource("coins"), SubResource("rope"), SubResource("loot_bag"), SubResource("pale_fence"), SubResource("well"), SubResource("rock"), SubResource("pavers"), SubResource("runner"), SubResource("pergola"), SubResource("pergola_post"), SubResource("pergola_post_ne"), SubResource("pergola_post_sw"), SubResource("pergola_post_se"), SubResource("forge"), SubResource("anvil"), SubResource("crates"), SubResource("cellar_steps"), SubResource("cellar_exit"), SubResource("plank_corner"), SubResource("plank_post"), SubResource("plank_wall"), SubResource("plank_shutter"), SubResource("plank_partition"), SubResource("oak_corner"), SubResource("daub_post"), SubResource("daub_wall"), SubResource("daub_wall_mended"), SubResource("shutter_wall"), SubResource("shutter_wall_boarded"), SubResource("house_wall"), SubResource("burnt_rafters"), SubResource("stone_corner"), SubResource("stone_post"), SubResource("stone_wall"), SubResource("stone_shutter"), SubResource("stone_partition"), SubResource("quoin"), SubResource("buttress"), SubResource("barred_wall"), SubResource("lancet_wall"), SubResource("chapel_wing"), SubResource("chapel_front"), SubResource("cellar_wall"), SubResource("cellar_post"), SubResource("pillar"), SubResource("wall")])

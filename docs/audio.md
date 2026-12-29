@@ -22,6 +22,14 @@ The distant wolf waits 4–9 minutes before its first call and between calls. Un
 
 Opening the church door or any of the five house doors plays a short wooden latch sound. The church favors *Before the Last Amen* and the houses favor *A Place Kept Warm* at the next opening if the piece still has a turn. Closing and reopening a door cannot keep restarting its theme. An existing rest continues. Loading a save with an open door does not sound the latch again.
 
+## Cellars
+
+The [storage cellar](ashwick.md#storage-cellar) replaces the village wind and wolf with [cellar ambience](../game/audio/cellar/ambience.tscn). A hollow resonance rises and recedes under the floor for the whole visit. It fades in over two seconds from a random point in a 56-second loop. Pausing holds its position. Resuming a save starts the loop at a fresh point.
+
+Water strikes the flagstones every 5–15 seconds, joists creak every 27–65 seconds and stone shifts every 28–68 seconds. Each has an independent timer and slight pitch and level variation. Godot avoids immediate repeats among the three drip recordings and the two creaks. The mix accounts for the roof reducing the level by about 8 dB.
+
+To reuse these sounds in another basement, set its map or region `ambience_path` to `res://game/audio/cellar/ambience.tscn`. The **Effects** slider controls the whole room. Resuming a save downstairs starts fresh timers. Climbing back up the ladder restores the cottage sounds.
+
 ## Author a location
 
 1. Make a [MusicScore](../game/audio/music_score.gd) resource. Add paths to non-looping Ogg Vorbis recordings and tune the entrance, overlap and rest ranges in seconds. Set `max_run` to 1 to leave silence after every piece. Keep overlaps shorter than the shortest recording. Include the audio files when exporting with a resource selection filter.

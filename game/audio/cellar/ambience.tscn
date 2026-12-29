@@ -1,0 +1,76 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://game/audio/ambient_sound.gd" id="1_sound"]
+[ext_resource type="AudioStream" path="res://game/audio/cellar/drip_1.ogg" id="3_drip"]
+[ext_resource type="AudioStream" path="res://game/audio/cellar/drip_2.ogg" id="4_drip"]
+[ext_resource type="AudioStream" path="res://game/audio/cellar/drip_3.ogg" id="5_drip"]
+[ext_resource type="AudioStream" path="res://game/audio/cellar/joist_1.ogg" id="6_joist"]
+[ext_resource type="AudioStream" path="res://game/audio/cellar/joist_2.ogg" id="7_joist"]
+[ext_resource type="AudioStream" path="res://game/audio/cellar/stone.ogg" id="8_stone"]
+[ext_resource type="AudioStream" path="res://game/audio/cellar/vault.ogg" id="9_vault"]
+
+[sub_resource type="AudioStreamRandomizer" id="Water"]
+playback_mode = 0
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("3_drip")
+stream_1/stream = ExtResource("4_drip")
+stream_2/stream = ExtResource("5_drip")
+
+[sub_resource type="AudioStreamRandomizer" id="Timber"]
+playback_mode = 0
+random_pitch = 1.04
+random_volume_offset_db = 1.0
+streams_count = 2
+stream_0/stream = ExtResource("6_joist")
+stream_1/stream = ExtResource("7_joist")
+
+[sub_resource type="AudioStreamRandomizer" id="Stone"]
+playback_mode = 0
+random_pitch = 1.035
+random_volume_offset_db = 1.0
+streams_count = 1
+stream_0/stream = ExtResource("8_stone")
+
+[node name="Cellar" type="Node"]
+
+[node name="Resonance" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("9_vault")
+volume_db = -6.0
+bus = &"Ambience"
+playback_type = 1
+script = ExtResource("1_sound")
+
+[node name="Drips" type="AudioStreamPlayer" parent="."]
+stream = SubResource("Water")
+volume_db = -2.0
+bus = &"Ambience"
+playback_type = 1
+script = ExtResource("1_sound")
+interval = Vector2(5, 15)
+
+[node name="Timer" type="Timer" parent="Drips"]
+one_shot = true
+
+[node name="Joists" type="AudioStreamPlayer" parent="."]
+stream = SubResource("Timber")
+volume_db = -3.0
+bus = &"Ambience"
+playback_type = 1
+script = ExtResource("1_sound")
+interval = Vector2(27, 65)
+
+[node name="Timer" type="Timer" parent="Joists"]
+one_shot = true
+
+[node name="Depths" type="AudioStreamPlayer" parent="."]
+stream = SubResource("Stone")
+volume_db = -6.0
+bus = &"Ambience"
+playback_type = 1
+script = ExtResource("1_sound")
+interval = Vector2(28, 68)
+
+[node name="Timer" type="Timer" parent="Depths"]
+one_shot = true

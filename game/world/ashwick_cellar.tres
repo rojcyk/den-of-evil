@@ -12,6 +12,7 @@ terrain_path = "res://game/world/village/cellar_floor.glb"
 [resource]
 script = ExtResource("1_map")
 map_id = &"ashwick_cellar"
+ambience_path = "res://game/audio/cellar/ambience.tscn"
 kind = 1
 regions = Array[ExtResource("2_region")]([SubResource("Cellar")])
 spawn_id = &"landing"

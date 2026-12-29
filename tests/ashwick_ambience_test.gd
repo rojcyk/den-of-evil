@@ -4,12 +4,16 @@ extends SceneTree
 const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
 const Door := preload("res://game/world/door.gd")
+const Passage := preload("res://game/world/passage.gd")
 const AmbientSound := preload("res://game/audio/ambient_sound.gd")
 const MapInstance := preload("res://game/world/map_instance.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 
 const ASHWICK := &"ashwick"
+const CELLAR := &"ashwick_cellar"
+const CELLAR_SOUNDS := {"Drips": 3, "Joists": 2, "Depths": 1}
+const CELLAR_RESONANCE := "res://game/audio/cellar/vault.ogg"
 const WIND := AudioFixture.ASHWICK_WIND
 const WOLF := AudioFixture.ASHWICK_WOLF
 const WIND_CAP_DB := -2.0
@@ -109,6 +113,7 @@ func _exercise(game: Game) -> void:
 
 	# Both directions use the actual cottage door and the player's committed tile.
 	await _check_shelter(game, wind)
+	await _check_cellar(game, ambience)
 
 	game.hud.music_volume.value = 70.0
 	var music := game.get_node("Music")
@@ -130,6 +135,88 @@ func _exercise(game: Game) -> void:
 	await _frames(90)
 	_check(left and ambience.get_child_count() == 0,
 		"Leaving Ashwick releases all voices and timers without starting them in a quiet map")
+
+
+func _check_cellar(game: Game, ambience: Node) -> void:
+	var hatch := game.yard.targets_by_id.get(&"cellar_steps") as Passage
+	if not _check(hatch != null and game.actor.interact(hatch, &"Enter"), "Use the cottage hatch"):
+		return
+	if not _check(await _wait_until(func() -> bool:
+		return game.yard.definition.map_id == CELLAR and ambience.has_node("Cellar"), 600),
+		"The cellar loads its ambience with Music muted"):
+		return
+	if not _check(_playing_resonance(ambience) and _waiting_cellar(ambience),
+			"The resonance starts at once while the other cellar sounds wait"):
+		return
+
+	var resonance := ambience.get_node("Cellar/Resonance") as AmbientSound
+	var playback: WeakRef = weakref(resonance.get_stream_playback())
+	Inputs.click(root, game.hud.gear.get_global_rect().get_center())
+	await _frames(18)
+	var held := paused and resonance.stream_paused
+	game.hud.gear.button_pressed = false
+	await _frames(2)
+	_check(held and not paused and _playing_resonance(ambience)
+		and playback.get_ref() == resonance.get_stream_playback(),
+		"Closing Settings resumes the same resonance playback")
+
+	var paths: Array[String] = [CELLAR_RESONANCE]
+	for name: String in CELLAR_SOUNDS:
+		var voice := ambience.get_node("Cellar/" + name) as AmbientSound
+		var timer := voice.get_node("Timer") as Timer
+		var pool := voice.stream as AudioStreamRandomizer
+		var takes := _takes(pool)
+		var finite: bool = takes.size() == CELLAR_SOUNDS[name]
+		if name == "Depths":
+			finite = finite and takes == ["res://game/audio/cellar/stone.ogg"]
+		for slot in takes.size():
+			var stream := pool.get_stream(slot) as AudioStreamOggVorbis
+			finite = finite and stream != null and not stream.loop
+		_check(finite, "%s has the intended finite takes" % name)
+		paths.append_array(takes)
+		# Shorten the wait while keeping the real playback and rescheduling code in use.
+		timer.start(0.1)
+		_check(await _wait_until(func() -> bool: return voice.playing, 30)
+			and _waiting(timer, voice.interval.x, voice.interval.y), "%s plays and schedules its next sound" % name)
+
+	game.hud.effects_volume.value = 0.0
+	_check(ambience.get_child_count() == 0 and await AudioFixture.wait_for_release(self, paths),
+		"Muting Effects downstairs releases the cellar voices, timers and recordings")
+	game.hud.effects_volume.value = 80.0
+	_check(await _wait_until(func() -> bool: return ambience.has_node("Cellar"), 360)
+		and _playing_resonance(ambience) and _waiting_cellar(ambience),
+		"Restoring Effects brings back the resonance while the other cellar sounds wait")
+
+	var ladder := game.yard.targets_by_id.get(&"stairs") as Passage
+	if not _check(ladder != null and game.actor.interact(ladder, &"Exit"), "Use the cellar ladder"):
+		return
+	_check(await _wait_until(func() -> bool:
+		return game.yard.definition.map_id == ASHWICK and _playing_wind(ambience), 600)
+		and not ambience.has_node("Cellar") and await AudioFixture.wait_for_release(self, paths),
+		"Returning upstairs restores the outdoor ambience and releases the cellar recordings")
+
+
+func _playing_resonance(ambience: Node) -> bool:
+	var voice := ambience.get_node_or_null("Cellar/Resonance") as AmbientSound
+	if not voice or not voice.playing or voice.stream_paused or voice.bus != &"Ambience" \
+			or voice.interval != Vector2.ZERO:
+		return false
+	var stream := voice.stream as AudioStreamOggVorbis
+	return stream != null and stream.resource_path == CELLAR_RESONANCE and stream.loop
+
+
+func _waiting_cellar(ambience: Node) -> bool:
+	var cellar := ambience.get_node_or_null("Cellar")
+	if cellar == null or ambience.get_child_count() != 1 or cellar.get_child_count() != CELLAR_SOUNDS.size() + 1:
+		return false
+	for name: String in CELLAR_SOUNDS:
+		var voice := cellar.get_node_or_null(name) as AmbientSound
+		if not voice or voice.playing or voice.bus != &"Ambience" or voice.interval.x <= 0.0:
+			return false
+		var timer := voice.get_node_or_null("Timer") as Timer
+		if not timer or not _waiting(timer, voice.interval.x, voice.interval.y):
+			return false
+	return true
 
 
 func _quiet_destination() -> StringName:

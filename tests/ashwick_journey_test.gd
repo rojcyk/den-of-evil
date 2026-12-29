@@ -124,7 +124,7 @@ func _check_village() -> void:
 	var contains_ruin := false
 	for p: Placement in _game.yard.definition.placements:
 		var model := StringName(p.model_path.get_file().get_basename())
-		if p.kind == Placement.Kind.ROOF and p.id != &"belfry":
+		if p.kind == Placement.Kind.ROOF and not p.open_air and p.id != &"belfry":
 			roofs.append(p)
 		elif model in [&"bed", &"bed_quilt"]:
 			beds.append(p)
@@ -219,6 +219,24 @@ func _check_square_and_lanes() -> void:
 		_check(obstructions.is_empty() and outward and home,
 			"The route between the square and the %s stays bare and walkable %s" % [route, obstructions])
 
+	var trail := [Vector2i(0, 12), Vector2i(-1, 17), Vector2i(0, 21), Vector2i(-1, 23),
+		Vector2i(-2, 25), Vector2i(-3, 28), Vector2i(-3, 31), Vector2i(-3, 35), Vector2i(0, 37)]
+	_check(await _follow_trail(trail, vegetation) and _game.world.grid.is_region_loaded(&"south_wood"),
+		"The worn trail between the two southern houses stays clear into the streamed woods")
+	trail.pop_back()
+	trail.reverse()
+	trail.append(_game.yard.spawn)
+	_check(await _follow_trail(trail, vegetation),
+		"The southern trail leads back through the village to the well")
+
+
+func _follow_trail(trail: Array, vegetation: Dictionary) -> bool:
+	for goal: Vector2i in trail:
+		if not await _bare_route(goal, vegetation):
+			printerr("Trail obstructed on the way to ", goal)
+			return false
+	return true
+
 
 func _bare_route(goal: Vector2i, vegetation: Dictionary) -> bool:
 	if not _game.actor.move_to(goal):
@@ -256,7 +274,7 @@ func _check_smithy() -> void:
 	var props: Array[Placement] = _game.yard.definition.placements
 	var covers := props.filter(func(p: Placement) -> bool:
 		return p.model_path.get_file() == "pergola.glb")
-	if not _check(covers.size() == 1 and covers[0].kind == Placement.Kind.DECORATION,
+	if not _check(covers.size() == 1 and covers[0].kind == Placement.Kind.ROOF and covers[0].open_air,
 			"The weaver's outdoor smithy has an open pergola overhead"):
 		return
 	var footprint: Rect2i = covers[0].footprint()
@@ -274,10 +292,13 @@ func _check_smithy() -> void:
 				blocked = blocked and not _game.world.grid.has_floor(Vector2i(x, z))
 	_check(blocked and tally == {"forge.glb": 1, "anvil.glb": 1, "crates.glb": 1, "cask.glb": 2,
 		"pergola_post.glb": 4}, "The forge, anvil, crates, casks and supports fit under the pergola and block their own tiles")
-	var approach := Vector2i(11, 3)
-	_check(footprint.has_point(approach) and await _walk_to(approach)
-		and not _game.ground.sheltered and await _walk_to(_game.yard.spawn),
-		"The player walks under the pergola to the forge and returns to the well")
+	var roof := _scenery_models().get(covers[0].model_path) as Node3D
+	_check(roof != null and roof.visible and await _walk_to(Vector2i(11, 3))
+		and not roof.visible and not _game.ground.sheltered
+		and await _walk_to(Vector2i(11, 4)) and not roof.visible
+		and await _walk_to(Vector2i(11, 6)) and roof.visible,
+		"The outdoor pergola cuts away at the forge and anvil and returns beyond the posts")
+	_check(await _walk_to(_game.yard.spawn), "The smithy lane leads back to the well")
 
 
 func _check_bedroom_saves() -> void:
@@ -471,8 +492,11 @@ func _check_smithy_gallery() -> void:
 	var center := Vector2i.ZERO
 	if cover:
 		center = cover.tile + cover.size / 2
-	_check(clearance and _game.world.grid.has_floor(center) and await _walk_to(center),
-		"The smithy display leaves two clear tiles between samples and room to walk under the pergola")
+	var roof := _scenery_models().get(cover.model_path) as Node3D if cover else null
+	_check(clearance and roof != null and roof.visible and _game.world.grid.has_floor(center)
+		and await _walk_to(center) and not roof.visible and not _game.ground.sheltered
+		and await _walk_to(center + Vector2i(0, 2)) and roof.visible,
+		"The smithy display keeps clear gaps and cuts away only beneath the pergola")
 
 
 func _click_gallery_leaf(door: Door) -> bool:

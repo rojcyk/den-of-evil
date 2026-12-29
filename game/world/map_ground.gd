@@ -13,8 +13,10 @@ const ROOF_MARGIN := 0.1
 # the margin once per section so the player can cross a seam without a flash.
 class RoofArea:
 	var sections: Array[Rect2] = []
+	var open_air: bool
 
 	func _init(roof: MapPlacement) -> void:
+		open_air = roof.open_air
 		var origin := Vector2(roof.tile) - Vector2.ONE * 0.5
 		if roof.roof_sections.is_empty():
 			sections.append(Rect2(origin, Vector2(roof.size)).grow(ROOF_MARGIN))
@@ -143,8 +145,10 @@ func follow(pos: Vector3, layer: int) -> void:
 		_paint[key].set_shader_parameter("player_position", point)
 	sheltered = false
 	for roof in roofs:
-		roof.visible = layer != 0 or not roofs[roof].has_point(point)
-		sheltered = sheltered or not roof.visible
+		var area := roofs[roof]
+		roof.visible = layer != 0 or not area.has_point(point)
+		if not roof.visible and not area.open_air:
+			sheltered = true
 	if _walls.is_empty() or not is_inside_tree():
 		return
 	var camera := get_viewport().get_camera_3d()

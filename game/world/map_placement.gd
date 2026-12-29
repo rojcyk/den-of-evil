@@ -36,6 +36,8 @@ const LIGHT_KINDS := {
 ## Optional rectangles of covered tiles, relative to tile in world X/Z like size.
 ## Empty means the roof covers its entire rectangular footprint.
 @export var roof_sections: Array[Rect2i] = []
+## Open-sided roofs cut away overhead without muffling outdoor sounds.
+@export var open_air := false
 ## Lockable chests and doors. An empty key ID permits keyless operation.
 @export var required_key: StringName
 @export var starts_locked := false

@@ -219,7 +219,9 @@ func _bed(model: String, x: int, z: int, facing: Placement.Facing) -> void:
 
 func _smithy() -> void:
 	# The overhead slats leave the work floor open between the four posts.
-	_prop("pergola", 10, 2, SOUTH, 5, 4).kind = Placement.Kind.DECORATION
+	var cover := _prop("pergola", 10, 2, SOUTH, 5, 4)
+	cover.kind = Placement.Kind.ROOF
+	cover.open_air = true
 	for x in [10, 14]:
 		for z in [2, 5]:
 			_prop("pergola_post", x, z)

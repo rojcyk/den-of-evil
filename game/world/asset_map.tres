@@ -455,10 +455,11 @@ model_path = "res://game/world/village/runner.glb"
 [sub_resource type="Resource" id="pergola"]
 script = ExtResource("2_prop")
 id = &"pergola"
-kind = 11
+kind = 12
 tile = Vector2i(17, 18)
 size = Vector2i(5, 4)
 model_path = "res://game/world/village/pergola.glb"
+open_air = true
 
 [sub_resource type="Resource" id="pergola_post"]
 script = ExtResource("2_prop")

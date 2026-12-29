@@ -18,7 +18,7 @@ After 2–5 seconds in town the first piece fades in. The [scheduler](../game/au
 
 [Ashwick's outdoor sounds](../game/audio/ashwick/ambience.tscn) continue through those rests. The [wind](../game/audio/wind.gd) starts at a random point in a 64-second recording of leaves rustling in small groups. After 10–26 seconds of breeze it eases down over 4–9 seconds, holds a light rustle for 3–9 seconds and builds back up over 5–11 seconds. The timing varies independently of the recording loop. The strongest breeze reaches the Wind player's −2 dB setting. Lulls stay 10–12 dB below that level so the leaves remain audible.
 
-The distant wolf waits 4–9 minutes before its first call and between calls. Under a roof the outdoor sounds fall by about 8 dB over a second. Stepping outside restores the current breeze or lull without restarting the wind.
+The distant wolf waits 4–9 minutes before its first call and between calls. Inside a building the outdoor sounds fall by about 8 dB over a second. Stepping outside restores the current breeze or lull without restarting the wind. Open-sided roofs such as the smithy pergola leave the outdoor sounds at full volume.
 
 Opening the church door, any of the five house entrances or either bedroom door plays a short wooden latch sound. Bedroom doors leave the music schedule unchanged. The church favors *Before the Last Amen* and the houses favor *A Place Kept Warm* at the next opening if the piece still has a turn. Closing and reopening a door cannot keep restarting its theme. An existing rest continues. Loading a save with an open door does not sound the latch again.
 

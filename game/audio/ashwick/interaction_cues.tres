@@ -1,0 +1,73 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/audio/cue_library.gd" id="1_library"]
+[ext_resource type="Script" path="res://game/audio/sound_cue.gd" id="2_cue"]
+
+[sub_resource type="Resource" id="DoorOpen"]
+script = ExtResource("2_cue")
+event = &"DoorOpen"
+sound = "res://game/audio/ashwick/oak_latch.ogg"
+
+[sub_resource type="Resource" id="DoorClose"]
+script = ExtResource("2_cue")
+event = &"DoorClose"
+sound = "res://game/audio/interaction/door_close.ogg"
+
+[sub_resource type="Resource" id="ChestOpen"]
+script = ExtResource("2_cue")
+event = &"ChestOpen"
+sound = "res://game/audio/interaction/chest_open.ogg"
+
+[sub_resource type="Resource" id="ChestClose"]
+script = ExtResource("2_cue")
+event = &"ChestClose"
+sound = "res://game/audio/interaction/chest_close.ogg"
+
+[sub_resource type="Resource" id="Lock"]
+script = ExtResource("2_cue")
+event = &"Lock"
+sound = "res://game/audio/interaction/lock.ogg"
+
+[sub_resource type="Resource" id="Unlock"]
+script = ExtResource("2_cue")
+event = &"Unlock"
+sound = "res://game/audio/interaction/unlock.ogg"
+
+[sub_resource type="Resource" id="Locked"]
+script = ExtResource("2_cue")
+event = &"Locked"
+sound = "res://game/audio/interaction/locked.ogg"
+
+[sub_resource type="Resource" id="CandleOut"]
+script = ExtResource("2_cue")
+event = &"CandleOut"
+sound = "res://game/audio/interaction/snuff.ogg"
+
+[sub_resource type="Resource" id="CandleLit"]
+script = ExtResource("2_cue")
+event = &"CandleLit"
+sound = "res://game/audio/interaction/light.ogg"
+
+[sub_resource type="Resource" id="TakeCoins"]
+script = ExtResource("2_cue")
+event = &"TakeCoins"
+sound = "res://game/audio/interaction/coins.ogg"
+
+[sub_resource type="Resource" id="TakeKey"]
+script = ExtResource("2_cue")
+event = &"TakeKey"
+sound = "res://game/audio/interaction/key.ogg"
+
+[sub_resource type="Resource" id="TakeCloth"]
+script = ExtResource("2_cue")
+event = &"TakeCloth"
+sound = "res://game/audio/interaction/cloth.ogg"
+
+[sub_resource type="Resource" id="InventoryFull"]
+script = ExtResource("2_cue")
+event = &"InventoryFull"
+sound = "res://game/audio/interaction/full.ogg"
+
+[resource]
+script = ExtResource("1_library")
+cues = Array[ExtResource("2_cue")]([SubResource("DoorOpen"), SubResource("DoorClose"), SubResource("ChestOpen"), SubResource("ChestClose"), SubResource("Lock"), SubResource("Unlock"), SubResource("Locked"), SubResource("CandleOut"), SubResource("CandleLit"), SubResource("TakeCoins"), SubResource("TakeKey"), SubResource("TakeCloth"), SubResource("InventoryFull")])

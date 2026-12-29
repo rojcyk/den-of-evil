@@ -16,6 +16,8 @@ Select the backpack at the top of the left menu to open **Inventory**. The start
 
 Coins stack to **9,999 per slot**. Each coil of rope takes one slot. Stacks of two or more show their quantity in the slot. Automatic transfers fill matching stacks before empty slots. A drag targets only the chosen slot. Anything that cannot fit stays at the source. Releasing a drag outside the slots cancels it and leaves the stack in place.
 
+Taking items from [Ashwick's cellar chest](ashwick.md#storage-cellar) or a loot bag briefly highlights the receiving slots. If taking the last item closes a loot bag, watch the backpack instead. **Take All** plays one sound for the whole transfer. If only part fits, the message reports how much moved and the remaining items stay visible in the container. If nothing fits, you hear a soft sound and see a message instead of the pickup highlight.
+
 Only the finger that pressed a stack can drag or drop it. Moving another finger already on the screen leaves the gesture intact. Putting another finger down during the gesture cancels it without moving any items.
 
 Drag either title bar to [move Inventory or Chest](settings-and-debug.md#window-positions). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
@@ -36,7 +38,7 @@ On desktop, hold **Alt** to spot small keys and other items on the ground, then 
 
 After unlocking the house, find the rope inside at **(−5, 2)**. Click or tap the coil or its floor tile to **Take** it. The player walks onto that tile and stops before picking it up. Right-click or hold for **Examine** or **Walk here**. Walking over an item leaves it in place.
 
-**Take** moves as much as fits. A full inventory leaves the item on the floor. If only some coins fit, the rest stay in the same pile.
+**Take** moves as much as fits. A full inventory leaves the item on the floor. If only some coins fit, the rest stay in the same pile. The message shows how many you took and how many remain. In Ashwick the backpack briefly brightens when you take a loose item. A full bag gives the same refusal sound as a failed withdrawal.
 
 **Drop** places the entire selected stack at your feet. While moving, you drop from the last tile center reached. Each tile has **one ground slot per floor**, so the bridge and the road below can both hold items. A character can share the tile with a ground item.
 

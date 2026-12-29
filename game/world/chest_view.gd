@@ -3,10 +3,24 @@ extends "res://game/world/interactable_view.gd"
 const Chest := preload("res://game/world/chest.gd")
 const MODEL := "res://game/world/obstacles/chest.glb"
 
+const DUST := preload("res://game/world/village/rim_dust.tscn")
+
+var _open: bool
+var _dust: CPUParticles3D
+
 
 func _init(state: Chest, scene: PackedScene = null) -> void:
 	super(state, scene if scene else load(MODEL))
+	_open = state.is_open
 
 
 func _apply_state() -> void:
-	_pose(&"Open", (target as Chest).progress)
+	var chest := target as Chest
+	_pose(&"Open", chest.progress)
+	if _open == chest.is_open:
+		return
+	_open = chest.is_open
+	if is_instance_valid(_dust):
+		_dust.queue_free()
+	if _open:
+		_dust = _burst(DUST, Vector3(0, 0.48, 0.33))

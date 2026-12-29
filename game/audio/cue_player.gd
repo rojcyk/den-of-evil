@@ -2,11 +2,13 @@ extends Node
 ## The active map owns the rules. Only confirmed events reach this player.
 
 const Cue := preload("res://game/audio/sound_cue.gd")
+const Library := preload("res://game/audio/cue_library.gd")
 const Music := preload("res://game/audio/music.gd")
 const MAX_VOICES := 12
 
 @export var music: Music
 var _rules: Dictionary[StringName, Dictionary] = {}
+var _defaults: Array[Cue] = []
 var _sounds: Dictionary[String, AudioStream] = {}
 var _gain := 1.0
 
@@ -15,10 +17,14 @@ func _ready() -> void:
 	get_window().focus_exited.connect(_stop_sounds)
 
 
-func set_cues(cues: Array[Cue], local: Array[Cue] = []) -> void:
+func set_cues(cues: Array[Cue], local: Array[Cue] = [], shared: Library = null) -> void:
 	# Confirmed one-shots own their short tail even across a region seam.
 	_rules.clear()
-	for cue in cues + local:
+	if shared:
+		_defaults = shared.cues
+	else:
+		_defaults = []
+	for cue in _defaults + cues + local:
 		if cue and not cue.event.is_empty():
 			_rules.get_or_add(cue.event, {})[cue.source] = cue
 	_load_sounds()
@@ -48,11 +54,27 @@ func set_effects_volume(gain: float) -> void:
 		_load_sounds()
 
 
-func trigger(event: StringName, source: StringName = &"", after_travel := Signal()) -> void:
-	if not _rules.has(event) or not music.accepts_events():
+func stop_swings(instance_id := 0) -> void:
+	# Keep only the object's numeric ID on the short-lived player.
+	for voice: AudioStreamPlayer in get_children():
+		var swing: int = voice.get_meta(&"swing", 0)
+		if swing and (not instance_id or instance_id == swing):
+			voice.stop()
+			voice.queue_free()
+
+
+func trigger(event: StringName, source: StringName = &"", after_travel := Signal(),
+		fallback: StringName = &"", swing_id := 0, skip_seconds := 0.0) -> void:
+	if swing_id:
+		stop_swings(swing_id)
+	if not music.accepts_events():
 		return
-	var by_source := _rules[event]
+	# The original action and placement (including a music-only cue) take precedence.
+	var by_source: Dictionary = _rules.get(event, {})
 	var cue: Cue = by_source.get(source, by_source.get(&""))
+	if not cue and _rules.has(fallback):
+		by_source = _rules[fallback]
+		cue = by_source.get(source, by_source.get(&""))
 	if not cue:
 		return
 	if after_travel.is_null():
@@ -70,7 +92,10 @@ func trigger(event: StringName, source: StringName = &"", after_travel := Signal
 	voice.volume_db = cue.volume_db
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
-	voice.play()
+	if swing_id:
+		voice.set_meta(&"swing", swing_id)
+	# Only the shared closing effect has its impact timed to the full swing.
+	voice.play(skip_seconds if cue.event == fallback and cue in _defaults else 0.0)
 
 
 func _change_music(cue: Cue) -> void:

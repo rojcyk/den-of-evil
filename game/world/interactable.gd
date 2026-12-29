@@ -16,10 +16,13 @@ const NO_CONTEXT: Array[Vector2i] = []
 class Result:
 	var success: bool
 	var message: String
+	## Only confirmed refusals name a cause. A cancelled approach never touches the lock.
+	var refusal: StringName
 
-	func _init(ok: bool, text := "") -> void:
+	func _init(ok: bool, text := "", reason: StringName = &"") -> void:
 		success = ok
 		message = text
+		refusal = reason
 
 ## An authored pickup can leave the live map index before its result is sent.
 ## Loose drops and other runtime targets have no placement ID.

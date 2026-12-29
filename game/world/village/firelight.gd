@@ -7,6 +7,8 @@ var _mesh: MeshInstance3D
 var _lights: Array[OmniLight3D] = []
 var _energy: float
 var _time: float
+var _flare := 1.0
+var _ignition: Tween
 
 
 func _ready() -> void:
@@ -24,7 +26,15 @@ func _ready() -> void:
 	_process(0.0)
 
 
-func set_lit(lit: bool) -> void:
+func set_lit(lit: bool, rekindle := false) -> void:
+	if _ignition:
+		_ignition.kill()
+		_ignition = null
+	_flare = 1.0
+	if rekindle:
+		_flare = 1.65
+		_ignition = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_ignition.tween_property(self, "_flare", 1.0, 0.24)
 	set_process(lit)
 	for light in _lights:
 		light.visible = lit
@@ -37,6 +47,7 @@ func set_lit(lit: bool) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	var pulse := 1.0 + 0.105 * sin(9.0 * _time) + 0.07 * sin(15.7 * _time) + 0.035 * sin(28.3 * _time)
+	pulse *= _flare
 	for light in _lights:
 		light.light_energy = _energy * pulse
 	_mesh.set_instance_shader_parameter(&"flame", Vector3(_time, flame_height, pulse))

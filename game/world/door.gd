@@ -2,6 +2,7 @@ extends "res://game/world/interactable.gd"
 ## A door either fills a passage tile or sits on one edge of a usable floor tile.
 
 signal topology_changed
+signal lock_resisted
 const ItemDefinition := preload("res://game/items/item_definition.gd")
 const SWING_TIME := 0.20
 
@@ -80,6 +81,11 @@ func locked_message() -> String:
 	return "Door locked" if not required_key else "Door locked · Use %s" % required_key.name.to_lower()
 
 
+func locked_result(message := "") -> Result:
+	lock_resisted.emit()
+	return Result.new(false, locked_message() if message.is_empty() else message, &"Locked")
+
+
 func allows(action: StringName) -> bool:
 	return action == primary_action() or super(action)
 
@@ -90,11 +96,12 @@ func perform(action: StringName) -> Result:
 
 func perform_for(action: StringName, bag: Inventory) -> Result:
 	if locked and action == &"Open":
-		return Result.new(false, locked_message())
+		return locked_result()
 	if not allows(action):
 		return Result.new(false, "Action unavailable")
 	if required_key and action in [&"Lock", &"Unlock"] and (not bag or not bag.has_item(required_key.id)):
-		return Result.new(false, "You need the %s." % required_key.name.to_lower())
+		var missing := "You need the %s." % required_key.name.to_lower()
+		return locked_result(missing) if locked else Result.new(false, missing)
 	# An edge lock is operated from either adjoining floor without moving the leaf.
 	var needs_clearance := action in [&"Open", &"Close"] or (action == &"Lock" and not is_edge)
 	if needs_clearance and occupied.is_valid() and occupied.call(tile):

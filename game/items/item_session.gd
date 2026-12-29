@@ -5,10 +5,13 @@ extends RefCounted
 const Inventory := preload("res://game/items/inventory.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const ItemContainer := preload("res://game/world/item_container.gd")
+const ItemDefinition := preload("res://game/items/item_definition.gd")
 const Actor := preload("res://game/world/interaction_controller.gd")
 const STARTER_SLOTS := 20
 
 signal container_changed
+## One outcome per withdrawal. A mixed Take All has no single material.
+signal withdrawn(item: ItemDefinition, quantity: int, slots: PackedInt32Array)
 
 var bag := Inventory.new(STARTER_SLOTS)
 var container: ItemContainer:
@@ -87,12 +90,34 @@ func transfer(source: Inventory, index: int, destination: Inventory, slot := Inv
 	check_access()
 	if not _available(source) or not _available(destination):
 		return 0
+	if destination == bag and source != bag and source.quantity_at(index):
+		return _withdraw(source, index, slot)
 	return source.transfer_to(index, destination, slot)
 
 
 func take_all() -> int:
 	var target := check_access()
-	return target.contents.transfer_all_to(bag) if target else 0
+	return _withdraw(target.contents, Inventory.AUTO, Inventory.AUTO) if target and target.contents.used() else 0
+
+
+func _withdraw(source: Inventory, index: int, slot: int) -> int:
+	# The last transfer can retire a bag and close both panels synchronously.
+	var actor := _actor
+	var before := bag.snapshot()
+	var count := source.transfer_all_to(bag) if index == Inventory.AUTO else source.transfer_to(index, bag, slot)
+	if _actor != actor:
+		return count
+	var received := PackedInt32Array()
+	var item: ItemDefinition
+	for i in bag.capacity:
+		if bag.quantity_at(i) > (before[i][1] if before[i] else 0):
+			if received.is_empty():
+				item = bag.definition_at(i)
+			elif item != bag.definition_at(i):
+				item = null
+			received.append(i)
+	withdrawn.emit(item, count, received)
+	return count
 
 
 func drop(index: int) -> bool:

@@ -22,6 +22,14 @@ The distant wolf waits 4–9 minutes before its first call and between calls. In
 
 Opening the church door, any of the five house entrances or either bedroom door plays a short wooden latch sound. Bedroom doors leave the music schedule unchanged. The church favors *Before the Last Amen* and the houses favor *A Place Kept Warm* at the next opening if the piece still has a turn. Closing and reopening a door cannot keep restarting its theme. An existing rest continues. Loading a save with an open door does not sound the latch again.
 
+### Interaction sounds
+
+In Settings, turn **Music** down and leave **Effects** up to hear the [village interactions](ashwick.md#walk-the-village). Try the church lock, the altar candles and the [cellar chest](ashwick.md#storage-cellar). Locking, unlocking and trying a locked door have distinct sounds. **Open** moves the lid and **Close** seats it. **Search** leaves the open lid quiet. Listen for the puff as the candles go out and the flicker as they catch. All six altar wicks share one sound.
+
+Reverse a door or chest lid mid-swing and the new movement cuts off that object's previous sound. A partly open door or lid takes less time to close, so its closing impact comes sooner. Other objects keep sounding and the door's music request stands. Changing maps stops swing sounds. Restoring a saved state plays no interaction sounds.
+
+Listen for coins, a key or the rustle of rope when items enter Inventory. A mixed **Take All** uses one rustle. A partial pickup sounds like the items that fit. If nothing fits, a softer refusal replaces the pickup sound. Turn **Effects** down to zero to keep the music and see the same results without the sounds.
+
 ## Cellars
 
 The [storage cellar](ashwick.md#storage-cellar) replaces the village wind and wolf with [cellar ambience](../game/audio/cellar/ambience.tscn). A hollow resonance rises and recedes under the floor for the whole visit. It fades in over two seconds from a random point in a 56-second loop. Pausing holds its position. Resuming a save starts the loop at a fresh point.
@@ -34,7 +42,7 @@ To reuse these sounds in another basement, set its map or region `ambience_path`
 
 1. Make a [MusicScore](../game/audio/music_score.gd) resource. Add paths to non-looping Ogg Vorbis recordings and tune the entrance, overlap and rest ranges in seconds. Set `max_run` to 1 to leave silence after every piece. Keep overlaps shorter than the shortest recording. Include the audio files when exporting with a resource selection filter.
 2. Set `music` on the [map](../game/world/map_definition.gd). A [region](../game/world/map_region.gd) can override it. Leave the region field empty to inherit the map, assign the same resource to carry a piece across a boundary, or supply an empty score for a quiet area.
-3. Use `audio_cues` on a map for shared events and on a region for local versions. A [SoundCue](../game/audio/sound_cue.gd) pairs an event name with an optional source ID. A local rule replaces the map rule for the same pair. A matching source takes precedence over a rule with no source. See [Ashwick's door rules](../game/world/ashwick.tres).
+3. Set `shared_cues` on a map to reuse a library such as [Ashwick's interaction sounds](../game/audio/ashwick/interaction_cues.tres). Each [SoundCue](../game/audio/sound_cue.gd) pairs an event with an optional source ID. For the same pair, map `audio_cues` override the library and region `audio_cues` override both.
 4. Set `ambience_path` on a map or region to a scene like Ashwick's. Regions inherit the map path by default. The [ambience player](../game/audio/ambience.gd) loads only the listener's scene and keeps it playing across regions that share a path. Leaving the area or muting Effects releases its recordings and timers.
 
 Make each direct child of the ambience scene an `AudioStreamPlayer` with the [ambient sound script](../game/audio/ambient_sound.gd). Set its outdoor volume, use the Ambience bus and choose Stream playback. For continuous sound, enable Loop on the Ogg import and leave `interval` at zero. For intermittent sounds, disable Loop, add a one-shot child named `Timer` and set `interval` to the minimum and maximum seconds between starts. Pause and focus loss freeze the wind and timers and discard any short sound in progress.
@@ -44,6 +52,10 @@ The player's committed tile selects the region. Streaming a neighboring region d
 ## Trigger a sound or music change
 
 Use the exact action name, such as `Open`, and the target placement ID, such as `chapel_entry`. A successful explicit interaction and opening a door automatically while walking both reach the same rules. A collected item keeps its placement ID through its final `Take`. On stairs, author `Enter` or `Exit` on the departure side. The sound can finish across the boundary and any music request applies after the destination score is ready.
+
+For each event the cue player tries the exact source first, then the rule with no source. Only if neither matches the original action does it try a fallback event in the same order. Even a music-only action rule takes priority. [Ashwick's six exterior doors](../game/world/ashwick.tres) have their own `Open` rules for the latch and music. Bedroom doors use `DoorOpen`. Only the library's `DoorClose` and `ChestClose` recordings skip ahead for a shorter swing.
+
+A loose `Take` falls back to `TakeCoins`, `TakeKey` or `TakeCloth`. Container withdrawals use those events directly without a source. Confirmed lock refusals use `Locked` and pickups with no room use `InventoryFull`. Canceling an approach triggers neither.
 
 Crossing a region boundary sends `EnterRegion` with the destination region ID. Starting or restoring a map selects its score without replaying an arrival action. An incoming urgent request takes precedence over routine requests while the new recording loads. A subsequent urgent event can bring back the same music after a rest begins.
 

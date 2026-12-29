@@ -129,6 +129,7 @@ func _oversized_and_partial() -> void:
 	actor.interact(coins, &"Take")
 	world.advance(STEP)
 	_record(last_result.size() == 1 and last_result[0].success and items.bag.quantity_at(0) == 9999
+		and last_result[0].message == "Took coins × 1 · 11999 left\nInventory full"
 		and coins.contents.quantity_at(0) == 11999 and world.pick(Vector2i.ZERO).primary == coins,
 		"Partial Take fills a compatible stack and retains the rest at the same ground slot")
 	slots.fill(null)

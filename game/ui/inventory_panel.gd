@@ -13,6 +13,11 @@ const FOOTER := 54
 var storage: Inventory
 var external := false
 var slot_size := 64
+var arrivals: PackedInt32Array
+var arrival_strength := 0.0:
+	set(value):
+		arrival_strength = value
+		queue_redraw()
 var highlighted := -1:
 	set(value):
 		if highlighted != value:
@@ -73,11 +78,13 @@ func _draw() -> void:
 		rect.position -= global_position
 		var count := storage.quantity_at(i)
 		var style := filled if count else empty
-		draw_style_box(focus if i == highlighted else style, rect)
+		var lift := arrival_strength if i in arrivals else 0.0
+		draw_style_box(focus if i == highlighted or lift > 0.1 else style, rect)
 		if count:
 			var icon := storage.definition_at(i).icon
 			var side := floorf(slot_size * 0.79)
 			var origin := rect.position + Vector2(floorf((slot_size - side) / 2.0), 1)
+			origin.y -= roundf(side * 0.10 * lift)
 			draw_texture_rect(icon, Rect2(origin, Vector2.ONE * side), false)
 			if count > 1:
 				var text := str(count)

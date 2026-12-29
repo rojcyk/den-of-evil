@@ -1,5 +1,6 @@
 [gd_resource type="Resource" format=3]
 
+[ext_resource type="Resource" path="res://game/audio/ashwick/interaction_cues.tres" id="6_interactions"]
 [ext_resource type="Script" path="res://game/world/map_definition.gd" id="1_map"]
 [ext_resource type="Script" path="res://game/world/map_placement.gd" id="2_prop"]
 [ext_resource type="Script" path="res://game/world/map_region.gd" id="3_region"]
@@ -738,6 +739,7 @@ model_path = "res://game/world/obstacles/wall.glb"
 [resource]
 script = ExtResource("1_map")
 map_id = &"asset_map"
+shared_cues = ExtResource("6_interactions")
 align_camera_to_grid = true
 regions = Array[ExtResource("3_region")]([SubResource("Gallery")])
 spawn_id = &"aisle"

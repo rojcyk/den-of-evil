@@ -7,6 +7,7 @@ const SaveLocation := preload("res://game/world/save_location.gd")
 const Location := preload("res://game/world/world_location.gd")
 const InteractionController := preload("res://game/world/interaction_controller.gd")
 const GridWalk := preload("res://game/world/grid_walk.gd")
+const ItemDefinition := preload("res://game/items/item_definition.gd")
 const ItemSession := preload("res://game/items/item_session.gd")
 const WorldPick := preload("res://game/world/world_pick.gd")
 const Interactable := preload("res://game/world/interactable.gd")
@@ -85,6 +86,7 @@ func _ready() -> void:
 		get_window().min_size = MIN_WINDOW_SIZE
 	hud.preferences_changed.connect(_apply_preferences)
 	hud.items.bind(items)
+	items.withdrawn.connect(_on_withdrawal)
 	hud.modal_opened.connect(_clear_hover)
 	hud.action_menu.chosen.connect(_interact)
 	hud.action_menu.ground_chosen.connect(_walk_to_location)
@@ -328,6 +330,7 @@ func _visit_map(id: StringName) -> void:
 
 
 func _on_map_changed() -> void:
+	$Cues.stop_swings()
 	hud.map_menu.set_current(yard.destination_id())
 	camera.set_grid_alignment(yard.definition.align_camera_to_grid)
 	$WorldPointer.cancel()
@@ -337,6 +340,7 @@ func _on_map_changed() -> void:
 	world.ground_spawned.connect(_on_ground_spawned)
 	hud.action_hint.hide()
 	hud.items.cancel_gesture()
+	hud.items.clear_pickup()
 	_clear_notice()
 	ground = yard.ground
 	hud.map_displayed.emit(ground, yard.definition.kind == MapDefinition.Kind.SURFACE)
@@ -364,7 +368,7 @@ func _follow_region(entering_map := false) -> void:
 		return
 	var region := ground.entries[ground.coverage.at(walk.tile)]
 	_audio_region = region.bounds
-	$Cues.set_cues(yard.definition.audio_cues, region.audio_cues)
+	$Cues.set_cues(yard.definition.audio_cues, region.audio_cues, yard.definition.shared_cues)
 	$Music.set_score(region.music if region.music else yard.definition.music)
 	$Ambience.set_area(region.ambience_path if region.ambience_path else yard.definition.ambience_path)
 	if not entering_map:
@@ -373,7 +377,7 @@ func _follow_region(entering_map := false) -> void:
 
 func _on_door_opened(door: Interactable) -> void:
 	_follow_region()
-	$Cues.trigger(&"Open", door.placement_id)
+	_play_interaction(door, &"Open")
 
 
 func _clear_hover() -> void:
@@ -486,12 +490,52 @@ func _on_ground_spawned(target: Interactable) -> void:
 		_show_result(target, &"Drop", Interactable.Result.new(true, "Dropped %s" % target.title.to_lower()))
 
 
+func _pickup_sound(item: ItemDefinition) -> StringName:
+	if item and item.is_key:
+		return &"TakeKey"
+	return &"TakeCoins" if item and item.id == &"coins" else &"TakeCloth"
+
+
+func _on_withdrawal(item: ItemDefinition, quantity: int, slots: PackedInt32Array) -> void:
+	if quantity:
+		hud.items.show_pickup(slots)
+	else:
+		hud.items.clear_pickup()
+	$Cues.trigger(_pickup_sound(item) if quantity else &"InventoryFull")
+
+
+func _play_interaction(target: Interactable, action: StringName) -> void:
+	var source := target.placement_id if target else &""
+	var door := target is MapInstance.Door
+	if action in [&"Open", &"Close"] and (door or target is MapInstance.Chest):
+		if action == &"Open":
+			$Cues.trigger(action, source, Signal(), &"DoorOpen" if door else &"ChestOpen", target.get_instance_id())
+		else:
+			var duration := MapInstance.Door.SWING_TIME if door else MapInstance.Chest.LID_TIME
+			$Cues.trigger(action, source, Signal(), &"DoorClose" if door else &"ChestClose",
+				target.get_instance_id(), duration * (1.0 - target.progress))
+		return
+	var fallback := &""
+	if target is GroundItem and action == &"Take":
+		fallback = _pickup_sound(target.item)
+	if target is MapInstance.LightFixture and target.kind != MapInstance.Kind.HEARTH:
+		fallback = &"CandleLit" if action == &"Light" else &"CandleOut"
+	var travel := target is InteractionController.Passage
+	$Cues.trigger(action, source, manager.map_changed if travel else Signal(), fallback)
+
+
 func _show_result(target: Interactable, action: StringName, result: Interactable.Result) -> void:
 	if result.success:
 		# The final step can resolve an action before the physics tick returns.
 		_follow_region()
-		var travel := target is InteractionController.Passage
-		$Cues.trigger(action, target.placement_id if target else &"", manager.map_changed if travel else Signal())
+		_play_interaction(target, action)
+		if target is GroundItem and action == &"Take":
+			hud.items.show_pickup()
+	elif result.refusal:
+		if result.refusal == &"InventoryFull":
+			hud.items.clear_pickup()
+		_follow_region()
+		$Cues.trigger(result.refusal, target.placement_id)
 	if result.message.is_empty():
 		_clear_notice()
 		return

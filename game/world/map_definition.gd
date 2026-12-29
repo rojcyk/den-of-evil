@@ -6,11 +6,13 @@ const Placement := preload("res://game/world/map_placement.gd")
 const Region := preload("res://game/world/map_region.gd")
 const Score := preload("res://game/audio/music_score.gd")
 const Cue := preload("res://game/audio/sound_cue.gd")
+const CueLibrary := preload("res://game/audio/cue_library.gd")
 enum Kind { SURFACE, DUNGEON }
 
 @export var map_id: StringName
 @export var music: Score
 @export_file("*.tscn") var ambience_path: String
+@export var shared_cues: CueLibrary
 @export var audio_cues: Array[Cue] = []
 @export var kind: Kind
 ## The continuous base surface, including slopes. Regions can own other floors.

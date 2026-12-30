@@ -50,6 +50,8 @@ In the first row south, try both beds and the chair, then put out and relight th
 
 ### Body armor
 
+All 15 pieces are low-level gear. Look for faded cloth with hand-sewn repairs, scuffed hide and mismatched iron plates. The cut of a sleeve or the shape of a shoulder should make each piece recognizable even where the dye has worn away.
+
 In the southeast display, each traveller wears one body piece with the same trousers and boots. Walk across the front of a row to compare the collars and sleeves. Orbit behind the models to see their fastenings and back panels.
 
 | Row | From west to east at X = 21, 25, 29, 33 and 37 |

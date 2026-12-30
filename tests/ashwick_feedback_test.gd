@@ -230,6 +230,9 @@ func _check_reversals(target: Target, open_sound: String, close_sound: String, l
 	if not _check(_use(target, &"Open", true, 1) and _heard == [open_sound], label + " starts one opening cue"):
 		return
 	var opening := _live_voice(open_sound)
+	if target is Door:
+		var onset := _cue_level(opening, 0.0, 0.035)
+		_check(onset >= -36.0, label + " has an audible opening attack in the first 35 ms (%.1f dBFS)" % onset)
 	_advance(5)
 	var progress := float(target.get("progress"))
 	_check(progress > 0.0 and progress < 1.0 and opening and opening.playing
@@ -244,6 +247,13 @@ func _check_reversals(target: Target, open_sound: String, close_sound: String, l
 	if not _check(_use(target, &"Close", true, 1) and _heard == [close_sound], label + " starts one closing cue"):
 		return
 	var closing := _live_voice(close_sound)
+	if target is Door:
+		var onset := _cue_level(closing, 0.0, 0.035)
+		# The leaf reaches the frame just before the simulation finishes the swing.
+		var seat := _cue_level(closing, Door.SWING_TIME * 0.75, Door.SWING_TIME * 0.25)
+		_check(onset >= -36.0, label + " has an audible closing attack in the first 35 ms (%.1f dBFS)" % onset)
+		_check(seat >= -26.0 and seat >= onset + 3.0,
+			label + " has a stronger sound as the door seats (%.1f dBFS)" % seat)
 	_advance(5)
 	progress = float(target.get("progress"))
 	_check(progress > 0.0 and progress < 1.0 and closing and closing.playing
@@ -252,6 +262,20 @@ func _check_reversals(target: Target, open_sound: String, close_sound: String, l
 	_advance(24)
 	_check(is_equal_approx(float(target.get("progress")), 1.0) and _heard == [close_sound, open_sound],
 		label + " reaches open with no stale cue replay")
+
+
+func _cue_level(voice: AudioStreamPlayer, from_seconds: float, duration: float) -> float:
+	if not voice or not voice.stream:
+		return -INF
+	# Decode the actual cue independently of the test runner's dummy mixer.
+	var playback := voice.stream.instantiate_playback()
+	playback.start(from_seconds)
+	var frames := playback.mix_audio(1.0, roundi(duration * AudioServer.get_mix_rate()))
+	playback.stop()
+	var energy := 0.0
+	for frame in frames:
+		energy += frame.length_squared() / 2.0
+	return linear_to_db(sqrt(energy / frames.size())) if not frames.is_empty() else -INF
 
 
 func _enter_cellar() -> bool:

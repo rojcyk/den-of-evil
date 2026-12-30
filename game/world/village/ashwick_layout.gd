@@ -230,7 +230,7 @@ func _smithy() -> void:
 	_prop("crates", 13, 2)
 	_prop("cask", 14, 3)
 	_prop("cask", 14, 4, WEST)
-	_prop("proving_tree", 11, 8, NORTH)
+	_prop("proving_tree", 14, 8, NORTH)
 
 
 func _lanes() -> void:

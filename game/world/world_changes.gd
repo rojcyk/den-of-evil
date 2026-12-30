@@ -170,8 +170,8 @@ static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
 	if version < 5 or version > 9:
 		return previous_bounds(version, map_id).has_point(tile)
-	# The roadside shrine and smithy's proving tree first block these tiles in v10.
-	if map_id == &"ashwick" and tile in [Vector2i(-2, 19), Vector2i(11, 8)]:
+	# The shrine and both exhibits are new blockers. The village tree replaces a briar.
+	if map_id == &"ashwick" and tile == Vector2i(-2, 19):
 		return true
 	if map_id == &"asset_map" and tile in [Vector2i(-21, 20), Vector2i(22, -18)]:
 		return true

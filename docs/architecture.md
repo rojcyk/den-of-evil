@@ -176,7 +176,7 @@ The reader validates versions 1–9 on a copy. Version 1 gains an empty return p
 
 The reader checks saved positions against the prior layout’s bounds. On a changed layout, a newly blocked player position sends the player to that map’s entrance. This is the square for Ashwick and the starting aisle for the Asset Map. A displaced stack or bag moves intact to the nearest free ground tile after other stacks have reserved their positions.
 
-For versions 5 through 9, the shrine and proving tree can displace a player or drop in Ashwick at (−2, 19) and (11, 8), respectively. Their Asset Map exhibits occupy (−21, 20) and (22, −18). These four tiles are the only exceptions for version 9.
+For versions 5 through 9, the shrine can displace a player or drop at (−2, 19) in Ashwick. On the Asset Map, the shrine at (−21, 20) and the proving tree at (22, −18) can do the same. These three tiles are the only exceptions for version 9. The village proving tree at (14, 8) replaces a briar on an already blocked tile.
 
 For versions 5 through 8, the abandoned cart can also displace a player or drop in Ashwick (X 4–6, Z 3–4) or on the Asset Map (X −17 to −15, Z 19–20).
 

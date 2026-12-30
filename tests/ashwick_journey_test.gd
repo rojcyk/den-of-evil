@@ -341,14 +341,14 @@ func _check_smithy() -> void:
 		and await _walk_to(Vector2i(11, 4)) and GraphicsFixture.roof_matches(roof, true)
 		and await _walk_to(Vector2i(11, 6)) and GraphicsFixture.roof_matches(roof, false),
 		"The outdoor pergola cuts away at the forge and anvil and returns beyond the posts")
-	_check(_has_scenery("proving_tree", Vector2i(11, 8), Placement.Facing.NORTH),
-		"One proving tree blocks its own tile and faces the smithy from the yard")
+	_check(_has_scenery("proving_tree", Vector2i(14, 8), Placement.Facing.NORTH),
+		"One proving tree blocks its own tile at the woodland edge and faces the smithy")
 	var grid := _game.world.grid
-	_check(grid.connected(Vector2i(10, 7), Vector2i(10, 8))
-		and grid.connected(Vector2i(10, 8), Vector2i(10, 9))
-		and await _walk_to(Vector2i(11, 7)) and await _walk_to(Vector2i(10, 8))
-		and await _walk_to(Vector2i(11, 9)),
-		"The yard stays walkable past the proving tree from the smithy to the stone house")
+	_check(grid.connected(Vector2i(11, 7), Vector2i(11, 8))
+		and grid.connected(Vector2i(11, 8), Vector2i(11, 9))
+		and await _walk_to(Vector2i(11, 8)) and await _walk_to(Vector2i(11, 9)),
+		"The yard stays walkable from the smithy toward the stone house")
+	_check(await _walk_to(Vector2i(14, 7)), "The player can reach the scarred side of the proving tree")
 	_check(await _walk_to(_game.yard.spawn), "The smithy lane leads back to the well")
 
 
@@ -1144,8 +1144,7 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 		]
 	elif version == 9:
 		cases = [
-			[ASHWICK, Vector2i(-2, 19), 1, Vector2i(6, 4), "Ashwick shrine"],
-			[ASHWICK, Vector2i(11, 8), 1, Vector2i(14, 5), "Ashwick proving tree"],
+			[ASHWICK, Vector2i(-2, 19), 1, Vector2i(14, 8), "Ashwick shrine"],
 			[GALLERY, Vector2i(-21, 20), 1, Vector2i(-15, 20), "Asset Map shrine"],
 			[GALLERY, Vector2i(22, -18), 1, Vector2i(16, -18), "Asset Map proving tree"],
 		]

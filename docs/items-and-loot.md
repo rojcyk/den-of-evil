@@ -24,7 +24,7 @@ The planned equipment layout has **ten slots** separate from bag storage. Headge
 
 The main hand and off hand can hold separate items. A two-handed weapon occupies both hand slots at once. Equipping, removing or restoring that weapon operates on one item, with both hands reserved or released together.
 
-The Asset Map previews cloth, leather and iron designs for [headgear](ashwick.md#headgear), [body armor](ashwick.md#body-armor), [pants](ashwick.md#pants), [gloves](ashwick.md#gloves), [boots](ashwick.md#boots) and [belts](ashwick.md#belts). The belt previews use the traveller’s existing `Belt` node and add no equipment slot. The displays leave the player's inventory and appearance unchanged.
+The Asset Map previews cloth, leather and iron designs for [headgear](ashwick.md#headgear), [body armor](ashwick.md#body-armor), [pants](ashwick.md#pants), [gloves](ashwick.md#gloves), [boots](ashwick.md#boots) and [belts](ashwick.md#belts). The belt previews use the traveller’s existing `Belt` node and add no equipment slot. The [wooden weapons and shields](ashwick.md#wooden-weapons-and-shields) show main-hand, off-hand and two-handed grips. The displays leave the player's inventory and appearance unchanged.
 
 ## Inventory and chest contents
 

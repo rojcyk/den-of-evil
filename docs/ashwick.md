@@ -36,7 +36,7 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 196 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 203 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
@@ -45,7 +45,7 @@ Choose **M → Asset Map** to compare 196 samples under the same lighting and Pi
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −18) just east of the cedar. Step beneath the roofs to check the cutaway. |
 | East | Walk right along the starting aisle. The [headgear](#headgear) is on the north side and the [body armor](#body-armor) is on the south side. Continue north past the headgear to see the [pants](#pants) east of the proving tree. Each group has 15 designs in three rows facing south. |
-| South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. Continue south for the [boots](#boots) and [belts](#belts). |
+| South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. Continue south for the [boots](#boots), [belts](#belts) and [wooden weapons and shields](#wooden-weapons-and-shields). |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
 
@@ -68,6 +68,20 @@ Continue south past the boots to (0, 59). The cloth belts come first, followed b
 | Cloth · Z = 58 | Archive Sash, Fen Cord, Cantor’s Girdle, Vestry Apron, Pilgrim’s Sash |
 | Leather · Z = 62 | Tracker’s Belt, Briar Sling, Fletcher’s Belt, Fallow Girdle, Rookery Belt |
 | Iron · Z = 66 | Buckled Girth, Chain Keeper, Sentry’s Belt, Rivet Strap, Latch Belt |
+
+### Wooden weapons and shields
+
+Walk south past the last belt row to (0, 71). Each short band holds one traveller. Follow either side of the centre line to see all seven. Turn the camera behind the shields to see the grips and bracing. The hammer rests across both hands.
+
+| Z at X = 0 | Wooden item | Grip |
+| --- | --- | --- |
+| 70 | Club | Right hand |
+| 74 | Sword | Right hand |
+| 78 | Small shield | Left hand |
+| 82 | Large shield | Left hand |
+| 86 | Two-handed hammer | Both hands |
+| 90 | Dagger | Right hand |
+| 94 | Axe | Right hand |
 
 ### Gloves
 
@@ -130,6 +144,10 @@ Use [placement kinds](../game/world/map_placement.gd) `CHAIR` (1 × 1), `BED` (1
 Ashwick references [Godot assets](../game/world/village/) exported from the [Blender sources](../art/blender/world/village/). Follow the [export and import workflow](graphics.md#blender-to-godot). A wall panel faces local +Z in Godot. Its edge lies half a tile outward from the row of interior tile centres. Use a matching `roof_id` for walls that cut away.
 
 The [full-body characters](../art/blender/characters/) share a 22-bone hierarchy, with extra bones for held items. The [crawler](../art/blender/characters/zombie_crawler.blend) has a 14-bone upper body rig with a separate jaw. Its spine connects directly to the root. Select `Rig` in Blender and enable viewport overlays to pose the bones. For a two-handed grip, pose the right hand with the mace and match the left hand to the shaft.
+
+The [wooden equipment previews](../game/characters/weapons/) pair a standalone item with one of three poses of the traveller. Edit the [grips and items in Blender](../art/blender/characters/weapons/). Place the item origin at the centre of the gripping palm. Export the item on its own and the posed traveller with the grip bones on the rig. The item's Godot scene inherits `grip_main.tscn`, `grip_off.tscn` or `grip_two_handed.tscn`. Instance its GLB under the `Grip` bone attachment with an identity transform.
+
+Use `Grip.R` under `Hand.R` for the club, sword, dagger, axe and hammer. Use `Grip.L` under `Hand.L` for shields. On the hammer pose, align the second grip with the shaft along the item's local +Y in Godot. Attach the hammer only once, at the right hand.
 
 The [traveller](../art/blender/characters/ashwick_traveller.blend) starts in a linen wrap. Keep the hidden clothing meshes in the GLB export. The [player figure](../game/characters/player_figure.gd) uses `set_garment_visible()` to show the fitted parts and hide what they cover. `Hood` includes the shoulder mantle. The other pieces are `Tunic`, `Belt` with its purse, `Trousers`, `Boots` and `Gloves` with wrist guards. Preserve both `Seated` and `Reclining` shape keys on every part and use them with the rig at rest.
 

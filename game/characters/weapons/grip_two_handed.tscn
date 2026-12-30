@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/characters/weapons/grip_two_handed.glb" id="1_pose"]
+
+[node name="GripTwoHanded" type="Node3D"]
+
+[node name="Traveller" parent="." instance=ExtResource("1_pose")]
+
+[node name="Grip" type="BoneAttachment3D" parent="."]
+bone_name = &"Grip.R"
+use_external_skeleton = true
+external_skeleton = NodePath("../Traveller/Rig/Skeleton3D")

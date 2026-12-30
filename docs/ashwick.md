@@ -36,20 +36,52 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. All 442 display placements also appear in the [eight themed previews](world.md#map-previews). The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. All 446 display placements also appear in the [eight themed previews](world.md#map-previews). The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | North past the doors | The blacksmith, merchant and priest share the allied row at Z = −7. At Z = −11, the [seven skeletons](monsters.md#skeleton-variants) run from left to right in this order — unarmed, priest, mage, archer, sword-and-shield guard, mace warrior and knight. The fresh zombie, decayed walker and torso-only crawler follow. All thirteen models show their rigged rest poses. |
 | Farther north | Grass at Z = −15, bushes at Z = −19 and trees at Z = −24 each have their own row. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −24) just east of the cedar. The seven roofs, including the cellar ceiling, line up at Z = −34. Step beneath them to check the cutaway. |
-| North past the roofs | Enter the equipment wing at Z = −45. The mannequin stands ahead of nine rows of fitted gear, from headgear at Z = −56 to shields at Z = −80. Use the [Equipment scene](items-and-loot.md#equipment-preview) for the fitting anvil. |
+| North past the roofs | Enter the equipment wing at Z = −45. Walk past the mannequin to the [38 equipment rows](#equipment-rows), from headgear at Z = −56 to shields at Z = −170. Use the [Equipment scene](items-and-loot.md#equipment-preview) for the fitting anvil. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 | East | Walk east along the starting aisle to (45, 0) for the [church basement kit](#church-basement-kit). Find the doors and torches immediately north, then the corners and longer walls. South of the aisle are the shelves, barrels, books, tables, chairs, tomb, short wall panels and vaulted ceiling. |
 | Farther west | Cross into the [crypt display](#abandoned-crypt) at (−42, 0). The urns, bones and tombs line the aisle. Walk north to compare doorways, lights, corners and wall panels. The furniture, vault, mosaic and smaller details are to the south. |
 | Farther south | The [cave](#dirty-cave) display starts at Z = 48. Walk past wall faces, corners, outcrops, iron bars, arches and lamps. The last three rows show the muddy crossings, hoist and mining gear, camp furniture and larger rock formations. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
+
+### Equipment rows
+
+Choose **M → Previews → Equipment → Rows** to arrive at (2, −54). Walk north along X = 2. Each traveller shows a single item, with three clear tiles between figures and at least two between rows. The wider aisle separates gloves from belts. Use **Scene** to [try different combinations](items-and-loot.md#equipment-preview) at the anvil.
+
+Each clothing row has five travellers at X = −8, −4, 0, 4 and 8. The table gives the Z coordinate for each row.
+
+| Slot | Iron | Leather | Cloth |
+| --- | --- | --- | --- |
+| Headgear | −56 | −59 | −62 |
+| Body armor | −65 | −68 | −71 |
+| Gloves | −74 | −77 | −80 |
+| Belts | −86 | −89 | −92 |
+| Pants | −95 | −98 | −101 |
+| Boots | −104 | −107 | −110 |
+
+### Weapons and shields
+
+Continue north past the boots. Each type has an iron row followed by a wooden row. Orbit behind the shields to see the grips and bracing. Compare the close grip on the two-handed swords with the wider grip on the spears.
+
+| Type | Iron Z | Wooden Z | Iron designs from west to east |
+| --- | --- | --- | --- |
+| One-handed axe | −113 | −116 | Bearded axe, crescent axe |
+| Club | −119 | −122 | Banded club, flanged club |
+| Dagger | −125 | −128 | Clip-point dagger, rondel dagger |
+| One-handed sword | −131 | −134 | Falchion, straight sword |
+| Two-handed hammer | −137 | −140 | Quarry sledge, cross-peen hammer |
+| Two-handed axe | −143 | −146 | Long iron axe |
+| Two-handed sword | −149 | −152 | Longsword |
+| Spear | −155 | −158 | Leaf-shaped spearhead |
+| Large shield | −161 | −164 | Kite shield, arched shield, wall shield |
+| Small shield | −167 | −170 | Round buckler |
 
 ## Church basement kit
 
@@ -114,6 +146,8 @@ Ashwick references [Godot assets](../game/world/village/) exported from the [Ble
 
 The [full-body characters](../art/blender/characters/) share a 22-bone hierarchy, with extra bones for held items. The [crawler](../art/blender/characters/zombie_crawler.blend) has a 14-bone upper body rig with a separate jaw. Its spine connects directly to the root. Select `Rig` in Blender and enable viewport overlays to pose the bones. For a two-handed grip, pose the right hand with the mace or greatsword and match the left hand to the grip.
 
+Each [weapon or shield](../game/characters/weapons/) pairs a separate item with a posed traveller. Edit [both parts in Blender](../art/blender/characters/weapons/). Use `grip_main.tscn` for one-handed weapons and `grip_off.tscn` for shields. Axes, hammers and spears held in both hands use `grip_two_handed.tscn`, with the left palm 34 cm toward the head (local +Y). Use `grip_two_handed_sword.tscn` for long swords, with the left palm 16 cm toward the pommel (local −Y). Instance the item once under the `Grip` bone attachment with an identity transform. The socket is `Grip.R` for weapons and `Grip.L` for shields.
+
 The [traveller](../art/blender/characters/ashwick_traveller.blend) starts in a linen wrap. Keep the hidden clothing meshes in the GLB export. The [player figure](../game/characters/player_figure.gd) uses `set_garment_visible()` to show the fitted parts and hide what they cover. `Hood` includes the shoulder mantle. The other pieces are `Tunic`, `Belt` with its purse, `Trousers`, `Boots` and `Gloves` with wrist guards. Preserve both `Seated` and `Reclining` shape keys on every part and use them with the rig at rest.
 
 For an L, set `roof_sections` to the hall and wing rectangles relative to the northwest corner of the entire roof. The village layout rotates both sections with the house. Each bedroom has three one-tile edge panels with `interior_wall` enabled and a door that swings into the hall. Roof coverage on both sides lets the panels lower when they stand between the camera and the player. Keep the two door IDs `byre_bedroom` and `spinney_bedroom` stable across edits.
@@ -138,6 +172,6 @@ When adding, replacing or retiring a reusable world object, update the [Asset Ma
 
 The [gallery script](../game/world/previews/gallery.gd) shares the east, west and south wings with the three underground previews. It prefixes copied IDs with `row_` to keep door and fixture state separate from each assembled scene. The other previews draw from the [central rows](../game/world/previews/central_rows.gd). Edit the [shared cottage plan](../game/world/village/cottage_plan.gd) to change a house in both Ashwick and Houses.
 
-The [equipment catalog](../game/world/previews/equipment_catalog.gd) sets the order for the fitting window and [both equipment displays](../game/world/previews/equipment.gd). Keep each fitted garment scene beside its matching GLB. Edit the [north wing floor](../art/blender/world/previews/gallery_equipment.blend) in Blender if the rows outgrow it.
+The [equipment catalog](../game/world/previews/equipment_catalog.gd) supplies both the fitting window and the [equipment displays](../game/world/previews/equipment.gd). The file name starts with the material. Weapon names end in the type, and shield names end in `small_shield` or `large_shield`. Keep each type and material on its own row. Keep each fitted garment scene beside its matching GLB. Edit the [north wing floor](../art/blender/world/previews/gallery_equipment.blend) in Blender if the rows outgrow it.
 
 Inspect the changed rows in **M → Asset Map** and the relevant preview. Run `godot --headless --script res://tests/run.gd -- previews ashwick ashwick_journey furniture_hearth` from the repository root.

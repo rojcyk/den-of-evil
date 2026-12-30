@@ -17,6 +17,9 @@ const Inputs := preload("res://tests/viewport_input.gd")
 const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const LightFixture := preload("res://tests/village_light_fixture.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
+const MapGround := preload("res://game/world/map_ground.gd")
+const Gear := preload("res://game/world/previews/equipment_catalog.gd")
+const PlayerFigure := preload("res://game/characters/player_figure.gd")
 const CharacterRig := preload("res://tests/character_rig_fixture.gd")
 const SKELETONS := [
 	&"skeleton_unarmed", &"skeleton_priest", &"skeleton_mage", &"skeleton_archer",
@@ -24,6 +27,15 @@ const SKELETONS := [
 ]
 const VILLAGERS := [&"blacksmith", &"merchant", &"priest"]
 const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
+
+const GARMENT_PARTS := {
+	"headgear": [&"headgear", &"Hood", [&"BodyHair"], []],
+	"armor": [&"body_armor", &"Tunic", [&"BodyTorso"], []],
+	"gloves": [&"gloves", &"Gloves", [&"BodyHands"], [&"Hand.L", &"Hand.R"]],
+	"belts": [&"belt", &"Belt", [], [&"Hips"]],
+	"pants": [&"pants", &"Trousers", [&"BodyWrap", &"BodyLegs"], []],
+	"boots": [&"boots", &"Boots", [&"BodyFeet"], [&"Foot.L", &"Foot.R"]],
+}
 
 const ASHWICK := &"ashwick"
 const GALLERY := &"asset_map"
@@ -518,6 +530,7 @@ func _check_gallery() -> void:
 	await _check_east_wing()
 	await _check_crypt_wing()
 	await _check_cave_wing()
+	var equipment_wing := await _check_equipment_wing()
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)
@@ -525,6 +538,7 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+	_check(equipment_wing and equipment_wing.get_ref() == null, "Leaving the gallery releases the fitted displays")
 
 
 func _cross_gallery_boundary(id: StringName, approach: Vector2i, entry: Vector2i) -> bool:
@@ -598,6 +612,117 @@ func _check_cave_wing() -> void:
 	_check(_gallery_placements(&"cave_wing").all(func(p: Placement) -> bool:
 		return p.kind not in [Placement.Kind.STONE_DOOR, Placement.Kind.EDGE_DOOR]),
 		"The cave exhibits add no interactive doors")
+
+
+
+func _check_equipment_wing() -> WeakRef:
+	if not _check(await _walk_to(_game.yard.spawn), "Return to the central gallery before entering the equipment wing"):
+		return null
+	if not await _cross_gallery_boundary(&"equipment_wing", Vector2i(2, -40), Vector2i(2, -47)):
+		return null
+	var models := _scenery_models()
+	var rows := Gear.display_rows()
+	for i in rows.size():
+		var ids: Array[StringName] = []
+		for path: String in rows[i]:
+			ids.append(StringName("gear_" + path.get_file().get_basename()))
+		var row := _row(ids)
+		if not _check(row and _dedicated_row(ids) and _space_between_models(ids),
+				"The equipment row %s has separate figures and clear aisles" % str(ids)):
+			continue
+		# Stop within view of each batch before checking its render layers.
+		if i % 8 == 0:
+			_check(await _walk_to(Vector2i(2, row.tile.y)), "Walk the equipment aisle to row Z = %d" % row.tile.y)
+		for path: String in rows[i]:
+			var id := StringName("gear_" + path.get_file().get_basename())
+			var placement := _game.yard.placements[id] as Placement
+			var display := models.get(path) as Node3D
+			if not _check(placement.kind == Placement.Kind.SCENERY and placement.facing == Placement.Facing.NORTH
+					and display and Vector2(display.position.x, display.position.z).is_equal_approx(Vector2(placement.tile)),
+					"%s has a separate traveller on its gallery tile" % id):
+				continue
+			if path.get_base_dir().get_file() == "weapons":
+				_check_gallery_grip(path, display)
+			else:
+				_check_gallery_garment(path, display as PlayerFigure)
+	_check(await _walk_to(Vector2i(2, -171)), "The equipment aisle stays open past the final shield row")
+	return weakref(_game.ground.regions.get(&"equipment_wing"))
+
+
+func _check_gallery_garment(path: String, figure: PlayerFigure) -> void:
+	var id := path.get_file().get_basename()
+	var folder := path.get_base_dir().get_file()
+	var spec: Array = GARMENT_PARTS[folder]
+	var part: StringName = spec[1]
+	var source := figure.get(spec[0]) as PackedScene if figure else null
+	var gear := figure.find_child(part, true, false) as MeshInstance3D if figure else null
+	var glb := path.get_basename() + ".glb"
+	if not _check(figure and CharacterRig.is_skinned_humanoid(figure) and gear and source and source.resource_path == glb,
+			"%s fits its %s on one weighted humanoid rig" % [id, part]):
+		return
+	var bones: Array[StringName] = []
+	bones.assign(spec[3])
+	var bare_arms := folder in ["pants", "gloves"]
+	_check(_visible_paint(gear) and gear.mesh.resource_path.begins_with(glb + "::")
+			and gear.find_blend_shape_by_name(&"Seated") >= 0 and gear.find_blend_shape_by_name(&"Reclining") >= 0
+			and (bones.is_empty() or CharacterRig.weights_bones(gear, bones))
+			and figure.find_child("Tunic", true, false).visible != bare_arms
+			and figure.find_child("BodyTorso", true, false).visible == bare_arms
+			and figure.find_child("Trousers", true, false).visible and figure.find_child("Boots", true, false).visible,
+		"%s shows its fitted, painted mesh with both rest poses" % id)
+	var covered: Array = spec[2]
+	var is_visible := func(name: StringName) -> bool: return figure.find_child(name, true, false).visible
+	var fitting := not covered.any(is_visible)
+	figure.set_garment_visible(part, false)
+	var removed := not gear.visible and covered.all(is_visible)
+	if part == &"Belt":
+		removed = removed and figure.find_child("Tunic", true, false).visible and figure.find_child("Trousers", true, false).visible
+	figure.set_garment_visible(part, true)
+	_check(fitting and removed and gear.visible and not covered.any(is_visible),
+		"%s toggles without exposing anything it covers while worn" % id)
+
+
+func _check_gallery_grip(path: String, display: Node3D) -> void:
+	var id := path.get_file().get_basename()
+	var pose := "main"
+	if id.ends_with("_shield"):
+		pose = "off"
+	elif id.ends_with("_two_handed_sword"):
+		pose = "two_handed_sword"
+	elif "_two_handed_" in id or id.ends_with("_spear"):
+		pose = "two_handed"
+	var side := "L" if pose == "off" else "R"
+	var traveller := display.get_node_or_null("Traveller") as Node3D
+	var grip := display.get_node_or_null("Grip") as BoneAttachment3D
+	var item := display.get_node_or_null("Grip/Item") as Node3D
+	if not _check(traveller and CharacterRig.is_skinned_humanoid(traveller)
+			and traveller.scene_file_path == "res://game/characters/weapons/grip_%s.glb" % pose
+			and grip and grip.bone_name == "Grip." + side and grip.bone_idx >= 0
+			and grip.get_child_count() == 1 and item and item.scene_file_path == path.get_basename() + ".glb",
+			"%s attaches one reusable item to the intended hand" % id):
+		return
+	var skeleton := traveller.find_child("Skeleton3D", true, false) as Skeleton3D
+	var socket := skeleton.global_transform * skeleton.get_bone_global_pose(grip.bone_idx)
+	_check(skeleton.get_bone_parent(grip.bone_idx) == skeleton.find_bone("Hand." + side)
+			and item.global_transform.is_equal_approx(socket), "%s keeps its authored grip transform" % id)
+	if pose in ["two_handed", "two_handed_sword"]:
+		var support := skeleton.find_bone("Grip.L")
+		if _check(support >= 0 and skeleton.get_bone_parent(support) == skeleton.find_bone("Hand.L"),
+				"%s has a support grip on the left hand" % id):
+			var anchor := skeleton.to_global(skeleton.get_bone_global_pose(support).origin)
+			# The left hand sits behind the right on swords and further up on long shafts.
+			var separation := -0.16 if pose == "two_handed_sword" else 0.34
+			_check(item.to_local(anchor).distance_to(Vector3.UP * separation) < 0.005,
+				"%s aligns with both hands" % id)
+	var mesh := item.find_child("Shield" if pose == "off" else "Weapon", true, false) as MeshInstance3D
+	_check(_visible_paint(mesh) and not mesh.skin, "%s shows its rigid mesh with the Pixel finish" % id)
+
+
+func _visible_paint(mesh: MeshInstance3D) -> bool:
+	if not mesh or not mesh.mesh or not mesh.is_visible_in_tree() or mesh.layers == 0:
+		return false
+	var paint := mesh.get_active_material(0) as ShaderMaterial
+	return paint and paint.shader in [MapGround.PAINT, MapGround.PAINT_DOUBLE]
 
 
 func _check_display_doors(ids: Array) -> void:

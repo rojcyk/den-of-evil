@@ -125,6 +125,10 @@ const GROUPS := {
 		"res://game/characters/weapons/iron_two_handed_hammer.tscn",
 		"res://game/characters/weapons/wooden_two_handed_axe.tscn",
 		"res://game/characters/weapons/wooden_two_handed_hammer.tscn",
+		"res://game/characters/weapons/iron_two_handed_sword.tscn",
+		"res://game/characters/weapons/wooden_two_handed_sword.tscn",
+		"res://game/characters/weapons/iron_spear.tscn",
+		"res://game/characters/weapons/wooden_spear.tscn",
 	],
 	"Shields": [
 		"res://game/characters/weapons/iron_kite_large_shield.tscn",
@@ -135,3 +139,24 @@ const GROUPS := {
 		"res://game/characters/weapons/wooden_small_shield.tscn",
 	],
 }
+
+
+## Keep the fitting selectors intact while giving each material and weapon
+## type its own row. Variant names sit between the material and type.
+static func display_rows() -> Array[Array]:
+	var rows: Array[Array] = []
+	for slot: String in GROUPS:
+		var families := {}
+		for path: String in GROUPS[slot]:
+			var parts := path.get_file().get_basename().split("_")
+			var kind := slot
+			if slot in ["One-handed", "Two-handed"]:
+				kind = parts[-1]
+			elif slot == "Shields":
+				kind = parts[-2]
+			var materials: Dictionary = families.get_or_add(kind, {})
+			var row: Array = materials.get_or_add(parts[0], [])
+			row.append(path)
+		for materials: Dictionary in families.values():
+			rows.append_array(materials.values())
+	return rows

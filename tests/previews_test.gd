@@ -8,6 +8,7 @@ const Placement := preload("res://game/world/map_placement.gd")
 const Door := preload("res://game/world/door.gd")
 const Target := preload("res://game/world/interactable.gd")
 const Station := preload("res://game/world/previews/fitting_station.gd")
+const EquipmentPreview := preload("res://game/ui/equipment_preview.gd")
 const Gear := preload("res://game/world/previews/equipment_catalog.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
 const WINGS := {&"undercroft": &"east_wing", &"abandoned_crypt": &"crypt_wing", &"dirty_cave": &"cave_wing"}
@@ -152,22 +153,30 @@ func _inventory() -> void:
 	var equipment := _index(Catalog.definition_for(&"equipment").placements)
 	var roster := {}
 	for group: String in Gear.GROUPS:
-		var row := 0
-		var ordered := true
-		var last_x := -100
 		for path: String in Gear.GROUPS[group]:
 			roster[path] = true
+	var rows := Gear.display_rows()
+	var row_paths := {}
+	var families := {}
+	for i in rows.size():
+		var paths: Array = rows[i]
+		var family := _equipment_row_family(paths.front()) if not paths.is_empty() else ""
+		var separate := not family.is_empty() and not families.has(family)
+		families[family] = true
+		var z := -56 - 3 * i - (3 if i >= 9 else 0)
+		var x := -4 * floori(paths.size() / 2.0)
+		for path: String in paths:
+			separate = separate and roster.has(path) and not row_paths.has(path) and _equipment_row_family(path) == family
+			row_paths[path] = true
 			var id := StringName("gear_" + path.get_file().get_basename())
-			var sample: Placement = equipment.get(id)
-			if not sample or not exhibits.has(id):
-				ordered = false
-				continue
-			if row == 0:
-				row = sample.tile.y
-			ordered = ordered and sample.tile.y == row and sample.tile.x >= last_x + 3 \
-				and sample.model_path == path and exhibits[id].model_path == path
-			last_x = sample.tile.x
-		_check(ordered and row != 0, "Both galleries display the full %s row at clear spacing" % group)
+			for placements: Dictionary in [equipment, exhibits]:
+				var sample := placements.get(id) as Placement
+				separate = separate and sample and sample.model_path == path and sample.kind == Placement.Kind.SCENERY \
+					and sample.facing == Placement.Facing.NORTH and sample.footprint() == Rect2i(x, z, 1, 1)
+			x += 4
+		_check(separate, "Both galleries give %s a separate row at Z = %d" % [family, z])
+	_check(rows.size() == 38 and row_paths.size() == roster.size(),
+		"All fitted options occupy 38 dedicated rows shared by the two galleries")
 	var missing := PackedStringArray()
 	var expected := 0
 	for folder in ["headgear", "armor", "gloves", "belts", "pants", "boots", "weapons"]:
@@ -178,9 +187,24 @@ func _inventory() -> void:
 			expected += 1
 			if not roster.has(dir.path_join(file)):
 				missing.append(file)
-	_check(missing.is_empty() and expected == 113 and roster.size() == expected
+	_check(missing.is_empty() and expected == 117 and roster.size() == expected
 			and equipment.has(&"mannequin") and equipment[&"mannequin"].model_path.ends_with("/mannequin.glb"),
-		"The 113 fitted samples and the mannequin are all available (missing %s)" % str(missing))
+		"The 117 fitted samples and the mannequin are all available (missing %s)" % str(missing))
+
+
+func _equipment_row_family(path: String) -> String:
+	var name := path.get_file().get_basename()
+	var material := name.get_slice("_", 0)
+	var folder := path.get_base_dir().get_file()
+	if folder != "weapons":
+		return "%s %s" % [material, folder]
+	# Match the longest names first so one- and two-handed items stay separate.
+	for kind: String in [
+			"two_handed_axe", "two_handed_sword", "two_handed_hammer", "large_shield", "small_shield",
+			"axe", "sword", "club", "dagger", "spear"]:
+		if name.ends_with("_" + kind):
+			return "%s %s" % [material, kind]
+	return ""
 
 
 func _index(samples: Array[Placement]) -> Dictionary[StringName, Placement]:
@@ -282,6 +306,7 @@ func _equipment() -> void:
 	_check(not is_equal_approx(picker.figure.rotation.y, yaw), "The turn control rotates only the preview")
 	_check(await _choose_slot(picker.slots["Shields"], 4) and picker.slots["Two-handed"].selected == 0,
 		"Choosing a shield clears the two-handed axe")
+	await _check_swords_and_spears(picker, grip)
 	_check(_game.manager.snapshot() == snapshot and player_hat.mesh == world_hat,
 		"Fitting and rotation leave inventory, world state and the live traveller untouched")
 
@@ -318,6 +343,31 @@ func _equipment() -> void:
 	_check(_all_default(), "Reopening the fitting shop starts with a fresh outfit")
 	_check(await _select_map(&"asset_map") and not _game.hud.equipment_preview and not paused,
 		"Maps can leave the equipment preview without keeping the fitted state")
+
+
+func _check_swords_and_spears(picker: EquipmentPreview, rig: String) -> void:
+	var choices := picker.slots["Two-handed"]
+	_check(await _choose_slot(picker.slots["Gloves"], 0) and choices.item_count == 10,
+		"The selector adds the four new two-handed options and can preview them with bare hands")
+	var outfits := {
+		6: ["iron_two_handed_sword", "two_handed_sword"],
+		7: ["wooden_two_handed_sword", "two_handed_sword"],
+		8: ["iron_spear", "two_handed"],
+		9: ["wooden_spear", "two_handed"],
+	}
+	for index: int in outfits:
+		var selected := await _choose_slot(choices, index)
+		var expected: Array = outfits[index]
+		var weapons := "res://game/characters/weapons/"
+		var socket := picker.figure.get_node_or_null(rig + "Grip_R") as BoneAttachment3D
+		var item := picker.figure.get_node_or_null(rig + "Grip_R/Item") as Node3D
+		var hands := picker.figure.get_node(rig + "BodyHands") as MeshInstance3D
+		_check(selected and socket and socket.bone_name == &"Hand.R"
+				and item and item.scene_file_path == weapons + expected[0] + ".glb"
+				and hands and hands.mesh and hands.mesh.resource_path.begins_with(weapons + "grip_" + expected[1] + ".glb")
+				and picker.slots["One-handed"].selected == 0 and picker.slots["Shields"].selected == 0
+				and not picker.figure.has_node(rig + "Grip_L/Item"),
+			"The fitting window shows %s with the right two-handed pose and no off-hand item" % expected[0])
 
 
 func _all_default() -> bool:

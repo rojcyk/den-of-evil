@@ -25,7 +25,7 @@ In **M → Previews**, choose **Scene** beside a theme to see its assets togethe
 | Houses | Five furnished Ashwick homes face the street. Compare roofs, doors, furnishings, outdoor pieces and wall panels in front of them. The cottage hatch is a display piece. | `houses` |
 | NPCs | The villagers face the undead. Compare three allies, seven skeletons and three zombies in separate rows. The figures hold their poses without fighting. | `npcs` |
 | Loot | Spilled cargo by a cart and two rows of floor models. You can walk over the keys, rope, bag and coins without collecting them. | `loot` |
-| [Equipment](items-and-loot.md#equipment-preview) | A fitting anvil between mannequins and nine rows of worn or held gear | `equipment` |
+| [Equipment](items-and-loot.md#equipment-preview) | A fitting anvil between mannequins and [38 rows of worn or held gear](ashwick.md#equipment-rows) | `equipment` |
 
 For an isolated save, run `godot --path . -- --map=forest`. Substitute any launch ID above, `ashwick`, `asset_map` or `ashwick_cellar`. Each ID selects a [separate save directory](architecture.md#checkpoint-storage-and-recovery). A fresh preview starts on that map. Launching it again resumes its checkpoint, even if you saved on another map. The cellar preview uses the same return ladder.
 

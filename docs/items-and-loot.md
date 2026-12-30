@@ -26,7 +26,7 @@ In the [V1 dungeon](dungeon.md), the player weighs the value of loot against the
 
 ## Equipment preview
 
-Choose **M → Previews → Equipment → Scene**. Select the anvil between the mannequins or tap **Preview equipment**. The traveller approaches the anvil, then play pauses while you dress a separate figure. Choose **Rows** to compare all 113 designs in the world.
+Choose **M → Previews → Equipment → Scene**. Select the anvil between the mannequins or tap **Preview equipment**. The traveller approaches the anvil, then play pauses while you dress a separate figure. Choose **Rows** to compare all [117 fitted designs](ashwick.md#equipment-rows).
 
 Each slot has its own dropdown. Mix **Headgear**, **Body**, **Gloves**, **Belt**, **Pants** and **Boots** with a **One-handed** weapon and **Shield**. Choosing **Two-handed** clears both hand slots. Choosing a one-handed weapon or shield clears the two-handed weapon. Scroll the list on a short or narrow screen.
 
@@ -38,7 +38,7 @@ The planned equipment layout has **ten slots** separate from bag storage. Headge
 
 The main hand and off hand can hold separate items. A two-handed weapon occupies both hand slots at once. Equipping, removing or restoring that weapon operates on one item, with both hands reserved or released together.
 
-The Asset Map previews cloth, leather and iron designs for [headgear](ashwick.md#headgear), [body armor](ashwick.md#body-armor), [pants](ashwick.md#pants), [gloves](ashwick.md#gloves), [boots](ashwick.md#boots) and [belts](ashwick.md#belts). The belt previews use the traveller’s existing `Belt` node and add no equipment slot. The [wooden and iron weapons and shields](ashwick.md#weapons-and-shields) show main-hand, off-hand and two-handed grips. The displays leave the player's inventory and appearance unchanged.
+The preview uses the traveller’s existing `Belt` node for belts. The [weapons and shields](ashwick.md#weapons-and-shields) show one-handed, off-hand and two-handed grips.
 
 ## Inventory and chest contents
 

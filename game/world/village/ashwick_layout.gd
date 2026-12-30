@@ -230,6 +230,7 @@ func _smithy() -> void:
 	_prop("crates", 13, 2)
 	_prop("cask", 14, 3)
 	_prop("cask", 14, 4, WEST)
+	_prop("proving_tree", 11, 8, NORTH)
 
 
 func _lanes() -> void:
@@ -239,6 +240,7 @@ func _lanes() -> void:
 	_prop("abandoned_cart", 4, 3, WEST, 2, 3).align_to_ground = true
 	_prop("pale_fence", 12, -5, NORTH, 3)
 	_prop("pale_fence", 15, -5, NORTH, 3)
+	_prop("marian_shrine", -2, 19)
 	# Keep broken paving at the level thresholds and the well. The sloping
 	# stretches between them are worn directly into the commons terrain.
 	for tile: Vector2i in [Vector2i(-6, 1), Vector2i(-2, 1), Vector2i(1, 1),

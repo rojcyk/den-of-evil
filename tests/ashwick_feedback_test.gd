@@ -25,6 +25,7 @@ var _resolution_count := 0
 var _last_target: Target
 var _last_action: StringName
 var _last_success := false
+var _last_message := ""
 var _passed := 0
 var _failed := 0
 
@@ -291,17 +292,41 @@ func _check_lock_cues(target: Target, label: String) -> void:
 		var sound := "lock.ogg" if should_lock else "unlock.ogg"
 		_heard.clear()
 		var resolved := _use(target, action, true, 1)
-		var voice := _live_voice(sound)
 		_check(resolved and target.get("locked") == should_lock and not target.get("is_open")
 			and is_zero_approx(float(target.get("progress"))) and _heard == [sound],
 			"%s %s starts one cue on resolution and leaves it closed" % [label, action])
-		var onset := _cue_level(voice, 0.0, 0.035)
-		_check(onset >= -36.0, "%s %s is audible in the first 35 ms (%.1f dBFS)" % [label, action, onset])
-		if voice:
-			voice.stop()
-			voice.queue_free()
+		_check_lock_onset(sound, "%s %s" % [label, action])
+		if should_lock:
+			_check_locked_attempt(target, label)
+	if target is Chest:
+		_heard.clear()
+		_check(_use(target, &"Examine", true, 1) and _heard.is_empty(),
+			"Examining the unlocked chest leaves the lock quiet")
 	# Release the test voices before the next fixed-step interactions.
 	await process_frame
+
+
+func _check_locked_attempt(target: Target, label: String) -> void:
+	_heard.clear()
+	var chest := target is Chest
+	var action := target.primary_action()
+	var resolved := _use(target, action, chest, 1)
+	var expected_action := &"Examine" if chest else &"Open"
+	var expected_message := "The chest is locked." if chest else "Door locked"
+	_check(resolved and action == expected_action and _last_message == expected_message
+		and target.get("locked") and not target.get("is_open")
+		and is_zero_approx(float(target.get("progress"))) and _heard == ["locked.ogg"],
+		"%s %s reports the locked state and rattles once without opening" % [label, action])
+	_check_lock_onset("locked.ogg", "%s locked attempt" % label)
+
+
+func _check_lock_onset(sound: String, label: String) -> void:
+	var voice := _live_voice(sound)
+	var onset := _cue_level(voice, 0.0, 0.035)
+	_check(onset >= -36.0, "%s is audible in the first 35 ms (%.1f dBFS)" % [label, onset])
+	if voice:
+		voice.stop()
+		voice.queue_free()
 
 
 func _cue_level(voice: AudioStreamPlayer, from_seconds: float, duration: float) -> float:
@@ -448,6 +473,7 @@ func _resolved(target: Target, action: StringName, result: Target.Result) -> voi
 	_last_target = target
 	_last_action = action
 	_last_success = result.success
+	_last_message = result.message
 
 
 func _use(target: Target, action: StringName, success := true, limit := 480) -> bool:

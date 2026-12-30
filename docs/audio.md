@@ -26,7 +26,7 @@ Opening the church door, any of the five house entrances or either bedroom door 
 
 ### Interaction sounds
 
-In Settings, turn **Music** down and leave **Effects** up to hear the [village interactions](ashwick.md#walk-the-village). Try the church lock, the altar candles and the [cellar chest](ashwick.md#storage-cellar). Locking, unlocking and trying a locked door have distinct sounds. **Open** moves the lid and **Close** seats it. **Search** leaves the open lid quiet. Listen for the puff as the candles go out and the flicker as they catch. All six altar wicks share one sound.
+In Settings, turn **Music** down and leave **Effects** up to hear the [village interactions](ashwick.md#walk-the-village). Try the church lock, the altar candles and the [cellar chest](ashwick.md#storage-cellar). Locking and unlocking have distinct sounds. Try a locked door or tap a locked, keyless chest. The lock rattles as the message appears. **Open** moves the lid and **Close** seats it. **Search** leaves the open lid quiet. Listen for the puff as the candles go out and the flicker as they catch. All six altar wicks share one sound.
 
 Try the fireplace in the western cottage or on the Asset Map. Putting it out cuts off the crackle with the same puff you hear from a candle. Relighting it plays the ignition sound once and brings back the crackle.
 
@@ -74,7 +74,7 @@ Use the exact action name, such as `Open`, and the target placement ID, such as 
 
 For each event the cue player tries the exact source first, then the rule with no source. Only if neither matches the original action does it try a fallback event in the same order. Even a music-only action rule takes priority. [Ashwick's six exterior doors](../game/world/ashwick.tres) have their own `Open` rules for the latch and music. Bedroom doors use `DoorOpen`. Only the library's `DoorClose`, `ChestOpen` and `ChestClose` recordings skip ahead for a shorter swing.
 
-A loose `Take` falls back to `TakeCoins`, `TakeKey` or `TakeCloth`. Container withdrawals use those events directly without a source. Confirmed lock refusals use `Locked` and pickups with no room use `InventoryFull`. Canceling an approach triggers neither.
+A loose `Take` falls back to `TakeCoins`, `TakeKey` or `TakeCloth`. Container withdrawals use those events directly without a source. Confirmed lock refusals use `Locked`. On a locked, keyless chest, `Examine` falls back to `Locked` whether you tap the chest or choose the action from the menu. Pickups with no room use `InventoryFull`. Canceling an approach plays no sound.
 
 Crossing a region boundary sends `EnterRegion` with the destination region ID. Starting or restoring a map selects its score without replaying an arrival action. An incoming urgent request takes precedence over routine requests while the new recording loads. A subsequent urgent event can bring back the same music after a rest begins.
 

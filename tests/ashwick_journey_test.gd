@@ -17,6 +17,10 @@ const Inputs := preload("res://tests/viewport_input.gd")
 const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const LightFixture := preload("res://tests/village_light_fixture.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
+const CharacterRig := preload("res://tests/character_rig_fixture.gd")
+const SKELETONS := [&"skeleton_mage", &"skeleton_archer", &"skeleton_sword_shield", &"skeleton_two_handed_mace"]
+const VILLAGERS := [&"blacksmith", &"merchant", &"priest"]
+const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
 
 const ASHWICK := &"ashwick"
 const GALLERY := &"asset_map"
@@ -441,6 +445,7 @@ func _check_gallery() -> void:
 	_check(is_zero_approx(_game.camera._yaw), "The gallery aligns its display rows with the camera on arrival")
 	_check_gallery_inventory()
 	_check_gallery_cart()
+	_check_gallery_characters()
 	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
 		and _game.yard.doors.size() == DOORS.size()
 		and _row([&"cellar_steps", &"cellar_exit"]) != null,
@@ -491,6 +496,31 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+
+
+func _check_gallery_characters() -> void:
+	var skeleton_row := _row(SKELETONS)
+	var village_row := _row(VILLAGERS)
+	_check(skeleton_row and village_row and absi(skeleton_row.tile.y - village_row.tile.y) >= 3
+		and _space_between_models(SKELETONS) and _space_between_models(VILLAGERS),
+		"Skeletons and villagers have their own horizontal rows with two clear tiles between figures")
+	var zombie_row := _row(ZOMBIES)
+	_check(zombie_row and skeleton_row and village_row
+		and absi(zombie_row.tile.y - skeleton_row.tile.y) >= 3
+		and absi(zombie_row.tile.y - village_row.tile.y) >= 3 and _space_between_models(ZOMBIES),
+		"Zombies have their own horizontal row with two clear tiles between figures")
+	var models := _scenery_models()
+	for id: StringName in SKELETONS + VILLAGERS + ZOMBIES:
+		var path := "res://game/characters/%s.glb" % id
+		var placement := _game.yard.placements.get(id) as Placement
+		var model := models.get(path) as Node3D
+		var skinned := CharacterRig.is_skinned_crawler(model) if id == &"zombie_crawler" \
+			else CharacterRig.is_skinned_humanoid(model)
+		_check(placement and placement.kind == Placement.Kind.SCENERY and placement.model_path == path and skinned,
+			"%s displays its weighted rig through the live gallery placement" % id)
+		if id in ZOMBIES:
+			_check(model and model.find_children("*", "AnimationPlayer", true, false).is_empty(),
+				"%s displays a static pose without an animation player" % id)
 
 
 func _check_gallery_cart() -> void:

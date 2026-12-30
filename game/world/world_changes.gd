@@ -155,7 +155,7 @@ func snapshot() -> Dictionary:
 static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 	if version in [2, 3] and map_id == &"ashwick":
 		return Rect2i(-32, -32, 65, 65)
-	if version >= 4 and version <= 9:
+	if version >= 4 and version <= 12:
 		if map_id == &"ashwick":
 			return Rect2i(-48, -48, 97, 97)
 		if map_id == &"asset_map":
@@ -168,12 +168,27 @@ static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 # Exclude the old briar and fence under the smithy, the thorn beneath the
 # grave's spoil pile and the byre table tiles that used to hold the hearth.
 static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
-	if version < 5 or version > 9:
+	if version < 5 or version > 12:
 		return previous_bounds(version, map_id).has_point(tile)
-	# The shrine and both exhibits are new blockers. The village tree replaces a briar.
+	# In v13 the longer enemy row occupies three more tiles.
+	if map_id == &"asset_map" and tile.y == -11 and tile.x in [-18, -14, 18]:
+		return true
+	if version == 12:
+		return false
+	# In v12 the two character rows, bushes and trees moved to open tiles.
+	# Grass is decorative and leaves its row walkable.
+	if map_id == &"asset_map":
+		match tile.y:
+			-7: return tile.x in [-2, 2, 6]
+			-11: return tile.x in [-10, -6, -2, 2, 6, 10, 14]
+			-19: return tile.x in [-6, -2, 2, 6]
+			-24: return tile.x in [-16, -9, -3, 4, 10, 16, 22]
+	if version >= 10:
+		return false
+	# The shrine arrived in v10. The village proving tree replaced a briar.
 	if map_id == &"ashwick" and tile == Vector2i(-2, 19):
 		return true
-	if map_id == &"asset_map" and tile in [Vector2i(-21, 20), Vector2i(22, -18)]:
+	if map_id == &"asset_map" and tile == Vector2i(-21, 20):
 		return true
 	if version == 9:
 		return false
@@ -197,8 +212,6 @@ static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bo
 			Vector2i(14, 16), Vector2i(14, 17), Vector2i(13, 17), Vector2i(12, 17), Vector2i(14, 14),
 		]
 	if map_id == &"asset_map":
-		if version < 7 and tile.y == -18 and tile.x in [-16, -9, -3, 4, 10, 16]:
-			return true  # The tree row moved in version 7.
 		if Rect2i(10, 7, 3, 3).has_point(tile):
 			return true  # Fresh grave display.
 		if version == 5 and Rect2i(11, 34, 3, 1).has_point(tile):

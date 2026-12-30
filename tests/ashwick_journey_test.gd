@@ -18,7 +18,10 @@ const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const LightFixture := preload("res://tests/village_light_fixture.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 const CharacterRig := preload("res://tests/character_rig_fixture.gd")
-const SKELETONS := [&"skeleton_mage", &"skeleton_archer", &"skeleton_sword_shield", &"skeleton_two_handed_mace"]
+const SKELETONS := [
+	&"skeleton_unarmed", &"skeleton_priest", &"skeleton_mage", &"skeleton_archer",
+	&"skeleton_sword_shield", &"skeleton_two_handed_mace", &"skeleton_knight",
+]
 const VILLAGERS := [&"blacksmith", &"merchant", &"priest"]
 const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
 
@@ -35,7 +38,7 @@ const TREES := [&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &
 const ROPE_ASH := "res://game/world/village/ash_with_rope.tscn"
 const ROPE_MODEL := "res://game/world/village/hangmans_rope.glb"
 const ASH_MODEL := "res://game/world/village/ash.glb"
-const ROPE_ASH_SAMPLE := Vector2i(4, -18)
+const ROPE_ASH_SAMPLE := Vector2i(4, -24)
 const CART_MODEL := "res://game/world/village/abandoned_cart.glb"
 const BUSHES := [&"juniper", &"hazel", &"thorn", &"briar"]
 const GRASS := [&"grass_bent", &"grass_short", &"rushes", &"grass_dry", &"grass_seed",
@@ -486,26 +489,25 @@ func _check_gallery() -> void:
 		and _row([&"cellar_steps", &"cellar_exit"]) != null,
 		"The starting gallery keeps the five village doors, hatch and ladder and drops the historical doors and vault arches")
 	_check(_row(PLANK_WALLS + [&"plank_partition"]) != null and _row(STONE_WALLS + [&"stone_partition"]) != null
-		and _row(CHURCH_WALLS) != null and _row(ROOFS, true) != null,
+		and _row(CHURCH_WALLS) != null and _dedicated_row(ROOFS, [], true),
 		"Plank, stone and church walls, both partitions and all seven roofs have horizontal displays with clear gaps")
 	_check_gallery_partitions()
 	_check(LightFixture.local_lights(_game, _game.yard, 8, 6),
 		"The gallery runs the same native fire and lantern lighting as the world")
 	await _check_gallery_flames()
-	var trees := _row(TREES + [&"proving_tree"])
-	var bushes := _row(BUSHES)
-	var turf := _row(GRASS)
+	var trees := TREES + [&"proving_tree"]
 	await _check_ash_with_rope(&"ash_with_rope", ROPE_ASH_SAMPLE)
-	_check(trees != null and bushes != null and turf != null and
-		absi(trees.tile.y - bushes.tile.y) >= 3 and absi(bushes.tile.y - turf.tile.y) >= 3,
-		"Trees, bushes and grass occupy separate horizontal rows with at least two clear tiles")
-	_check(_has_scenery("proving_tree", Vector2i(22, -18)),
+	_check(_dedicated_row(trees) and _dedicated_row(BUSHES) and _dedicated_row(GRASS),
+		"Trees, bushes and grass have separate rows with two clear tiles between rows and samples")
+	_check(_has_scenery("proving_tree", Vector2i(22, -24)),
 		"The Asset Map displays the same south-facing proving tree")
-	_check(_space_between_models(TREES + [&"proving_tree"]) and _space_between_models(BUSHES)
+	_check(_space_between_models(trees) and _space_between_models(BUSHES)
 		and _space_between_models(ROOFS), "Branches and roof eaves leave two clear tiles between exhibits")
-	_check(_row(DOORS) != null and _row(FURNITURE) != null
+	_check(_dedicated_row(DOORS, [&"chapel_door_sill"]),
+		"The five door exhibits have an entire row to themselves")
+	_check(_row(FURNITURE) != null
 		and _row([&"provisions", &"grain_sacks", &"cask", &"chest"]) != null,
-		"Doors, furniture and storage items each share one grouped row")
+		"Furniture and storage items each share one grouped row")
 	var grave_samples := GRAVES + [&"fresh_grave"]
 	_check(_row(grave_samples, true) != null and _space_between_models(grave_samples),
 		"The fresh grave joins the grave marker row with two clear tiles between samples")
@@ -616,18 +618,13 @@ func _check_display_doors(ids: Array) -> void:
 
 
 func _check_gallery_characters() -> void:
-	var skeleton_row := _row(SKELETONS)
-	var village_row := _row(VILLAGERS)
-	_check(skeleton_row and village_row and absi(skeleton_row.tile.y - village_row.tile.y) >= 3
-		and _space_between_models(SKELETONS) and _space_between_models(VILLAGERS),
-		"Skeletons and villagers have their own horizontal rows with two clear tiles between figures")
-	var zombie_row := _row(ZOMBIES)
-	_check(zombie_row and skeleton_row and village_row
-		and absi(zombie_row.tile.y - skeleton_row.tile.y) >= 3
-		and absi(zombie_row.tile.y - village_row.tile.y) >= 3 and _space_between_models(ZOMBIES),
-		"Zombies have their own horizontal row with two clear tiles between figures")
+	var enemies := SKELETONS + ZOMBIES
+	_check(_dedicated_row(VILLAGERS) and _space_between_models(VILLAGERS),
+		"Allied NPCs have their own horizontal row with two clear tiles between figures")
+	_check(_dedicated_row(enemies) and _space_between_models(enemies),
+		"Skeletons and zombies have their own horizontal row with two clear tiles between figures")
 	var models := _scenery_models()
-	for id: StringName in SKELETONS + VILLAGERS + ZOMBIES:
+	for id: StringName in VILLAGERS + enemies:
 		var path := "res://game/characters/%s.glb" % id
 		var placement := _game.yard.placements.get(id) as Placement
 		var model := models.get(path) as Node3D
@@ -635,7 +632,7 @@ func _check_gallery_characters() -> void:
 			else CharacterRig.is_skinned_humanoid(model)
 		_check(placement and placement.kind == Placement.Kind.SCENERY and placement.model_path == path and skinned,
 			"%s displays its weighted rig through the live gallery placement" % id)
-		if id in ZOMBIES:
+		if id in enemies:
 			_check(model and model.find_children("*", "AnimationPlayer", true, false).is_empty(),
 				"%s displays a static pose without an animation player" % id)
 
@@ -942,6 +939,20 @@ func _row(ids: Array, compare_centres := false) -> Placement:
 	return previous
 
 
+func _dedicated_row(ids: Array, companions: Array = [], compare_centres := false) -> bool:
+	var row := _row(ids, compare_centres)
+	if not row:
+		return false
+	var row_z := row.footprint().get_center().y if compare_centres else row.tile.y
+	for placement: Placement in _gallery_placements(_game.yard.ground.coverage.at(row.tile)):
+		if placement.id in ids or placement.id in companions:
+			continue
+		var footprint := placement.footprint().grow(2)
+		if footprint.position.y <= row_z and row_z < footprint.end.y:
+			return false
+	return true
+
+
 func _tap_key(keycode: Key) -> void:
 	for pressed in [true, false]:
 		var key := InputEventKey.new()
@@ -1221,14 +1232,14 @@ func _check_legacy_saves() -> void:
 	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
 		"An obsolete destination in a new checkpoint does not invoke legacy migration")
 	_check_first_expansion_checkpoints(data.bag)
-	for version in [6, 7, 8, 9]:
+	for version in [6, 7, 8, 9, 10, 11, 12]:
 		_check_layout_checkpoints(data.bag, version)
 	await _unmount()
 	await _check_folder_warning(data)
 	await _check_same_map_notice(data.bag)
 	await _check_gallery_checkpoints(data.bag)
 	await _check_gallery_checkpoints(data.bag, 5, ROPE_ASH_SAMPLE)
-	await _check_gallery_checkpoints(data.bag, 6, Vector2i(-3, -18))
+	await _check_gallery_checkpoints(data.bag, 6, Vector2i(-3, -24))
 
 
 func _check_first_expansion_checkpoints(bag: Array) -> void:
@@ -1312,7 +1323,25 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 		cases = [
 			[ASHWICK, Vector2i(-2, 19), 1, Vector2i(14, 8), "Ashwick shrine"],
 			[GALLERY, Vector2i(-21, 20), 1, Vector2i(-15, 20), "Asset Map shrine"],
-			[GALLERY, Vector2i(22, -18), 1, Vector2i(16, -18), "Asset Map proving tree"],
+			[GALLERY, Vector2i(22, -24), 1, Vector2i(-15, 20), "Asset Map proving tree"],
+			[GALLERY, Vector2i(-2, -7), 1, Vector2i(-15, 20), "Asset Map allied row"],
+		]
+	elif version == 10:
+		cases = [
+			[GALLERY, Vector2i(-10, -11), 1, Vector2i(-21, 20), "Asset Map enemy row"],
+		]
+	elif version == 11:
+		cases = [
+			[GALLERY, Vector2i(-2, -7), 1, Vector2i(-21, 20), "Asset Map allied row"],
+			[GALLERY, Vector2i(-10, -11), 1, Vector2i(-21, 20), "Asset Map enemy row"],
+			[GALLERY, Vector2i(-6, -19), 1, Vector2i(-21, 20), "Asset Map bush row"],
+			[GALLERY, ROPE_ASH_SAMPLE, 1, Vector2i(-21, 20), "Asset Map tree row"],
+		]
+	elif version == 12:
+		cases = [
+			[GALLERY, Vector2i(-18, -11), 1, Vector2i(-10, -11), "Asset Map unarmed skeleton"],
+			[GALLERY, Vector2i(-14, -11), 1, Vector2i(-10, -11), "Asset Map skeleton priest"],
+			[GALLERY, Vector2i(18, -11), 1, Vector2i(14, -11), "Asset Map relocated crawler"],
 		]
 	var manager := _game.manager
 	for scenario: Array in cases:

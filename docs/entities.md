@@ -9,7 +9,7 @@ These are design rules. The examples illustrate possible content. The [Ashwick g
 | Category | What belongs here | Capabilities |
 | --- | --- | --- |
 | Player | The character the player controls | Move, fight, carry and equip items, use abilities, trade and pursue quests. |
-| NPC | Any other character or creature, including villagers, enemies and wildlife | Move, fight, carry and equip items, use abilities, trade and offer quests as circumstances allow. |
+| NPC | Any other character or creature, including villagers, enemies and wildlife | Move, fight, use abilities, trade and offer quests as circumstances allow. |
 | World Object | Doors, chests, chairs, beds, fireplaces and levers | Define actions individually. A chair offers a seat, a chest holds items and a door controls passage. Any of them can be made destructible. |
 | Scenery | Trees, rocks, walls and vegetation | Can block movement. Choose which features merit a name, a short description and **Examine**. |
 | Item | Anything the player can pick up and store in an inventory | [Item functions](items-and-loot.md#item-functions) can overlap. A ring can grant a passive and also be a quest item. |
@@ -22,20 +22,22 @@ Give each reusable definition a stable ID. Characters, world objects and items h
 
 Use the classifications relevant to each entity.
 
-- **Creature family** describes what kind of creature it is. Examples include human, undead, demon, beast and construct.
-- **Rank** distinguishes creatures within a family. Examples include normal, magic, rare, unique and boss.
+- **[Creature family](monsters.md#families)** supports targeting and damage rules. Families include Human, Undead, Demon, Beast, Construct and Spirit.
+- **[Variant, level and rank](monsters.md#variants-levels-and-ranks)** distinguish what the monster does, its progression and the kind of encounter.
 - **World object type** identifies a door, container, seat, bed, fireplace or other fixture.
 - **Equipment type and item functions** describe what a character can wear, wield or do with an item.
 
-Weapons and skills determine whether an NPC fights up close or at range. There is no separate combat role classification.
+The attacks and abilities assigned to an NPC determine whether it fights up close or at range. There is no separate combat role classification.
 
 There is **no gameplay material system**. Assign [defenses](combat.md#armor-and-resistances), immunities and passives directly. Calling a chest wooden gives it no automatic weakness to fire. Two identical-looking chests can have different defenses.
 
 ## NPCs and relationships
 
-Villagers and enemies use the same rules for movement, attributes, health, defenses, inventory, equipment, active abilities and [passives](combat.md#passives-and-effects). A villager can walk around from time to time, carry goods and fight with an equipped weapon. **Every NPC is killable**, including merchants and quest givers.
+Villagers and enemies use the same rules for movement, [attributes](attributes.md), health, defenses, active abilities and [passives](combat.md#passives-and-effects). A villager can walk around from time to time and fight if attacked. **Every NPC is killable**, including merchants and quest givers.
 
-An NPC's relationship to the player can change between **ally**, **neutral** and **enemy**. A neutral creature can leave the player alone until provoked. An ally can become hostile without changing its identity, equipment or family.
+**NPCs have no inventory or equipment slots.** An artist can give a guard a shield. The guard's definition supplies one armor value and any ability to block. Author trade offers and [loot](item-generation.md) separately. A merchant can sell a sword without carrying or wielding one.
+
+An NPC's relationship to the player can change between **ally**, **neutral** and **enemy**. A neutral creature can leave the player alone until provoked. An ally can become hostile without changing its identity, appearance or family.
 
 Any NPC can trade or offer quests. The current relationship, quest progress and the NPC's circumstances determine whether those actions are available. Recheck availability when the [interaction resolves](interactions.md#from-selection-to-execution). For example, cancel a pending trade if the trader becomes hostile during the approach.
 
@@ -56,6 +58,6 @@ Death or destruction can leave a body, debris or [surviving loot](interactions.m
 
 Follow the [world changes](architecture.md#world-changes) and [Save and Exit](world-plan.md#save-and-exit) rules. Keep shared definitions unchanged. Track lasting changes against the individual entity. For an authored placement use its map and placement ID, with the dungeon instance key where applicable. A moving NPC keeps its identity when it crosses a region boundary.
 
-Restore the player and affected entities together, including changed health, relationships, equipment, lasting passives, discoveries, deaths and destruction. Restore the outcome of an action exactly once. Reloading must never grant a discovered key again, apply an equipment bonus twice or reroll what survived a broken chest.
+Restore the player and affected entities together, including changed health, relationships, player equipment, lasting passives, discoveries, deaths and destruction. Restore the outcome of an action exactly once. Reloading must never grant a discovered key again, apply an equipment bonus twice or reroll what survived a broken chest.
 
 **Open decisions.** How a quest continues after an NPC dies, whether any quest items survive destruction automatically, and the rules for respawning and temporary passive timers remain open.

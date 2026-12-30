@@ -14,9 +14,15 @@ An [item](entities.md#five-entity-categories) can serve several purposes. A ring
 | Container | Store other items in a bag or pouch. |
 | Readable | Read a book, journal or letter. |
 | Usable | Use a tool such as a shovel. |
-| Crafting supply | Supply an ingredient such as iron ore. |
+| Crafting supply (deferred) | Supply an ingredient such as iron ore. |
 
-In the world, [Examine](interactions.md#examine-and-discoveries) gives a short description or a discovery. In Inventory, the player can read an item's details without approaching a world target.
+In the world, [Examine](interactions.md#examine-and-discoveries) gives a short description or a discovery. In Inventory, the player can read an item's known details without approaching a world target. Magical gear requires an [identification scroll](item-generation.md#names-and-identification) to reveal its properties.
+
+Check [attribute requirements](attributes.md#requirements) when equipping an item. A temporary bonus can improve a character's statistics during play without qualifying them to wear new gear.
+
+## Supplies for the descent
+
+In the [V1 dungeon](dungeon.md), the player weighs the value of loot against the supplies needed to go deeper. A [torch](dungeon.md#light-sources) reveals more ground but burns out sooner than a lantern. Preserve the remaining burn time of a partly used light through floor changes and [Save and Exit](dungeon.md#saving-a-descent).
 
 ## Inventory and chest contents
 
@@ -68,7 +74,7 @@ If that slot is taken or reserved for a stone doorway, the game tries the neares
 
 Several stacks can share a single eight-slot bag on the floor. Select **Open** to walk onto its tile and use the same transfers and **Take All** as a chest. Walking away ends access. Taking the last item removes the bag and frees the ground slot.
 
-The [bag creation API](architecture.md#ground-items) is available to game systems. Enemy loot generation, equipment and purchasing extra inventory capacity are future work.
+The [bag creation API](architecture.md#ground-items) is available to game systems. [Item generation](item-generation.md), equipment and purchasing extra inventory capacity are future work.
 
 ## Responsibilities
 
@@ -77,7 +83,7 @@ The [bag creation API](architecture.md#ground-items) is available to game system
 | [Interactions](interactions.md) | Selecting a target, approaching and requesting an action | Actions offered by each item or container |
 | Inventory | Storage, capacity, stacking and transfers into or out of a container | Item types and special containers |
 | Equipment | Validating what can be equipped and applying its stat changes | Weapons, armor and modifiers |
-| Loot | Creating drops and finding valid ground positions | Loot tables and rarity distributions |
+| Loot | Creating drops and finding valid ground positions | Source tables, eligible properties, weights and value ranges |
 
 Inventory decides whether a transfer succeeds. A loot table decides what drops. Changing a table should have no effect on inventory capacity, stacking or where the bag can land.
 

@@ -1,6 +1,6 @@
 # World implementation plan · #16
 
-The [planned world](world.md#planned-world) has one continuous surface map and smaller dungeon instances. [Save and Exit](settings-and-debug.md#save-and-exit) keeps the player and world together across restarts. The steps below track implementation and acceptance checks.
+This plan tracks the completed foundation for region streaming, dungeon instances and [Save and Exit](settings-and-debug.md#save-and-exit). [V1](dungeon.md) uses Ashwick as its surface hub. The [larger open world](world.md#planned-world) is reserved for expansions. Travel between successive dungeon floors and [saving a descent](dungeon.md#saving-a-descent) extend the work below.
 
 ## Milestone 1 · World state and saving
 

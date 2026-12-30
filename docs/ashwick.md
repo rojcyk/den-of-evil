@@ -36,13 +36,13 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 300 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 303 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
-| West | Walk left from the starting aisle. The blacksmith, merchant and priest stand west of the doors. Five tiles north of them, the skeleton mage, archer, sword-and-shield warrior and two-handed mace wielder stand west of the grass. Four tiles farther north, the zombies progress from a freshly turned walker to a decayed walker with exposed ribs and a torso-only crawler. All ten characters are rigged and displayed in their rest poses. |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
-| Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −18) just east of the cedar. Step beneath the roofs to check the cutaway. |
+| North past the doors | The blacksmith, merchant and priest share the allied row at Z = −7. At Z = −11, the [seven skeletons](monsters.md#skeleton-variants) run from left to right in this order — unarmed, priest, mage, archer, sword-and-shield guard, mace warrior and knight. The fresh zombie, decayed walker and torso-only crawler follow. All thirteen models show their rigged rest poses. |
+| Farther north | Grass at Z = −15, bushes at Z = −19 and trees at Z = −24 each have their own row. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −24) just east of the cedar. The seven roofs, including the cellar ceiling, line up at Z = −34. Step beneath them to check the cutaway. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 | East | Walk east along the starting aisle to (45, 0) for the [church basement kit](#church-basement-kit). Find the doors and torches immediately north, then the corners and longer walls. South of the aisle are the shelves, barrels, books, tables, chairs, tomb, short wall panels and vaulted ceiling. |
 | Farther west | Cross into the [crypt display](#abandoned-crypt) at (−42, 0). The urns, bones and tombs line the aisle. Walk north to compare doorways, lights, corners and wall panels. The furniture, vault, mosaic and smaller details are to the south. |
@@ -111,7 +111,7 @@ Use [placement kinds](../game/world/map_placement.gd) `CHAIR` (1 × 1), `BED` (1
 
 Ashwick references [Godot assets](../game/world/village/) exported from the [Blender sources](../art/blender/world/village/). Follow the [export and import workflow](graphics.md#blender-to-godot). A wall panel faces local +Z in Godot. Its edge lies half a tile outward from the row of interior tile centres. Use a matching `roof_id` for walls that cut away.
 
-The [full-body characters](../art/blender/characters/) share a 22-bone hierarchy, with extra bones for held items. The [crawler](../art/blender/characters/zombie_crawler.blend) has a 14-bone upper body rig with a separate jaw. Its spine connects directly to the root. Select `Rig` in Blender and enable viewport overlays to pose the bones. For a two-handed grip, pose the right hand with the mace and match the left hand to the shaft.
+The [full-body characters](../art/blender/characters/) share a 22-bone hierarchy, with extra bones for held items. The [crawler](../art/blender/characters/zombie_crawler.blend) has a 14-bone upper body rig with a separate jaw. Its spine connects directly to the root. Select `Rig` in Blender and enable viewport overlays to pose the bones. For a two-handed grip, pose the right hand with the mace or greatsword and match the left hand to the grip.
 
 The [traveller](../art/blender/characters/ashwick_traveller.blend) starts in a linen wrap. Keep the hidden clothing meshes in the GLB export. The [player figure](../game/characters/player_figure.gd) uses `set_garment_visible()` to show the fitted parts and hide what they cover. `Hood` includes the shoulder mantle. The other pieces are `Tunic`, `Belt` with its purse, `Trousers`, `Boots` and `Gloves` with wrist guards. Preserve both `Seated` and `Reclining` shape keys on every part and use them with the rig at rest.
 

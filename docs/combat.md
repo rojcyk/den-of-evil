@@ -4,13 +4,13 @@ Combat combines **automatic basic attacks** with **manually activated abilities*
 
 ## What combat owns
 
-The core combat system determines whether a target is valid, whether an attack is in range, when it can execute and how it affects the target. It owns damage resolution, attack timing, resource costs, cooldown rules, area targeting, effects and [death or destruction](entities.md#health-and-lifecycle). Character state supplies attributes. [Equipment](items-and-loot.md#item-functions) can modify them.
+The core combat system determines whether a target is valid, whether an attack is in range, when it can execute and how it affects the target. It owns damage resolution, attack timing, resource costs, cooldown rules, area targeting, effects and [death or destruction](entities.md#health-and-lifecycle). [Equipment](items-and-loot.md#item-functions) can modify the player's attributes. [NPC definitions](monsters.md) supply their own attributes, one armor value, attacks and abilities independently of the model.
 
 Attacks and abilities can have different timings. Walking, running and rendering speed do not set the attack rate. A new command can replace a pending approach or attack. A resolved hit remains part of the world state.
 
 ## What a skill supplies
 
-Skills, abilities and passives are extensible content. For example, an area attack might specify a radius, damage type, health cost, cooldown and associated effects. Combat checks the cost, identifies valid targets in that radius, resolves damage and starts the cooldown. Other skills can reuse the same rules with different values.
+Skills, abilities and passives are extensible content. Every character has [mana](attributes.md#mana-and-movement). For example, an area attack might specify a radius, damage type, mana cost, cooldown and associated effects. Combat checks the cost, identifies valid targets in that radius, resolves damage and starts the cooldown. Other skills can reuse the same rules with different values.
 
 If a skill needs a genuinely new mechanic, define that rule in the core so other skills can use it. A new combination of existing mechanics should require only a skill definition.
 
@@ -57,13 +57,14 @@ Passives can belong to players, NPCs and world objects. Equipment can grant them
 | --- | --- | --- |
 | Thick skin | Always | Increases armor |
 | Poisoned | For a limited time | Deals damage periodically |
+| [Fear](dungeon.md#madness-and-fear) | For a limited time | Accelerates the buildup of madness |
 | Bloodlust | While health is low | Increases attack speed |
 | Berserk | For a limited time | Raises damage and lowers armor |
 | Volatile | When the object is destroyed | Damages nearby targets once |
 
 **Keystone passives** can change a fundamental rule in exchange for a drawback. For example, a keystone could double spell damage while halving maximum health.
 
-Specific stacking rules, repeat applications and how temporary passives expire during travel or after a restart remain open. The primary attribute list and character progression rules also remain open.
+Specific stacking rules, repeat applications and how temporary passives expire during travel or after a restart remain open. See [character attributes and progression](attributes.md) for requirements, redistribution and the open decisions on scaling.
 
 ## Outcomes and feedback
 

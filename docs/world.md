@@ -1,5 +1,7 @@
 # World and traversal
 
+The [V1 plan](dungeon.md) takes the player through Ashwick's church into a dungeon of increasing depth. The following walkthrough covers the current playable maps. The western cottage hatch leads to a separate storage cellar.
+
 ## Playing Ashwick
 
 Run `godot --path .` to start or resume. New games begin in [Ashwick](ashwick.md) at the village square (0, 0). The village and woods cover five adjoining regions. The game [loads nearby regions and releases distant ones](architecture.md#world-streaming) as you walk. Coordinates give X and Z in that order. **Grid** controls the tile lines and **Elevation** follows the player.
@@ -113,6 +115,8 @@ Startup reports invalid IDs, blocked entrances and conflicting placements in God
 
 ### Link a dungeon
 
+These steps describe the current surface-to-dungeon link used by the cottage cellar. The [V1 descent](dungeon.md#what-changes-with-depth) will also need travel between dungeon floors.
+
 1. On the surface, place a solid `STAIRS` facing a clear `ENTRANCE` marker one tile in front. For example, `cellar_steps` faces south toward `cellar_return`. This marker serves as both the action tile and the return point.
 2. In [maps.tres](../game/world/maps.tres), add a [DungeonLink](../game/world/dungeon_link.gd) to `dungeons`. Its key is the surface stair ID and the permanent dungeon instance ID. Set `surface_map`, `return_id`, `dungeon_map`, the displayed `title` and the [stair model](graphics.md#interactive-models) in `model_path`. Give each link a unique key and a distinct return marker on its surface. Keep these IDs stable across edits.
 3. On the dungeon map, place exactly one `STAIRS` exit. Face it toward the map's `spawn_id` entrance one tile away. In `ashwick_cellar`, `stairs` faces south toward `landing`. Set `preview_instance` to the link key for direct startup. A stair placement can override the link’s `model_path` to show a ladder below the hatch.
@@ -137,9 +141,11 @@ Each raised rectangle joins the base directly. It cannot span regions, contain h
 
 ## Planned world
 
-The player explores one large, continuous handcrafted surface map. The game [streams regions](architecture.md#world-streaming) as the player travels, loading nearby terrain, objects and assets ahead of the player and releasing distant content from memory. Crossing a region boundary is ordinary travel. A route can cross it, a building can straddle it and the player can turn back without using a portal or seeing a loading screen.
+**V1.** The surface is limited to the small village of Ashwick and its immediate surroundings. The church is the entrance to [the dungeon](dungeon.md). Most exploration takes place underground across a near-endless sequence of floors.
 
-Entrances connect the surface to smaller, separate dungeon instances. Each instance has its own live actors, objects and navigation. The same tile coordinates can refer to different places in two instances. Map authors define the entrances, access conditions and return points. On exit, the world system prepares the destination region and returns the player to the corresponding surface location.
+**Later expansions.** Extend the surface into one large, continuous handcrafted world with entrances to separate dungeon instances. The game [streams regions](architecture.md#world-streaming) as the player travels, loading nearby terrain, objects and assets ahead of the player and releasing distant content from memory. Crossing a region boundary is ordinary travel. A route can cross it, a building can straddle it and the player can turn back without using a portal or seeing a loading screen.
+
+Each dungeon instance has its own live actors, objects and navigation. The same tile coordinates can refer to different places in two instances. Map authors define the entrances, access conditions and return points. On exit, the world system prepares the destination region and returns the player to the corresponding surface location.
 
 Unloading an area does not decide when its contents reset. For example, walking far enough away to unload a looted chest must not refill it. Dungeon reset rules are a separate gameplay decision.
 
@@ -157,7 +163,7 @@ The [grid](grid-and-occupancy.md) distinguishes walkable surfaces. [Navigation](
 
 ### Authoring and future generation
 
-Handcraft the initial maps, including dungeon layouts. Procedural generation is a possible later module. Its output should describe the same tiles, footprints, connections and gates that authored maps use. Combat, navigation and interactions should work unchanged with either source.
+Ashwick and its storage cellar are handcrafted. How to build and vary the [V1 dungeon floors](dungeon.md#design-todo) remains open. If procedural generation is used, its output should describe the same tiles, footprints, connections and gates that authored maps use. Combat, navigation and interactions should work unchanged with either source.
 
 For a route review, cross a region boundary, turn back and cross again. Follow a trip into a gated dungeon and back. Check the approach before access is granted, the transition after it is granted and the return to the correct surface even if the entrance region unloaded. Include a destination visible from another floor.
 

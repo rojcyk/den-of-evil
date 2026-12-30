@@ -24,6 +24,14 @@ const SKELETONS := [&"skeleton_mage", &"skeleton_archer", &"skeleton_sword_shiel
 const VILLAGERS := [&"blacksmith", &"merchant", &"priest"]
 const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
 
+const BOOT_ROWS := [
+	[&"cloth_archive_slippers", &"cloth_fen_boots", &"cloth_cantor_boots",
+		&"cloth_vestry_shoes", &"cloth_pilgrim_boots"],
+	[&"leather_fellwalker_boots", &"leather_mirehide_boots", &"leather_hartpath_boots",
+		&"leather_otterbank_boots", &"leather_charburner_boots"],
+	[&"iron_coal_porters_boots", &"iron_sappers_splints", &"iron_quarry_greaves",
+		&"iron_tinkers_treads", &"iron_ferry_guard_boots"],
+]
 const GLOVE_ROWS := [
 	[&"cloth_ink_gloves", &"cloth_fen_bindings", &"cloth_cantor_mitts",
 		&"cloth_vestry_gloves", &"cloth_pilgrim_wraps"],
@@ -550,6 +558,8 @@ func _check_gallery() -> void:
 		_check(closing and not door.is_open and is_zero_approx(door.progress),
 			"%s can close again and returns to the closed pose" % id)
 	await _check_smithy_gallery()
+	_check(await _walk_to(Vector2i(0, 54)), "The southern aisle is reachable past all three boot rows")
+	var boot_sample := _check_gallery_gear(BOOT_ROWS, "boots", &"Boots")
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)
@@ -557,6 +567,7 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+	_check(boot_sample and not boot_sample.get_ref(), "Leaving the gallery releases the fitted boot mesh")
 	_check(glove_sample and not glove_sample.get_ref(), "Leaving the gallery releases the fitted glove mesh")
 	_check(pants_sample and not pants_sample.get_ref(), "Leaving the gallery releases the fitted pants mesh")
 	_check(headgear_sample and not headgear_sample.get_ref(), "Leaving the gallery releases the fitted headgear mesh")
@@ -588,7 +599,17 @@ func _check_gallery_characters() -> void:
 				"%s displays a static pose without an animation player" % id)
 
 
-func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior_version: int) -> WeakRef:
+func _dedicated_row(ids: Array, z: int) -> bool:
+	for exhibit: Placement in _game.yard.definition.placements:
+		if exhibit.id in ids:
+			continue
+		var area := exhibit.footprint()
+		if area.position.y <= z + 2 and area.end.y > z - 2:
+			return false
+	return true
+
+
+func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior_version := 0) -> WeakRef:
 	var sample: WeakRef
 	var models := _scenery_models()
 	var previous: Placement
@@ -596,6 +617,9 @@ func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior
 		var last := _row(row)
 		_check(last and _space_between_models(row) and (not previous or last.tile.y - previous.tile.y >= 3),
 			"The %s %s row has five separate traveller displays with clear gaps" % [String(row[0]).get_slice("_", 0), folder])
+		if garment == &"Boots":
+			_check(last and _dedicated_row(row, last.tile.y),
+				"Each boot type has a full row to itself and two clear tiles on either side")
 		previous = last
 		for id: StringName in row:
 			var placement := _game.yard.placements.get(id) as Placement
@@ -608,7 +632,7 @@ func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior
 				continue
 			var sources := {
 				&"Hood": figure.headgear, &"Tunic": figure.body_armor,
-				&"Trousers": figure.pants, &"Gloves": figure.gloves,
+				&"Trousers": figure.pants, &"Gloves": figure.gloves, &"Boots": figure.boots,
 			}
 			var source := sources[garment] as PackedScene
 			var gear := figure.find_child(garment, true, false) as MeshInstance3D
@@ -617,7 +641,10 @@ func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior
 					"%s supplies the expected fitted %s" % [id, garment]):
 				continue
 			if garment == &"Gloves":
-				_check(CharacterRig.weights_both_hands(gear), "%s fits both hands on the same player" % id)
+				_check(CharacterRig.weights_bones(gear, [&"Hand.L", &"Hand.R"]), "%s fits both hands on the same player" % id)
+			elif garment == &"Boots":
+				_check(gear.layers != 0 and CharacterRig.weights_bones(gear, [&"Foot.L", &"Foot.R"]),
+					"%s shows both fitted boots after approaching from the starting aisle" % id)
 			var bare_arms := garment in [&"Trousers", &"Gloves"]
 			var material := gear.get_active_material(0) as ShaderMaterial
 			sample = weakref(gear.mesh)
@@ -627,8 +654,8 @@ func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior
 				and figure.find_child("Tunic", true, false).visible != bare_arms
 				and figure.find_child("BodyTorso", true, false).visible == bare_arms
 				and figure.find_child("Trousers", true, false).visible and figure.find_child("Boots", true, false).visible
-				and Snapshot.WorldChanges.can_relocate(prior_version, GALLERY, placement.tile),
-				"%s replaces the %s with its painted, poseable mesh on a migrated display tile" % [id, garment])
+				and (prior_version == 0 or Snapshot.WorldChanges.can_relocate(prior_version, GALLERY, placement.tile)),
+				"%s replaces the %s with its painted, poseable mesh on its display tile" % [id, garment])
 			_check(_covers_body_when_worn(figure, gear), "%s hides the covered body parts only while worn" % id)
 	return sample
 
@@ -636,7 +663,7 @@ func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior
 func _covers_body_when_worn(figure: PlayerFigure, gear: MeshInstance3D) -> bool:
 	var expected := {
 		&"Hood": [&"BodyHair"], &"Tunic": [&"BodyTorso"],
-		&"Trousers": [&"BodyWrap", &"BodyLegs"], &"Gloves": [&"BodyHands"],
+		&"Trousers": [&"BodyWrap", &"BodyLegs"], &"Gloves": [&"BodyHands"], &"Boots": [&"BodyFeet"],
 	}
 	var parts: Array[MeshInstance3D] = []
 	for part_name: StringName in expected[gear.name]:

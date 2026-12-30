@@ -512,7 +512,8 @@ func _play_interaction(target: Interactable, action: StringName) -> void:
 	var door := target is MapInstance.Door
 	if action in [&"Open", &"Close"] and (door or target is MapInstance.Chest):
 		if action == &"Open":
-			$Cues.trigger(action, source, Signal(), &"DoorOpen" if door else &"ChestOpen", target.get_instance_id())
+			$Cues.trigger(action, source, Signal(), &"DoorOpen" if door else &"ChestOpen",
+				target.get_instance_id(), 0.0 if door else MapInstance.Chest.LID_TIME * target.progress)
 		else:
 			var duration := MapInstance.Door.SWING_TIME if door else MapInstance.Chest.LID_TIME
 			$Cues.trigger(action, source, Signal(), &"DoorClose" if door else &"ChestClose",

@@ -94,7 +94,7 @@ func trigger(event: StringName, source: StringName = &"", after_travel := Signal
 	voice.finished.connect(voice.queue_free)
 	if swing_id:
 		voice.set_meta(&"swing", swing_id)
-	# Only the shared closing effect has its impact timed to the full swing.
+	# Shared swing recordings follow the motion. Custom cues always start at the beginning.
 	voice.play(skip_seconds if cue.event == fallback and cue in _defaults else 0.0)
 
 

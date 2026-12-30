@@ -90,7 +90,9 @@ func _doors_and_candles() -> void:
 		"Redirecting the approach leaves the door shut without feedback")
 	if not _check(_walk(chapel.action_cells(&"Open")[0]), "Reach the chapel threshold"):
 		return
-	_check_reversals(chapel, "oak_latch.ogg", "door_close.ogg", "Chapel door")
+	# The leaf reaches the frame just before the simulation finishes the swing.
+	_check_reversals(chapel, "oak_latch.ogg", "door_close.ogg", "Chapel door",
+		Door.SWING_TIME * 0.75, Door.SWING_TIME)
 
 	var altar := _game.yard.targets_by_id.get(&"high_altar") as LightFixture
 	if not _check(altar and _walk(Vector2i(1, -17)) and altar.lit, "Reach the lit altar"):
@@ -225,14 +227,21 @@ func _crackle_is_quiet() -> bool:
 	return true
 
 
-func _check_reversals(target: Target, open_sound: String, close_sound: String, label: String) -> void:
+func _check_reversals(target: Target, open_sound: String, close_sound: String, label: String,
+		seat_from: float, seat_until: float) -> void:
 	_heard.clear()
 	if not _check(_use(target, &"Open", true, 1) and _heard == [open_sound], label + " starts one opening cue"):
 		return
 	var opening := _live_voice(open_sound)
-	if target is Door:
-		var onset := _cue_level(opening, 0.0, 0.035)
-		_check(onset >= -36.0, label + " has an audible opening attack in the first 35 ms (%.1f dBFS)" % onset)
+	var open_onset := _cue_level(opening, 0.0, 0.035)
+	_check(open_onset >= -36.0,
+		label + " has an audible opening attack in the first 35 ms (%.1f dBFS)" % open_onset)
+	if target is Chest:
+		# The lid reaches its open stop around 50 ms before the simulation finishes the swing.
+		var stop_level := _cue_level(opening, Chest.LID_TIME - 0.07, 0.04)
+		var late_level := _cue_level(opening, Chest.LID_TIME, 0.10)
+		_check(stop_level >= -26.0 and stop_level >= late_level + 3.0,
+			label + " has a clear impact at the open stop (%.1f vs %.1f dBFS)" % [stop_level, late_level])
 	_advance(5)
 	var progress := float(target.get("progress"))
 	_check(progress > 0.0 and progress < 1.0 and opening and opening.playing
@@ -247,18 +256,29 @@ func _check_reversals(target: Target, open_sound: String, close_sound: String, l
 	if not _check(_use(target, &"Close", true, 1) and _heard == [close_sound], label + " starts one closing cue"):
 		return
 	var closing := _live_voice(close_sound)
-	if target is Door:
-		var onset := _cue_level(closing, 0.0, 0.035)
-		# The leaf reaches the frame just before the simulation finishes the swing.
-		var seat := _cue_level(closing, Door.SWING_TIME * 0.75, Door.SWING_TIME * 0.25)
-		_check(onset >= -36.0, label + " has an audible closing attack in the first 35 ms (%.1f dBFS)" % onset)
-		_check(seat >= -26.0 and seat >= onset + 3.0,
-			label + " has a stronger sound as the door seats (%.1f dBFS)" % seat)
-	_advance(5)
+	var close_onset := _cue_level(closing, 0.0, 0.035)
+	var seat := _cue_level(closing, seat_from, seat_until - seat_from)
+	_check(close_onset >= -36.0,
+		label + " has an audible closing attack in the first 35 ms (%.1f dBFS)" % close_onset)
+	_check(seat >= -26.0 and seat >= close_onset + 3.0,
+		label + " has a stronger sound at contact (%.1f dBFS)" % seat)
+	_advance(9 if target is Chest else 5)
 	progress = float(target.get("progress"))
-	_check(progress > 0.0 and progress < 1.0 and closing and closing.playing
-		and _use(target, &"Open", true, 1) and not closing.playing and _live_voice(open_sound)
-		and _heard == [close_sound, open_sound], label + " replaces a closing cue when reversed mid-swing")
+	var can_reverse := progress > 0.0 and progress < 1.0 and closing and closing.playing
+	# Read the starting position before the mixer advances the new cue.
+	AudioServer.lock()
+	var reversed := can_reverse and _use(target, &"Open", true, 1)
+	var reopened := _live_voice(open_sound)
+	var offset := reopened.get_playback_position() if reopened else -INF
+	AudioServer.unlock()
+	_check(reversed and not closing.playing and reopened and _heard == [close_sound, open_sound],
+		label + " replaces a closing cue when reversed mid-swing")
+	if target is Chest:
+		# The lid advances for the current tick before the Open action resolves.
+		var expected := Chest.LID_TIME * (target as Chest).progress
+		_check(absf(offset - expected) <= 0.01,
+			label + " skips to the current lid position when it reopens (%.1f vs %.1f ms)" % [
+				offset * 1000.0, expected * 1000.0])
 	_advance(24)
 	_check(is_equal_approx(float(target.get("progress")), 1.0) and _heard == [close_sound, open_sound],
 		label + " reaches open with no stale cue replay")
@@ -295,7 +315,9 @@ func _chest_and_pickups() -> void:
 	var chest := _game.yard.targets_by_id.get(&"stores_chest") as Chest
 	if not _check(chest and _walk(chest.action_cells(&"Open")[0]), "Reach the cellar chest from its front"):
 		return
-	_check_reversals(chest, "chest_open.ogg", "chest_close.ogg", "Cellar chest")
+	# The lid meets the rim around the end of the simulation's swing.
+	_check_reversals(chest, "chest_open.ogg", "chest_close.ogg", "Cellar chest",
+		Chest.LID_TIME - 0.03, Chest.LID_TIME + 0.02)
 	_heard.clear()
 	if not _check(_walk(Vector2i(0, 0)) and not _game.items.container and chest.is_open
 		and _walk(chest.action_cells(&"Search")[0]) and _use(chest, &"Search")

@@ -30,7 +30,7 @@ In Settings, turn **Music** down and leave **Effects** up to hear the [village i
 
 Try the fireplace in the western cottage or on the Asset Map. Putting it out cuts off the crackle with the same puff you hear from a candle. Relighting it plays the ignition sound once and brings back the crackle.
 
-Reverse a door or chest lid mid-swing and the new movement cuts off that object's previous sound. A partly open door or lid takes less time to close, so its closing impact comes sooner. Other objects keep sounding and the door's music request stands. Changing maps stops swing sounds. Restoring a saved state plays no interaction sounds.
+Reverse a door or chest lid mid-swing and the new movement cuts off that object's previous sound. A partly open door or lid takes less time to close, so its closing impact comes sooner. Reopen a chest as the lid falls and you hear the hinge stop as the lid reaches the top. Other objects keep sounding and the door's music request stands. Changing maps stops swing sounds. Restoring a saved state plays no interaction sounds.
 
 Listen for coins, a key or the rustle of rope when items enter Inventory. A mixed **Take All** uses one rustle. A partial pickup sounds like the items that fit. If nothing fits, a softer refusal replaces the pickup sound. Turn **Effects** down to zero to keep the music and see the same results without the sounds.
 
@@ -72,7 +72,7 @@ The player's committed tile selects the region. Streaming a neighboring region d
 
 Use the exact action name, such as `Open`, and the target placement ID, such as `chapel_entry`. A successful explicit interaction and opening a door automatically while walking both reach the same rules. A collected item keeps its placement ID through its final `Take`. On stairs, author `Enter` or `Exit` on the departure side. The sound can finish across the boundary and any music request applies after the destination score is ready.
 
-For each event the cue player tries the exact source first, then the rule with no source. Only if neither matches the original action does it try a fallback event in the same order. Even a music-only action rule takes priority. [Ashwick's six exterior doors](../game/world/ashwick.tres) have their own `Open` rules for the latch and music. Bedroom doors use `DoorOpen`. Only the library's `DoorClose` and `ChestClose` recordings skip ahead for a shorter swing.
+For each event the cue player tries the exact source first, then the rule with no source. Only if neither matches the original action does it try a fallback event in the same order. Even a music-only action rule takes priority. [Ashwick's six exterior doors](../game/world/ashwick.tres) have their own `Open` rules for the latch and music. Bedroom doors use `DoorOpen`. Only the library's `DoorClose`, `ChestOpen` and `ChestClose` recordings skip ahead for a shorter swing.
 
 A loose `Take` falls back to `TakeCoins`, `TakeKey` or `TakeCloth`. Container withdrawals use those events directly without a source. Confirmed lock refusals use `Locked` and pickups with no room use `InventoryFull`. Canceling an approach triggers neither.
 

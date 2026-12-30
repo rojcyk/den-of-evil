@@ -90,6 +90,7 @@ func _doors_and_candles() -> void:
 		"Redirecting the approach leaves the door shut without feedback")
 	if not _check(_walk(chapel.action_cells(&"Open")[0]), "Reach the chapel threshold"):
 		return
+	await _check_lock_cues(chapel, "Chapel door")
 	# The leaf reaches the frame just before the simulation finishes the swing.
 	_check_reversals(chapel, "oak_latch.ogg", "door_close.ogg", "Chapel door",
 		Door.SWING_TIME * 0.75, Door.SWING_TIME)
@@ -284,6 +285,25 @@ func _check_reversals(target: Target, open_sound: String, close_sound: String, l
 		label + " reaches open with no stale cue replay")
 
 
+func _check_lock_cues(target: Target, label: String) -> void:
+	for action: StringName in [&"Lock", &"Unlock"]:
+		var should_lock := action == &"Lock"
+		var sound := "lock.ogg" if should_lock else "unlock.ogg"
+		_heard.clear()
+		var resolved := _use(target, action, true, 1)
+		var voice := _live_voice(sound)
+		_check(resolved and target.get("locked") == should_lock and not target.get("is_open")
+			and is_zero_approx(float(target.get("progress"))) and _heard == [sound],
+			"%s %s starts one cue on resolution and leaves it closed" % [label, action])
+		var onset := _cue_level(voice, 0.0, 0.035)
+		_check(onset >= -36.0, "%s %s is audible in the first 35 ms (%.1f dBFS)" % [label, action, onset])
+		if voice:
+			voice.stop()
+			voice.queue_free()
+	# Release the test voices before the next fixed-step interactions.
+	await process_frame
+
+
 func _cue_level(voice: AudioStreamPlayer, from_seconds: float, duration: float) -> float:
 	if not voice or not voice.stream:
 		return -INF
@@ -315,6 +335,7 @@ func _chest_and_pickups() -> void:
 	var chest := _game.yard.targets_by_id.get(&"stores_chest") as Chest
 	if not _check(chest and _walk(chest.action_cells(&"Open")[0]), "Reach the cellar chest from its front"):
 		return
+	await _check_lock_cues(chest, "Cellar chest")
 	# The lid meets the rim around the end of the simulation's swing.
 	_check_reversals(chest, "chest_open.ogg", "chest_close.ogg", "Cellar chest",
 		Chest.LID_TIME - 0.03, Chest.LID_TIME + 0.02)

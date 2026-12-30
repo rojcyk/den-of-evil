@@ -36,7 +36,7 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 210 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 217 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
@@ -71,19 +71,19 @@ Continue south past the boots to (0, 59). The cloth belts come first, followed b
 
 ### Weapons and shields
 
-Walk south along either side of the centre line past the last belt row. The wooden set begins at (0, 70). The iron set follows in the same order at (0, 98). Each short band holds one traveller with three clear tiles to the next band. Orbit behind the shields to see the grips and bracing. Both hammers rest across two hands.
+Walk south past the last belt row to find the wooden weapons at X = 0. Continue south to (2, 98) and follow the aisle between the two iron designs for each item. Each traveller holds one item. Three clear tiles separate the travellers in a pair and leave room to walk between rows.
 
-| Item | Wooden row at X = 0 | Iron row at X = 0 | Grip |
-| --- | --- | --- | --- |
-| Club | Z = 70 | Z = 98 | Right hand |
-| Sword | Z = 74 | Z = 102 | Right hand |
-| Small shield | Z = 78 | Z = 106 | Left hand |
-| Large shield | Z = 82 | Z = 110 | Left hand |
-| Two-handed hammer | Z = 86 | Z = 114 | Both hands |
-| Dagger | Z = 90 | Z = 118 | Right hand |
-| Axe | Z = 94 | Z = 122 | Right hand |
+| Item | Wooden row | Iron row | Iron at X = 0 | Iron at X = 4 | Grip |
+| --- | --- | --- | --- | --- | --- |
+| Club | Z = 70 | Z = 98 | Banded club | Flanged club | Right hand |
+| Sword | Z = 74 | Z = 102 | Straight sword | Falchion | Right hand |
+| Small shield | Z = 78 | Z = 106 | Round buckler | Square buckler | Left hand |
+| Large shield | Z = 82 | Z = 110 | Arched shield | Kite shield | Left hand |
+| Two-handed hammer | Z = 86 | Z = 114 | Cross-peen hammer | Quarry sledge | Both hands |
+| Dagger | Z = 90 | Z = 118 | Clip-point dagger | Rondel dagger | Right hand |
+| Axe | Z = 94 | Z = 122 | Bearded axe | Crescent axe | Right hand |
 
-Look for the overlapping repairs on the iron shields, the rings binding the iron club to its haft and the nicks along the sword edge. The iron hammer has a short peen opposite the square striking face.
+Orbit behind the shields to see the grips and bracing. Look across the hammer heads to compare the short peen with the sledge’s two battered striking faces.
 
 ### Gloves
 

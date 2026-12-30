@@ -149,7 +149,7 @@ assert(arrivals.has(same_road.at(Vector2i(1, -4)).key()))
 
 ### Player and world snapshots
 
-The [version 14 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, exact `bag` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds an item ID and quantity. A restore keeps the same session and bag, replaces their gameplay state and leaves [preferences](settings-and-debug.md) alone. Loading twice restores the same quantities. Pending commands, container access and animation progress expire.
+The [version 15 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, exact `bag` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds an item ID and quantity. A restore keeps the same session and bag, replaces their gameplay state and leaves [preferences](settings-and-debug.md) alone. Loading twice restores the same quantities. Pending commands, container access and animation progress expire.
 
 On the surface, `return_point` is `[]`. Inside a dungeon it must match the instance's `[surface_map, return_id]`, for example `[&"ashwick", &"cellar_return"]`. Publication and restore check the [authored pair](world.md#link-a-dungeon) against the surface definition without loading its scenes. The game checks the actual surface terrain and models when preparing an exit.
 
@@ -170,7 +170,7 @@ The file reader checks the header, payload size (up to 64 MiB) and SHA-256 diges
 
 #### Upgrading older saves
 
-The reader validates versions 1–13 on a copy. Version 1 gains an empty return point. Players with version 1–3 saves in the yard, Toll Fork or watch vaults resume at Ashwick’s square with every bag slot intact. Retired map records, including loose drops and items stored in chests, stay in the original file. The current game cannot retrieve those items.
+The reader validates versions 1–14 on a copy. Version 1 gains an empty return point. Players with version 1–3 saves in the yard, Toll Fork or watch vaults resume at Ashwick’s square with every bag slot intact. Retired map records, including loose drops and items stored in chests, stay in the original file. The current game cannot retrieve those items.
 
 [WorldChanges](../game/world/world_changes.gd) keeps Ashwick’s surviving placement records. For version 4, it also validates and retires the gallery’s old `house_door` and `door` records while keeping the surviving doors and chest. The new timber and stone doors use their authored defaults.
 
@@ -180,6 +180,7 @@ The Asset Map’s equipment displays can displace a player or drop on the follow
 
 | Display | Affected save versions | X positions | Z rows |
 | --- | --- | --- | --- |
+| Second iron weapons and shields | 14 | 4 | 98, 102, 106, 110, 114, 118, 122 |
 | Gloves | 5–13 | −38, −34, −30, −26, −22 | 3, 8, 12 |
 | Pants | 5–12 | 26, 29, 32, 35, 38 | −24, −20, −16 |
 | Headgear | 5–11 | 21, 25, 29, 33, 37 | −12, −8, −3 |
@@ -189,9 +190,9 @@ For versions 5 through 9, the shrine can displace a player or drop at (−2, 19)
 
 For versions 5 through 8, the abandoned cart can also displace a player or drop in Ashwick (X 4–6, Z 3–4) or on the Asset Map (X −17 to −15, Z 19–20).
 
-Versions 5 through 7 also allow formerly open tiles now covered by the smithy, furniture in the southern houses, the open grave or the corresponding Asset Map exhibits. Versions 5 and 6 also allow the six tree positions at Z = −18 in the gallery. Version 5 includes the church wall at (11, 34) through (13, 34). `WorldChanges.can_relocate` lists the affected tiles, including those on inactive maps. All other blocked tiles fail validation. Version 14 has no relocation allowance.
+Versions 5 through 7 also allow formerly open tiles now covered by the smithy, furniture in the southern houses, the open grave or the corresponding Asset Map exhibits. Versions 5 and 6 also allow the six tree positions at Z = −18 in the gallery. Version 5 includes the church wall at (11, 34) through (13, 34). `WorldChanges.can_relocate` lists the affected tiles, including those on inactive maps. All other blocked tiles fail validation. Version 15 has no relocation allowance.
 
-Loading leaves the source file untouched. Before the next save in that folder, the [checkpoint store](#checkpoint-storage-and-recovery) protects the original with a `.keep` marker if it moved the player or a drop, or skipped retired map or door records. The new checkpoint uses version 14. The empty marker protects the source from cleanup. Keep it beside the original checkpoint.
+Loading leaves the source file untouched. Before the next save in that folder, the [checkpoint store](#checkpoint-storage-and-recovery) protects the original with a `.keep` marker if it moved the player or a drop, or skipped retired map or door records. The new checkpoint uses version 15. The empty marker protects the source from cleanup. Keep it beside the original checkpoint.
 
 **Yard fixture compatibility.** A test process that installs the historical catalog keeps its original locations and records. Versions 1 and 2 predate the yard keys, so that catalog upgrades locks before validating ground positions.
 

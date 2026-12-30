@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/characters/weapons/grip_off.tscn" id="1_grip"]
+[ext_resource type="PackedScene" path="res://game/characters/weapons/iron_square_small_shield.glb" id="2_item"]
+
+[node name="IronSquareSmallShield" instance=ExtResource("1_grip")]
+
+[node name="Item" parent="Grip" instance=ExtResource("2_item")]

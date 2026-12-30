@@ -33,6 +33,15 @@ const WEAPON_GRIPS := {
 	&"dagger": "main",
 	&"axe": "main",
 }
+const IRON_WEAPON_VARIANTS := {
+	&"club": [&"iron_flanged_club"],
+	&"sword": [&"iron_falchion_sword"],
+	&"small_shield": [&"iron_square_small_shield"],
+	&"large_shield": [&"iron_kite_large_shield"],
+	&"two_handed_hammer": [&"iron_sledge_two_handed_hammer"],
+	&"dagger": [&"iron_rondel_dagger"],
+	&"axe": [&"iron_crescent_axe"],
+}
 const BELT_ROWS := [
 	[&"cloth_archive_sash", &"cloth_fen_cord", &"cloth_cantor_girdle",
 		&"cloth_vestry_apron", &"cloth_pilgrim_sash"],
@@ -582,7 +591,7 @@ func _check_gallery() -> void:
 	_check(await _walk_to(Vector2i(0, 95)), "The aisle past all seven wooden weapon rows is reachable from the belts")
 	var wooden_sample := _check_gallery_weapons("wooden")
 	_check(await _walk_to(Vector2i(0, 123)), "The aisle past all seven iron weapon rows is reachable from the wooden set")
-	var iron_sample := _check_gallery_weapons("iron")
+	var iron_sample := _check_gallery_weapons("iron", IRON_WEAPON_VARIANTS)
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)
@@ -635,54 +644,61 @@ func _dedicated_row(ids: Array, z: int) -> bool:
 	return true
 
 
-func _check_gallery_weapons(material: String) -> WeakRef:
+func _check_gallery_weapons(material: String, variants: Dictionary = {}) -> WeakRef:
 	var models := _scenery_models()
 	var previous: Placement
 	var sample: WeakRef
 	for kind: StringName in WEAPON_GRIPS:
-		var id := StringName("%s_%s" % [material, kind])
-		var placement := _game.yard.placements.get(id) as Placement
-		var path := "res://game/characters/weapons/%s" % id
-		var display := models.get(path + ".tscn") as Node3D
-		if not _check(placement and placement.kind == Placement.Kind.SCENERY
-				and placement.model_path == path + ".tscn" and placement.facing == Placement.Facing.NORTH
-				and display and _dedicated_row([id], placement.tile.y)
-				and (not previous or placement.tile.y - previous.tile.y >= 3),
-				"%s has a separate traveller in a dedicated row with clear aisles" % id):
-			continue
-		previous = placement
-		var pose: String = WEAPON_GRIPS[kind]
-		var side := "L" if pose == "off" else "R"
-		var traveller := display.get_node_or_null("Traveller") as Node3D
-		var grip := display.get_node_or_null("Grip") as BoneAttachment3D
-		var item := display.get_node_or_null("Grip/Item") as Node3D
-		if not _check(traveller and CharacterRig.is_skinned_humanoid(traveller)
-				and traveller.scene_file_path == "res://game/characters/weapons/grip_%s.glb" % pose
-				and grip and grip.bone_name == "Grip." + side and grip.bone_idx >= 0
-				and grip.get_child_count() == 1 and item and item.scene_file_path == path + ".glb",
-				"%s attaches one reusable item to the intended hand" % id):
-			continue
-		var skeleton := traveller.find_child("Skeleton3D", true, false) as Skeleton3D
-		var hand := skeleton.find_bone("Hand." + side)
-		var socket := skeleton.global_transform * skeleton.get_bone_global_pose(grip.bone_idx)
-		_check(skeleton.get_bone_parent(grip.bone_idx) == hand and item.global_transform.is_equal_approx(socket),
-			"%s sits at the grip with its authored scale and orientation" % id)
-		if pose == "two_handed":
-			var support := skeleton.find_bone("Grip.L")
-			if _check(support >= 0 and skeleton.get_bone_parent(support) == skeleton.find_bone("Hand.L"),
-					"%s has a second grip on the left hand" % id):
-				var local := item.to_local(skeleton.to_global(skeleton.get_bone_global_pose(support).origin))
-				_check(Vector2(local.x, local.z).length() < 0.005 and local.y > 0.2,
-					"Both hands align along the %s shaft with space between them" % id)
-		var mesh := item.find_child("Shield" if pose == "off" else "Weapon", true, false) as MeshInstance3D
-		if not _check(mesh and mesh.mesh and not mesh.skin and mesh.is_visible_in_tree() and mesh.layers != 0,
-				"%s shows its rigid mesh when approached" % id):
-			continue
-		var paint := mesh.get_active_material(0) as ShaderMaterial
-		_check(paint and paint.shader in [MapGround.PAINT, MapGround.PAINT_DOUBLE],
-			"%s uses the same Pixel finish as the traveller" % id)
-		sample = weakref(mesh.mesh)
+		var row := [StringName("%s_%s" % [material, kind])]
+		row.append_array(variants.get(kind, []))
+		var last := _row(row)
+		_check(last and _dedicated_row(row, last.tile.y) and _space_between_models(row)
+			and (not previous or last.tile.y - previous.tile.y >= 3),
+			"The %s %s designs share one row with clear aisles" % [material, kind])
+		previous = last
+		for id: StringName in row:
+			sample = _check_weapon_display(id, WEAPON_GRIPS[kind], models)
 	return sample
+
+
+func _check_weapon_display(id: StringName, pose: String, models: Dictionary) -> WeakRef:
+	var placement := _game.yard.placements.get(id) as Placement
+	var path := "res://game/characters/weapons/%s" % id
+	var display := models.get(path + ".tscn") as Node3D
+	if not _check(placement and placement.kind == Placement.Kind.SCENERY
+			and placement.model_path == path + ".tscn" and placement.facing == Placement.Facing.NORTH
+			and display, "%s has its own traveller on the Asset Map" % id):
+		return null
+	var side := "L" if pose == "off" else "R"
+	var traveller := display.get_node_or_null("Traveller") as Node3D
+	var grip := display.get_node_or_null("Grip") as BoneAttachment3D
+	var item := display.get_node_or_null("Grip/Item") as Node3D
+	if not _check(traveller and CharacterRig.is_skinned_humanoid(traveller)
+			and traveller.scene_file_path == "res://game/characters/weapons/grip_%s.glb" % pose
+			and grip and grip.bone_name == "Grip." + side and grip.bone_idx >= 0
+			and grip.get_child_count() == 1 and item and item.scene_file_path == path + ".glb",
+			"%s attaches one reusable item to the intended hand" % id):
+		return null
+	var skeleton := traveller.find_child("Skeleton3D", true, false) as Skeleton3D
+	var hand := skeleton.find_bone("Hand." + side)
+	var socket := skeleton.global_transform * skeleton.get_bone_global_pose(grip.bone_idx)
+	_check(skeleton.get_bone_parent(grip.bone_idx) == hand and item.global_transform.is_equal_approx(socket),
+		"%s sits at the grip with its authored scale and orientation" % id)
+	if pose == "two_handed":
+		var support := skeleton.find_bone("Grip.L")
+		if _check(support >= 0 and skeleton.get_bone_parent(support) == skeleton.find_bone("Hand.L"),
+				"%s has a second grip on the left hand" % id):
+			var local := item.to_local(skeleton.to_global(skeleton.get_bone_global_pose(support).origin))
+			_check(Vector2(local.x, local.z).length() < 0.005 and local.y > 0.2,
+				"Both hands align along the %s shaft with space between them" % id)
+	var mesh := item.find_child("Shield" if pose == "off" else "Weapon", true, false) as MeshInstance3D
+	if not _check(mesh and mesh.mesh and not mesh.skin and mesh.is_visible_in_tree() and mesh.layers != 0,
+			"%s shows its rigid mesh when approached" % id):
+		return null
+	var paint := mesh.get_active_material(0) as ShaderMaterial
+	_check(paint and paint.shader in [MapGround.PAINT, MapGround.PAINT_DOUBLE],
+		"%s uses the same Pixel finish as the traveller" % id)
+	return weakref(mesh.mesh)
 
 
 func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior_version := 0) -> WeakRef:
@@ -1383,6 +1399,10 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 			[GALLERY, Vector2i(-30, 8), 1, Vector2i(32, -20), "leather glove row"],
 			[GALLERY, Vector2i(-22, 12), 1, Vector2i(38, -16), "iron glove row"],
 		]
+	elif version == 14:
+		cases = []
+		for z in range(98, 123, 4):
+			cases.append([GALLERY, Vector2i(4, z), 1, Vector2i(0, z), "second iron display at Z = %d" % z])
 	var manager := _game.manager
 	for scenario: Array in cases:
 		var map: StringName = scenario[0]

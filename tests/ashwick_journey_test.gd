@@ -27,7 +27,8 @@ const GALLERY := &"asset_map"
 const BASEMENT := &"undercroft"
 const CRYPT := &"abandoned_crypt"
 const CRYPT_DOORS := [&"crypt_door_toll", &"crypt_door_thorns", &"crypt_door_ossuary"]
-const PREVIEW_MAPS := [ASHWICK, GALLERY, BASEMENT, CRYPT]
+const CAVE := &"dirty_cave"
+const PREVIEW_MAPS := [ASHWICK, GALLERY, BASEMENT, CRYPT, CAVE]
 const CELLAR := &"ashwick_cellar"
 const CELLAR_LINK := &"cellar_steps"
 const TREES := [&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar"]
@@ -82,6 +83,7 @@ func _run() -> void:
 			await _check_gallery()
 			await _check_basement()
 			await _check_crypt()
+			await _check_cave()
 			await _check_cellar()
 		await _unmount()
 		await _check_legacy_saves()
@@ -512,6 +514,7 @@ func _check_gallery() -> void:
 	await _check_smithy_gallery()
 	await _check_east_wing()
 	await _check_crypt_wing()
+	await _check_cave_wing()
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)
@@ -521,8 +524,8 @@ func _check_gallery() -> void:
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
 
 
-func _enter_gallery_wing(id: StringName, approach: Vector2i, entry: Vector2i) -> bool:
-	if not _check(await _walk_to(_game.yard.spawn) and await _walk_to(approach),
+func _cross_gallery_boundary(id: StringName, approach: Vector2i, entry: Vector2i) -> bool:
+	if not _check(await _walk_to(approach),
 			"Follow the display aisle toward %s" % id):
 		return false
 	for tick in 240:
@@ -535,7 +538,7 @@ func _enter_gallery_wing(id: StringName, approach: Vector2i, entry: Vector2i) ->
 
 
 func _check_east_wing() -> void:
-	if not await _enter_gallery_wing(&"east_wing", Vector2i(36, 0), Vector2i(46, 0)):
+	if not await _cross_gallery_boundary(&"east_wing", Vector2i(36, 0), Vector2i(46, 0)):
 		return
 	_check_gallery_inventory(["undercroft"])
 	_check(LightFixture.local_lights(_game, _game.yard, 14, 6),
@@ -545,10 +548,13 @@ func _check_east_wing() -> void:
 			&"corner_shored", &"corner_tee", &"corner_cross", &"pier_cluster"]) != null,
 		"The doors and corner pieces have spaced horizontal rows")
 	await _check_display_doors(BASEMENT_DOORS)
+	await _cross_gallery_boundary(&"gallery", Vector2i(46, 0), Vector2i(36, 0))
 
 
 func _check_crypt_wing() -> void:
-	if not await _enter_gallery_wing(&"crypt_wing", Vector2i(-36, 0), Vector2i(-46, 0)):
+	if not _check(await _walk_to(_game.yard.spawn), "Return to the central gallery aisle"):
+		return
+	if not await _cross_gallery_boundary(&"crypt_wing", Vector2i(-36, 0), Vector2i(-46, 0)):
 		return
 	_check_gallery_inventory(["crypt"])
 	_check(LightFixture.local_lights(_game, _game.yard, 14, 6),
@@ -563,6 +569,30 @@ func _check_crypt_wing() -> void:
 		&"crypt_wall_effigy", &"crypt_wall_collapse"]
 	_check(_row(walls) != null, "All long crypt walls share a display row with two free tiles between panels")
 	await _check_display_doors(CRYPT_DOORS)
+	await _cross_gallery_boundary(&"gallery", Vector2i(-46, 0), Vector2i(-36, 0))
+
+
+func _check_cave_wing() -> void:
+	if not await _cross_gallery_boundary(&"cave_wing", Vector2i(0, 41), Vector2i(0, 46)):
+		return
+	_check_gallery_inventory(["cave"])
+	_check(LightFixture.local_lights(_game, _game.yard, 12, 6),
+		"The south wing adds the two wall lamps, a brazier and a glowcap")
+	var turns := [&"cave_corner_canted", &"cave_corner_sump", &"cave_corner_shale",
+		&"cave_corner_seep", &"cave_corner_teeth", &"cave_corner_roots", &"cave_corner_tee",
+		&"cave_corner_cross", &"cave_pier_stone", &"cave_pier_broken"]
+	var openings := [&"cave_bars_fixed", &"cave_bars_breached", &"cave_arch_shored",
+		&"cave_arch_shale", &"cave_trestle_pit"]
+	_check(_row(openings) != null and _row(turns) != null and _space_between_models(turns),
+		"The bars, arches and corner pieces have spaced horizontal rows")
+	var walls := [&"cave_wall_shale", &"cave_wall_iron", &"cave_wall_seep", &"cave_wall_teeth",
+		&"cave_wall_roots", &"cave_wall_mould", &"cave_wall_scree", &"cave_wall_rift",
+		&"cave_wall_fold", &"cave_wall_collapse"]
+	_check(_row(walls) != null, "All long cave walls share a display row with two free tiles between panels")
+	var crags := [&"cave_cliff_fault", &"cave_cliff_wedge", &"cave_cliff_blade"]
+	_check(_row(crags) != null and _space_between_models(crags),
+		"The large outcrops leave two clear tiles between their widest faces")
+	_check(_game.yard.doors.size() == DOORS.size(), "The cave exhibits add no interactive doors")
 
 
 func _check_display_doors(ids: Array) -> void:
@@ -965,6 +995,31 @@ func _check_crypt() -> void:
 		and doors.all(func(id: StringName) -> bool: return _game.yard.targets_by_id[id].is_open),
 		"Reload the crypt and all three open doors without changing the saved layout")
 	_check(await _select_map(ASHWICK) and _playing(ASHWICK), "Leave the crypt preview through Maps")
+
+
+func _check_cave() -> void:
+	if not _check(await _select_map(CAVE) and _playing(CAVE),
+			"Reach the standalone dirty cave from Maps"):
+		return
+	var grid := _game.world.grid
+	_check(_game.yard.doors.is_empty() and not grid.has_floor(Vector2i(-4, 3))
+		and not grid.has_floor(Vector2i(-4, 5)) and not grid.has_floor(Vector2i(-9, -4))
+		and not grid.has_floor(Vector2i(-7, -4)), "Fixed iron bars block both sides of each gap without doors")
+	_check(await _walk_to(Vector2i(-4, 4)) and await _walk_to(Vector2i(-8, 4)),
+		"Walk through the broken bars into the camp")
+	_check(await _walk_to(Vector2i(-8, -4)) and await _walk_to(Vector2i(-8, -7)),
+		"Pass between the remaining iron bars into the crushed drift")
+	_check(await _walk_to(Vector2i(-2, -7)) and await _walk_to(Vector2i(0, -6))
+		and await _walk_to(Vector2i(0, -4)), "Leave the collapse through the timber arch and pass under the trestle")
+	_check(await _walk_to(Vector2i(9, -3)) and await _walk_to(Vector2i(7, 5))
+		and await _walk_to(_game.yard.spawn), "Reach both muddy crossings and return to the start")
+	var path := _folder.path_join("dirty_cave.doe")
+	var snapshot := _game.manager.snapshot()
+	_check(_game.manager.write_snapshot(path).is_empty() and _game.manager.load_snapshot(path).is_empty()
+		and _playing(CAVE) and _game.manager.snapshot() == snapshot
+		and _game.yard.doors.is_empty(),
+		"Reload the cave with the same layout and no door state")
+	_check(await _select_map(ASHWICK) and _playing(ASHWICK), "Leave the cave preview through Maps")
 
 
 func _check_cellar() -> void:

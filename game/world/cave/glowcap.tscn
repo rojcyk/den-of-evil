@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/cave/glowcap.glb" id="1_sconce"]
+[ext_resource type="Script" path="res://game/world/village/firelight.gd" id="2_fire"]
+
+[node name="Glowcap" instance=ExtResource("1_sconce")]
+script = ExtResource("2_fire")
+flame_height = 0.001
+
+[node name="Firelight" type="OmniLight3D" parent="."]
+position = Vector3(0, 0.309, 0.012)
+light_color = Color(0.327, 0.866, 0.798, 1)
+light_energy = 0.76
+light_specular = 0.0
+light_cull_mask = 1048573
+omni_range = 1.64
+omni_attenuation = 0.7

@@ -36,7 +36,7 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 223 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 300 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
@@ -46,6 +46,7 @@ Choose **M → Asset Map** to compare 223 samples under the same lighting and Pi
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 | East | Walk east along the starting aisle to (45, 0) for the [church basement kit](#church-basement-kit). Find the doors and torches immediately north, then the corners and longer walls. South of the aisle are the shelves, barrels, books, tables, chairs, tomb, short wall panels and vaulted ceiling. |
 | Farther west | Cross into the [crypt display](#abandoned-crypt) at (−42, 0). The urns, bones and tombs line the aisle. Walk north to compare doorways, lights, corners and wall panels. The furniture, vault, mosaic and smaller details are to the south. |
+| Farther south | The [cave](#dirty-cave) display starts at Z = 48. Walk past wall faces, corners, outcrops, iron bars, arches and lamps. The last three rows show the muddy crossings, hoist and mining gear, camp furniture and larger rock formations. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
 
@@ -77,6 +78,20 @@ Edit the [Blender models](../art/blender/world/crypt/) and export them to the [G
 | Lamps and reliefs | Align wall fittings with the centre line of full-height plain masonry. Use the scenes for the lit torch, lamps, floor candles and funeral bell to include their moving flames and local lights. |
 | Tombs | Coffins, sarcophagi and the bier use 1 × 2, with the head toward −Z. The bell uses 3 × 2. |
 | Vaults | Each 5 × 7 bay spans X and runs along Z. The preview groups fifteen bays under a single cutaway roof. |
+
+## Dirty Cave
+
+Choose **M → Dirty Cave** or run `godot --path . -- --map=dirty_cave` for an isolated preview. The [hand-placed example](../game/world/dirty_cave.tres) is separate from Ashwick. Follow the tracks past the winch, squeeze through the broken bars into the camp and look for the crushed tunnel beyond the pay table. The other side of the pit leads to the flooded workings.
+
+The [Blender sources](../art/blender/world/cave) and [Godot models](../game/world/cave) share filenames. The 77 reusable models include four lit props. Place the scene files for `torch_pitch`, `lamp_miner`, `brazier` and `glowcap` to include their lights.
+
+| Piece | Placement |
+| --- | --- |
+| Rock walls | Face +Z and rotate in quarter turns. The ten long faces fill 3 × 1 tiles. Use `wall_short`, `wall_vein` or `wall_slab` for one tile. End profiles meet at 3.2 m. Mount a torch or lamp at the centre of `wall_short` or `wall_shale` with the same facing. |
+| Turns | Four elbows, a T and a cross each occupy one tile. The two wider bends fill 2 × 2. Elbows join +X and +Z in the default orientation. The T also joins −X. |
+| Iron bars | `bars_fixed` blocks one tile as scenery. Place `bars_breached` as a decoration to leave a walkable gap. Both are static and fit directly into the rock. |
+| Open spans | Use `arch_shale` or `arch_shored` over a one-tile passage. For a three-tile span, place `trestle_pit` as a decoration with `post_chocks` as scenery on the two outer tiles. |
+| Outcrops | The [bedrock scene](../game/world/cave/bedrock.tscn) groups tilted rock faces along the outside of the example and over blocked tiles. The walls underneath define where the player can walk. |
 
 ## Pixel finish
 

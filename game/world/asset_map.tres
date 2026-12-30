@@ -1818,11 +1818,631 @@ tile = Vector2i(-47, 13)
 size = Vector2i(3, 1)
 model_path = "res://game/world/crypt/hanging_roots.glb"
 
+[sub_resource type="Resource" id="CaveWing"]
+script = ExtResource("3_region")
+id = &"cave_wing"
+bounds = Rect2i(-30, 45, 61, 40)
+terrain_path = "res://game/world/cave/gallery_cave.glb"
+
+[sub_resource type="Resource" id="cave_wall_shale"]
+script = ExtResource("2_prop")
+id = &"cave_wall_shale"
+kind = 10
+tile = Vector2i(-27, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_shale.glb"
+
+[sub_resource type="Resource" id="cave_wall_iron"]
+script = ExtResource("2_prop")
+id = &"cave_wall_iron"
+kind = 10
+tile = Vector2i(-22, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_iron.glb"
+
+[sub_resource type="Resource" id="cave_wall_seep"]
+script = ExtResource("2_prop")
+id = &"cave_wall_seep"
+kind = 10
+tile = Vector2i(-17, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_seep.glb"
+
+[sub_resource type="Resource" id="cave_wall_teeth"]
+script = ExtResource("2_prop")
+id = &"cave_wall_teeth"
+kind = 10
+tile = Vector2i(-12, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_teeth.glb"
+
+[sub_resource type="Resource" id="cave_wall_roots"]
+script = ExtResource("2_prop")
+id = &"cave_wall_roots"
+kind = 10
+tile = Vector2i(-7, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_roots.glb"
+
+[sub_resource type="Resource" id="cave_wall_mould"]
+script = ExtResource("2_prop")
+id = &"cave_wall_mould"
+kind = 10
+tile = Vector2i(-2, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_mould.glb"
+
+[sub_resource type="Resource" id="cave_wall_scree"]
+script = ExtResource("2_prop")
+id = &"cave_wall_scree"
+kind = 10
+tile = Vector2i(3, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_scree.glb"
+
+[sub_resource type="Resource" id="cave_wall_rift"]
+script = ExtResource("2_prop")
+id = &"cave_wall_rift"
+kind = 10
+tile = Vector2i(8, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_rift.glb"
+
+[sub_resource type="Resource" id="cave_wall_fold"]
+script = ExtResource("2_prop")
+id = &"cave_wall_fold"
+kind = 10
+tile = Vector2i(13, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_fold.glb"
+
+[sub_resource type="Resource" id="cave_wall_collapse"]
+script = ExtResource("2_prop")
+id = &"cave_wall_collapse"
+kind = 10
+tile = Vector2i(18, 48)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/wall_collapse.glb"
+
+[sub_resource type="Resource" id="cave_wall_short"]
+script = ExtResource("2_prop")
+id = &"cave_wall_short"
+kind = 10
+tile = Vector2i(23, 48)
+model_path = "res://game/world/cave/wall_short.glb"
+
+[sub_resource type="Resource" id="cave_wall_vein"]
+script = ExtResource("2_prop")
+id = &"cave_wall_vein"
+kind = 10
+tile = Vector2i(26, 48)
+model_path = "res://game/world/cave/wall_vein.glb"
+
+[sub_resource type="Resource" id="cave_wall_slab"]
+script = ExtResource("2_prop")
+id = &"cave_wall_slab"
+kind = 10
+tile = Vector2i(29, 48)
+model_path = "res://game/world/cave/wall_slab.glb"
+
+[sub_resource type="Resource" id="cave_corner_canted"]
+script = ExtResource("2_prop")
+id = &"cave_corner_canted"
+kind = 10
+tile = Vector2i(-27, 53)
+size = Vector2i(2, 2)
+model_path = "res://game/world/cave/corner_canted.glb"
+
+[sub_resource type="Resource" id="cave_corner_sump"]
+script = ExtResource("2_prop")
+id = &"cave_corner_sump"
+kind = 10
+tile = Vector2i(-22, 53)
+size = Vector2i(2, 2)
+model_path = "res://game/world/cave/corner_sump.glb"
+
+[sub_resource type="Resource" id="cave_corner_shale"]
+script = ExtResource("2_prop")
+id = &"cave_corner_shale"
+kind = 10
+tile = Vector2i(-18, 53)
+model_path = "res://game/world/cave/corner_shale.glb"
+
+[sub_resource type="Resource" id="cave_corner_seep"]
+script = ExtResource("2_prop")
+id = &"cave_corner_seep"
+kind = 10
+tile = Vector2i(-15, 53)
+model_path = "res://game/world/cave/corner_seep.glb"
+
+[sub_resource type="Resource" id="cave_corner_teeth"]
+script = ExtResource("2_prop")
+id = &"cave_corner_teeth"
+kind = 10
+tile = Vector2i(-12, 53)
+model_path = "res://game/world/cave/corner_teeth.glb"
+
+[sub_resource type="Resource" id="cave_corner_roots"]
+script = ExtResource("2_prop")
+id = &"cave_corner_roots"
+kind = 10
+tile = Vector2i(-9, 53)
+model_path = "res://game/world/cave/corner_roots.glb"
+
+[sub_resource type="Resource" id="cave_corner_tee"]
+script = ExtResource("2_prop")
+id = &"cave_corner_tee"
+kind = 10
+tile = Vector2i(-6, 53)
+model_path = "res://game/world/cave/corner_tee.glb"
+
+[sub_resource type="Resource" id="cave_corner_cross"]
+script = ExtResource("2_prop")
+id = &"cave_corner_cross"
+kind = 10
+tile = Vector2i(-3, 53)
+model_path = "res://game/world/cave/corner_cross.glb"
+
+[sub_resource type="Resource" id="cave_pier_stone"]
+script = ExtResource("2_prop")
+id = &"cave_pier_stone"
+kind = 10
+tile = Vector2i(0, 53)
+model_path = "res://game/world/cave/pier_stone.glb"
+
+[sub_resource type="Resource" id="cave_pier_broken"]
+script = ExtResource("2_prop")
+id = &"cave_pier_broken"
+kind = 10
+tile = Vector2i(3, 53)
+model_path = "res://game/world/cave/pier_broken.glb"
+
+[sub_resource type="Resource" id="cave_outcrop_tall"]
+script = ExtResource("2_prop")
+id = &"cave_outcrop_tall"
+kind = 10
+tile = Vector2i(7, 53)
+size = Vector2i(3, 3)
+model_path = "res://game/world/cave/outcrop_tall.glb"
+
+[sub_resource type="Resource" id="cave_outcrop_iron"]
+script = ExtResource("2_prop")
+id = &"cave_outcrop_iron"
+kind = 10
+tile = Vector2i(13, 53)
+size = Vector2i(2, 2)
+model_path = "res://game/world/cave/outcrop_iron.glb"
+
+[sub_resource type="Resource" id="cave_spur_crag"]
+script = ExtResource("2_prop")
+id = &"cave_spur_crag"
+kind = 10
+tile = Vector2i(18, 53)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/spur_crag.glb"
+
+[sub_resource type="Resource" id="cave_spur_fan"]
+script = ExtResource("2_prop")
+id = &"cave_spur_fan"
+kind = 10
+tile = Vector2i(24, 53)
+size = Vector2i(3, 2)
+model_path = "res://game/world/cave/spur_fan.glb"
+
+[sub_resource type="Resource" id="cave_bars_fixed"]
+script = ExtResource("2_prop")
+id = &"cave_bars_fixed"
+kind = 10
+tile = Vector2i(-27, 59)
+model_path = "res://game/world/cave/bars_fixed.glb"
+
+[sub_resource type="Resource" id="cave_bars_breached"]
+script = ExtResource("2_prop")
+id = &"cave_bars_breached"
+kind = 11
+tile = Vector2i(-22, 59)
+model_path = "res://game/world/cave/bars_breached.glb"
+
+[sub_resource type="Resource" id="cave_arch_shored"]
+script = ExtResource("2_prop")
+id = &"cave_arch_shored"
+kind = 11
+tile = Vector2i(-17, 59)
+model_path = "res://game/world/cave/arch_shored.glb"
+
+[sub_resource type="Resource" id="cave_arch_shale"]
+script = ExtResource("2_prop")
+id = &"cave_arch_shale"
+kind = 11
+tile = Vector2i(-12, 59)
+model_path = "res://game/world/cave/arch_shale.glb"
+
+[sub_resource type="Resource" id="cave_trestle_pit"]
+script = ExtResource("2_prop")
+id = &"cave_trestle_pit"
+kind = 11
+tile = Vector2i(-7, 59)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/trestle_pit.glb"
+
+[sub_resource type="Resource" id="cave_trestle_pit_west"]
+script = ExtResource("2_prop")
+id = &"cave_trestle_pit_west"
+kind = 10
+tile = Vector2i(-7, 59)
+model_path = "res://game/world/cave/post_chocks.glb"
+
+[sub_resource type="Resource" id="cave_trestle_pit_east"]
+script = ExtResource("2_prop")
+id = &"cave_trestle_pit_east"
+kind = 10
+tile = Vector2i(-5, 59)
+facing = 0
+model_path = "res://game/world/cave/post_chocks.glb"
+
+[sub_resource type="Resource" id="cave_torch_pitch_back"]
+script = ExtResource("2_prop")
+id = &"cave_torch_pitch_back"
+kind = 10
+tile = Vector2i(0, 59)
+model_path = "res://game/world/cave/wall_short.glb"
+
+[sub_resource type="Resource" id="cave_torch_pitch"]
+script = ExtResource("2_prop")
+id = &"cave_torch_pitch"
+kind = 11
+tile = Vector2i(0, 59)
+model_path = "res://game/world/cave/torch_pitch.tscn"
+
+[sub_resource type="Resource" id="cave_lamp_miner_back"]
+script = ExtResource("2_prop")
+id = &"cave_lamp_miner_back"
+kind = 10
+tile = Vector2i(4, 59)
+model_path = "res://game/world/cave/wall_short.glb"
+
+[sub_resource type="Resource" id="cave_lamp_miner"]
+script = ExtResource("2_prop")
+id = &"cave_lamp_miner"
+kind = 11
+tile = Vector2i(4, 59)
+model_path = "res://game/world/cave/lamp_miner.tscn"
+
+[sub_resource type="Resource" id="cave_torch_dead_back"]
+script = ExtResource("2_prop")
+id = &"cave_torch_dead_back"
+kind = 10
+tile = Vector2i(8, 59)
+model_path = "res://game/world/cave/wall_short.glb"
+
+[sub_resource type="Resource" id="cave_torch_dead"]
+script = ExtResource("2_prop")
+id = &"cave_torch_dead"
+kind = 11
+tile = Vector2i(8, 59)
+model_path = "res://game/world/cave/torch_dead.glb"
+
+[sub_resource type="Resource" id="cave_brazier"]
+script = ExtResource("2_prop")
+id = &"cave_brazier"
+kind = 10
+tile = Vector2i(12, 59)
+model_path = "res://game/world/cave/brazier.tscn"
+
+[sub_resource type="Resource" id="cave_glowcap"]
+script = ExtResource("2_prop")
+id = &"cave_glowcap"
+kind = 11
+tile = Vector2i(16, 59)
+model_path = "res://game/world/cave/glowcap.tscn"
+
+[sub_resource type="Resource" id="cave_rustcaps"]
+script = ExtResource("2_prop")
+id = &"cave_rustcaps"
+kind = 10
+tile = Vector2i(20, 59)
+model_path = "res://game/world/cave/rustcaps.glb"
+
+[sub_resource type="Resource" id="cave_stalagmites"]
+script = ExtResource("2_prop")
+id = &"cave_stalagmites"
+kind = 10
+tile = Vector2i(-27, 65)
+size = Vector2i(2, 1)
+model_path = "res://game/world/cave/stalagmites.glb"
+
+[sub_resource type="Resource" id="cave_nubs"]
+script = ExtResource("2_prop")
+id = &"cave_nubs"
+kind = 10
+tile = Vector2i(-22, 65)
+model_path = "res://game/world/cave/nubs.glb"
+
+[sub_resource type="Resource" id="cave_post_chocks"]
+script = ExtResource("2_prop")
+id = &"cave_post_chocks"
+kind = 10
+tile = Vector2i(-18, 65)
+model_path = "res://game/world/cave/post_chocks.glb"
+
+[sub_resource type="Resource" id="cave_shale_bank"]
+script = ExtResource("2_prop")
+id = &"cave_shale_bank"
+kind = 10
+tile = Vector2i(-14, 65)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/shale_bank.glb"
+
+[sub_resource type="Resource" id="cave_waste_chips"]
+script = ExtResource("2_prop")
+id = &"cave_waste_chips"
+kind = 11
+tile = Vector2i(-9, 65)
+size = Vector2i(2, 1)
+model_path = "res://game/world/cave/waste_chips.glb"
+
+[sub_resource type="Resource" id="cave_scree_fan"]
+script = ExtResource("2_prop")
+id = &"cave_scree_fan"
+kind = 10
+tile = Vector2i(-5, 65)
+size = Vector2i(2, 2)
+model_path = "res://game/world/cave/scree_fan.glb"
+
+[sub_resource type="Resource" id="cave_sump_water"]
+script = ExtResource("2_prop")
+id = &"cave_sump_water"
+kind = 11
+tile = Vector2i(0, 65)
+size = Vector2i(3, 3)
+model_path = "res://game/world/cave/sump_water.glb"
+
+[sub_resource type="Resource" id="cave_mud_slick"]
+script = ExtResource("2_prop")
+id = &"cave_mud_slick"
+kind = 11
+tile = Vector2i(6, 65)
+size = Vector2i(2, 1)
+model_path = "res://game/world/cave/mud_slick.glb"
+
+[sub_resource type="Resource" id="cave_cart_ruts"]
+script = ExtResource("2_prop")
+id = &"cave_cart_ruts"
+kind = 11
+tile = Vector2i(11, 65)
+size = Vector2i(2, 3)
+model_path = "res://game/world/cave/cart_ruts.glb"
+
+[sub_resource type="Resource" id="cave_bootprints"]
+script = ExtResource("2_prop")
+id = &"cave_bootprints"
+kind = 11
+tile = Vector2i(15, 65)
+size = Vector2i(1, 3)
+model_path = "res://game/world/cave/bootprints.glb"
+
+[sub_resource type="Resource" id="cave_duckboards"]
+script = ExtResource("2_prop")
+id = &"cave_duckboards"
+kind = 11
+tile = Vector2i(18, 65)
+size = Vector2i(2, 3)
+model_path = "res://game/world/cave/duckboards.glb"
+
+[sub_resource type="Resource" id="cave_roof_shale"]
+script = ExtResource("2_prop")
+id = &"cave_roof_shale"
+kind = 12
+tile = Vector2i(24, 62)
+size = Vector2i(5, 7)
+model_path = "res://game/world/cave/roof_shale.glb"
+
+[sub_resource type="Resource" id="cave_pit_winch"]
+script = ExtResource("2_prop")
+id = &"cave_pit_winch"
+kind = 10
+tile = Vector2i(-27, 72)
+size = Vector2i(3, 3)
+model_path = "res://game/world/cave/pit_winch.glb"
+
+[sub_resource type="Resource" id="cave_barrow_ore"]
+script = ExtResource("2_prop")
+id = &"cave_barrow_ore"
+kind = 10
+tile = Vector2i(-20, 72)
+size = Vector2i(1, 2)
+model_path = "res://game/world/cave/barrow_ore.glb"
+
+[sub_resource type="Resource" id="cave_barrow_broken"]
+script = ExtResource("2_prop")
+id = &"cave_barrow_broken"
+kind = 10
+tile = Vector2i(-16, 72)
+size = Vector2i(1, 2)
+model_path = "res://game/world/cave/barrow_broken.glb"
+
+[sub_resource type="Resource" id="cave_bedroll_filthy"]
+script = ExtResource("2_prop")
+id = &"cave_bedroll_filthy"
+kind = 10
+tile = Vector2i(-12, 72)
+size = Vector2i(1, 2)
+model_path = "res://game/world/cave/bedroll_filthy.glb"
+
+[sub_resource type="Resource" id="cave_rubble_trapped"]
+script = ExtResource("2_prop")
+id = &"cave_rubble_trapped"
+kind = 10
+tile = Vector2i(-8, 72)
+size = Vector2i(1, 2)
+model_path = "res://game/world/cave/rubble_trapped.glb"
+
+[sub_resource type="Resource" id="cave_basket_ore"]
+script = ExtResource("2_prop")
+id = &"cave_basket_ore"
+kind = 10
+tile = Vector2i(-4, 72)
+model_path = "res://game/world/cave/basket_ore.glb"
+
+[sub_resource type="Resource" id="cave_basket_scrap"]
+script = ExtResource("2_prop")
+id = &"cave_basket_scrap"
+kind = 10
+tile = Vector2i(-1, 72)
+model_path = "res://game/world/cave/basket_scrap.glb"
+
+[sub_resource type="Resource" id="cave_sacks_spoiled"]
+script = ExtResource("2_prop")
+id = &"cave_sacks_spoiled"
+kind = 10
+tile = Vector2i(2, 72)
+model_path = "res://game/world/cave/sacks_spoiled.glb"
+
+[sub_resource type="Resource" id="cave_tool_pick"]
+script = ExtResource("2_prop")
+id = &"cave_tool_pick"
+kind = 11
+tile = Vector2i(5, 72)
+model_path = "res://game/world/cave/tool_pick.glb"
+
+[sub_resource type="Resource" id="cave_tool_maul"]
+script = ExtResource("2_prop")
+id = &"cave_tool_maul"
+kind = 11
+tile = Vector2i(8, 72)
+model_path = "res://game/world/cave/tool_maul.glb"
+
+[sub_resource type="Resource" id="cave_miner_boot"]
+script = ExtResource("2_prop")
+id = &"cave_miner_boot"
+kind = 11
+tile = Vector2i(11, 72)
+model_path = "res://game/world/cave/miner_boot.glb"
+
+[sub_resource type="Resource" id="cave_miner_pack"]
+script = ExtResource("2_prop")
+id = &"cave_miner_pack"
+kind = 10
+tile = Vector2i(14, 72)
+model_path = "res://game/world/cave/miner_pack.glb"
+
+[sub_resource type="Resource" id="cave_miner_helmet"]
+script = ExtResource("2_prop")
+id = &"cave_miner_helmet"
+kind = 11
+tile = Vector2i(17, 72)
+model_path = "res://game/world/cave/miner_helmet.glb"
+
+[sub_resource type="Resource" id="cave_pit_bucket"]
+script = ExtResource("2_prop")
+id = &"cave_pit_bucket"
+kind = 11
+tile = Vector2i(20, 72)
+model_path = "res://game/world/cave/pit_bucket.glb"
+
+[sub_resource type="Resource" id="cave_shelf_tackle"]
+script = ExtResource("2_prop")
+id = &"cave_shelf_tackle"
+kind = 10
+tile = Vector2i(-27, 80)
+size = Vector2i(2, 1)
+model_path = "res://game/world/cave/shelf_tackle.glb"
+
+[sub_resource type="Resource" id="cave_shelf_rotted"]
+script = ExtResource("2_prop")
+id = &"cave_shelf_rotted"
+kind = 10
+tile = Vector2i(-22, 80)
+size = Vector2i(2, 1)
+model_path = "res://game/world/cave/shelf_rotted.glb"
+
+[sub_resource type="Resource" id="cave_barrel_roped"]
+script = ExtResource("2_prop")
+id = &"cave_barrel_roped"
+kind = 10
+tile = Vector2i(-18, 80)
+model_path = "res://game/world/cave/barrel_roped.glb"
+
+[sub_resource type="Resource" id="cave_barrel_ore"]
+script = ExtResource("2_prop")
+id = &"cave_barrel_ore"
+kind = 10
+tile = Vector2i(-15, 80)
+model_path = "res://game/world/cave/barrel_ore.glb"
+
+[sub_resource type="Resource" id="cave_table_pay"]
+script = ExtResource("2_prop")
+id = &"cave_table_pay"
+kind = 10
+tile = Vector2i(-12, 80)
+size = Vector2i(2, 1)
+model_path = "res://game/world/cave/table_pay.glb"
+
+[sub_resource type="Resource" id="cave_table_wedges"]
+script = ExtResource("2_prop")
+id = &"cave_table_wedges"
+kind = 10
+tile = Vector2i(-8, 80)
+size = Vector2i(3, 1)
+model_path = "res://game/world/cave/table_wedges.glb"
+
+[sub_resource type="Resource" id="cave_chair_foreman"]
+script = ExtResource("2_prop")
+id = &"cave_chair_foreman"
+kind = 14
+tile = Vector2i(-3, 80)
+model_path = "res://game/world/cave/chair_foreman.glb"
+
+[sub_resource type="Resource" id="cave_chair_stool"]
+script = ExtResource("2_prop")
+id = &"cave_chair_stool"
+kind = 14
+tile = Vector2i(0, 80)
+model_path = "res://game/world/cave/chair_stool.glb"
+
+[sub_resource type="Resource" id="cave_book_tally"]
+script = ExtResource("2_prop")
+id = &"cave_book_tally"
+kind = 11
+tile = Vector2i(3, 80)
+model_path = "res://game/world/cave/book_tally.glb"
+
+[sub_resource type="Resource" id="cave_book_damp"]
+script = ExtResource("2_prop")
+id = &"cave_book_damp"
+kind = 11
+tile = Vector2i(6, 80)
+model_path = "res://game/world/cave/book_damp.glb"
+
+[sub_resource type="Resource" id="cave_cliff_fault"]
+script = ExtResource("2_prop")
+id = &"cave_cliff_fault"
+kind = 10
+tile = Vector2i(9, 80)
+size = Vector2i(5, 3)
+model_path = "res://game/world/cave/cliff_fault.glb"
+
+[sub_resource type="Resource" id="cave_cliff_wedge"]
+script = ExtResource("2_prop")
+id = &"cave_cliff_wedge"
+kind = 10
+tile = Vector2i(17, 80)
+size = Vector2i(4, 3)
+model_path = "res://game/world/cave/cliff_wedge.glb"
+
+[sub_resource type="Resource" id="cave_cliff_blade"]
+script = ExtResource("2_prop")
+id = &"cave_cliff_blade"
+kind = 10
+tile = Vector2i(24, 80)
+size = Vector2i(3, 2)
+model_path = "res://game/world/cave/cliff_blade.glb"
+
 [resource]
 script = ExtResource("1_map")
 map_id = &"asset_map"
 shared_cues = ExtResource("6_interactions")
 align_camera_to_grid = true
-regions = Array[ExtResource("3_region")]([SubResource("Gallery"), SubResource("EastWing"), SubResource("CryptWing")])
+regions = Array[ExtResource("3_region")]([SubResource("Gallery"), SubResource("EastWing"), SubResource("CryptWing"), SubResource("CaveWing")])
 spawn_id = &"aisle"
-placements = Array[ExtResource("2_prop")]([SubResource("aisle"), SubResource("chapel_roof"), SubResource("cottage_roof"), SubResource("cottage_roof_patch"), SubResource("cottage_roof_slate"), SubResource("cottage_roof_byre"), SubResource("cottage_roof_spinney"), SubResource("cellar_ceiling"), SubResource("birch"), SubResource("blackpine"), SubResource("ash"), SubResource("ash_with_rope"), SubResource("windpine"), SubResource("cedar"), SubResource("proving_tree"), SubResource("juniper"), SubResource("hazel"), SubResource("thorn"), SubResource("briar"), SubResource("zombie_fresh"), SubResource("zombie_decayed"), SubResource("zombie_crawler"), SubResource("skeleton_mage"), SubResource("skeleton_archer"), SubResource("skeleton_sword_shield"), SubResource("skeleton_two_handed_mace"), SubResource("blacksmith"), SubResource("merchant"), SubResource("priest"), SubResource("grass_bent"), SubResource("grass_short"), SubResource("rushes"), SubResource("grass_dry"), SubResource("grass_seed"), SubResource("grass_thick"), SubResource("grass_edge"), SubResource("grass_corner"), SubResource("plank_door"), SubResource("cottage_door"), SubResource("chapel_door_sill"), SubResource("chapel_door"), SubResource("stone_door"), SubResource("bedroom_door"), SubResource("bed"), SubResource("bed_quilt"), SubResource("chair"), SubResource("table_small"), SubResource("table"), SubResource("table_long"), SubResource("pew"), SubResource("hearth"), SubResource("altar"), SubResource("headstone"), SubResource("headstone_leaning"), SubResource("headstone_sunken"), SubResource("headstone_ivy"), SubResource("fresh_grave"), SubResource("provisions"), SubResource("grain_sacks"), SubResource("cask"), SubResource("chest"), SubResource("chest_key"), SubResource("house_key"), SubResource("coins"), SubResource("rope"), SubResource("loot_bag"), SubResource("marian_shrine"), SubResource("abandoned_cart"), SubResource("pale_fence"), SubResource("well"), SubResource("rock"), SubResource("pavers"), SubResource("runner"), SubResource("pergola"), SubResource("pergola_post"), SubResource("pergola_post_ne"), SubResource("pergola_post_sw"), SubResource("pergola_post_se"), SubResource("forge"), SubResource("anvil"), SubResource("crates"), SubResource("cellar_steps"), SubResource("cellar_exit"), SubResource("plank_corner"), SubResource("plank_post"), SubResource("plank_wall"), SubResource("plank_shutter"), SubResource("plank_partition"), SubResource("oak_corner"), SubResource("daub_post"), SubResource("daub_wall"), SubResource("daub_wall_mended"), SubResource("shutter_wall"), SubResource("shutter_wall_boarded"), SubResource("house_wall"), SubResource("burnt_rafters"), SubResource("stone_corner"), SubResource("stone_post"), SubResource("stone_wall"), SubResource("stone_shutter"), SubResource("stone_partition"), SubResource("quoin"), SubResource("buttress"), SubResource("barred_wall"), SubResource("lancet_wall"), SubResource("chapel_wing"), SubResource("chapel_front"), SubResource("cellar_wall"), SubResource("cellar_post"), SubResource("pillar"), SubResource("wall"), SubResource("vault"), SubResource("wall_ashlar"), SubResource("wall_seep"), SubResource("wall_shored"), SubResource("wall_breach"), SubResource("wall_lancets"), SubResource("wall_grille"), SubResource("wall_fresco"), SubResource("wall_reliquary"), SubResource("wall_short"), SubResource("wall_salt"), SubResource("wall_shaft"), SubResource("corner_font"), SubResource("corner_drain"), SubResource("corner_ashlar"), SubResource("corner_seep"), SubResource("corner_cluster"), SubResource("corner_shored"), SubResource("corner_tee"), SubResource("corner_cross"), SubResource("pier_cluster"), SubResource("door_oak_sill"), SubResource("door_oak"), SubResource("door_grille_sill"), SubResource("door_grille"), SubResource("door_wicket_sill"), SubResource("door_wicket"), SubResource("arch_lancet"), SubResource("torch_basket_back"), SubResource("torch_basket"), SubResource("torch_pitch_back"), SubResource("torch_pitch"), SubResource("torch_spent_back"), SubResource("torch_spent"), SubResource("pall_banner_back"), SubResource("pall_banner"), SubResource("votive_stand"), SubResource("tallow_dip"), SubResource("shelf_archive"), SubResource("shelf_stripped"), SubResource("shelf_provisions"), SubResource("barrel_sealed"), SubResource("barrel_breached"), SubResource("barrel_cradle"), SubResource("table_clerk"), SubResource("table_trestle"), SubResource("reading_table"), SubResource("cellarer_table"), SubResource("chair_high"), SubResource("chair_mended"), SubResource("book_open"), SubResource("book_bound"), SubResource("book_stack"), SubResource("loose_leaves"), SubResource("cellarer_jug"), SubResource("ledger_tomb"), SubResource("rose_inlay"), SubResource("fallen_mortar"), SubResource("crypt_wall_dressed"), SubResource("crypt_wall_tide"), SubResource("crypt_wall_loculi"), SubResource("crypt_wall_skulls"), SubResource("crypt_wall_seals"), SubResource("crypt_wall_bells"), SubResource("crypt_wall_roots"), SubResource("crypt_wall_springer"), SubResource("crypt_wall_effigy"), SubResource("crypt_wall_collapse"), SubResource("crypt_corner_chains"), SubResource("crypt_corner_spout"), SubResource("crypt_corner_dressed"), SubResource("crypt_corner_tide"), SubResource("crypt_corner_roots"), SubResource("crypt_corner_springer"), SubResource("crypt_corner_tee"), SubResource("crypt_corner_cross"), SubResource("crypt_pier_vault"), SubResource("crypt_pier_broken"), SubResource("crypt_wall_short"), SubResource("crypt_wall_chalk"), SubResource("crypt_wall_pilaster"), SubResource("crypt_door_toll_sill"), SubResource("crypt_door_toll"), SubResource("crypt_door_thorns_sill"), SubResource("crypt_door_thorns"), SubResource("crypt_door_ossuary_sill"), SubResource("crypt_door_ossuary"), SubResource("crypt_arch_round"), SubResource("crypt_torch_resin_back"), SubResource("crypt_torch_resin"), SubResource("crypt_lamp_votive_back"), SubResource("crypt_lamp_votive"), SubResource("crypt_lamp_wisp_back"), SubResource("crypt_lamp_wisp"), SubResource("crypt_lamp_dead_back"), SubResource("crypt_lamp_dead"), SubResource("crypt_pall_bell_back"), SubResource("crypt_pall_bell"), SubResource("crypt_funeral_bell"), SubResource("crypt_tomb_effigy"), SubResource("crypt_tomb_ajar"), SubResource("crypt_tomb_plundered"), SubResource("crypt_coffin_bound"), SubResource("crypt_coffin_broken"), SubResource("crypt_coffin_rotted"), SubResource("crypt_bier_shrouded"), SubResource("crypt_urn_reliquary"), SubResource("crypt_urn_clay"), SubResource("crypt_urn_shards"), SubResource("crypt_bone_heap"), SubResource("crypt_bone_skulls"), SubResource("crypt_bone_ossuary"), SubResource("crypt_shelf_vigils"), SubResource("crypt_shelf_slumped"), SubResource("crypt_barrel_pitch"), SubResource("crypt_barrel_brine"), SubResource("crypt_table_register"), SubResource("crypt_table_washing"), SubResource("crypt_chair_mourner"), SubResource("crypt_chair_sexton"), SubResource("crypt_book_deaths"), SubResource("crypt_book_sealed"), SubResource("crypt_book_flooded"), SubResource("crypt_vault_round"), SubResource("crypt_toll_inlay"), SubResource("crypt_seepage"), SubResource("crypt_grasp_slab"), SubResource("crypt_scratch_drag"), SubResource("crypt_mourner_veiled"), SubResource("crypt_last_watch"), SubResource("crypt_spalled_stone"), SubResource("crypt_roots_back"), SubResource("crypt_hanging_roots")])
+placements = Array[ExtResource("2_prop")]([SubResource("aisle"), SubResource("chapel_roof"), SubResource("cottage_roof"), SubResource("cottage_roof_patch"), SubResource("cottage_roof_slate"), SubResource("cottage_roof_byre"), SubResource("cottage_roof_spinney"), SubResource("cellar_ceiling"), SubResource("birch"), SubResource("blackpine"), SubResource("ash"), SubResource("ash_with_rope"), SubResource("windpine"), SubResource("cedar"), SubResource("proving_tree"), SubResource("juniper"), SubResource("hazel"), SubResource("thorn"), SubResource("briar"), SubResource("zombie_fresh"), SubResource("zombie_decayed"), SubResource("zombie_crawler"), SubResource("skeleton_mage"), SubResource("skeleton_archer"), SubResource("skeleton_sword_shield"), SubResource("skeleton_two_handed_mace"), SubResource("blacksmith"), SubResource("merchant"), SubResource("priest"), SubResource("grass_bent"), SubResource("grass_short"), SubResource("rushes"), SubResource("grass_dry"), SubResource("grass_seed"), SubResource("grass_thick"), SubResource("grass_edge"), SubResource("grass_corner"), SubResource("plank_door"), SubResource("cottage_door"), SubResource("chapel_door_sill"), SubResource("chapel_door"), SubResource("stone_door"), SubResource("bedroom_door"), SubResource("bed"), SubResource("bed_quilt"), SubResource("chair"), SubResource("table_small"), SubResource("table"), SubResource("table_long"), SubResource("pew"), SubResource("hearth"), SubResource("altar"), SubResource("headstone"), SubResource("headstone_leaning"), SubResource("headstone_sunken"), SubResource("headstone_ivy"), SubResource("fresh_grave"), SubResource("provisions"), SubResource("grain_sacks"), SubResource("cask"), SubResource("chest"), SubResource("chest_key"), SubResource("house_key"), SubResource("coins"), SubResource("rope"), SubResource("loot_bag"), SubResource("marian_shrine"), SubResource("abandoned_cart"), SubResource("pale_fence"), SubResource("well"), SubResource("rock"), SubResource("pavers"), SubResource("runner"), SubResource("pergola"), SubResource("pergola_post"), SubResource("pergola_post_ne"), SubResource("pergola_post_sw"), SubResource("pergola_post_se"), SubResource("forge"), SubResource("anvil"), SubResource("crates"), SubResource("cellar_steps"), SubResource("cellar_exit"), SubResource("plank_corner"), SubResource("plank_post"), SubResource("plank_wall"), SubResource("plank_shutter"), SubResource("plank_partition"), SubResource("oak_corner"), SubResource("daub_post"), SubResource("daub_wall"), SubResource("daub_wall_mended"), SubResource("shutter_wall"), SubResource("shutter_wall_boarded"), SubResource("house_wall"), SubResource("burnt_rafters"), SubResource("stone_corner"), SubResource("stone_post"), SubResource("stone_wall"), SubResource("stone_shutter"), SubResource("stone_partition"), SubResource("quoin"), SubResource("buttress"), SubResource("barred_wall"), SubResource("lancet_wall"), SubResource("chapel_wing"), SubResource("chapel_front"), SubResource("cellar_wall"), SubResource("cellar_post"), SubResource("pillar"), SubResource("wall"), SubResource("vault"), SubResource("wall_ashlar"), SubResource("wall_seep"), SubResource("wall_shored"), SubResource("wall_breach"), SubResource("wall_lancets"), SubResource("wall_grille"), SubResource("wall_fresco"), SubResource("wall_reliquary"), SubResource("wall_short"), SubResource("wall_salt"), SubResource("wall_shaft"), SubResource("corner_font"), SubResource("corner_drain"), SubResource("corner_ashlar"), SubResource("corner_seep"), SubResource("corner_cluster"), SubResource("corner_shored"), SubResource("corner_tee"), SubResource("corner_cross"), SubResource("pier_cluster"), SubResource("door_oak_sill"), SubResource("door_oak"), SubResource("door_grille_sill"), SubResource("door_grille"), SubResource("door_wicket_sill"), SubResource("door_wicket"), SubResource("arch_lancet"), SubResource("torch_basket_back"), SubResource("torch_basket"), SubResource("torch_pitch_back"), SubResource("torch_pitch"), SubResource("torch_spent_back"), SubResource("torch_spent"), SubResource("pall_banner_back"), SubResource("pall_banner"), SubResource("votive_stand"), SubResource("tallow_dip"), SubResource("shelf_archive"), SubResource("shelf_stripped"), SubResource("shelf_provisions"), SubResource("barrel_sealed"), SubResource("barrel_breached"), SubResource("barrel_cradle"), SubResource("table_clerk"), SubResource("table_trestle"), SubResource("reading_table"), SubResource("cellarer_table"), SubResource("chair_high"), SubResource("chair_mended"), SubResource("book_open"), SubResource("book_bound"), SubResource("book_stack"), SubResource("loose_leaves"), SubResource("cellarer_jug"), SubResource("ledger_tomb"), SubResource("rose_inlay"), SubResource("fallen_mortar"), SubResource("crypt_wall_dressed"), SubResource("crypt_wall_tide"), SubResource("crypt_wall_loculi"), SubResource("crypt_wall_skulls"), SubResource("crypt_wall_seals"), SubResource("crypt_wall_bells"), SubResource("crypt_wall_roots"), SubResource("crypt_wall_springer"), SubResource("crypt_wall_effigy"), SubResource("crypt_wall_collapse"), SubResource("crypt_corner_chains"), SubResource("crypt_corner_spout"), SubResource("crypt_corner_dressed"), SubResource("crypt_corner_tide"), SubResource("crypt_corner_roots"), SubResource("crypt_corner_springer"), SubResource("crypt_corner_tee"), SubResource("crypt_corner_cross"), SubResource("crypt_pier_vault"), SubResource("crypt_pier_broken"), SubResource("crypt_wall_short"), SubResource("crypt_wall_chalk"), SubResource("crypt_wall_pilaster"), SubResource("crypt_door_toll_sill"), SubResource("crypt_door_toll"), SubResource("crypt_door_thorns_sill"), SubResource("crypt_door_thorns"), SubResource("crypt_door_ossuary_sill"), SubResource("crypt_door_ossuary"), SubResource("crypt_arch_round"), SubResource("crypt_torch_resin_back"), SubResource("crypt_torch_resin"), SubResource("crypt_lamp_votive_back"), SubResource("crypt_lamp_votive"), SubResource("crypt_lamp_wisp_back"), SubResource("crypt_lamp_wisp"), SubResource("crypt_lamp_dead_back"), SubResource("crypt_lamp_dead"), SubResource("crypt_pall_bell_back"), SubResource("crypt_pall_bell"), SubResource("crypt_funeral_bell"), SubResource("crypt_tomb_effigy"), SubResource("crypt_tomb_ajar"), SubResource("crypt_tomb_plundered"), SubResource("crypt_coffin_bound"), SubResource("crypt_coffin_broken"), SubResource("crypt_coffin_rotted"), SubResource("crypt_bier_shrouded"), SubResource("crypt_urn_reliquary"), SubResource("crypt_urn_clay"), SubResource("crypt_urn_shards"), SubResource("crypt_bone_heap"), SubResource("crypt_bone_skulls"), SubResource("crypt_bone_ossuary"), SubResource("crypt_shelf_vigils"), SubResource("crypt_shelf_slumped"), SubResource("crypt_barrel_pitch"), SubResource("crypt_barrel_brine"), SubResource("crypt_table_register"), SubResource("crypt_table_washing"), SubResource("crypt_chair_mourner"), SubResource("crypt_chair_sexton"), SubResource("crypt_book_deaths"), SubResource("crypt_book_sealed"), SubResource("crypt_book_flooded"), SubResource("crypt_vault_round"), SubResource("crypt_toll_inlay"), SubResource("crypt_seepage"), SubResource("crypt_grasp_slab"), SubResource("crypt_scratch_drag"), SubResource("crypt_mourner_veiled"), SubResource("crypt_last_watch"), SubResource("crypt_spalled_stone"), SubResource("crypt_roots_back"), SubResource("crypt_hanging_roots"), SubResource("cave_wall_shale"), SubResource("cave_wall_iron"), SubResource("cave_wall_seep"), SubResource("cave_wall_teeth"), SubResource("cave_wall_roots"), SubResource("cave_wall_mould"), SubResource("cave_wall_scree"), SubResource("cave_wall_rift"), SubResource("cave_wall_fold"), SubResource("cave_wall_collapse"), SubResource("cave_wall_short"), SubResource("cave_wall_vein"), SubResource("cave_wall_slab"), SubResource("cave_corner_canted"), SubResource("cave_corner_sump"), SubResource("cave_corner_shale"), SubResource("cave_corner_seep"), SubResource("cave_corner_teeth"), SubResource("cave_corner_roots"), SubResource("cave_corner_tee"), SubResource("cave_corner_cross"), SubResource("cave_pier_stone"), SubResource("cave_pier_broken"), SubResource("cave_outcrop_tall"), SubResource("cave_outcrop_iron"), SubResource("cave_spur_crag"), SubResource("cave_spur_fan"), SubResource("cave_bars_fixed"), SubResource("cave_bars_breached"), SubResource("cave_arch_shored"), SubResource("cave_arch_shale"), SubResource("cave_trestle_pit"), SubResource("cave_trestle_pit_west"), SubResource("cave_trestle_pit_east"), SubResource("cave_torch_pitch_back"), SubResource("cave_torch_pitch"), SubResource("cave_lamp_miner_back"), SubResource("cave_lamp_miner"), SubResource("cave_torch_dead_back"), SubResource("cave_torch_dead"), SubResource("cave_brazier"), SubResource("cave_glowcap"), SubResource("cave_rustcaps"), SubResource("cave_stalagmites"), SubResource("cave_nubs"), SubResource("cave_post_chocks"), SubResource("cave_shale_bank"), SubResource("cave_waste_chips"), SubResource("cave_scree_fan"), SubResource("cave_sump_water"), SubResource("cave_mud_slick"), SubResource("cave_cart_ruts"), SubResource("cave_bootprints"), SubResource("cave_duckboards"), SubResource("cave_roof_shale"), SubResource("cave_pit_winch"), SubResource("cave_barrow_ore"), SubResource("cave_barrow_broken"), SubResource("cave_bedroll_filthy"), SubResource("cave_rubble_trapped"), SubResource("cave_basket_ore"), SubResource("cave_basket_scrap"), SubResource("cave_sacks_spoiled"), SubResource("cave_tool_pick"), SubResource("cave_tool_maul"), SubResource("cave_miner_boot"), SubResource("cave_miner_pack"), SubResource("cave_miner_helmet"), SubResource("cave_pit_bucket"), SubResource("cave_shelf_tackle"), SubResource("cave_shelf_rotted"), SubResource("cave_barrel_roped"), SubResource("cave_barrel_ore"), SubResource("cave_table_pay"), SubResource("cave_table_wedges"), SubResource("cave_chair_foreman"), SubResource("cave_chair_stool"), SubResource("cave_book_tally"), SubResource("cave_book_damp"), SubResource("cave_cliff_fault"), SubResource("cave_cliff_wedge"), SubResource("cave_cliff_blade")])

@@ -591,12 +591,15 @@ func _check_gallery() -> void:
 	var wooden_sample := _check_gallery_weapons("wooden")
 	_check(await _walk_to(Vector2i(0, 123)), "The aisle past all seven iron weapon rows is reachable from the wooden set")
 	var iron_sample := _check_gallery_weapons("iron", IRON_WEAPON_VARIANTS)
-	_check(await _walk_to(Vector2i(0, 131)), "The aisle continues past both two-handed axe displays")
+	_check(await _walk_to(Vector2i(0, 139)), "The aisle continues past the two-handed axes and swords")
 	var models := _scenery_models()
-	for id: StringName in [&"wooden_two_handed_axe", &"iron_two_handed_axe"]:
-		var axe := _game.yard.placements.get(id) as Placement
-		_check(axe and _dedicated_row([id], axe.tile.y), "%s has its own row with clear aisles" % id)
-		_check_weapon_display(id, "two_handed", models)
+	for kind in ["axe", "sword"]:
+		var pose := "two_handed_sword" if kind == "sword" else "two_handed"
+		for material in ["wooden", "iron"]:
+			var id := StringName("%s_two_handed_%s" % [material, kind])
+			var weapon := _game.yard.placements.get(id) as Placement
+			_check(weapon and _dedicated_row([id], weapon.tile.y), "%s has its own row with clear aisles" % id)
+			_check_weapon_display(id, pose, models)
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)
@@ -689,13 +692,15 @@ func _check_weapon_display(id: StringName, pose: String, models: Dictionary) -> 
 	var socket := skeleton.global_transform * skeleton.get_bone_global_pose(grip.bone_idx)
 	_check(skeleton.get_bone_parent(grip.bone_idx) == hand and item.global_transform.is_equal_approx(socket),
 		"%s sits at the grip with its authored scale and orientation" % id)
-	if pose == "two_handed":
+	if pose in ["two_handed", "two_handed_sword"]:
 		var support := skeleton.find_bone("Grip.L")
 		if _check(support >= 0 and skeleton.get_bone_parent(support) == skeleton.find_bone("Hand.L"),
 				"%s has a second grip on the left hand" % id):
 			var local := item.to_local(skeleton.to_global(skeleton.get_bone_global_pose(support).origin))
-			_check(Vector2(local.x, local.z).length() < 0.005 and local.y > 0.2,
-				"Both hands align along the %s shaft with space between them" % id)
+			# The support hand sits toward the pommel on swords and toward the head on long shafts.
+			var expected := -0.16 if pose == "two_handed_sword" else 0.34
+			_check(local.distance_to(Vector3.UP * expected) < 0.005,
+				"Both hands align with the intended grip spacing on %s" % id)
 	var mesh := item.find_child("Shield" if pose == "off" else "Weapon", true, false) as MeshInstance3D
 	if not _check(mesh and mesh.mesh and not mesh.skin and mesh.is_visible_in_tree() and mesh.layers != 0,
 			"%s shows its rigid mesh when approached" % id):

@@ -478,7 +478,7 @@ func _check_gallery() -> void:
 			"The Maps menu includes each standalone example and selects the gallery"):
 		return
 	_check(is_zero_approx(_game.camera._yaw), "The gallery aligns its display rows with the camera on arrival")
-	_check_gallery_inventory(["village", "obstacles"])
+	_check_gallery_inventory(&"gallery", ["village", "obstacles"])
 	_check_gallery_cart()
 	_check_gallery_characters()
 	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
@@ -540,7 +540,7 @@ func _cross_gallery_boundary(id: StringName, approach: Vector2i, entry: Vector2i
 func _check_east_wing() -> void:
 	if not await _cross_gallery_boundary(&"east_wing", Vector2i(36, 0), Vector2i(46, 0)):
 		return
-	_check_gallery_inventory(["undercroft"])
+	_check_gallery_inventory(&"east_wing", ["undercroft"])
 	_check(LightFixture.local_lights(_game, _game.yard, 14, 6),
 		"The east wing adds the wall torches and candles from the basement")
 	_check(_row(BASEMENT_DOORS + [&"arch_lancet"]) != null
@@ -556,7 +556,7 @@ func _check_crypt_wing() -> void:
 		return
 	if not await _cross_gallery_boundary(&"crypt_wing", Vector2i(-36, 0), Vector2i(-46, 0)):
 		return
-	_check_gallery_inventory(["crypt"])
+	_check_gallery_inventory(&"crypt_wing", ["crypt"])
 	_check(LightFixture.local_lights(_game, _game.yard, 14, 6),
 		"The west wing adds the wall lights, floor candles and funeral bell candles")
 	var turns := [&"crypt_corner_chains", &"crypt_corner_spout", &"crypt_corner_dressed",
@@ -575,7 +575,7 @@ func _check_crypt_wing() -> void:
 func _check_cave_wing() -> void:
 	if not await _cross_gallery_boundary(&"cave_wing", Vector2i(0, 41), Vector2i(0, 46)):
 		return
-	_check_gallery_inventory(["cave"])
+	_check_gallery_inventory(&"cave_wing", ["cave"])
 	_check(LightFixture.local_lights(_game, _game.yard, 12, 6),
 		"The south wing adds the two wall lamps, a brazier and a glowcap")
 	var turns := [&"cave_corner_canted", &"cave_corner_sump", &"cave_corner_shale",
@@ -592,7 +592,9 @@ func _check_cave_wing() -> void:
 	var crags := [&"cave_cliff_fault", &"cave_cliff_wedge", &"cave_cliff_blade"]
 	_check(_row(crags) != null and _space_between_models(crags),
 		"The large outcrops leave two clear tiles between their widest faces")
-	_check(_game.yard.doors.size() == DOORS.size(), "The cave exhibits add no interactive doors")
+	_check(_gallery_placements(&"cave_wing").all(func(p: Placement) -> bool:
+		return p.kind not in [Placement.Kind.STONE_DOOR, Placement.Kind.EDGE_DOOR]),
+		"The cave exhibits add no interactive doors")
 
 
 func _check_display_doors(ids: Array) -> void:
@@ -700,9 +702,14 @@ func _click_gallery_leaf(door: Door) -> bool:
 	return false
 
 
-func _check_gallery_inventory(folders: Array) -> void:
+func _gallery_placements(wing: StringName) -> Array[Placement]:
+	return _game.yard.definition.placements.filter(func(p: Placement) -> bool:
+		return _game.yard.ground.coverage.at(p.tile) == wing)
+
+
+func _check_gallery_inventory(wing: StringName, folders: Array) -> void:
 	var exports := {}
-	for p: Placement in _game.yard.definition.placements:
+	for p: Placement in _gallery_placements(wing):
 		if not p.model_path.is_empty():
 			exports[p.model_path] = true
 		elif p.kind == Placement.Kind.CHEST:
@@ -732,8 +739,8 @@ func _check_gallery_inventory(folders: Array) -> void:
 			var path: String = directory.path_join(file)
 			if file.get_extension() == "glb" and not terrain.has(path) and not exports.has(path):
 				missing.append(file)
-	_check(missing.is_empty(), "The gallery includes all reusable models in %s (missing models %s)"
-		% [", ".join(folders), ", ".join(missing)])
+	_check(missing.is_empty(), "The %s region includes all reusable models in %s (missing models %s)"
+		% [wing, ", ".join(folders), ", ".join(missing)])
 	_check(exports.keys().all(func(path: String) -> bool:
 		return not terrain.has(path) and not path.begins_with("res://tests/")),
 		"No terrain or historical test fixtures appear as exhibits")

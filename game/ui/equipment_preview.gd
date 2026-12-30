@@ -6,6 +6,8 @@ const FittingFigure := preload("res://game/characters/fitting_figure.gd")
 const Ground := preload("res://game/world/map_ground.gd")
 const SettingsSlider := preload("res://game/ui/settings_slider.gd")
 const WindowHeader := preload("res://game/ui/window_header.gd")
+const FULL_HEIGHT := 2.15
+const MAX_ZOOM := 4.0
 const SLOT_LABELS := {"Armor": "Body", "Belts": "Belt", "Shields": "Shield"}
 
 @onready var header: WindowHeader = $Rows/Header/Drag
@@ -22,6 +24,7 @@ var slots: Dictionary[String, OptionButton] = {}
 var figure: Node3D
 var _left_edge: float
 var _span: float
+var _zoom := 1.0
 
 
 func open(left_edge: float, sun: DirectionalLight3D) -> void:
@@ -31,6 +34,7 @@ func open(left_edge: float, sun: DirectionalLight3D) -> void:
 	get_viewport().size_changed.connect(_fit)
 	$Rows/Body/Scroll.scroll_deadzone = SettingsSlider.SCROLL_DEADZONE
 	_view.resized.connect(_frame_figure)
+	_view.gui_input.connect(_inspect)
 	for group: String in Catalog.GROUPS:
 		_add_slot(group)
 	turn_left.pressed.connect(_turn.bind(-PI / 4.0))
@@ -88,6 +92,8 @@ func _choose(index: int, group: String) -> void:
 
 
 func _reset() -> void:
+	_zoom = 1.0
+	figure.rotation.y = PI
 	for choice in slots.values():
 		choice.select(0)
 	_refresh()
@@ -115,9 +121,32 @@ func _turn(angle: float) -> void:
 	figure.rotate_y(angle)
 
 
-func _frame_figure() -> void:
-	if _view.size.x > 0.0:
-		_camera.size = maxf(2.15, _span * _view.size.y / _view.size.x)
+func _inspect(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION or _view.size.x <= 0.0 or _view.size.y <= 0.0:
+		return
+	if event is InputEventMouseMotion and event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_MIDDLE):
+		_turn(TAU * event.relative.x / _view.size.x)
+	elif event is InputEventScreenDrag and event.index == 0:
+		_turn(TAU * event.relative.x / _view.size.x)
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			return
+		var steps: float = event.factor if event.factor > 0 else 1.0
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			steps = -steps
+		_zoom = clampf(_zoom * pow(1.2, steps), 1.0, MAX_ZOOM)
+		_frame_figure(0.5 - event.position.y / _view.size.y)
+		_view.accept_event()
+
+
+func _frame_figure(focus := 0.0) -> void:
+	if _view.size.x <= 0.0:
+		return
+	# Keep the inspected height under the cursor, with the rotation axis centered.
+	var previous := _camera.size
+	_camera.size = maxf(FULL_HEIGHT, _span * _view.size.y / _view.size.x) / _zoom
+	var limit := maxf(0.0, (FULL_HEIGHT - _camera.size) / 2.0)
+	_camera.v_offset = clampf(_camera.v_offset + focus * (previous - _camera.size), -limit, limit)
 
 
 func _fit() -> void:
@@ -128,5 +157,7 @@ func _fit() -> void:
 	$Rows/Body.vertical = available.x < 460.0
 	size = available.min(Vector2(880, 600))
 	_fields.columns = 1 if size.x < 700.0 else 2
+	$Rows/Note.text = "Preview only" if size.x < 460.0 or DisplayServer.is_touchscreen_available() \
+		else "Preview only  ·  Drag to turn  ·  Scroll to zoom"
 	var origin := header.preferred if header.preferred != Vector2.INF else (viewport - size) / 2.0
 	header.place(origin, _left_edge)

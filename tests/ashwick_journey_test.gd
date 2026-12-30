@@ -43,8 +43,9 @@ const BASEMENT := &"undercroft"
 const CRYPT := &"abandoned_crypt"
 const CRYPT_DOORS := [&"crypt_door_toll", &"crypt_door_thorns", &"crypt_door_ossuary"]
 const CAVE := &"dirty_cave"
-const THEMED_PREVIEWS := [BASEMENT, CRYPT, CAVE, &"forest", &"houses", &"npcs", &"loot", &"equipment"]
-const MAP_CHOICES := [ASHWICK, GALLERY] + THEMED_PREVIEWS
+const SCENE_PREVIEWS := [BASEMENT, CRYPT, CAVE, &"forest", &"houses", &"equipment"]
+const THEMED_PREVIEWS := SCENE_PREVIEWS + [&"npcs", &"loot"]
+const MAP_CHOICES := [ASHWICK, GALLERY] + SCENE_PREVIEWS
 const CELLAR := &"ashwick_cellar"
 const CELLAR_LINK := &"cellar_steps"
 const TREES := [&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar"]
@@ -850,7 +851,7 @@ func _check_gallery_inventory(wing: StringName, folders: Array) -> void:
 				if source.get_extension() == "glb":
 					exports[source] = true
 	var terrain := {}
-	for map_id in MAP_CHOICES + [CELLAR]:
+	for map_id in [ASHWICK, GALLERY, CELLAR] + THEMED_PREVIEWS:
 		for region in Catalog.definition_for(map_id).regions:
 			terrain[region.terrain_path] = true
 			for surface in region.surfaces:

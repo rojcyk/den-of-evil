@@ -2,17 +2,20 @@ extends SceneTree
 ## Preview entrances and fitting use the same world, input and save paths as play.
 
 const Main := preload("res://game/main.tscn")
+const EquipmentPreview := preload("res://game/ui/equipment_preview.gd")
 const Game := preload("res://game/main.gd")
 const Catalog := preload("res://game/world/maps.tres")
 const Placement := preload("res://game/world/map_placement.gd")
 const Door := preload("res://game/world/door.gd")
 const Target := preload("res://game/world/interactable.gd")
 const Station := preload("res://game/world/previews/fitting_station.gd")
-const EquipmentPreview := preload("res://game/ui/equipment_preview.gd")
+const Snapshot := preload("res://game/world/world_snapshot.gd")
 const Gear := preload("res://game/world/previews/equipment_catalog.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
 const WINGS := {&"undercroft": &"east_wing", &"abandoned_crypt": &"crypt_wing", &"dirty_cave": &"cave_wing"}
-const THEMES := [&"undercroft", &"abandoned_crypt", &"dirty_cave", &"forest", &"houses", &"npcs", &"loot", &"equipment"]
+const SCENE_THEMES := [&"undercroft", &"abandoned_crypt", &"dirty_cave", &"forest", &"houses", &"equipment"]
+const ROWS_ONLY := [&"npcs", &"loot"]
+const DETACHED_OUTDOORS := [&"forest", &"houses"]
 const HOMES := [&"spinney", &"weaver", &"cottage", &"croft", &"byre"]
 const VEGETATION := [
 	&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar", &"proving_tree",
@@ -26,6 +29,10 @@ const PEOPLE := [
 	&"zombie_fresh", &"zombie_decayed", &"zombie_crawler",
 ]
 const LOOT := [&"house_key", &"chest_key", &"rope", &"loot_bag", &"coins"]
+const NPC_ROWS := {"skeleton": -8, "zombie": -13}
+const HOUSE_OUTDOORS := [&"abandoned_cart", &"pale_fence"]
+const HOUSE_SMITHY := [&"anvil", &"forge", &"cask", &"crates"]
+const HOUSE_ROWS := [-17, -3, 3, 8, 12, 16, 20, 24, 29, 34, 39]
 const ACTION := &"Preview equipment"
 const STEP := 1.0 / 60.0
 
@@ -54,6 +61,7 @@ func _run() -> void:
 			_inventory()
 			await _houses()
 			await _resume_rows()
+			_migrate_previews()
 			await _equipment()
 		_game.queue_free()
 		await _frames()
@@ -69,15 +77,33 @@ func _maps() -> void:
 	var bag := _game.items.bag
 	bag.add(&"coins", 29)
 	var slots := bag.snapshot()
-	for id: StringName in THEMES:
+	for id: StringName in SCENE_THEMES:
 		if not _check(await _select_map(id), "Reach %s Scene through Maps" % id):
 			continue
 		var source: WeakRef = weakref(_game.yard)
 		var scene_tile: Vector2i = _game.walk.tile
+		var scene_region := _game.yard.ground.coverage.at(scene_tile)
+		if id == &"forest":
+			_check_forest(_game.yard.ground.coverage.by_id[scene_region])
 		if _check(await _select_map(id, true) and _game.walk.tile != scene_tile
 				and source.get_ref() == null, "Reach %s Rows and release the old view" % id):
+			var rows_region := _game.yard.ground.coverage.at(_game.walk.tile)
+			if id in DETACHED_OUTDOORS:
+				_check(rows_region != scene_region and not _game.world.grid.is_region_loaded(scene_region),
+					"%s Rows loads independently of the scene region" % id)
 			_check(await _select_map(id) and _game.walk.tile == scene_tile and bag.snapshot() == slots,
 				"Return to %s Scene with the same bag" % id)
+			if id in DETACHED_OUTDOORS:
+				_check(not _game.world.grid.is_region_loaded(rows_region),
+					"%s Scene loads independently of the rows region" % id)
+	for id: StringName in ROWS_ONLY:
+		var menu := _game.hud.map_menu
+		var rows := menu._row_buttons.get(id) as Button
+		_check(rows != null and rows.text == "Rows" and rows.get_parent().get_child_count() == 1
+			and not menu._buttons.has(id), "%s offers one Rows action in Maps" % id)
+		_check(await _select_map(id, true) and _game.yard.definition.spawn_id == &"rows"
+			and not _game.yard.entrances.has(&"scene") and bag.snapshot() == slots,
+			"Reach %s Rows at its default entrance with the same bag" % id)
 	var before := _game.manager.snapshot()
 	_check(not _game.manager.visit_map(&"not_a_map", &"rows").is_empty()
 		and not _game.manager.visit_map(&"ashwick", &"rows").is_empty()
@@ -107,6 +133,19 @@ func _maps() -> void:
 	await _frames()
 
 
+func _check_forest(bounds: Rect2i) -> void:
+	var grid := _game.world.grid
+	var reached := grid.reachable(_game.walk.tile)
+	var isolated: Array[Vector2i] = []
+	for x in range(bounds.position.x, bounds.end.x):
+		for z in range(bounds.position.y, bounds.end.y):
+			var tile := Vector2i(x, z)
+			if grid.has_floor(tile) and not reached.has(tile):
+				isolated.append(tile)
+	_check(isolated.is_empty() and reached.has_all([Vector2i(-3, 26), Vector2i(10, 28)]),
+		"Both woodland trails and every possible save or drop tile connect to the fork")
+
+
 func _inventory() -> void:
 	var gallery := Catalog.definition_for(&"asset_map")
 	for id: StringName in WINGS:
@@ -130,25 +169,24 @@ func _inventory() -> void:
 
 	var forest := _index(Catalog.definition_for(&"forest").placements)
 	var exhibits := _index(gallery.placements)
-	var forest_rows := [&"birch", &"juniper", &"grass_bent"]
 	_check(VEGETATION.all(func(id: StringName) -> bool:
 		return (forest.has(id) and forest[id].model_path == exhibits[id].model_path
-			and forest[id].tile.y in [forest[forest_rows[0]].tile.y, forest[forest_rows[1]].tile.y, forest[forest_rows[2]].tile.y]))
-		and forest[&"row_rock"].model_path == exhibits[&"rock"].model_path, "Forest rows include every grass, shrub, tree and rock")
+			and forest[id].tile == exhibits[id].tile + Vector2i(0, -8)))
+		and forest.has(&"row_rock") and forest[&"row_rock"].model_path == exhibits[&"rock"].model_path
+		and forest[&"row_rock"].tile.y == -27, "All Forest exhibits sit on the tree, brush and grass display lines")
 	var people := _index(Catalog.definition_for(&"npcs").placements)
 	_check(PEOPLE.all(func(id: StringName) -> bool:
 		if not people.has(id) or people[id].model_path != exhibits[id].model_path:
 			return false
 		var family := String(id).get_slice("_", 0)
-		var first := &"skeleton_unarmed" if family == "skeleton" else (&"zombie_fresh" if family == "zombie" else &"blacksmith")
-		return people[id].tile.y == people[first].tile.y),
-		"NPCs align every villager, skeleton and zombie by type")
+		return people[id].tile.y == NPC_ROWS.get(family, -3)) and people.size() == PEOPLE.size() + 1,
+		"NPCs align every villager, skeleton and zombie on three display lines")
 	var loot := _index(Catalog.definition_for(&"loot").placements)
 	_check(LOOT.all(func(id: StringName) -> bool:
-		var spill: Placement = loot.get(StringName("spill_" + id))
-		return (loot.has(id) and spill and loot[id].model_path == exhibits[id].model_path
-			and spill.model_path == loot[id].model_path and loot[id].kind == Placement.Kind.DECORATION
-			and spill.kind == Placement.Kind.DECORATION)), "Loot shows all five floor samples without creating collectibles")
+		return (loot.has(id) and loot[id].model_path == exhibits[id].model_path
+			and loot[id].kind == Placement.Kind.DECORATION
+			and loot[id].tile.y == (-5 if String(id).ends_with("_key") else -2)))
+		and loot.size() == LOOT.size() + 1, "Loot shows all five floor models on two display lines without creating collectibles")
 
 	var equipment := _index(Catalog.definition_for(&"equipment").placements)
 	var roster := {}
@@ -187,9 +225,15 @@ func _inventory() -> void:
 			expected += 1
 			if not roster.has(dir.path_join(file)):
 				missing.append(file)
-	_check(missing.is_empty() and expected == 117 and roster.size() == expected
-			and equipment.has(&"mannequin") and equipment[&"mannequin"].model_path.ends_with("/mannequin.glb"),
-		"The 117 fitted samples and the mannequin are all available (missing %s)" % str(missing))
+	_check(missing.is_empty() and expected == 117 and roster.size() == expected,
+		"All 117 fitted samples are available (missing %s)" % str(missing))
+	_check(equipment.values().all(func(p: Placement) -> bool:
+		return p.kind == Placement.Kind.ENTRANCE or p.id == &"fitting_station" or roster.has(p.model_path)),
+		"Equipment displays the fitting station and gear without loose workshop props")
+	_check(not FileAccess.file_exists("res://game/characters/mannequin.glb")
+		and not FileAccess.file_exists("res://art/blender/characters/mannequin.blend")
+		and exhibits.values().all(func(p: Placement) -> bool: return not p.model_path.ends_with("/mannequin.glb")),
+		"The placeholder character is removed from the Asset Map, model assets and Blender sources")
 
 
 func _equipment_row_family(path: String) -> String:
@@ -217,6 +261,35 @@ func _index(samples: Array[Placement]) -> Dictionary[StringName, Placement]:
 func _houses() -> void:
 	if not _check(await _select_map(&"houses"), "Start on the house street"):
 		return
+	var scene_region := _game.yard.ground.coverage.at(_game.walk.tile)
+	var exhibits := _index(Catalog.definition_for(&"asset_map").placements)
+	var row_samples := {}
+	var street_models := {}
+	var occupied_bands := {}
+	var all_aligned := true
+	for p: Placement in _game.yard.definition.placements:
+		if p.kind == Placement.Kind.ENTRANCE:
+			continue
+		if _game.yard.ground.coverage.at(p.tile) == scene_region:
+			street_models[p.model_path] = true
+			continue
+		row_samples[p.id] = p
+		var center_z := p.tile.y + (p.footprint().size.y - 1) * 0.5
+		# The posts surround the pergola on the outdoor row.
+		var band := 20 if String(p.id).begins_with("pergola_post") else roundi(center_z)
+		occupied_bands[band] = true
+		all_aligned = all_aligned and band in HOUSE_ROWS
+	_check(all_aligned and occupied_bands.has_all(HOUSE_ROWS),
+		"Every Houses display line has samples and every sample belongs to a line")
+	_check(HOUSE_OUTDOORS.all(func(id: StringName) -> bool:
+		var p := row_samples.get(id) as Placement
+		var source := exhibits[id]
+		return p != null and p.model_path == source.model_path and not street_models.has(source.model_path)),
+		"The fence and cart display on Houses rows away from the street")
+	_check(HOUSE_SMITHY.all(func(id: StringName) -> bool:
+		var p := row_samples.get(id) as Placement
+		return p != null and p.model_path == exhibits[id].model_path and p.tile.y == 16),
+		"The forge, anvil and storage props share a dedicated Houses display line")
 	for site: StringName in HOMES:
 		var door := _game.yard.targets_by_id.get(StringName(site + "_entry")) as Door
 		var roof := _game.yard.placements.get(StringName(site + "_roof")) as Placement
@@ -250,9 +323,80 @@ func _resume_rows() -> void:
 		"The scene door keeps its state when leaving, saving and returning from Rows")
 
 
+func _migrate_previews() -> void:
+	var manager := _game.manager
+	var house_scope := [&"houses", &""]
+	var forest_scope := [&"forest", &""]
+	var old_street := Vector2i(0, -32)
+	var new_street := Vector2i(0, -76)
+	var old_rows := Vector2i(-28, 43)
+	var new_rows := Vector2i(0, -25)
+	var open_door := {"kind": Placement.Kind.EDGE_DOOR, "removed": false,
+		"locked": false, "is_open": true, "slots": []}
+	var legacy := {
+		"version": 13,
+		"location": [&"houses", &"migration_test", &"ground", old_street],
+		"return_point": [],
+		"bag": _game.items.bag.snapshot(),
+		"changes": {
+			house_scope: {&"cottage_entry": open_door, [&"ground", old_street]: [[&"coins", 4]]},
+			forest_scope: {[&"ground", old_rows]: [[&"rope", 1]]},
+		},
+	}
+	var original := legacy.duplicate(true)
+	var restored := manager.restore(legacy).is_empty()
+	var updated := manager.snapshot()
+	_check(restored and _playing(&"houses") and _game.walk.tile == new_street
+		and updated.version == Snapshot.VERSION and updated.bag == original.bag and legacy == original,
+		"Version 13 Houses street save moves to the detached scene with its inventory")
+	_check(restored and updated.changes.get(house_scope) == {
+		&"cottage_entry": open_door, [&"ground", new_street]: [[&"coins", 4]]},
+		"Houses keeps the open cottage door and moves its street drop once")
+	_check(restored and updated.changes.get(forest_scope) == {[&"ground", new_rows]: [[&"rope", 1]]},
+		"The inactive Forest map moves its existing comparison-row drop")
+	_check(restored and manager.restore(updated).is_empty() and manager.snapshot() == updated,
+		"The translated Houses checkpoint reloads without replaying the migration")
+
+	legacy = original.duplicate(true)
+	legacy.location = [&"forest", &"migration_test", &"ground", old_rows]
+	restored = manager.restore(legacy).is_empty()
+	updated = manager.snapshot()
+	_check(restored and _playing(&"forest") and _game.walk.tile == new_rows
+		and updated.changes.get(forest_scope) == {[&"ground", new_rows]: [[&"rope", 1]]},
+		"Version 13 Forest rows save moves the player and drop into the detached rows")
+	var stale := legacy.duplicate(true)
+	stale.version = Snapshot.VERSION
+	stale.changes = {}
+	_check(not manager.restore(stale).is_empty() and manager.snapshot() == updated,
+		"A current save rejects the retired Forest rows tile without replacing the live session")
+
+	var old_birch := Vector2i(-2, 34)
+	legacy.location[3] = old_birch
+	_check(not manager.restore(legacy).is_empty() and manager.snapshot() == updated,
+		"A tile blocked in both versions of the Forest cannot be a saved arrival")
+	legacy.location[3] = old_rows
+	legacy.changes = {forest_scope: {[&"ground", old_birch]: [[&"coins", 7]]}}
+	_check(not manager.restore(legacy).is_empty() and manager.snapshot() == updated,
+		"A drop beneath the old birch fails validation rather than being relocated")
+
+	var old_edge := Vector2i(31, 40)
+	legacy.location[3] = old_edge
+	legacy.changes = {forest_scope: {[&"ground", old_edge]: [[&"coins", 7]]}}
+	restored = manager.restore(legacy).is_empty()
+	updated = manager.snapshot()
+	var drops: Dictionary = updated.changes.get(forest_scope, {})
+	var addresses := drops.keys()
+	_check(restored and _playing(&"forest") and _game.walk.tile == _game.yard.spawn
+		and manager.relocated_on_load, "A removed Forest trail tile sends a version 13 player to the scene entrance")
+	_check(restored and addresses.size() == 1 and addresses[0] is Array and addresses[0][1] != old_edge
+		and _game.world.grid.has_floor(addresses[0][1]) and drops[addresses[0]] == [[&"coins", 7]],
+		"A drop on the removed Forest trail moves intact to a walkable tile")
+
+
 func _equipment() -> void:
 	if not _check(await _select_map(&"equipment"), "Reach the fitting shop"):
 		return
+	_check(_game.hud.map_menu._buttons[&"equipment"].text == "Anvil", "Maps names the fitting station shortcut")
 	var station := _game.yard.targets_by_id.get(&"fitting_station") as Station
 	var prompt := _game.hud.fitting_prompt
 	if not _check(station and prompt.visible, "The fitting shop exposes a clickable anvil prompt"):
@@ -304,6 +448,14 @@ func _equipment() -> void:
 	var yaw: float = picker.figure.rotation.y
 	_click(picker.turn_right)
 	_check(not is_equal_approx(picker.figure.rotation.y, yaw), "The turn control rotates only the preview")
+	await _mouse_fitting(picker)
+	var fitted_yaw := picker.figure.rotation.y
+	var fitted_size: float = picker._camera.size
+	var changed := await _choose_slot(picker.slots["Headgear"], 2)
+	_check(changed
+		and is_equal_approx(picker.figure.rotation.y, fitted_yaw)
+		and is_equal_approx(picker._camera.size, fitted_size),
+		"Changing headgear preserves the mouse-adjusted view")
 	_check(await _choose_slot(picker.slots["Shields"], 4) and picker.slots["Two-handed"].selected == 0,
 		"Choosing a shield clears the two-handed axe")
 	await _check_swords_and_spears(picker, grip)
@@ -312,6 +464,8 @@ func _equipment() -> void:
 
 	root.size = Vector2i(320, 568)
 	await _frames()
+	_check(picker.get_global_rect().end.x <= root.size.x and picker.reset.is_visible_in_tree(),
+		"Resizing the fitting window to phone width keeps the controls on screen")
 	var slot: OptionButton = picker.slots["Headgear"]
 	var popup := slot.get_popup()
 	var openings := [0]
@@ -368,6 +522,55 @@ func _check_swords_and_spears(picker: EquipmentPreview, rig: String) -> void:
 				and picker.slots["One-handed"].selected == 0 and picker.slots["Shields"].selected == 0
 				and not picker.figure.has_node(rig + "Grip_L/Item"),
 			"The fitting window shows %s with the right two-handed pose and no off-hand item" % expected[0])
+
+
+func _mouse_fitting(picker: EquipmentPreview) -> void:
+	var portrait := picker._view.get_global_rect()
+	var start := portrait.get_center()
+	var across := start + Vector2(70, 0)
+	var outside := picker.turn_right.get_global_rect().get_center()
+	var yaw := picker.figure.rotation.y
+	var camera_size: float = picker._camera.size
+	var world_camera := _game.camera.transform
+	Inputs.mouse_button(root, start, MOUSE_BUTTON_LEFT, true)
+	_mouse_motion(across, across - start, MOUSE_BUTTON_MASK_LEFT)
+	_mouse_motion(outside, outside - across, MOUSE_BUTTON_MASK_LEFT)
+	Inputs.mouse_button(root, outside, MOUSE_BUTTON_LEFT, false)
+	await _frames()
+	var turned := picker.figure.rotation.y
+	_check(not is_equal_approx(turned, yaw), "Dragging the portrait rotates the fitted figure")
+	_mouse_motion(start, start - outside)
+	_check(is_equal_approx(picker.figure.rotation.y, turned), "Releasing the drag outside the portrait stops rotation")
+
+	Inputs.click(root, outside, MOUSE_BUTTON_WHEEL_UP)
+	_check(is_equal_approx(picker._camera.size, camera_size), "Scrolling outside the portrait leaves its framing alone")
+	Inputs.click(root, start, MOUSE_BUTTON_WHEEL_UP)
+	var close_size: float = picker._camera.size
+	_check(close_size < camera_size and _game.camera.transform.is_equal_approx(world_camera),
+		"Scrolling up over the portrait zooms in only the equipment camera")
+	Inputs.click(root, start, MOUSE_BUTTON_WHEEL_DOWN)
+	_check(picker._camera.size > close_size, "Scrolling down over the portrait zooms out")
+	Inputs.mouse_button(root, start, MOUSE_BUTTON_WHEEL_UP, true, 50.0)
+	Inputs.mouse_button(root, start, MOUSE_BUTTON_WHEEL_UP, false, 50.0)
+	var smallest_size: float = picker._camera.size
+	Inputs.click(root, start, MOUSE_BUTTON_WHEEL_UP)
+	_check(smallest_size > 0.0 and smallest_size < close_size
+		and is_equal_approx(picker._camera.size, smallest_size), "Zoom-in has a finite close limit")
+	Inputs.mouse_button(root, start, MOUSE_BUTTON_WHEEL_DOWN, true, 50.0)
+	Inputs.mouse_button(root, start, MOUSE_BUTTON_WHEEL_DOWN, false, 50.0)
+	_check(is_equal_approx(picker._camera.size, camera_size), "Zoom-out stops at the original full-figure framing")
+	Inputs.click(root, start, MOUSE_BUTTON_WHEEL_UP)
+	await _frames()
+
+
+func _mouse_motion(point: Vector2, delta: Vector2, buttons: MouseButtonMask = 0) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = point
+	event.global_position = point
+	event.relative = delta
+	event.screen_relative = delta
+	event.button_mask = buttons
+	root.push_input(event, true)
 
 
 func _all_default() -> bool:

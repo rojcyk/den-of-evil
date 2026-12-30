@@ -6,14 +6,20 @@
 
 [sub_resource type="Resource" id="Floor"]
 script = ExtResource("3_region")
-id = &"gallery"
-bounds = Rect2i(-41, -44, 83, 89)
-terrain_path = "res://game/world/asset_map.glb"
+id = &"street"
+bounds = Rect2i(-41, -105, 83, 36)
+terrain_path = "res://game/world/previews/house_street.glb"
+
+[sub_resource type="Resource" id="Rows"]
+script = ExtResource("3_region")
+id = &"house_rows"
+bounds = Rect2i(-41, -26, 83, 71)
+terrain_path = "res://game/world/previews/gallery_houses.glb"
 
 [resource]
 script = ExtResource("1_map")
 map_id = &"houses"
 shared_cues = ExtResource("2_cues")
 align_camera_to_grid = true
-regions = Array[ExtResource("3_region")]([SubResource("Floor")])
+regions = Array[ExtResource("3_region")]([SubResource("Floor"), SubResource("Rows")])
 spawn_id = &"scene"

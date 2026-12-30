@@ -99,7 +99,8 @@ func _preview(file: MapFile) -> void:
 	_preview_titles[file.map_id] = title
 	var actions := HBoxContainer.new()
 	line.add_child(actions)
-	_buttons[file.map_id] = _jump(actions, "Scene", file.map_id, &"")
+	if not file.preview_action.is_empty():
+		_buttons[file.map_id] = _jump(actions, file.preview_action, file.map_id, &"")
 	_row_buttons[file.map_id] = _jump(actions, "Rows", file.map_id, file.rows_entrance)
 
 
@@ -116,9 +117,10 @@ func _jump(parent: Control, title: String, id: StringName, entrance: StringName)
 
 
 func set_current(current: StringName) -> void:
+	for id in _preview_titles:
+		_preview_titles[id].theme_type_variation = &"AccentLabel" if id == current else &""
 	for id in _buttons:
 		if _preview_titles.has(id):
-			_preview_titles[id].theme_type_variation = &"AccentLabel" if id == current else &""
 			continue
 		var button := _buttons[id]
 		button.disabled = id == current

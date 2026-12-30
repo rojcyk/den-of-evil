@@ -52,6 +52,8 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
+mouse_default_cursor_shape = 10
+mouse_force_pass_scroll_events = false
 stretch = true
 
 [node name="Portrait" type="SubViewport" parent="Rows/Body/View"]
@@ -118,4 +120,5 @@ text = "Reset"
 layout_mode = 2
 theme_type_variation = &"SettingDetail"
 horizontal_alignment = 1
+clip_text = true
 text = "Preview only"

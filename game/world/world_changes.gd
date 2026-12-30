@@ -15,6 +15,22 @@ const GroundItem := preload("res://game/world/ground_item.gd")
 const Region := preload("res://game/world/map_region.gd")
 const Location := preload("res://game/world/world_location.gd")
 
+# Former forest solids by Z, including the rock at (6, 37). Old rows
+# translate intact, so only open ground in the grove can need a fallback.
+const V13_GROVE_SOLIDS := {
+	34: [-2, 5, 9, 16, 19, 25, 29],
+	35: [0, 6, 11, 13, 17, 22, 30],
+	36: [4, 7, 10, 20, 24, 27],
+	37: [-1, 6, 7, 12, 16, 23],
+	38: [5, 19, 24],
+	41: [9, 18, 25],
+	42: [-1, 6, 12, 17, 22, 27],
+	43: [8, 14, 23],
+	44: [-2, 5, 13, 19, 29],
+	45: [0, 8, 22, 27],
+	46: [4, 11, 18, 28],
+	47: [-1, 14, 20, 29],
+}
 const V4_GALLERY_DOORS := {&"house_door": Kind.EDGE_DOOR, &"door": Kind.STONE_DOOR}
 const RETIRED_SCOPES := [
 	[&"test_yard", &""], [&"toll_fork", &""],
@@ -153,6 +169,11 @@ func snapshot() -> Dictionary:
 
 # Validate saved positions against the entire former map, even for a local change.
 static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
+	if version == 13:
+		if map_id == &"houses":
+			return Rect2i(-41, -44, 83, 89)
+		if map_id == &"forest":
+			return Rect2i(-48, 33, 81, 16)
 	if version in [2, 3] and map_id == &"ashwick":
 		return Rect2i(-32, -32, 65, 65)
 	if version >= 4 and version <= 12:
@@ -164,10 +185,25 @@ static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 	return Rect2i()
 
 
+# Move the player and loose items with the two detached preview floors.
+# The other half of each old map keeps its original coordinates.
+static func updated_tile(version: int, map_id: StringName, tile: Vector2i) -> Vector2i:
+	if version == 13:
+		if map_id == &"houses" and tile.y < -26:
+			return tile + Vector2i(0, -44)
+		if map_id == &"forest" and tile.x < -4:
+			return tile + Vector2i(28, -68)
+	return tile
+
+
 # From version 5 onward, only move positions that were open in that layout.
 # Exclude the old briar and fence under the smithy, the thorn beneath the
 # grave's spoil pile and the byre table tiles that used to hold the hearth.
 static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
+	if version == 13 and map_id == &"forest":
+		return Rect2i(-4, 33, 37, 16).has_point(tile) and tile.x not in V13_GROVE_SOLIDS.get(tile.y, [])
+	if version == 13 and map_id == &"houses":
+		return tile.y == 16 and tile.x in [-6, -5, -1, 3, 7]
 	if version < 5 or version > 12:
 		return previous_bounds(version, map_id).has_point(tile)
 	# In v13 the longer enemy row occupies three more tiles.
@@ -256,6 +292,7 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 		var kinds := kinds_by_map[key[0]]
 		var records := {}
 		var loose := {}
+		var bounds := previous_bounds(prior_version, definition.map_id)
 		for id in maps[key]:
 			if id is Array:
 				var slots: Variant = maps[key][id]
@@ -263,7 +300,10 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 						or not slots is Array or slots.size() not in [1, GroundItem.BAG_SLOTS] \
 						or not Inventory.valid_slots(slots, slots.size()) or slots.count(null) == slots.size():
 					return "Invalid saved ground item on '%s'." % key[0]
-				var entry := GroundItem.Entry.new(id[0], id[1], slots.duplicate(true))
+				if bounds.has_area() and (id[0] != definition.surface_id or not bounds.has_point(id[1])):
+					return "Invalid drop on the previous map."
+				var tile := updated_tile(prior_version, definition.map_id, id[1])
+				var entry := GroundItem.Entry.new(id[0], tile, slots.duplicate(true))
 				loose[entry.address] = entry
 				continue
 			if prior_version == 4 and definition.map_id == &"asset_map" and id is StringName \
@@ -284,8 +324,7 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 		if not records.is_empty():
 			restored[address] = records
 		if not loose.is_empty():
-			var bounds := previous_bounds(prior_version, definition.map_id)
-			if not _valid_drops(definition, records, loose, bounds, prior_version):
+			if not _valid_drops(definition, records, loose, prior_version):
 				return "A saved ground item has no free floor on '%s'." % key[0]
 			if bounds.has_area() and not maps[key].has_all(loose.keys()):
 				migrated = true
@@ -351,7 +390,7 @@ static func _place_legacy_key(loose: Dictionary, item: StringName) -> bool:
 # Validate distant drops using only catalog metadata. The stone door replaces
 # its wall tile, so a permanently removed door makes that tile available.
 static func _valid_drops(definition: Definition, records: Dictionary, drops: Dictionary,
-		old_bounds: Rect2i, prior_version: int) -> bool:
+		prior_version: int) -> bool:
 	var coverage := Region.Index.new()
 	var blocked := {}
 	for region in definition.regions:
@@ -377,9 +416,7 @@ static func _valid_drops(definition: Definition, records: Dictionary, drops: Dic
 	for address in drops.keys():
 		var tile: Vector2i = address[1]
 		if address[0] == definition.surface_id:
-			if not coverage.has_point(tile) or (old_bounds.has_area() and not old_bounds.has_point(tile)):
-				return false
-			if blocked.has(tile) and not openings.has(tile):
+			if not coverage.has_point(tile) or (blocked.has(tile) and not openings.has(tile)):
 				if not can_relocate(prior_version, definition.map_id, tile) \
 						or not _move_drop(drops, address, coverage, blocked):
 					return false

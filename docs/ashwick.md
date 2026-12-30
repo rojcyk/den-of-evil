@@ -36,17 +36,27 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 121 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 136 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
 | West | Walk left from the starting aisle. The blacksmith, merchant and priest stand west of the doors. Five tiles north of them, the skeleton mage, archer, sword-and-shield warrior and two-handed mace wielder stand west of the grass. Four tiles farther north, the zombies progress from a freshly turned walker to a decayed walker with exposed ribs and a torso-only crawler. All ten characters are rigged and displayed in their rest poses. |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −18) just east of the cedar. Step beneath the roofs to check the cutaway. |
-| East | Walk right past the altar to see [15 body armor designs](#body-armor). The three rows face south. |
+| East | Walk right along the starting aisle. The [15 headgear designs](#headgear) are on the north side and the [15 body armor designs](#body-armor) are on the south side. All six rows face south. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
+
+### Headgear
+
+Walk east to (21, 0) for the front of the iron row. Walk north between the displays to compare the leather and cloth pieces. Each traveller wears the same tunic, trousers and boots. Orbit above the rows for the different crowns and brims, then look behind the models for worn folds, ties and neck guards.
+
+| Row | From west to east at X = 21, 25, 29, 33 and 37 |
+| --- | --- |
+| Cloth · Z = −12 | Ash Hood, Crooked Felt, Winding Linen, Reader’s Cap, Marsh Veil |
+| Leather · Z = −8 | Warren Cap, Roebuck Hat, Lamplighter Coif, Frostline Cap, Poacher Hood |
+| Iron · Z = −3 | Watch Cap, Gate Nasal, Riveted Coif, Dented Kettle, Warden’s Sallet |
 
 ### Body armor
 
@@ -82,7 +92,12 @@ The [full-body characters](../art/blender/characters/) share a 22-bone hierarchy
 
 The [traveller](../art/blender/characters/ashwick_traveller.blend) starts in a linen wrap. Keep the hidden clothing meshes in the GLB export. The [player figure](../game/characters/player_figure.gd) uses `set_garment_visible()` to show the fitted parts and hide what they cover. `Hood` includes the shoulder mantle. The other pieces are `Tunic`, `Belt` with its purse, `Trousers`, `Boots` and `Gloves` with wrist guards. Preserve both `Seated` and `Reclining` shape keys on every part and use them with the rig at rest.
 
-Edit each [body piece](../art/blender/characters/armor/) on the traveller’s rest rig. Export only the rig and one skinned mesh named `Armor` with both shape keys. Each [preview scene](../game/characters/armor/) inherits `preview.tscn` and sets `body_armor` to its GLB. The figure uses that mesh and its skin on the existing `Tunic` node so the arms and torso follow one skeleton. Place the preview facing north to turn the traveller’s −Z front toward the south.
+Fit each piece on the traveller’s rest rig. Export only the rig and one skinned mesh with both shape keys. Inherit the corresponding `preview.tscn` and assign the GLB to the listed property. The figure reuses the garment node and its skeleton, replacing just the mesh and skin. Place the preview facing north to turn the traveller’s −Z front toward the south.
+
+| Blender source | Mesh | Preview scene | Property | Garment |
+| --- | --- | --- | --- | --- |
+| [Headgear](../art/blender/characters/headgear/) | `Headgear` | [Headgear preview](../game/characters/headgear/preview.tscn) | `headgear` | `Hood`, with `BodyHair` hidden |
+| [Body armor](../art/blender/characters/armor/) | `Armor` | [Armor preview](../game/characters/armor/preview.tscn) | `body_armor` | `Tunic`, with `BodyTorso` hidden |
 
 For an L, set `roof_sections` to the hall and wing rectangles relative to the northwest corner of the entire roof. The village layout rotates both sections with the house. Each bedroom has three one-tile edge panels with `interior_wall` enabled and a door that swings into the hall. Roof coverage on both sides lets the panels lower when they stand between the camera and the player. Keep the two door IDs `byre_bedroom` and `spinney_bedroom` stable across edits.
 

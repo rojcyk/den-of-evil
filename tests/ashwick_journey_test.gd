@@ -24,6 +24,11 @@ const SKELETONS := [&"skeleton_mage", &"skeleton_archer", &"skeleton_sword_shiel
 const VILLAGERS := [&"blacksmith", &"merchant", &"priest"]
 const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
 
+const HEADGEAR_ROWS := [
+	[&"cloth_ash_hood", &"cloth_crooked_felt", &"cloth_winding_linen", &"cloth_readers_cap", &"cloth_marsh_veil"],
+	[&"leather_warren", &"leather_roebuck", &"leather_lamplighter", &"leather_frostline", &"leather_poacher"],
+	[&"iron_watch_cap", &"iron_gate_nasal", &"iron_riveted_coif", &"iron_dented_kettle", &"iron_wardens_sallet"],
+]
 const ARMOR_ROWS := [
 	[&"cloth_starless_vigil", &"cloth_cinder_cantor", &"cloth_ossuary_reader", &"cloth_fen_oracle", &"cloth_thorn_penitent"],
 	[&"leather_bellstrap", &"leather_yew", &"leather_oxblood", &"leather_shearling", &"leather_nightjar"],
@@ -480,7 +485,8 @@ func _check_gallery() -> void:
 	_check_gallery_inventory()
 	_check_gallery_cart()
 	_check_gallery_characters()
-	var armor_sample := _check_gallery_armor()
+	var headgear_sample := _check_gallery_gear(HEADGEAR_ROWS, "headgear", &"Hood", 11)
+	var armor_sample := _check_gallery_gear(ARMOR_ROWS, "armor", &"Tunic", 10)
 	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
 		and _game.yard.doors.size() == DOORS.size()
 		and _row([&"cellar_steps", &"cellar_exit"]) != null,
@@ -533,6 +539,7 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+	_check(headgear_sample and not headgear_sample.get_ref(), "Leaving the gallery releases the fitted headgear mesh")
 	_check(armor_sample and not armor_sample.get_ref(), "Leaving the gallery releases the fitted armor mesh")
 
 
@@ -561,34 +568,46 @@ func _check_gallery_characters() -> void:
 				"%s displays a static pose without an animation player" % id)
 
 
-func _check_gallery_armor() -> WeakRef:
+func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior_version: int) -> WeakRef:
 	var sample: WeakRef
 	var models := _scenery_models()
 	var previous: Placement
-	for row: Array in ARMOR_ROWS:
+	for row: Array in rows:
 		var last := _row(row)
 		_check(last and _space_between_models(row) and (not previous or last.tile.y - previous.tile.y >= 3),
-			"The %s row has five separate traveller displays with clear gaps" % String(row[0]).get_slice("_", 0))
+			"The %s %s row has five separate traveller displays with clear gaps" % [String(row[0]).get_slice("_", 0), folder])
 		previous = last
 		for id: StringName in row:
 			var placement := _game.yard.placements.get(id) as Placement
-			var path := "res://game/characters/armor/%s" % id
+			var path := "res://game/characters/%s/%s" % [folder, id]
 			var figure := models.get(path + ".tscn") as PlayerFigure
 			if not _check(placement and placement.kind == Placement.Kind.SCENERY
-					and placement.model_path == path + ".tscn" and figure and figure.body_armor
-					and figure.body_armor.resource_path == path + ".glb" and CharacterRig.is_skinned_humanoid(figure),
+					and placement.facing == Placement.Facing.NORTH and placement.model_path == path + ".tscn"
+					and figure and CharacterRig.is_skinned_humanoid(figure),
 					"%s has a separate player with one weighted humanoid rig" % id):
 				continue
-			var armor := figure.find_child("Tunic", true, false) as MeshInstance3D
-			var material := armor.get_active_material(0) as ShaderMaterial
-			sample = weakref(armor.mesh)
-			_check(armor.is_visible_in_tree() and armor.mesh.resource_path.begins_with(path + ".glb::")
-				and armor.find_blend_shape_by_name(&"Seated") >= 0 and armor.find_blend_shape_by_name(&"Reclining") >= 0
+			var source := figure.headgear if garment == &"Hood" else figure.body_armor
+			var gear := figure.find_child(garment, true, false) as MeshInstance3D
+			if not _check(source and source.resource_path == path + ".glb" and gear,
+					"%s supplies the expected fitted %s" % [id, garment]):
+				continue
+			var material := gear.get_active_material(0) as ShaderMaterial
+			sample = weakref(gear.mesh)
+			_check(gear.is_visible_in_tree() and gear.mesh.resource_path.begins_with(path + ".glb::")
+				and gear.find_blend_shape_by_name(&"Seated") >= 0 and gear.find_blend_shape_by_name(&"Reclining") >= 0
 				and material and material.shader in [MapGround.PAINT, MapGround.PAINT_DOUBLE]
-				and not figure.find_child("BodyTorso", true, false).visible
+				and figure.find_child("Tunic", true, false).visible and not figure.find_child("BodyTorso", true, false).visible
 				and figure.find_child("Trousers", true, false).visible and figure.find_child("Boots", true, false).visible
-				and Snapshot.WorldChanges.can_relocate(10, GALLERY, placement.tile),
-				"%s replaces the torso with its painted, poseable mesh on a migrated display tile" % id)
+				and Snapshot.WorldChanges.can_relocate(prior_version, GALLERY, placement.tile),
+				"%s replaces the %s with its painted, poseable mesh on a migrated display tile" % [id, garment])
+			if garment == &"Hood":
+				var hair := figure.find_child("BodyHair", true, false) as MeshInstance3D
+				var covered := not hair.visible
+				figure.set_garment_visible(garment, false)
+				var uncovered := hair.visible and not gear.visible
+				figure.set_garment_visible(garment, true)
+				_check(covered and uncovered and gear.visible and not hair.visible and not figure.body_armor,
+					"%s covers the hair only while worn with the standard tunic" % id)
 	return sample
 
 
@@ -1096,7 +1115,7 @@ func _check_legacy_saves() -> void:
 	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
 		"An obsolete destination in a new checkpoint does not invoke legacy migration")
 	_check_first_expansion_checkpoints(data.bag)
-	for version in [6, 7, 8, 9, 10]:
+	for version in [6, 7, 8, 9, 10, 11]:
 		_check_layout_checkpoints(data.bag, version)
 	await _unmount()
 	await _check_folder_warning(data)
@@ -1194,6 +1213,12 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 			[GALLERY, Vector2i(21, 3), 1, Vector2i(22, -18), "Asset Map cloth row"],
 			[GALLERY, Vector2i(29, 8), 1, Vector2i(-21, 20), "Asset Map leather row"],
 			[GALLERY, Vector2i(37, 12), 1, Vector2i(25, 20), "Asset Map iron row"],
+		]
+	elif version == 11:
+		cases = [
+			[GALLERY, Vector2i(21, -12), 1, Vector2i(21, 3), "cloth headgear row"],
+			[GALLERY, Vector2i(29, -8), 1, Vector2i(29, 8), "leather headgear row"],
+			[GALLERY, Vector2i(37, -3), 1, Vector2i(37, 12), "iron headgear row"],
 		]
 	var manager := _game.manager
 	for scenario: Array in cases:

@@ -19,7 +19,8 @@ const COVERS := {
 @export_flags_3d_render var render_layers := 1
 ## Visible garments when this scene is instantiated. An empty list leaves the linen wrap.
 @export var garments: Array[StringName] = []
-## Optional fitted replacement for the tunic on this instance.
+## Optional fitted replacements for the hood and tunic on this instance.
+@export var headgear: PackedScene
 @export var body_armor: PackedScene
 
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
@@ -36,21 +37,23 @@ func _notification(what: int) -> void:
 		part.layers = render_layers
 	for garment: StringName in COVERS:
 		set_garment_visible(garment, garment in garments)
+	if headgear:
+		_fit_garment(&"Hood", headgear, "Headgear")
 	if body_armor:
-		_fit_armor()
+		_fit_garment(&"Tunic", body_armor, "Armor")
 
 
-func _fit_armor() -> void:
-	# Keep one skeleton and the tunic's existing pose, paint and visibility rules.
-	var source := body_armor.instantiate()
-	var armor := source.find_child("Armor", true, false) as MeshInstance3D
-	if armor and armor.mesh and armor.skin and armor.find_blend_shape_by_name(&"Seated") >= 0 \
-			and armor.find_blend_shape_by_name(&"Reclining") >= 0:
-		var tunic := _parts[&"Tunic"]
-		tunic.mesh = armor.mesh
-		tunic.skin = armor.skin
+func _fit_garment(garment: StringName, scene: PackedScene, mesh_name: String) -> void:
+	# Keep one skeleton and the garment's existing pose, paint and visibility rules.
+	var source := scene.instantiate()
+	var fitted := source.find_child(mesh_name, true, false) as MeshInstance3D
+	if fitted and fitted.mesh and fitted.skin and fitted.find_blend_shape_by_name(&"Seated") >= 0 \
+			and fitted.find_blend_shape_by_name(&"Reclining") >= 0:
+		var part := _parts[garment]
+		part.mesh = fitted.mesh
+		part.skin = fitted.skin
 	else:
-		push_error("%s needs a skinned Armor mesh with Seated and Reclining poses." % body_armor.resource_path)
+		push_error("%s needs a skinned %s mesh with Seated and Reclining poses." % [scene.resource_path, mesh_name])
 	source.free()
 
 

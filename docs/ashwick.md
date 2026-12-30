@@ -36,17 +36,27 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 136 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 151 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
 | West | Walk left from the starting aisle. The blacksmith, merchant and priest stand west of the doors. Five tiles north of them, the skeleton mage, archer, sword-and-shield warrior and two-handed mace wielder stand west of the grass. Four tiles farther north, the zombies progress from a freshly turned walker to a decayed walker with exposed ribs and a torso-only crawler. All ten characters are rigged and displayed in their rest poses. |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −18) just east of the cedar. Step beneath the roofs to check the cutaway. |
-| East | Walk right along the starting aisle. The [15 headgear designs](#headgear) are on the north side and the [15 body armor designs](#body-armor) are on the south side. All six rows face south. |
+| East | Walk right along the starting aisle. The [headgear](#headgear) is on the north side and the [body armor](#body-armor) is on the south side. Continue north past the headgear to see the [pants](#pants) east of the proving tree. Each group has 15 designs in three rows facing south. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
+
+### Pants
+
+Head northeast to (26, −15) for the front of the iron row. Look north for the leather and cloth rows. Each traveller wears the same boots with no tunic or belt covering the waistband. Walk between the rows to see how the worn fabric, hide and salvaged plates sit over the knees and meet the boots.
+
+| Row | From west to east at X = 26, 29, 32, 35 and 38 |
+| --- | --- |
+| Cloth · Z = −24 | Archive Breeches, Fen Hose, Cantor’s Split Skirt, Vestry Trousers, Pilgrim’s Wrap |
+| Leather · Z = −20 | Switchback Breeches, Brushguard Chaps, Hindtrack Leggings, Trapper Slops, Crowstep Trousers |
+| Iron · Z = −16 | Watchman’s Kneeguards, Ditch Splints, Gatehouse Cuisses, Scrapyard Scales, Breach Tassets |
 
 ### Headgear
 
@@ -96,6 +106,7 @@ Fit each piece on the traveller’s rest rig. Export only the rig and one skinne
 
 | Blender source | Mesh | Preview scene | Property | Garment |
 | --- | --- | --- | --- | --- |
+| [Pants](../art/blender/characters/pants/) | `Pants` | [Pants preview](../game/characters/pants/preview.tscn) | `pants` | `Trousers`, with `BodyWrap` and `BodyLegs` hidden |
 | [Headgear](../art/blender/characters/headgear/) | `Headgear` | [Headgear preview](../game/characters/headgear/preview.tscn) | `headgear` | `Hood`, with `BodyHair` hidden |
 | [Body armor](../art/blender/characters/armor/) | `Armor` | [Armor preview](../game/characters/armor/preview.tscn) | `body_armor` | `Tunic`, with `BodyTorso` hidden |
 

@@ -19,9 +19,10 @@ const COVERS := {
 @export_flags_3d_render var render_layers := 1
 ## Visible garments when this scene is instantiated. An empty list leaves the linen wrap.
 @export var garments: Array[StringName] = []
-## Optional fitted replacements for the hood and tunic on this instance.
+## Optional fitted replacements for the selected garments on this instance.
 @export var headgear: PackedScene
 @export var body_armor: PackedScene
+@export var pants: PackedScene
 
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
 var _pose: StringName
@@ -41,6 +42,8 @@ func _notification(what: int) -> void:
 		_fit_garment(&"Hood", headgear, "Headgear")
 	if body_armor:
 		_fit_garment(&"Tunic", body_armor, "Armor")
+	if pants:
+		_fit_garment(&"Trousers", pants, "Pants")
 
 
 func _fit_garment(garment: StringName, scene: PackedScene, mesh_name: String) -> void:

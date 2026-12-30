@@ -6,15 +6,15 @@ Run `godot --path .` to start or resume. New games begin in [Ashwick](ashwick.md
 
 ### Choose a map
 
-Press **M** or select the folded map below the backpack. Click or tap **Ashwick** for the square or **[Asset Map](ashwick.md#asset-map)** for the display aisle. The current map is disabled. Close Maps without choosing to resume your route. Reach the [storage cellar](ashwick.md#storage-cellar) through the western cottage hatch.
+Press **M** or select the folded map below the backpack. Choose **Ashwick** for the square, **[Asset Map](ashwick.md#asset-map)** for the display aisle or **[Abandoned Crypt](ashwick.md#abandoned-crypt)** for the standalone model preview. The current map is disabled. Close Maps without choosing to resume your route. Reach the [storage cellar](ashwick.md#storage-cellar) through the western cottage hatch.
 
 Your bag travels with you. Each map remembers its drops, chest contents, doors and which candles and fireplaces are lit. Switching maps leaves the save folder unchanged. If a destination fails to load, the current map stays intact. [Save and Exit](settings-and-debug.md#save-and-exit) keeps your progress and location across restarts.
 
 ### Map previews
 
-To use an isolated save, run `godot --path . -- --map=asset_map`. Valid IDs are `ashwick`, `asset_map` and `ashwick_cellar`. Each ID selects a [separate save directory](architecture.md#checkpoint-storage-and-recovery). A fresh preview starts on that map. Launching the same preview again resumes its checkpoint, even if you saved on another map. The cellar preview uses the same return ladder.
+To use an isolated save, run `godot --path . -- --map=asset_map`. Valid IDs are `ashwick`, `asset_map`, `abandoned_crypt` and `ashwick_cellar`. Each ID selects a [separate save directory](architecture.md#checkpoint-storage-and-recovery). A fresh preview starts on that map. Launching the same preview again resumes its checkpoint, even if you saved on another map. The cellar preview uses the same return ladder.
 
-Run `godot --headless --script res://tests/run.gd -- ashwick_journey` to check the [live catalog, gallery, cellar and migration](../tests/ashwick_journey_test.gd).
+Run `godot --headless --script res://tests/run.gd -- ashwick_journey` to check the [live catalog, gallery, crypt, cellar and migration](../tests/ashwick_journey_test.gd).
 
 ## Historical test fixtures
 

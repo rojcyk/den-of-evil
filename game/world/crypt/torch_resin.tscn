@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/crypt/torch_resin.glb" id="1_sconce"]
+[ext_resource type="Script" path="res://game/world/village/firelight.gd" id="2_fire"]
+
+[node name="ResinTorch" instance=ExtResource("1_sconce")]
+script = ExtResource("2_fire")
+flame_height = 0.434
+
+[node name="Firelight" type="OmniLight3D" parent="."]
+position = Vector3(0, 2.043, 0.686)
+light_color = Color(1, 0.598, 0.256, 1)
+light_energy = 2.32
+light_specular = 0.0
+omni_range = 2.9
+omni_attenuation = 0.7

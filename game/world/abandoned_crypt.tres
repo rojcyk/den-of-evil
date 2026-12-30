@@ -1,0 +1,1319 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Resource" path="res://game/audio/ashwick/interaction_cues.tres" id="6_interactions"]
+[ext_resource type="Script" path="res://game/world/map_definition.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/world/map_placement.gd" id="2_prop"]
+[ext_resource type="Script" path="res://game/world/map_region.gd" id="3_region"]
+
+[sub_resource type="Resource" id="Ossuary"]
+script = ExtResource("3_region")
+id = &"ossuary"
+bounds = Rect2i(-12, -10, 25, 21)
+terrain_path = "res://game/world/crypt/ossuary_paving.glb"
+
+[sub_resource type="Resource" id="procession"]
+script = ExtResource("2_prop")
+id = &"procession"
+kind = 0
+tile = Vector2i(0, 6)
+
+[sub_resource type="Resource" id="vaults"]
+script = ExtResource("2_prop")
+id = &"vaults"
+kind = 12
+tile = Vector2i(-12, -10)
+size = Vector2i(25, 21)
+model_path = "res://game/world/crypt/vaults.tscn"
+
+[sub_resource type="Resource" id="iron_cell"]
+script = ExtResource("2_prop")
+id = &"iron_cell"
+kind = 10
+tile = Vector2i(-12, -10)
+size = Vector2i(2, 2)
+model_path = "res://game/world/crypt/corner_chains.glb"
+
+[sub_resource type="Resource" id="cistern"]
+script = ExtResource("2_prop")
+id = &"cistern"
+kind = 10
+tile = Vector2i(11, -10)
+facing = 3
+size = Vector2i(2, 2)
+model_path = "res://game/world/crypt/corner_spout.glb"
+
+[sub_resource type="Resource" id="keepers_turn"]
+script = ExtResource("2_prop")
+id = &"keepers_turn"
+kind = 10
+tile = Vector2i(-12, 10)
+facing = 1
+model_path = "res://game/world/crypt/corner_dressed.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="sodden_turn"]
+script = ExtResource("2_prop")
+id = &"sodden_turn"
+kind = 10
+tile = Vector2i(12, 10)
+facing = 0
+model_path = "res://game/world/crypt/corner_tide.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="broken_return"]
+script = ExtResource("2_prop")
+id = &"broken_return"
+kind = 10
+tile = Vector2i(-12, -2)
+facing = 1
+model_path = "res://game/world/crypt/corner_tee.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="sluice_return"]
+script = ExtResource("2_prop")
+id = &"sluice_return"
+kind = 10
+tile = Vector2i(12, -2)
+facing = 3
+model_path = "res://game/world/crypt/corner_tee.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="west_junction"]
+script = ExtResource("2_prop")
+id = &"west_junction"
+kind = 10
+tile = Vector2i(-5, -2)
+model_path = "res://game/world/crypt/corner_cross.glb"
+
+[sub_resource type="Resource" id="east_junction"]
+script = ExtResource("2_prop")
+id = &"east_junction"
+kind = 10
+tile = Vector2i(5, -2)
+model_path = "res://game/world/crypt/corner_tee.glb"
+
+[sub_resource type="Resource" id="west_end"]
+script = ExtResource("2_prop")
+id = &"west_end"
+kind = 10
+tile = Vector2i(-5, 10)
+facing = 0
+model_path = "res://game/world/crypt/corner_tee.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="east_end"]
+script = ExtResource("2_prop")
+id = &"east_end"
+kind = 10
+tile = Vector2i(5, 10)
+facing = 0
+model_path = "res://game/world/crypt/corner_tee.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="loculi_n10_n10"]
+script = ExtResource("2_prop")
+id = &"loculi_n10_n10"
+kind = 10
+tile = Vector2i(-10, -10)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_loculi.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="skulls_n7_n10"]
+script = ExtResource("2_prop")
+id = &"skulls_n7_n10"
+kind = 10
+tile = Vector2i(-7, -10)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_skulls.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="effigy_n4_n10"]
+script = ExtResource("2_prop")
+id = &"effigy_n4_n10"
+kind = 10
+tile = Vector2i(-4, -10)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_effigy.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="bells_n1_n10"]
+script = ExtResource("2_prop")
+id = &"bells_n1_n10"
+kind = 10
+tile = Vector2i(-1, -10)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_bells.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="effigy_2_n10"]
+script = ExtResource("2_prop")
+id = &"effigy_2_n10"
+kind = 10
+tile = Vector2i(2, -10)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_effigy.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="seals_5_n10"]
+script = ExtResource("2_prop")
+id = &"seals_5_n10"
+kind = 10
+tile = Vector2i(5, -10)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_seals.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="roots_8_n10"]
+script = ExtResource("2_prop")
+id = &"roots_8_n10"
+kind = 10
+tile = Vector2i(8, -10)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_roots.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="tide_n12_n8"]
+script = ExtResource("2_prop")
+id = &"tide_n12_n8"
+kind = 10
+tile = Vector2i(-12, -8)
+facing = 1
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_tide.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="seals_n12_n5"]
+script = ExtResource("2_prop")
+id = &"seals_n12_n5"
+kind = 10
+tile = Vector2i(-12, -5)
+facing = 1
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_seals.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="roots_12_n8"]
+script = ExtResource("2_prop")
+id = &"roots_12_n8"
+kind = 10
+tile = Vector2i(12, -8)
+facing = 3
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_roots.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="tide_12_n5"]
+script = ExtResource("2_prop")
+id = &"tide_12_n5"
+kind = 10
+tile = Vector2i(12, -5)
+facing = 3
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_tide.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="dressed_n12_n1"]
+script = ExtResource("2_prop")
+id = &"dressed_n12_n1"
+kind = 10
+tile = Vector2i(-12, -1)
+facing = 1
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="pilaster_n12_2"]
+script = ExtResource("2_prop")
+id = &"pilaster_n12_2"
+kind = 10
+tile = Vector2i(-12, 2)
+facing = 1
+model_path = "res://game/world/crypt/wall_pilaster.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="springer_n12_3"]
+script = ExtResource("2_prop")
+id = &"springer_n12_3"
+kind = 10
+tile = Vector2i(-12, 3)
+facing = 1
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_springer.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="short_n12_6"]
+script = ExtResource("2_prop")
+id = &"short_n12_6"
+kind = 10
+tile = Vector2i(-12, 6)
+facing = 1
+model_path = "res://game/world/crypt/wall_short.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="tide_n12_7"]
+script = ExtResource("2_prop")
+id = &"tide_n12_7"
+kind = 10
+tile = Vector2i(-12, 7)
+facing = 1
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_tide.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="roots_12_n1"]
+script = ExtResource("2_prop")
+id = &"roots_12_n1"
+kind = 10
+tile = Vector2i(12, -1)
+facing = 3
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_roots.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="tide_12_2"]
+script = ExtResource("2_prop")
+id = &"tide_12_2"
+kind = 10
+tile = Vector2i(12, 2)
+facing = 3
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_tide.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="pilaster_12_5"]
+script = ExtResource("2_prop")
+id = &"pilaster_12_5"
+kind = 10
+tile = Vector2i(12, 5)
+facing = 3
+model_path = "res://game/world/crypt/wall_pilaster.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="loculi_12_6"]
+script = ExtResource("2_prop")
+id = &"loculi_12_6"
+kind = 10
+tile = Vector2i(12, 6)
+facing = 3
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_loculi.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="short_12_9"]
+script = ExtResource("2_prop")
+id = &"short_12_9"
+kind = 10
+tile = Vector2i(12, 9)
+facing = 3
+model_path = "res://game/world/crypt/wall_short.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="dressed_n11_10"]
+script = ExtResource("2_prop")
+id = &"dressed_n11_10"
+kind = 10
+tile = Vector2i(-11, 10)
+facing = 0
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="seals_n8_10"]
+script = ExtResource("2_prop")
+id = &"seals_n8_10"
+kind = 10
+tile = Vector2i(-8, 10)
+facing = 0
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_seals.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="springer_n4_10"]
+script = ExtResource("2_prop")
+id = &"springer_n4_10"
+kind = 10
+tile = Vector2i(-4, 10)
+facing = 0
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_springer.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="bells_n1_10"]
+script = ExtResource("2_prop")
+id = &"bells_n1_10"
+kind = 10
+tile = Vector2i(-1, 10)
+facing = 0
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_bells.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="loculi_2_10"]
+script = ExtResource("2_prop")
+id = &"loculi_2_10"
+kind = 10
+tile = Vector2i(2, 10)
+facing = 0
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_loculi.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="roots_6_10"]
+script = ExtResource("2_prop")
+id = &"roots_6_10"
+kind = 10
+tile = Vector2i(6, 10)
+facing = 0
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_roots.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="tide_9_10"]
+script = ExtResource("2_prop")
+id = &"tide_9_10"
+kind = 10
+tile = Vector2i(9, 10)
+facing = 0
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_tide.glb"
+roof_id = &"vaults"
+
+[sub_resource type="Resource" id="dressed_n11_n2"]
+script = ExtResource("2_prop")
+id = &"dressed_n11_n2"
+kind = 10
+tile = Vector2i(-11, -2)
+facing = 0
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+
+[sub_resource type="Resource" id="west_arch"]
+script = ExtResource("2_prop")
+id = &"west_arch"
+kind = 11
+tile = Vector2i(-8, -2)
+model_path = "res://game/world/crypt/arch_round.glb"
+
+[sub_resource type="Resource" id="short_n7_n2"]
+script = ExtResource("2_prop")
+id = &"short_n7_n2"
+kind = 10
+tile = Vector2i(-7, -2)
+model_path = "res://game/world/crypt/wall_short.glb"
+
+[sub_resource type="Resource" id="chalk_n6_n2"]
+script = ExtResource("2_prop")
+id = &"chalk_n6_n2"
+kind = 10
+tile = Vector2i(-6, -2)
+model_path = "res://game/world/crypt/wall_chalk.glb"
+
+[sub_resource type="Resource" id="collapse_n5_n5"]
+script = ExtResource("2_prop")
+id = &"collapse_n5_n5"
+kind = 10
+tile = Vector2i(-5, -5)
+facing = 1
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_collapse.glb"
+
+[sub_resource type="Resource" id="short_6_n2"]
+script = ExtResource("2_prop")
+id = &"short_6_n2"
+kind = 10
+tile = Vector2i(6, -2)
+model_path = "res://game/world/crypt/wall_short.glb"
+
+[sub_resource type="Resource" id="short_7_n2"]
+script = ExtResource("2_prop")
+id = &"short_7_n2"
+kind = 10
+tile = Vector2i(7, -2)
+model_path = "res://game/world/crypt/wall_short.glb"
+
+[sub_resource type="Resource" id="east_arch"]
+script = ExtResource("2_prop")
+id = &"east_arch"
+kind = 11
+tile = Vector2i(8, -2)
+model_path = "res://game/world/crypt/arch_round.glb"
+
+[sub_resource type="Resource" id="dressed_9_n2"]
+script = ExtResource("2_prop")
+id = &"dressed_9_n2"
+kind = 10
+tile = Vector2i(9, -2)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+
+[sub_resource type="Resource" id="return_votive"]
+script = ExtResource("2_prop")
+id = &"return_votive"
+kind = 11
+tile = Vector2i(-9, -2)
+facing = 0
+model_path = "res://game/world/crypt/lamp_votive.tscn"
+
+[sub_resource type="Resource" id="return_wisp"]
+script = ExtResource("2_prop")
+id = &"return_wisp"
+kind = 11
+tile = Vector2i(9, -2)
+facing = 0
+model_path = "res://game/world/crypt/lamp_wisp.tscn"
+
+[sub_resource type="Resource" id="dressed_n4_n2"]
+script = ExtResource("2_prop")
+id = &"dressed_n4_n2"
+kind = 10
+tile = Vector2i(-4, -2)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+
+[sub_resource type="Resource" id="short_n1_n2"]
+script = ExtResource("2_prop")
+id = &"short_n1_n2"
+kind = 10
+tile = Vector2i(-1, -2)
+model_path = "res://game/world/crypt/wall_short.glb"
+
+[sub_resource type="Resource" id="toll_sill"]
+script = ExtResource("2_prop")
+id = &"toll_sill"
+kind = 1
+tile = Vector2i(0, -2)
+
+[sub_resource type="Resource" id="toll"]
+script = ExtResource("2_prop")
+id = &"toll"
+kind = 3
+tile = Vector2i(0, -2)
+model_path = "res://game/world/crypt/door_toll.glb"
+
+[sub_resource type="Resource" id="short_1_n2"]
+script = ExtResource("2_prop")
+id = &"short_1_n2"
+kind = 10
+tile = Vector2i(1, -2)
+model_path = "res://game/world/crypt/wall_short.glb"
+
+[sub_resource type="Resource" id="dressed_2_n2"]
+script = ExtResource("2_prop")
+id = &"dressed_2_n2"
+kind = 10
+tile = Vector2i(2, -2)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+
+[sub_resource type="Resource" id="left_flame"]
+script = ExtResource("2_prop")
+id = &"left_flame"
+kind = 11
+tile = Vector2i(-2, -2)
+model_path = "res://game/world/crypt/torch_resin.tscn"
+
+[sub_resource type="Resource" id="right_flame"]
+script = ExtResource("2_prop")
+id = &"right_flame"
+kind = 11
+tile = Vector2i(2, -2)
+model_path = "res://game/world/crypt/torch_resin.tscn"
+
+[sub_resource type="Resource" id="left_pall"]
+script = ExtResource("2_prop")
+id = &"left_pall"
+kind = 11
+tile = Vector2i(-3, -2)
+model_path = "res://game/world/crypt/pall_bell.glb"
+
+[sub_resource type="Resource" id="right_pall"]
+script = ExtResource("2_prop")
+id = &"right_pall"
+kind = 11
+tile = Vector2i(3, -2)
+model_path = "res://game/world/crypt/pall_bell.glb"
+
+[sub_resource type="Resource" id="dressed_n5_n1"]
+script = ExtResource("2_prop")
+id = &"dressed_n5_n1"
+kind = 10
+tile = Vector2i(-5, -1)
+facing = 3
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+
+[sub_resource type="Resource" id="pilaster_n5_2"]
+script = ExtResource("2_prop")
+id = &"pilaster_n5_2"
+kind = 10
+tile = Vector2i(-5, 2)
+facing = 1
+model_path = "res://game/world/crypt/wall_pilaster.glb"
+
+[sub_resource type="Resource" id="short_n5_3"]
+script = ExtResource("2_prop")
+id = &"short_n5_3"
+kind = 10
+tile = Vector2i(-5, 3)
+facing = 1
+model_path = "res://game/world/crypt/wall_short.glb"
+
+[sub_resource type="Resource" id="vestry_sill"]
+script = ExtResource("2_prop")
+id = &"vestry_sill"
+kind = 1
+tile = Vector2i(-5, 4)
+
+[sub_resource type="Resource" id="vestry"]
+script = ExtResource("2_prop")
+id = &"vestry"
+kind = 3
+tile = Vector2i(-5, 4)
+facing = 1
+model_path = "res://game/world/crypt/door_thorns.glb"
+
+[sub_resource type="Resource" id="chalk_n5_5"]
+script = ExtResource("2_prop")
+id = &"chalk_n5_5"
+kind = 10
+tile = Vector2i(-5, 5)
+facing = 1
+model_path = "res://game/world/crypt/wall_chalk.glb"
+
+[sub_resource type="Resource" id="dressed_n5_6"]
+script = ExtResource("2_prop")
+id = &"dressed_n5_6"
+kind = 10
+tile = Vector2i(-5, 6)
+facing = 1
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+
+[sub_resource type="Resource" id="short_n5_9"]
+script = ExtResource("2_prop")
+id = &"short_n5_9"
+kind = 10
+tile = Vector2i(-5, 9)
+facing = 1
+model_path = "res://game/world/crypt/wall_short.glb"
+
+[sub_resource type="Resource" id="dressed_5_n1"]
+script = ExtResource("2_prop")
+id = &"dressed_5_n1"
+kind = 10
+tile = Vector2i(5, -1)
+facing = 3
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+
+[sub_resource type="Resource" id="short_5_2"]
+script = ExtResource("2_prop")
+id = &"short_5_2"
+kind = 10
+tile = Vector2i(5, 2)
+facing = 3
+model_path = "res://game/world/crypt/wall_short.glb"
+
+[sub_resource type="Resource" id="short_5_3"]
+script = ExtResource("2_prop")
+id = &"short_5_3"
+kind = 10
+tile = Vector2i(5, 3)
+facing = 3
+model_path = "res://game/world/crypt/wall_short.glb"
+
+[sub_resource type="Resource" id="floodgate_sill"]
+script = ExtResource("2_prop")
+id = &"floodgate_sill"
+kind = 1
+tile = Vector2i(5, 4)
+
+[sub_resource type="Resource" id="floodgate"]
+script = ExtResource("2_prop")
+id = &"floodgate"
+kind = 3
+tile = Vector2i(5, 4)
+facing = 3
+model_path = "res://game/world/crypt/door_ossuary.glb"
+
+[sub_resource type="Resource" id="chalk_5_5"]
+script = ExtResource("2_prop")
+id = &"chalk_5_5"
+kind = 10
+tile = Vector2i(5, 5)
+facing = 3
+model_path = "res://game/world/crypt/wall_chalk.glb"
+
+[sub_resource type="Resource" id="dressed_5_6"]
+script = ExtResource("2_prop")
+id = &"dressed_5_6"
+kind = 10
+tile = Vector2i(5, 6)
+facing = 1
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/wall_dressed.glb"
+
+[sub_resource type="Resource" id="pilaster_5_9"]
+script = ExtResource("2_prop")
+id = &"pilaster_5_9"
+kind = 10
+tile = Vector2i(5, 9)
+facing = 1
+model_path = "res://game/world/crypt/wall_pilaster.glb"
+
+[sub_resource type="Resource" id="ailing_light"]
+script = ExtResource("2_prop")
+id = &"ailing_light"
+kind = 11
+tile = Vector2i(-5, 6)
+facing = 1
+model_path = "res://game/world/crypt/lamp_votive.tscn"
+
+[sub_resource type="Resource" id="washed_light"]
+script = ExtResource("2_prop")
+id = &"washed_light"
+kind = 11
+tile = Vector2i(5, 1)
+facing = 3
+model_path = "res://game/world/crypt/lamp_wisp.tscn"
+
+[sub_resource type="Resource" id="register_light"]
+script = ExtResource("2_prop")
+id = &"register_light"
+kind = 11
+tile = Vector2i(-5, 1)
+facing = 3
+model_path = "res://game/world/crypt/torch_resin.tscn"
+
+[sub_resource type="Resource" id="drowned_light"]
+script = ExtResource("2_prop")
+id = &"drowned_light"
+kind = 11
+tile = Vector2i(5, 6)
+facing = 1
+model_path = "res://game/world/crypt/lamp_wisp.tscn"
+
+[sub_resource type="Resource" id="spent"]
+script = ExtResource("2_prop")
+id = &"spent"
+kind = 11
+tile = Vector2i(-5, 8)
+facing = 3
+model_path = "res://game/world/crypt/lamp_dead.glb"
+
+[sub_resource type="Resource" id="paving_bell"]
+script = ExtResource("2_prop")
+id = &"paving_bell"
+kind = 11
+tile = Vector2i(-2, 1)
+size = Vector2i(5, 5)
+model_path = "res://game/world/crypt/toll_inlay.glb"
+
+[sub_resource type="Resource" id="left_guard"]
+script = ExtResource("2_prop")
+id = &"left_guard"
+kind = 10
+tile = Vector2i(-3, 0)
+model_path = "res://game/world/crypt/mourner_veiled.glb"
+
+[sub_resource type="Resource" id="right_guard"]
+script = ExtResource("2_prop")
+id = &"right_guard"
+kind = 10
+tile = Vector2i(3, 0)
+model_path = "res://game/world/crypt/mourner_veiled.glb"
+
+[sub_resource type="Resource" id="ash_vessel"]
+script = ExtResource("2_prop")
+id = &"ash_vessel"
+kind = 10
+tile = Vector2i(-4, 0)
+model_path = "res://game/world/crypt/urn_reliquary.glb"
+
+[sub_resource type="Resource" id="broken_vessel"]
+script = ExtResource("2_prop")
+id = &"broken_vessel"
+kind = 11
+tile = Vector2i(4, 0)
+model_path = "res://game/world/crypt/urn_shards.glb"
+
+[sub_resource type="Resource" id="ruined_column"]
+script = ExtResource("2_prop")
+id = &"ruined_column"
+kind = 10
+tile = Vector2i(3, 7)
+model_path = "res://game/world/crypt/pier_broken.glb"
+
+[sub_resource type="Resource" id="column"]
+script = ExtResource("2_prop")
+id = &"column"
+kind = 10
+tile = Vector2i(-3, 7)
+model_path = "res://game/world/crypt/pier_vault.glb"
+
+[sub_resource type="Resource" id="matron"]
+script = ExtResource("2_prop")
+id = &"matron"
+kind = 10
+tile = Vector2i(-3, 2)
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/tomb_effigy.glb"
+
+[sub_resource type="Resource" id="missing"]
+script = ExtResource("2_prop")
+id = &"missing"
+kind = 10
+tile = Vector2i(3, 2)
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/tomb_ajar.glb"
+
+[sub_resource type="Resource" id="stolen"]
+script = ExtResource("2_prop")
+id = &"stolen"
+kind = 11
+tile = Vector2i(4, 3)
+model_path = "res://game/world/crypt/bone_skulls.glb"
+
+[sub_resource type="Resource" id="narrow_bier"]
+script = ExtResource("2_prop")
+id = &"narrow_bier"
+kind = 10
+tile = Vector2i(-3, 8)
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/bier_shrouded.glb"
+
+[sub_resource type="Resource" id="last_burial"]
+script = ExtResource("2_prop")
+id = &"last_burial"
+kind = 10
+tile = Vector2i(2, 8)
+facing = 0
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/coffin_bound.glb"
+
+[sub_resource type="Resource" id="offering"]
+script = ExtResource("2_prop")
+id = &"offering"
+kind = 10
+tile = Vector2i(3, 9)
+model_path = "res://game/world/crypt/urn_clay.glb"
+
+[sub_resource type="Resource" id="ashes"]
+script = ExtResource("2_prop")
+id = &"ashes"
+kind = 11
+tile = Vector2i(-4, 8)
+facing = 1
+model_path = "res://game/world/crypt/bone_heap.glb"
+
+[sub_resource type="Resource" id="black_stone"]
+script = ExtResource("2_prop")
+id = &"black_stone"
+kind = 11
+tile = Vector2i(3, 7)
+facing = 1
+size = Vector2i(2, 3)
+model_path = "res://game/world/crypt/seepage.glb"
+
+[sub_resource type="Resource" id="death_knell"]
+script = ExtResource("2_prop")
+id = &"death_knell"
+kind = 10
+tile = Vector2i(-1, -9)
+size = Vector2i(3, 2)
+model_path = "res://game/world/crypt/funeral_bell.tscn"
+
+[sub_resource type="Resource" id="bell_west"]
+script = ExtResource("2_prop")
+id = &"bell_west"
+kind = 10
+tile = Vector2i(-4, -6)
+model_path = "res://game/world/crypt/pier_vault.glb"
+
+[sub_resource type="Resource" id="bell_east"]
+script = ExtResource("2_prop")
+id = &"bell_east"
+kind = 10
+tile = Vector2i(4, -6)
+model_path = "res://game/world/crypt/pier_vault.glb"
+
+[sub_resource type="Resource" id="crypt_keep"]
+script = ExtResource("2_prop")
+id = &"crypt_keep"
+kind = 10
+tile = Vector2i(-7, -9)
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/bone_ossuary.glb"
+
+[sub_resource type="Resource" id="skull_mound"]
+script = ExtResource("2_prop")
+id = &"skull_mound"
+kind = 11
+tile = Vector2i(-9, -9)
+model_path = "res://game/world/crypt/bone_heap.glb"
+
+[sub_resource type="Resource" id="dais"]
+script = ExtResource("2_prop")
+id = &"dais"
+kind = 10
+tile = Vector2i(-3, -8)
+model_path = "res://game/world/crypt/urn_reliquary.glb"
+
+[sub_resource type="Resource" id="dais_lid"]
+script = ExtResource("2_prop")
+id = &"dais_lid"
+kind = 10
+tile = Vector2i(3, -8)
+model_path = "res://game/world/crypt/urn_clay.glb"
+
+[sub_resource type="Resource" id="warden"]
+script = ExtResource("2_prop")
+id = &"warden"
+kind = 10
+tile = Vector2i(-3, -5)
+facing = 1
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/tomb_effigy.glb"
+
+[sub_resource type="Resource" id="desecrated"]
+script = ExtResource("2_prop")
+id = &"desecrated"
+kind = 10
+tile = Vector2i(2, -5)
+facing = 3
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/tomb_plundered.glb"
+
+[sub_resource type="Resource" id="old_casket"]
+script = ExtResource("2_prop")
+id = &"old_casket"
+kind = 10
+tile = Vector2i(-10, -7)
+facing = 1
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/coffin_broken.glb"
+
+[sub_resource type="Resource" id="mire_casket"]
+script = ExtResource("2_prop")
+id = &"mire_casket"
+kind = 10
+tile = Vector2i(7, -7)
+facing = 3
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/coffin_rotted.glb"
+
+[sub_resource type="Resource" id="chained"]
+script = ExtResource("2_prop")
+id = &"chained"
+kind = 11
+tile = Vector2i(-11, -8)
+model_path = "res://game/world/crypt/bone_skulls.glb"
+
+[sub_resource type="Resource" id="overflow"]
+script = ExtResource("2_prop")
+id = &"overflow"
+kind = 11
+tile = Vector2i(9, -8)
+facing = 3
+size = Vector2i(2, 3)
+model_path = "res://game/world/crypt/seepage.glb"
+
+[sub_resource type="Resource" id="drip"]
+script = ExtResource("2_prop")
+id = &"drip"
+kind = 11
+tile = Vector2i(6, -9)
+size = Vector2i(3, 2)
+model_path = "res://game/world/crypt/seepage.glb"
+
+[sub_resource type="Resource" id="step"]
+script = ExtResource("2_prop")
+id = &"step"
+kind = 11
+tile = Vector2i(-10, -8)
+facing = 3
+model_path = "res://game/world/crypt/scratch_drag.glb"
+
+[sub_resource type="Resource" id="dais_steps"]
+script = ExtResource("2_prop")
+id = &"dais_steps"
+kind = 11
+tile = Vector2i(3, -4)
+facing = 1
+model_path = "res://game/world/crypt/bone_heap.glb"
+
+[sub_resource type="Resource" id="cabinet"]
+script = ExtResource("2_prop")
+id = &"cabinet"
+kind = 10
+tile = Vector2i(-11, -1)
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/shelf_vigils.glb"
+
+[sub_resource type="Resource" id="ledger"]
+script = ExtResource("2_prop")
+id = &"ledger"
+kind = 10
+tile = Vector2i(-8, 1)
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/table_register.glb"
+
+[sub_resource type="Resource" id="reader"]
+script = ExtResource("2_prop")
+id = &"reader"
+kind = 14
+tile = Vector2i(-7, 2)
+facing = 0
+model_path = "res://game/world/crypt/chair_mourner.glb"
+
+[sub_resource type="Resource" id="second_chair"]
+script = ExtResource("2_prop")
+id = &"second_chair"
+kind = 14
+tile = Vector2i(-10, 2)
+facing = 1
+model_path = "res://game/world/crypt/chair_sexton.glb"
+
+[sub_resource type="Resource" id="pitch"]
+script = ExtResource("2_prop")
+id = &"pitch"
+kind = 10
+tile = Vector2i(-11, 1)
+model_path = "res://game/world/crypt/barrel_pitch.glb"
+
+[sub_resource type="Resource" id="cracked_cask"]
+script = ExtResource("2_prop")
+id = &"cracked_cask"
+kind = 10
+tile = Vector2i(-11, 2)
+model_path = "res://game/world/crypt/barrel_brine.glb"
+
+[sub_resource type="Resource" id="dropped_register"]
+script = ExtResource("2_prop")
+id = &"dropped_register"
+kind = 11
+tile = Vector2i(-9, 1)
+facing = 3
+model_path = "res://game/world/crypt/book_sealed.glb"
+
+[sub_resource type="Resource" id="last_entry"]
+script = ExtResource("2_prop")
+id = &"last_entry"
+kind = 11
+tile = Vector2i(-9, 2)
+model_path = "res://game/world/crypt/book_deaths.glb"
+
+[sub_resource type="Resource" id="wash"]
+script = ExtResource("2_prop")
+id = &"wash"
+kind = 10
+tile = Vector2i(-10, 6)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/table_washing.glb"
+
+[sub_resource type="Resource" id="waiting"]
+script = ExtResource("2_prop")
+id = &"waiting"
+kind = 10
+tile = Vector2i(-11, 5)
+facing = 1
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/bier_shrouded.glb"
+
+[sub_resource type="Resource" id="last_vigil"]
+script = ExtResource("2_prop")
+id = &"last_vigil"
+kind = 14
+tile = Vector2i(-7, 6)
+facing = 3
+model_path = "res://game/world/crypt/chair_sexton.glb"
+
+[sub_resource type="Resource" id="lower_stacks"]
+script = ExtResource("2_prop")
+id = &"lower_stacks"
+kind = 10
+tile = Vector2i(-8, 9)
+facing = 0
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/shelf_slumped.glb"
+
+[sub_resource type="Resource" id="shattered"]
+script = ExtResource("2_prop")
+id = &"shattered"
+kind = 11
+tile = Vector2i(-9, 9)
+model_path = "res://game/world/crypt/urn_shards.glb"
+
+[sub_resource type="Resource" id="soaked"]
+script = ExtResource("2_prop")
+id = &"soaked"
+kind = 10
+tile = Vector2i(-11, 9)
+model_path = "res://game/world/crypt/barrel_brine.glb"
+
+[sub_resource type="Resource" id="rotted_spines"]
+script = ExtResource("2_prop")
+id = &"rotted_spines"
+kind = 11
+tile = Vector2i(-8, 8)
+facing = 1
+model_path = "res://game/world/crypt/book_flooded.glb"
+
+[sub_resource type="Resource" id="flood"]
+script = ExtResource("2_prop")
+id = &"flood"
+kind = 11
+tile = Vector2i(-11, 7)
+size = Vector2i(3, 2)
+model_path = "res://game/world/crypt/seepage.glb"
+
+[sub_resource type="Resource" id="pillar"]
+script = ExtResource("2_prop")
+id = &"pillar"
+kind = 10
+tile = Vector2i(9, 2)
+model_path = "res://game/world/crypt/pier_broken.glb"
+
+[sub_resource type="Resource" id="witness"]
+script = ExtResource("2_prop")
+id = &"witness"
+kind = 10
+tile = Vector2i(10, -1)
+facing = 3
+model_path = "res://game/world/crypt/mourner_veiled.glb"
+
+[sub_resource type="Resource" id="opened"]
+script = ExtResource("2_prop")
+id = &"opened"
+kind = 10
+tile = Vector2i(7, 1)
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/tomb_plundered.glb"
+
+[sub_resource type="Resource" id="shallow"]
+script = ExtResource("2_prop")
+id = &"shallow"
+kind = 10
+tile = Vector2i(10, 1)
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/coffin_broken.glb"
+
+[sub_resource type="Resource" id="scrape"]
+script = ExtResource("2_prop")
+id = &"scrape"
+kind = 11
+tile = Vector2i(10, 3)
+model_path = "res://game/world/crypt/scratch_drag.glb"
+
+[sub_resource type="Resource" id="strewn"]
+script = ExtResource("2_prop")
+id = &"strewn"
+kind = 11
+tile = Vector2i(11, 3)
+model_path = "res://game/world/crypt/bone_heap.glb"
+
+[sub_resource type="Resource" id="raising"]
+script = ExtResource("2_prop")
+id = &"raising"
+kind = 10
+tile = Vector2i(8, 6)
+model_path = "res://game/world/crypt/grasp_slab.glb"
+
+[sub_resource type="Resource" id="dragged"]
+script = ExtResource("2_prop")
+id = &"dragged"
+kind = 11
+tile = Vector2i(8, 7)
+model_path = "res://game/world/crypt/scratch_drag.glb"
+
+[sub_resource type="Resource" id="dry_grave"]
+script = ExtResource("2_prop")
+id = &"dry_grave"
+kind = 10
+tile = Vector2i(10, 6)
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/tomb_ajar.glb"
+
+[sub_resource type="Resource" id="rotting"]
+script = ExtResource("2_prop")
+id = &"rotting"
+kind = 10
+tile = Vector2i(6, 7)
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/coffin_rotted.glb"
+
+[sub_resource type="Resource" id="flooded_ossuary"]
+script = ExtResource("2_prop")
+id = &"flooded_ossuary"
+kind = 10
+tile = Vector2i(9, 9)
+facing = 0
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/bone_ossuary.glb"
+
+[sub_resource type="Resource" id="seeping"]
+script = ExtResource("2_prop")
+id = &"seeping"
+kind = 11
+tile = Vector2i(9, 4)
+size = Vector2i(3, 2)
+model_path = "res://game/world/crypt/seepage.glb"
+
+[sub_resource type="Resource" id="muck"]
+script = ExtResource("2_prop")
+id = &"muck"
+kind = 11
+tile = Vector2i(7, 8)
+size = Vector2i(3, 2)
+model_path = "res://game/world/crypt/seepage.glb"
+
+[sub_resource type="Resource" id="cracked_bones"]
+script = ExtResource("2_prop")
+id = &"cracked_bones"
+kind = 11
+tile = Vector2i(10, 8)
+model_path = "res://game/world/crypt/bone_skulls.glb"
+
+[sub_resource type="Resource" id="last_watch"]
+script = ExtResource("2_prop")
+id = &"last_watch"
+kind = 11
+tile = Vector2i(-2, 5)
+model_path = "res://game/world/crypt/last_watch.tscn"
+
+[sub_resource type="Resource" id="ossuary_watch"]
+script = ExtResource("2_prop")
+id = &"ossuary_watch"
+kind = 11
+tile = Vector2i(-8, -8)
+facing = 3
+model_path = "res://game/world/crypt/last_watch.tscn"
+
+[sub_resource type="Resource" id="keepers_watch"]
+script = ExtResource("2_prop")
+id = &"keepers_watch"
+kind = 11
+tile = Vector2i(-9, 8)
+facing = 0
+model_path = "res://game/world/crypt/last_watch.tscn"
+
+[sub_resource type="Resource" id="grave_watch"]
+script = ExtResource("2_prop")
+id = &"grave_watch"
+kind = 11
+tile = Vector2i(7, 6)
+facing = 1
+model_path = "res://game/world/crypt/last_watch.tscn"
+
+[sub_resource type="Resource" id="arch_roots"]
+script = ExtResource("2_prop")
+id = &"arch_roots"
+kind = 11
+tile = Vector2i(9, -2)
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/hanging_roots.glb"
+
+[sub_resource type="Resource" id="riven_masonry"]
+script = ExtResource("2_prop")
+id = &"riven_masonry"
+kind = 11
+tile = Vector2i(-5, -1)
+facing = 1
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/hanging_roots.glb"
+
+[sub_resource type="Resource" id="root_curtain"]
+script = ExtResource("2_prop")
+id = &"root_curtain"
+kind = 11
+tile = Vector2i(5, 6)
+facing = 3
+size = Vector2i(1, 3)
+model_path = "res://game/world/crypt/hanging_roots.glb"
+
+[sub_resource type="Resource" id="gate_roots"]
+script = ExtResource("2_prop")
+id = &"gate_roots"
+kind = 11
+tile = Vector2i(-4, -2)
+facing = 0
+size = Vector2i(3, 1)
+model_path = "res://game/world/crypt/hanging_roots.glb"
+
+[sub_resource type="Resource" id="fallen_chips"]
+script = ExtResource("2_prop")
+id = &"fallen_chips"
+kind = 11
+tile = Vector2i(-4, 1)
+facing = 3
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/spalled_stone.glb"
+
+[sub_resource type="Resource" id="fallen_plinth"]
+script = ExtResource("2_prop")
+id = &"fallen_plinth"
+kind = 11
+tile = Vector2i(2, 6)
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/spalled_stone.glb"
+
+[sub_resource type="Resource" id="loose_chips"]
+script = ExtResource("2_prop")
+id = &"loose_chips"
+kind = 11
+tile = Vector2i(2, 1)
+facing = 3
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/spalled_stone.glb"
+
+[sub_resource type="Resource" id="cave_in"]
+script = ExtResource("2_prop")
+id = &"cave_in"
+kind = 11
+tile = Vector2i(-6, -6)
+facing = 0
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/spalled_stone.glb"
+
+[sub_resource type="Resource" id="cave_in_depth"]
+script = ExtResource("2_prop")
+id = &"cave_in_depth"
+kind = 11
+tile = Vector2i(-4, -4)
+facing = 1
+size = Vector2i(1, 2)
+model_path = "res://game/world/crypt/spalled_stone.glb"
+
+[sub_resource type="Resource" id="lost_stone"]
+script = ExtResource("2_prop")
+id = &"lost_stone"
+kind = 11
+tile = Vector2i(-10, -9)
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/spalled_stone.glb"
+
+[sub_resource type="Resource" id="detritus"]
+script = ExtResource("2_prop")
+id = &"detritus"
+kind = 11
+tile = Vector2i(9, -1)
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/spalled_stone.glb"
+
+[sub_resource type="Resource" id="pulp"]
+script = ExtResource("2_prop")
+id = &"pulp"
+kind = 11
+tile = Vector2i(-10, 9)
+size = Vector2i(2, 1)
+model_path = "res://game/world/crypt/spalled_stone.glb"
+
+[resource]
+script = ExtResource("1_map")
+map_id = &"abandoned_crypt"
+shared_cues = ExtResource("6_interactions")
+align_camera_to_grid = true
+regions = Array[ExtResource("3_region")]([SubResource("Ossuary")])
+spawn_id = &"procession"
+placements = Array[ExtResource("2_prop")]([SubResource("procession"), SubResource("vaults"), SubResource("iron_cell"), SubResource("cistern"), SubResource("keepers_turn"), SubResource("sodden_turn"), SubResource("broken_return"), SubResource("sluice_return"), SubResource("west_junction"), SubResource("east_junction"), SubResource("west_end"), SubResource("east_end"), SubResource("loculi_n10_n10"), SubResource("skulls_n7_n10"), SubResource("effigy_n4_n10"), SubResource("bells_n1_n10"), SubResource("effigy_2_n10"), SubResource("seals_5_n10"), SubResource("roots_8_n10"), SubResource("tide_n12_n8"), SubResource("seals_n12_n5"), SubResource("roots_12_n8"), SubResource("tide_12_n5"), SubResource("dressed_n12_n1"), SubResource("pilaster_n12_2"), SubResource("springer_n12_3"), SubResource("short_n12_6"), SubResource("tide_n12_7"), SubResource("roots_12_n1"), SubResource("tide_12_2"), SubResource("pilaster_12_5"), SubResource("loculi_12_6"), SubResource("short_12_9"), SubResource("dressed_n11_10"), SubResource("seals_n8_10"), SubResource("springer_n4_10"), SubResource("bells_n1_10"), SubResource("loculi_2_10"), SubResource("roots_6_10"), SubResource("tide_9_10"), SubResource("dressed_n11_n2"), SubResource("west_arch"), SubResource("short_n7_n2"), SubResource("chalk_n6_n2"), SubResource("collapse_n5_n5"), SubResource("short_6_n2"), SubResource("short_7_n2"), SubResource("east_arch"), SubResource("dressed_9_n2"), SubResource("return_votive"), SubResource("return_wisp"), SubResource("dressed_n4_n2"), SubResource("short_n1_n2"), SubResource("toll_sill"), SubResource("toll"), SubResource("short_1_n2"), SubResource("dressed_2_n2"), SubResource("left_flame"), SubResource("right_flame"), SubResource("left_pall"), SubResource("right_pall"), SubResource("dressed_n5_n1"), SubResource("pilaster_n5_2"), SubResource("short_n5_3"), SubResource("vestry_sill"), SubResource("vestry"), SubResource("chalk_n5_5"), SubResource("dressed_n5_6"), SubResource("short_n5_9"), SubResource("dressed_5_n1"), SubResource("short_5_2"), SubResource("short_5_3"), SubResource("floodgate_sill"), SubResource("floodgate"), SubResource("chalk_5_5"), SubResource("dressed_5_6"), SubResource("pilaster_5_9"), SubResource("ailing_light"), SubResource("washed_light"), SubResource("register_light"), SubResource("drowned_light"), SubResource("spent"), SubResource("paving_bell"), SubResource("left_guard"), SubResource("right_guard"), SubResource("ash_vessel"), SubResource("broken_vessel"), SubResource("ruined_column"), SubResource("column"), SubResource("matron"), SubResource("missing"), SubResource("stolen"), SubResource("narrow_bier"), SubResource("last_burial"), SubResource("offering"), SubResource("ashes"), SubResource("black_stone"), SubResource("death_knell"), SubResource("bell_west"), SubResource("bell_east"), SubResource("crypt_keep"), SubResource("skull_mound"), SubResource("dais"), SubResource("dais_lid"), SubResource("warden"), SubResource("desecrated"), SubResource("old_casket"), SubResource("mire_casket"), SubResource("chained"), SubResource("overflow"), SubResource("drip"), SubResource("step"), SubResource("dais_steps"), SubResource("cabinet"), SubResource("ledger"), SubResource("reader"), SubResource("second_chair"), SubResource("pitch"), SubResource("cracked_cask"), SubResource("dropped_register"), SubResource("last_entry"), SubResource("wash"), SubResource("waiting"), SubResource("last_vigil"), SubResource("lower_stacks"), SubResource("shattered"), SubResource("soaked"), SubResource("rotted_spines"), SubResource("flood"), SubResource("pillar"), SubResource("witness"), SubResource("opened"), SubResource("shallow"), SubResource("scrape"), SubResource("strewn"), SubResource("raising"), SubResource("dragged"), SubResource("dry_grave"), SubResource("rotting"), SubResource("flooded_ossuary"), SubResource("seeping"), SubResource("muck"), SubResource("cracked_bones"), SubResource("last_watch"), SubResource("ossuary_watch"), SubResource("keepers_watch"), SubResource("grave_watch"), SubResource("arch_roots"), SubResource("riven_masonry"), SubResource("root_curtain"), SubResource("gate_roots"), SubResource("fallen_chips"), SubResource("fallen_plinth"), SubResource("loose_chips"), SubResource("cave_in"), SubResource("cave_in_depth"), SubResource("lost_stone"), SubResource("detritus"), SubResource("pulp")])

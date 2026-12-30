@@ -36,15 +36,16 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 157 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 223 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
 | West | Walk left from the starting aisle. The blacksmith, merchant and priest stand west of the doors. Five tiles north of them, the skeleton mage, archer, sword-and-shield warrior and two-handed mace wielder stand west of the grass. Four tiles farther north, the zombies progress from a freshly turned walker to a decayed walker with exposed ribs and a torso-only crawler. All ten characters are rigged and displayed in their rest poses. |
-| East | Walk east along the starting aisle to (45, 0) for the [church basement kit](#church-basement-kit). Find the doors and torches immediately north, then the corners and longer walls. South of the aisle are the shelves, barrels, books, tables, chairs, tomb, short wall panels and vaulted ceiling. |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −18) just east of the cedar. Step beneath the roofs to check the cutaway. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
+| East | Walk east along the starting aisle to (45, 0) for the [church basement kit](#church-basement-kit). Find the doors and torches immediately north, then the corners and longer walls. South of the aisle are the shelves, barrels, books, tables, chairs, tomb, short wall panels and vaulted ceiling. |
+| Farther west | Cross into the [crypt display](#abandoned-crypt) at (−42, 0). The urns, bones and tombs line the aisle. Walk north to compare doorways, lights, corners and wall panels. The furniture, vault, mosaic and smaller details are to the south. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
 
@@ -61,6 +62,21 @@ Edit the [Blender models](../art/blender/world/undercroft/) and export them to t
 | Doorways | Leave one tile between plain wall ends. Pair a wall sill with a stone door on the same tile, or place the open arch as decoration without a sill. Leave both approaches clear. |
 | Wall fittings | Place torches and banners on the centre line of a full-height plain wall, facing into the room. Use the scene versions of lit torches and candles for their lights and flame motion. |
 | Tables | The trestle top sits 0.78 m above the floor. The reading and cellarer tables show how to place separate books, cups and candles on it. |
+
+## Abandoned Crypt
+
+Choose **M → Abandoned Crypt** or launch `godot --path . -- --map=abandoned_crypt` for an isolated preview. The [fixed layout](../game/world/abandoned_crypt.tres) opens in the processional hall. Follow the cracked mosaic north through the bronze door to the funeral bell. The west arch leads to the sexton’s records and washing table. The east arch leads into the flooded graves. Press **M** to leave.
+
+Edit the [Blender models](../art/blender/world/crypt/) and export them to the [Godot kit](../game/world/crypt/). Godot uses +Z for the front. Snap the centre of a model to the centre of its footprint, then rotate in quarter turns. Wall bodies are 0.56 m thick and their coping sits 3.2 m above the paving.
+
+| Model | Fit in tiles |
+| --- | --- |
+| Straight walls | Use 3 × 1 along X, with 1 × 1 short, chalk or pilaster panels to fill gaps. The collapsed section still blocks its footprint. |
+| Turns | Four 1 × 1 elbows connect +X and +Z. The chain and spout corners use 2 × 2 and meet the same runs on the north row and west column. The T joins ±X to +Z. The cross joins all four sides. |
+| Doorways | Leave one tile between plain wall ends. Pair a wall sill with a stone door on the same tile. For an open passage use the round arch as a decoration without a sill. Keep both approaches clear. |
+| Lamps and reliefs | Align wall fittings with the centre line of full-height plain masonry. Use the scenes for the lit torch, lamps, floor candles and funeral bell to include their moving flames and local lights. |
+| Tombs | Coffins, sarcophagi and the bier use 1 × 2, with the head toward −Z. The bell uses 3 × 2. |
+| Vaults | Each 5 × 7 bay spans X and runs along Z. The preview groups fifteen bays under a single cutaway roof. |
 
 ## Pixel finish
 

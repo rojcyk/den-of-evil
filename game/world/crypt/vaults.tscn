@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/crypt/vault_round.glb" id="1_vault"]
+
+[node name="CryptVaults" type="Node3D"]
+
+[node name="Bay1" parent="." instance=ExtResource("1_vault")]
+position = Vector3(-10, 0, -7)
+
+[node name="Bay2" parent="." instance=ExtResource("1_vault")]
+position = Vector3(-5, 0, -7)
+
+[node name="Bay3" parent="." instance=ExtResource("1_vault")]
+position = Vector3(0, 0, -7)
+
+[node name="Bay4" parent="." instance=ExtResource("1_vault")]
+position = Vector3(5, 0, -7)
+
+[node name="Bay5" parent="." instance=ExtResource("1_vault")]
+position = Vector3(10, 0, -7)
+
+[node name="Bay6" parent="." instance=ExtResource("1_vault")]
+position = Vector3(-10, 0, 0)
+
+[node name="Bay7" parent="." instance=ExtResource("1_vault")]
+position = Vector3(-5, 0, 0)
+
+[node name="Bay8" parent="." instance=ExtResource("1_vault")]
+position = Vector3(0, 0, 0)
+
+[node name="Bay9" parent="." instance=ExtResource("1_vault")]
+position = Vector3(5, 0, 0)
+
+[node name="Bay10" parent="." instance=ExtResource("1_vault")]
+position = Vector3(10, 0, 0)
+
+[node name="Bay11" parent="." instance=ExtResource("1_vault")]
+position = Vector3(-10, 0, 7)
+
+[node name="Bay12" parent="." instance=ExtResource("1_vault")]
+position = Vector3(-5, 0, 7)
+
+[node name="Bay13" parent="." instance=ExtResource("1_vault")]
+position = Vector3(0, 0, 7)
+
+[node name="Bay14" parent="." instance=ExtResource("1_vault")]
+position = Vector3(5, 0, 7)
+
+[node name="Bay15" parent="." instance=ExtResource("1_vault")]
+position = Vector3(10, 0, 7)

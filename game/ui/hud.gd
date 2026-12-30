@@ -2,6 +2,8 @@ extends CanvasLayer
 ## The HUD remains interactive while Settings or Maps pauses the world.
 
 const ActionMenu := preload("res://game/ui/action_menu.gd")
+const EquipmentPreview := preload("res://game/ui/equipment_preview.gd")
+const FITTING_WINDOW := preload("res://game/ui/equipment_preview.tscn")
 const GroundItemLabels := preload("res://game/ui/ground_item_labels.gd")
 const InventoryView := preload("res://game/ui/inventory_view.gd")
 const MapMenu := preload("res://game/ui/map_menu.gd")
@@ -46,11 +48,13 @@ const SAVE_HEIGHT := 340.0
 @onready var use_original_folder: Button = %UseOriginalFolder
 @onready var action_menu: ActionMenu = $ActionMenu
 @onready var action_hint: Label = $ActionHint
+@onready var fitting_prompt: Button = $FittingPrompt
 @onready var ground_labels: GroundItemLabels = $GroundItemLabels
 @onready var items: InventoryView = $Items
 
 var _preferences: Preferences
 var _last_fps := -1
+var equipment_preview: EquipmentPreview
 
 
 func _ready() -> void:
@@ -136,7 +140,7 @@ func refresh_status() -> void:
 	$Elevation.visible = not covered_by_items($Elevation)
 
 
-func covered_by_items(label: Label) -> bool:
+func covered_by_items(label: Control) -> bool:
 	for window: Panel in [items.bag, items.container]:
 		if window.is_visible_in_tree() and window.get_global_rect().intersects(label.get_global_rect()):
 			return true
@@ -147,8 +151,9 @@ func _set_open(open: bool) -> void:
 	if not open and $Settings/Rows/SaveStatus.visible:
 		gear.set_pressed_no_signal(true)
 		return
-	# Save and Exit can take over from Maps without an intervening resume.
+	# Save and Exit can take over from another dialog without resuming play.
 	if open:
+		close_equipment_preview(false)
 		map_menu.hide()
 		maps.set_pressed_no_signal(false)
 		gear.show()
@@ -161,11 +166,12 @@ func _set_open(open: bool) -> void:
 
 
 func _set_maps_open(open: bool) -> void:
-	if panel.visible or (open and get_tree().paused):
+	if panel.visible or (open and get_tree().paused and not equipment_preview):
 		maps.set_pressed_no_signal(false)
 		return
 	gear.visible = not open
 	if open:
+		close_equipment_preview(false)
 		map_menu.open()
 	else:
 		map_menu.hide()
@@ -176,12 +182,36 @@ func close_maps() -> void:
 	maps.button_pressed = false
 
 
+func open_equipment_preview(sun: DirectionalLight3D) -> void:
+	if get_tree().paused:
+		return
+	gear.hide()
+	_pause_world(true)
+	equipment_preview = FITTING_WINDOW.instantiate()
+	add_child(equipment_preview)
+	_bind_window(equipment_preview.header, "equipment_preview_position")
+	equipment_preview.close.pressed.connect(close_equipment_preview)
+	equipment_preview.open(_window_left, sun)
+
+
+func close_equipment_preview(resume := true) -> void:
+	if not equipment_preview:
+		return
+	equipment_preview.hide()
+	equipment_preview.queue_free()
+	equipment_preview = null
+	if resume:
+		gear.show()
+		_pause_world(false)
+
+
 func _pause_world(open: bool) -> void:
 	items.visible = not open
 	$SidebarScroll.visible = not open
 	if open:
 		action_menu.hide()
 		action_hint.hide()
+		fitting_prompt.hide()
 		modal_opened.emit()
 	# Keep the input barrier, but show graphics adjustments in the actual light.
 	var preview: bool = $Settings/Rows/Options.is_visible_in_tree()
@@ -259,6 +289,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif map_menu.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_maps()
+	elif equipment_preview and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_equipment_preview()
 	elif panel.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close_settings()
@@ -268,7 +301,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
-	if (is_instance_valid(panel) and panel.visible) or (is_instance_valid(map_menu) and map_menu.visible):
+	if (is_instance_valid(panel) and panel.visible) or (is_instance_valid(map_menu) and map_menu.visible) \
+			or is_instance_valid(equipment_preview):
 		get_tree().paused = false
 
 

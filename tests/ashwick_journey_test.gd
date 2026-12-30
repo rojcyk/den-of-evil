@@ -31,7 +31,8 @@ const BASEMENT := &"undercroft"
 const CRYPT := &"abandoned_crypt"
 const CRYPT_DOORS := [&"crypt_door_toll", &"crypt_door_thorns", &"crypt_door_ossuary"]
 const CAVE := &"dirty_cave"
-const PREVIEW_MAPS := [ASHWICK, GALLERY, BASEMENT, CRYPT, CAVE]
+const THEMED_PREVIEWS := [BASEMENT, CRYPT, CAVE, &"forest", &"houses", &"npcs", &"loot", &"equipment"]
+const MAP_CHOICES := [ASHWICK, GALLERY] + THEMED_PREVIEWS
 const CELLAR := &"ashwick_cellar"
 const CELLAR_LINK := &"cellar_steps"
 const TREES := [&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar"]
@@ -724,7 +725,7 @@ func _check_gallery_inventory(wing: StringName, folders: Array) -> void:
 				if source.get_extension() == "glb":
 					exports[source] = true
 	var terrain := {}
-	for map_id in PREVIEW_MAPS + [CELLAR]:
+	for map_id in MAP_CHOICES + [CELLAR]:
 		for region in Catalog.definition_for(map_id).regions:
 			terrain[region.terrain_path] = true
 			for surface in region.surfaces:
@@ -965,9 +966,12 @@ func _select_map(id: StringName) -> bool:
 	_tap_key(KEY_M)
 	await process_frame
 	var menu := _game.hud.map_menu
-	if not menu.visible or menu._buttons.size() != PREVIEW_MAPS.size() or not menu._buttons.has_all(PREVIEW_MAPS):
+	if not menu.visible or menu._buttons.size() != MAP_CHOICES.size() or not menu._buttons.has_all(MAP_CHOICES) \
+			or menu._row_buttons.size() != THEMED_PREVIEWS.size() or not menu._row_buttons.has_all(THEMED_PREVIEWS):
 		return false
 	var choice := menu._buttons[id] as Button
+	menu._scroll.ensure_control_visible(choice)
+	await process_frame
 	Inputs.click(root, choice.get_global_rect().get_center())
 	await process_frame
 	return not menu.visible and not paused

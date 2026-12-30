@@ -36,13 +36,14 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 303 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. All 442 display placements also appear in the [eight themed previews](world.md#map-previews). The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | North past the doors | The blacksmith, merchant and priest share the allied row at Z = −7. At Z = −11, the [seven skeletons](monsters.md#skeleton-variants) run from left to right in this order — unarmed, priest, mage, archer, sword-and-shield guard, mace warrior and knight. The fresh zombie, decayed walker and torso-only crawler follow. All thirteen models show their rigged rest poses. |
 | Farther north | Grass at Z = −15, bushes at Z = −19 and trees at Z = −24 each have their own row. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −24) just east of the cedar. The seven roofs, including the cellar ceiling, line up at Z = −34. Step beneath them to check the cutaway. |
+| North past the roofs | Enter the equipment wing at Z = −45. The mannequin stands ahead of nine rows of fitted gear, from headgear at Z = −56 to shields at Z = −80. Use the [Equipment scene](items-and-loot.md#equipment-preview) for the fitting anvil. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 | East | Walk east along the starting aisle to (45, 0) for the [church basement kit](#church-basement-kit). Find the doors and torches immediately north, then the corners and longer walls. South of the aisle are the shelves, barrels, books, tables, chairs, tomb, short wall panels and vaulted ceiling. |
 | Farther west | Cross into the [crypt display](#abandoned-crypt) at (−42, 0). The urns, bones and tombs line the aisle. Walk north to compare doorways, lights, corners and wall panels. The furniture, vault, mosaic and smaller details are to the south. |
@@ -52,7 +53,7 @@ In the first row south, try both beds and the chair, then put out and relight th
 
 ## Church basement kit
 
-Choose **M → Church Basement** or start a separate preview with `godot --path . -- --map=undercroft`. The [fixed example](../game/world/undercroft.tres) starts in the archive. Walk north through the oak door to the tomb, east through the grille to the bindery, then south through the wicket into the stores. The open arch leads back to the archive. Use **M** to leave.
+Choose **M → Previews → Church Basement → Scene** or start a separate preview with `godot --path . -- --map=undercroft`. The [fixed example](../game/world/undercroft.tres) starts in the archive. Walk north through the oak door to the tomb, east through the grille to the bindery, then south through the wicket into the stores. The open arch leads back to the archive. Use **M** to leave.
 
 Edit the [Blender models](../art/blender/world/undercroft/) and export them to the [Godot kit](../game/world/undercroft/). The walls stand 3.2 m high and 0.56 m thick. In Godot, the front faces +Z. Align the centre of the masonry with the tile centre, then rotate in quarter turns.
 
@@ -66,7 +67,7 @@ Edit the [Blender models](../art/blender/world/undercroft/) and export them to t
 
 ## Abandoned Crypt
 
-Choose **M → Abandoned Crypt** or launch `godot --path . -- --map=abandoned_crypt` for an isolated preview. The [fixed layout](../game/world/abandoned_crypt.tres) opens in the processional hall. Follow the cracked mosaic north through the bronze door to the funeral bell. The west arch leads to the sexton’s records and washing table. The east arch leads into the flooded graves. Press **M** to leave.
+Choose **M → Previews → Abandoned Crypt → Scene** or launch `godot --path . -- --map=abandoned_crypt` for an isolated preview. The [fixed layout](../game/world/abandoned_crypt.tres) opens in the processional hall. Follow the cracked mosaic north through the bronze door to the funeral bell. The west arch leads to the sexton’s records and washing table. The east arch leads into the flooded graves. Press **M** to leave.
 
 Edit the [Blender models](../art/blender/world/crypt/) and export them to the [Godot kit](../game/world/crypt/). Godot uses +Z for the front. Snap the centre of a model to the centre of its footprint, then rotate in quarter turns. Wall bodies are 0.56 m thick and their coping sits 3.2 m above the paving.
 
@@ -81,7 +82,7 @@ Edit the [Blender models](../art/blender/world/crypt/) and export them to the [G
 
 ## Dirty Cave
 
-Choose **M → Dirty Cave** or run `godot --path . -- --map=dirty_cave` for an isolated preview. The [hand-placed example](../game/world/dirty_cave.tres) is separate from Ashwick. Follow the tracks past the winch, squeeze through the broken bars into the camp and look for the crushed tunnel beyond the pay table. The other side of the pit leads to the flooded workings.
+Choose **M → Previews → Dirty Cave → Scene** or run `godot --path . -- --map=dirty_cave` for an isolated preview. The [hand-placed example](../game/world/dirty_cave.tres) is separate from Ashwick. Follow the tracks past the winch, squeeze through the broken bars into the camp and look for the crushed tunnel beyond the pay table. The other side of the pit leads to the flooded workings.
 
 The [Blender sources](../art/blender/world/cave) and [Godot models](../game/world/cave) share filenames. The 77 reusable models include four lit props. Place the scene files for `torch_pitch`, `lamp_miner`, `brazier` and `glowcap` to include their lights.
 
@@ -135,4 +136,8 @@ All maps use the [shared finish shader](../game/world/finish.gdshaderinc) and [b
 
 When adding, replacing or retiring a reusable world object, update the [Asset Map placements](../game/world/asset_map.tres) in the same change. Use the same models, [lights](graphics.md#local-lights) and interactions as the game. Keep terrain regions and test fixtures out. Group each family on one horizontal row with at least two clear tiles between samples, including overhanging branches and eaves. Extend the [floor bands](../art/blender/world/asset_map.blend) and re-export the floor if needed.
 
-Inspect the changed rows in **M → Asset Map**. Run `godot --headless --script res://tests/run.gd -- ashwick ashwick_journey furniture_hearth` from the repository root.
+The [gallery script](../game/world/previews/gallery.gd) shares the east, west and south wings with the three underground previews. It prefixes copied IDs with `row_` to keep door and fixture state separate from each assembled scene. The other previews draw from the [central rows](../game/world/previews/central_rows.gd). Edit the [shared cottage plan](../game/world/village/cottage_plan.gd) to change a house in both Ashwick and Houses.
+
+The [equipment catalog](../game/world/previews/equipment_catalog.gd) sets the order for the fitting window and [both equipment displays](../game/world/previews/equipment.gd). Keep each fitted garment scene beside its matching GLB. Edit the [north wing floor](../art/blender/world/previews/gallery_equipment.blend) in Blender if the rows outgrow it.
+
+Inspect the changed rows in **M → Asset Map** and the relevant preview. Run `godot --headless --script res://tests/run.gd -- previews ashwick ashwick_journey furniture_hearth` from the repository root.

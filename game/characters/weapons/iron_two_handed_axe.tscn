@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/characters/weapons/grip_two_handed.tscn" id="1_grip"]
+[ext_resource type="PackedScene" path="res://game/characters/weapons/iron_two_handed_axe.glb" id="2_item"]
+
+[node name="IronTwoHandedAxe" instance=ExtResource("1_grip")]
+
+[node name="Item" parent="Grip" instance=ExtResource("2_item")]

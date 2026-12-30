@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/characters/gloves/preview.tscn" id="1_preview"]
+[ext_resource type="PackedScene" path="res://game/characters/gloves/cloth_ink_gloves.glb" id="2_gloves"]
+
+[node name="ClothInkGloves" instance=ExtResource("1_preview")]
+gloves = ExtResource("2_gloves")

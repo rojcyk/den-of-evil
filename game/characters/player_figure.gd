@@ -17,18 +17,61 @@ const COVERS := {
 
 @export var paint: ShaderMaterial
 @export_flags_3d_render var render_layers := 1
+## Visible garments when this scene is instantiated. An empty list leaves the linen wrap.
+@export var garments: Array[StringName] = []
+## Optional fitted replacements for the selected garments on this instance.
+@export var headgear: PackedScene
+@export var body_armor: PackedScene
+@export var pants: PackedScene
+@export var gloves: PackedScene
+@export var boots: PackedScene
+@export var belt: PackedScene
 
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
 var _pose: StringName
 
 
-func _ready() -> void:
+func _notification(what: int) -> void:
+	# Regions can be painted and culled before their nodes enter the tree.
+	if what != NOTIFICATION_SCENE_INSTANTIATED:
+		return
 	for part: MeshInstance3D in $Model.find_children("*", "MeshInstance3D", true, false):
 		_parts[part.name] = part
 		part.material_override = paint
 		part.layers = render_layers
+	fit_garments()
+
+
+## Fit a newly instantiated traveller before applying its map materials.
+func fit_garments() -> void:
 	for garment: StringName in COVERS:
-		set_garment_visible(garment, false)
+		set_garment_visible(garment, garment in garments)
+	if headgear:
+		_fit_garment(&"Hood", headgear, "Headgear")
+	if body_armor:
+		_fit_garment(&"Tunic", body_armor, "Armor")
+	if pants:
+		_fit_garment(&"Trousers", pants, "Pants")
+	if gloves:
+		_fit_garment(&"Gloves", gloves, "Gloves")
+	if boots:
+		_fit_garment(&"Boots", boots, "Boots")
+	if belt:
+		_fit_garment(&"Belt", belt, "Belt")
+
+
+func _fit_garment(garment: StringName, scene: PackedScene, mesh_name: String) -> void:
+	# Keep one skeleton and the garment's existing pose, paint and visibility rules.
+	var source := scene.instantiate()
+	var fitted := source.find_child(mesh_name, true, false) as MeshInstance3D
+	if fitted and fitted.mesh and fitted.skin and fitted.find_blend_shape_by_name(&"Seated") >= 0 \
+			and fitted.find_blend_shape_by_name(&"Reclining") >= 0:
+		var part := _parts[garment]
+		part.mesh = fitted.mesh
+		part.skin = fitted.skin
+	else:
+		push_error("%s needs a skinned %s mesh with Seated and Reclining poses." % [scene.resource_path, mesh_name])
+	source.free()
 
 
 func set_garment_visible(garment: StringName, shown: bool) -> void:

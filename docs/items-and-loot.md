@@ -24,6 +24,14 @@ Check [attribute requirements](attributes.md#requirements) when equipping an ite
 
 In the [V1 dungeon](dungeon.md), the player weighs the value of loot against the supplies needed to go deeper. A [torch](dungeon.md#light-sources) reveals more ground but burns out sooner than a lantern. Preserve the remaining burn time of a partly used light through floor changes and [Save and Exit](dungeon.md#saving-a-descent).
 
+## Equipment preview
+
+Choose **M → Previews → Equipment → Scene**. Select the anvil between the mannequins or tap **Preview equipment**. The traveller approaches the anvil, then play pauses while you dress a separate figure. Choose **Rows** to compare all 113 designs in the world.
+
+Each slot has its own dropdown. Mix **Headgear**, **Body**, **Gloves**, **Belt**, **Pants** and **Boots** with a **One-handed** weapon and **Shield**. Choosing **Two-handed** clears both hand slots. Choosing a one-handed weapon or shield clears the two-handed weapon. Scroll the list on a short or narrow screen.
+
+Use **Turn left** and **Turn right** to check the fit. Changing one piece preserves the viewing angle. **Reset** restores the starting clothes and empty hands. Close with **×** or **Escape**. The selections disappear when you leave the window. They never enter your bag, affect your attributes or get saved. Equipping items in play remains future work.
+
 ## Inventory and chest contents
 
 Select the backpack at the top of the left menu to open **Inventory**. The starter bag has 20 slots in four columns and five rows. It starts empty. Open the [chest in the test yard](interactions.md#test-yard) to see both panels. Its eight slots start with a stack of 100 coins and a separate house key.

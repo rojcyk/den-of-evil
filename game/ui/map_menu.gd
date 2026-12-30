@@ -2,9 +2,10 @@ extends PanelContainer
 ## Only lightweight catalog IDs and names live in the HUD.
 
 const Catalog := preload("res://game/world/map_catalog.gd")
+const SettingsSlider := preload("res://game/ui/settings_slider.gd")
 const WindowHeader := preload("res://game/ui/window_header.gd")
 
-signal chosen(id: StringName)
+signal chosen(id: StringName, entrance: StringName)
 
 @onready var header: WindowHeader = $Rows/Header/Drag
 @onready var close: Button = $Rows/Header/Close
@@ -14,22 +15,35 @@ signal chosen(id: StringName)
 
 var left_edge: float
 var _buttons: Dictionary[StringName, Button] = {}
+var _row_buttons: Dictionary[StringName, Button] = {}
+var _preview_titles: Dictionary[StringName, Label] = {}
 
 
 func _ready() -> void:
+	_scroll.scroll_deadzone = SettingsSlider.SCROLL_DEADZONE
 	header.panel = self
 	header.dragged.connect(func(origin: Vector2) -> void: header.place(origin, left_edge))
 	get_viewport().size_changed.connect(_fit)
 	_error.minimum_size_changed.connect(_fit)
+	_choices.minimum_size_changed.connect(_fit)
 	visibility_changed.connect(_fit)
 
 
 func populate(catalog: Catalog) -> void:
 	var surfaces := catalog.surface_destinations()
-	if not surfaces.is_empty():
-		_section("Surface")
+	for previews in [false, true]:
+		var first := true
 		for id in surfaces:
-			_choice(id, surfaces[id])
+			var file := surfaces[id]
+			if file.rows_entrance.is_empty() == previews:
+				continue
+			if first:
+				_section("Previews" if previews else "Surface")
+				first = false
+			if previews:
+				_preview(file)
+			else:
+				_choice(id, file.title)
 	var first_dungeon := true
 	for id in catalog.dungeons:
 		var link := catalog.dungeons[id]
@@ -54,11 +68,12 @@ func _section(title: String) -> void:
 func _choice(id: StringName, title: String) -> void:
 	var button := Button.new()
 	button.name = id
+	button.mouse_filter = MOUSE_FILTER_PASS
 	button.theme_type_variation = &"MapChoice"
 	button.text = title
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size.y = 44
-	button.pressed.connect(chosen.emit.bind(id))
+	button.pressed.connect(chosen.emit.bind(id, &""))
 	_choices.add_child(button)
 	_buttons[id] = button
 	var status := Label.new()
@@ -71,8 +86,40 @@ func _choice(id: StringName, title: String) -> void:
 	button.add_child(status)
 
 
+func _preview(file: MapFile) -> void:
+	# Keep Scene and Rows together when they wrap beneath a long title.
+	var line := HFlowContainer.new()
+	line.name = file.map_id
+	_choices.add_child(line)
+	var title := Label.new()
+	title.text = file.title
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_child(title)
+	_preview_titles[file.map_id] = title
+	var actions := HBoxContainer.new()
+	line.add_child(actions)
+	_buttons[file.map_id] = _jump(actions, "Scene", file.map_id, &"")
+	_row_buttons[file.map_id] = _jump(actions, "Rows", file.map_id, file.rows_entrance)
+
+
+func _jump(parent: Control, title: String, id: StringName, entrance: StringName) -> Button:
+	var button := Button.new()
+	button.name = title
+	button.mouse_filter = MOUSE_FILTER_PASS
+	button.theme_type_variation = &"ToolbarButton"
+	button.text = title
+	button.custom_minimum_size = Vector2(70, 44)
+	button.pressed.connect(chosen.emit.bind(id, entrance))
+	parent.add_child(button)
+	return button
+
+
 func set_current(current: StringName) -> void:
 	for id in _buttons:
+		if _preview_titles.has(id):
+			_preview_titles[id].theme_type_variation = &"AccentLabel" if id == current else &""
+			continue
 		var button := _buttons[id]
 		button.disabled = id == current
 		var status: Label = button.get_node("Status")

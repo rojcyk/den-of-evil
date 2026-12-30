@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/world/previews/equipment.gd" id="1_map"]
+[ext_resource type="Resource" path="res://game/audio/ashwick/interaction_cues.tres" id="2_cues"]
+
+[resource]
+script = ExtResource("1_map")
+map_id = &"equipment"
+shared_cues = ExtResource("2_cues")
+align_camera_to_grid = true
+spawn_id = &"scene"

@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/characters/armor/preview.tscn" id="1_preview"]
+[ext_resource type="PackedScene" path="res://game/characters/armor/leather_bellstrap.glb" id="2_armor"]
+
+[node name="LeatherBellstrap" instance=ExtResource("1_preview")]
+body_armor = ExtResource("2_armor")

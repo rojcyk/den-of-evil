@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/characters/pants/preview.tscn" id="1_preview"]
+[ext_resource type="PackedScene" path="res://game/characters/pants/iron_watchmans_kneeguards.glb" id="2_pants"]
+
+[node name="IronWatchmansKneeguards" instance=ExtResource("1_preview")]
+pants = ExtResource("2_pants")

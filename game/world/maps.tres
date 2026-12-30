@@ -25,19 +25,57 @@ path = "res://game/world/asset_map.tres"
 script = ExtResource("2_file")
 map_id = &"undercroft"
 title = "Church Basement"
+rows_entrance = &"rows"
 path = "res://game/world/undercroft.tres"
 
 [sub_resource type="Resource" id="Map_abandoned_crypt"]
 script = ExtResource("2_file")
 map_id = &"abandoned_crypt"
 title = "Abandoned Crypt"
+rows_entrance = &"rows"
 path = "res://game/world/abandoned_crypt.tres"
 
 [sub_resource type="Resource" id="Map_dirty_cave"]
 script = ExtResource("2_file")
 map_id = &"dirty_cave"
 title = "Dirty Cave"
+rows_entrance = &"rows"
 path = "res://game/world/dirty_cave.tres"
+
+[sub_resource type="Resource" id="Map_forest"]
+script = ExtResource("2_file")
+map_id = &"forest"
+title = "Forest"
+rows_entrance = &"rows"
+path = "res://game/world/previews/forest.tres"
+
+[sub_resource type="Resource" id="Map_houses"]
+script = ExtResource("2_file")
+map_id = &"houses"
+title = "Houses"
+rows_entrance = &"rows"
+path = "res://game/world/previews/houses.tres"
+
+[sub_resource type="Resource" id="Map_npcs"]
+script = ExtResource("2_file")
+map_id = &"npcs"
+title = "NPCs"
+rows_entrance = &"rows"
+path = "res://game/world/previews/npcs.tres"
+
+[sub_resource type="Resource" id="Map_loot"]
+script = ExtResource("2_file")
+map_id = &"loot"
+title = "Loot"
+rows_entrance = &"rows"
+path = "res://game/world/previews/loot.tres"
+
+[sub_resource type="Resource" id="Map_equipment"]
+script = ExtResource("2_file")
+map_id = &"equipment"
+title = "Equipment"
+rows_entrance = &"rows"
+path = "res://game/world/previews/equipment.tres"
 
 [sub_resource type="Resource" id="Cellar"]
 script = ExtResource("3_link")
@@ -51,5 +89,5 @@ model_path = "res://game/world/village/cellar_steps.glb"
 [resource]
 script = ExtResource("1_catalog")
 default_id = &"ashwick"
-maps = Array[ExtResource("2_file")]([SubResource("Map_ashwick"), SubResource("Map_cellar"), SubResource("Map_assets"), SubResource("Map_undercroft"), SubResource("Map_abandoned_crypt"), SubResource("Map_dirty_cave")])
+maps = Array[ExtResource("2_file")]([SubResource("Map_ashwick"), SubResource("Map_cellar"), SubResource("Map_assets"), SubResource("Map_undercroft"), SubResource("Map_abandoned_crypt"), SubResource("Map_dirty_cave"), SubResource("Map_forest"), SubResource("Map_houses"), SubResource("Map_npcs"), SubResource("Map_loot"), SubResource("Map_equipment")])
 dungeons = Dictionary[StringName, ExtResource("3_link")]({&"cellar_steps": SubResource("Cellar")})

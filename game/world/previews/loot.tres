@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/world/previews/loot.gd" id="1_map"]
+[ext_resource type="Resource" path="res://game/audio/ashwick/interaction_cues.tres" id="2_cues"]
+[ext_resource type="Script" path="res://game/world/map_region.gd" id="3_region"]
+
+[sub_resource type="Resource" id="Floor"]
+script = ExtResource("3_region")
+id = &"flagstones"
+bounds = Rect2i(-10, -8, 21, 17)
+terrain_path = "res://game/world/undercroft/flagstones.glb"
+
+[resource]
+script = ExtResource("1_map")
+map_id = &"loot"
+shared_cues = ExtResource("2_cues")
+align_camera_to_grid = true
+regions = Array[ExtResource("3_region")]([SubResource("Floor")])
+spawn_id = &"scene"

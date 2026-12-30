@@ -36,15 +36,15 @@ func validation_error() -> String:
 	return ""
 
 
-func surface_destinations() -> Dictionary[StringName, String]:
-	var titles: Dictionary[StringName, String] = {}
+func surface_destinations() -> Dictionary[StringName, MapFileEntry]:
+	var destinations: Dictionary[StringName, MapFileEntry] = {}
 	for file in maps:
 		if file and not file.title.strip_edges().is_empty():
-			titles[file.map_id] = file.title
+			destinations[file.map_id] = file
 	for link in dungeons.values():
 		if link:
-			titles.erase(link.dungeon_map)
-	return titles
+			destinations.erase(link.dungeon_map)
+	return destinations
 
 
 func path_for(id: StringName) -> String:

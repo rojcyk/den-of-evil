@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/characters/player_figure.tscn" id="1_player"]
+
+[node name="GlovesPreview" instance=ExtResource("1_player")]
+paint = null
+render_layers = 1
+garments = Array[StringName]([&"Trousers", &"Boots", &"Gloves"])

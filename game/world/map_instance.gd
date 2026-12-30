@@ -19,6 +19,7 @@ const Link := preload("res://game/world/dungeon_link.gd")
 const Chest := preload("res://game/world/chest.gd")
 const ChestView := preload("res://game/world/chest_view.gd")
 const Furniture := preload("res://game/world/furniture.gd")
+const FittingStation := preload("res://game/world/previews/fitting_station.gd")
 const LightFixture := preload("res://game/world/light_fixture.gd")
 const LightFixtureView := preload("res://game/world/light_fixture_view.gd")
 const Door := preload("res://game/world/door.gd")
@@ -488,6 +489,8 @@ func _add_target(p: Placement) -> String:
 	elif p.is_furnishing():
 		if p.kind in Placement.LIGHT_KINDS:
 			target = LightFixture.new(p, walls, state == null)
+		elif p.kind == Kind.FITTING_STATION:
+			target = FittingStation.new(p, walls)
 		else:
 			target = Furniture.new(p, walls)
 		targets.append(target)

@@ -75,6 +75,7 @@ var _outline_slope := Vector2.ZERO
 func _ready() -> void:
 	hud.map_menu.populate(MapInstance.MAPS)
 	hud.map_menu.chosen.connect(_visit_map)
+	hud.fitting_prompt.pressed.connect(_use_fitting_station)
 	manager.map_changed.connect(_on_map_changed)
 	# Resume straight into the saved region. The default map may be far
 	# from the checkpoint and must never be materialized as a placeholder.
@@ -319,10 +320,10 @@ func _quit() -> void:
 	get_tree().quit()
 
 
-func _visit_map(id: StringName) -> void:
+func _visit_map(id: StringName, entrance: StringName) -> void:
 	if phase != Phase.PLAYING or not hud.map_menu.is_visible_in_tree() or hud.panel.visible:
 		return
-	var problem := manager.visit_map(id)
+	var problem := manager.visit_map(id, entrance)
 	if not problem.is_empty():
 		hud.map_menu.show_error(problem)
 	else:
@@ -331,6 +332,8 @@ func _visit_map(id: StringName) -> void:
 
 func _on_map_changed() -> void:
 	$Cues.stop_swings()
+	hud.close_equipment_preview()
+	hud.fitting_prompt.hide()
 	hud.map_menu.set_current(yard.destination_id())
 	camera.set_grid_alignment(yard.definition.align_camera_to_grid)
 	$WorldPointer.cancel()
@@ -531,6 +534,8 @@ func _show_result(target: Interactable, action: StringName, result: Interactable
 		_play_interaction(target, action)
 		if target is GroundItem and action == &"Take":
 			hud.items.show_pickup()
+		if target is MapInstance.FittingStation:
+			hud.open_equipment_preview(ground.get_node_or_null("Sunlight") as DirectionalLight3D)
 	elif result.refusal:
 		if result.refusal == &"InventoryFull":
 			hud.items.clear_pickup()
@@ -648,9 +653,36 @@ func _update_grid(selection: WorldPick) -> void:
 	grid.set_shader_parameter("destination", Vector2(walk.destination))
 
 
+func _use_fitting_station() -> void:
+	var station := yard.targets_by_id.get(&"fitting_station") as MapInstance.FittingStation
+	if station and hud.fitting_prompt.visible and not get_tree().paused:
+		_interact(station, station.primary_action(), world.surface.at(station.tile))
+
+
+func _show_fitting_prompt(station: MapInstance.FittingStation) -> bool:
+	if station.center.distance_squared_to(walk.position) > 16.0 or _covered(station):
+		return false
+	var point := Vector3(station.center.x, ground.height_at(station.center), station.center.y)
+	if not camera.is_position_in_frustum(point):
+		return false
+	var button := hud.fitting_prompt
+	var anchor := camera.unproject_position(point + Vector3.UP * 0.94)
+	var bounds := get_viewport().get_visible_rect().grow(-6).grow_side(SIDE_LEFT, -hud.items.layout.left_edge)
+	button.position = (anchor - Vector2(button.size.x / 2.0, button.size.y + 4)).clamp(
+		bounds.position, bounds.end - button.size)
+	button.visible = not hud.covered_by_items(button) and not hud.items.detail_overlaps(button.get_global_rect())
+	return button.visible
+
+
 func _update_hint(selection: WorldPick) -> void:
 	var label := hud.action_hint
 	var target: Interactable = selection.primary if selection else null
+	if _notice.is_empty() and not hud.action_menu.visible and (not target or target is MapInstance.FittingStation):
+		var station := yard.targets_by_id.get(&"fitting_station") as MapInstance.FittingStation
+		if station and _show_fitting_prompt(station):
+			label.hide()
+			return
+	hud.fitting_prompt.hide()
 	if _notice.is_empty() and (not target or hud.action_menu.visible
 			or (target is GroundItem and hud.ground_labels.visible)):
 		label.hide()

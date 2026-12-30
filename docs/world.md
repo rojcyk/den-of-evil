@@ -8,15 +8,28 @@ Run `godot --path .` to start or resume. New games begin in [Ashwick](ashwick.md
 
 ### Choose a map
 
-Press **M** or select the folded map below the backpack. Choose **Ashwick** for the square or **[Asset Map](ashwick.md#asset-map)** for the display aisle. The standalone examples are **[Church Basement](ashwick.md#church-basement-kit)**, **[Abandoned Crypt](ashwick.md#abandoned-crypt)** and **[Dirty Cave](ashwick.md#dirty-cave)**. The current map is disabled. Close Maps without choosing to resume your route. Reach the [storage cellar](ashwick.md#storage-cellar) through the western cottage hatch.
+Press **M** or select the folded map below the backpack. Choose **Ashwick** for the square, **[Asset Map](ashwick.md#asset-map)** for the complete gallery or a [preview](#map-previews) for one theme. Close Maps without choosing to resume your route. Reach the [storage cellar](ashwick.md#storage-cellar) through the western cottage hatch.
 
 Your bag travels with you. Each map remembers its drops, chest contents, doors and which candles and fireplaces are lit. Switching maps leaves the save folder unchanged. If a destination fails to load, the current map stays intact. [Save and Exit](settings-and-debug.md#save-and-exit) keeps your progress and location across restarts.
 
 ### Map previews
 
-To use an isolated save, run `godot --path . -- --map=asset_map`. Valid IDs are `ashwick`, `asset_map`, `undercroft`, `abandoned_crypt`, `dirty_cave` and `ashwick_cellar`. Each ID selects a [separate save directory](architecture.md#checkpoint-storage-and-recovery). A fresh preview starts on that map. Launching the same preview again resumes its checkpoint, even if you saved on another map. The cellar preview uses the same return ladder.
+In **M → Previews**, choose **Scene** beside a theme to see its assets together or **Rows** to compare individual pieces by type. Both buttons stay available on the current preview, so you can jump back after walking away or loading a save. Use Maps to switch between the separate rooms and rows in the three underground examples.
 
-Run `godot --headless --script res://tests/run.gd -- ashwick_journey` to check the [live catalog, gallery, standalone examples, cellar and migration](../tests/ashwick_journey_test.gd).
+| Theme | Scene and comparison rows | Launch ID |
+| --- | --- | --- |
+| [Church Basement](ashwick.md#church-basement-kit) | Archive and stores, masonry, doors, lights and furnishings | `undercroft` |
+| [Abandoned Crypt](ashwick.md#abandoned-crypt) | Processional hall, burial vaults, tombs and fittings | `abandoned_crypt` |
+| [Dirty Cave](ashwick.md#dirty-cave) | Mine camp, rock faces, crossings and mining gear | `dirty_cave` |
+| Forest | A woodland crossing and a rock by the trail. Walk west for seven tree variants, four bushes, eight grasses and rushes, and the rock. | `forest` |
+| Houses | Five furnished Ashwick homes face the street. Compare roofs, doors, furnishings, outdoor pieces and wall panels in front of them. The cottage hatch is a display piece. | `houses` |
+| NPCs | The villagers face the undead. Compare three allies, seven skeletons and three zombies in separate rows. The figures hold their poses without fighting. | `npcs` |
+| Loot | Spilled cargo by a cart and two rows of floor models. You can walk over the keys, rope, bag and coins without collecting them. | `loot` |
+| [Equipment](items-and-loot.md#equipment-preview) | A fitting anvil between mannequins and nine rows of worn or held gear | `equipment` |
+
+For an isolated save, run `godot --path . -- --map=forest`. Substitute any launch ID above, `ashwick`, `asset_map` or `ashwick_cellar`. Each ID selects a [separate save directory](architecture.md#checkpoint-storage-and-recovery). A fresh preview starts on that map. Launching it again resumes its checkpoint, even if you saved on another map. The cellar preview uses the same return ladder.
+
+Run `godot --headless --script res://tests/run.gd -- previews ashwick_journey` to check [preview travel, coverage and fitting](../tests/previews_test.gd) alongside the [gallery, cellar and save migrations](../tests/ashwick_journey_test.gd).
 
 ## Historical test fixtures
 

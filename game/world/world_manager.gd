@@ -99,10 +99,14 @@ func start() -> String:
 
 
 ## Travel from Maps. A dungeon can only be chosen by its permanent stair link.
-func visit_map(id: StringName) -> String:
+func visit_map(id: StringName, entrance: StringName = &"") -> String:
 	if _busy or not active_map or not session.actor or not is_inside_tree():
 		return "Travel is unavailable. Try again in a moment."
-	if active_map.destination_id() == id:
+	var surface: MapFile = MapInstance.MAPS.surface_destinations().get(id)
+	if not entrance.is_empty() and (not surface or entrance != surface.rows_entrance):
+		return "Choose an available entrance."
+	# A preview can jump back to either end, even after walking away or restoring.
+	if active_map.destination_id() == id and (not surface or surface.rows_entrance.is_empty()):
 		return "You are already here."
 	var problem := active_map.departure_error(session.actor.location, session.items.bag)
 	if not problem.is_empty():
@@ -110,8 +114,8 @@ func visit_map(id: StringName) -> String:
 	var link := MapInstance.MAPS.dungeons.get(id) as MapInstance.Link
 	if link and link.listed:
 		problem = _replace_map(link.dungeon_map, &"", id)
-	elif MapInstance.MAPS.surface_destinations().has(id):
-		problem = replace_map(id)
+	elif surface:
+		problem = replace_map(id, entrance)
 	else:
 		return "Choose an available destination."
 	if not problem.is_empty():

@@ -66,6 +66,13 @@ mouse_filter = 2
 theme_type_variation = &"StatusLabel"
 text = "Elevation +0.00"
 
+[node name="FittingPrompt" type="Button" parent="."]
+visible = false
+custom_minimum_size = Vector2(178, 44)
+focus_mode = 0
+theme_type_variation = &"ToolbarButton"
+text = "Preview equipment"
+
 [node name="Items" parent="." instance=ExtResource("4_items")]
 
 [node name="ActionHint" type="Label" parent="."]

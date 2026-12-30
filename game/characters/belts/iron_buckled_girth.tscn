@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/characters/belts/preview.tscn" id="1_preview"]
+[ext_resource type="PackedScene" path="res://game/characters/belts/iron_buckled_girth.glb" id="2_belt"]
+
+[node name="IronBuckledGirth" instance=ExtResource("1_preview")]
+belt = ExtResource("2_belt")

@@ -6,6 +6,7 @@ extends Resource
 enum Kind {
 	ENTRANCE, WALL, HOUSE, STONE_DOOR, EDGE_DOOR, CHEST, PILLAR, ROCK, GROUND_ITEM, STAIRS,
 	SCENERY, DECORATION, ROOF, EDGE_WALL, CHAIR, BED, HEARTH, CANDLE_TABLE, ALTAR,
+	FITTING_STATION,
 }
 enum Facing { NORTH, EAST, SOUTH, WEST }
 const Items := preload("res://game/items/catalog.gd")
@@ -57,7 +58,7 @@ func is_prop() -> bool:
 
 
 func is_furnishing() -> bool:
-	return kind in [Kind.CHAIR, Kind.BED] or kind in LIGHT_KINDS
+	return kind in [Kind.CHAIR, Kind.BED, Kind.FITTING_STATION] or kind in LIGHT_KINDS
 
 
 func footprint() -> Rect2i:

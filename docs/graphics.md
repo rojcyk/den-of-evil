@@ -104,6 +104,8 @@ Export [vault_west.blend](../art/blender/tests/fixtures/vault_west.blend) and [v
 
 The [shared fade](../game/world/horizon.gdshaderinc) uses horizontal distance from the interpolated player position. Terrain, grid lines, the route and painted props keep their colors through 22 tiles and blend into the environment background by 29 tiles. The boundary stays fixed during orbit, tilt and zoom. At and beyond 29 tiles the shaders discard fragments and world picking rejects hits. The [streaming margins](architecture.md#world-streaming) start loading the next region before it enters view.
 
+[MapGround](../game/world/map_ground.gd) skips drawing fixed scenery when the nearest edge of its mesh bounds is more than 30 tiles from the player's rounded position. The extra tile covers rounding, and the bounds include the margin for wind. The check runs on attachment and when the player crosses a tile boundary. Only meshes painted entirely with the shared fade qualify. Keep moving models, overlays and custom materials out of this optimization. Restoring a mesh's render layers leaves its authored visibility, lights, sound and collision intact.
+
 The terrain, [painted props](../game/world/paint.gdshaderinc) and route blend directly into the background color. Custom materials need a separate fade check. In the yard fixture, look west from (68, 9) and walk east past (69, 9) at maximum zoom out and a low camera angle. Check that the yard fades before its scenery leaves memory.
 
 ## Optional enhanced graphics
@@ -114,13 +116,19 @@ The [Graphics plugin](../game/graphics/graphics.gd) applies [live settings](sett
 
 The Graphics tab selects one mode for the active viewport. **Off** is the default. **MSAA 2×** and **MSAA 4×** use `msaa_3d` to smooth polygon edges. The higher sample count costs more memory and bandwidth. **SMAA** uses `screen_space_aa` to smooth edges in the rendered image, which can soften fine pixel detail. The plugin restores the previous viewport settings when it leaves the scene.
 
+### Cel shading
+
+In **Settings → Graphics → Art style**, turn on **Cel shading** and look at the traveller beside the well. The [paint shader](../game/world/paint.gdshaderinc) groups the surfaces of the traveller, scenery and drops into three tones. Their orientation relative to a fixed daylight direction determines the tone, so orbiting the camera leaves the bands in place. The effect works indoors and with **Pixel textures** or **Cast shadows** off. Terrain, flames and marked lantern glass keep their usual paint.
+
+**Cel intensity** controls both the tone contrast and the darkness of the outlines. The [outline shader](../game/graphics/post_process.gdshader) darkens the far side of visible depth changes, preserving thin foreground details. The lines fade towards the [streaming horizon](#streaming-horizon). Set **Outline thickness** to 0 px for bands alone. The gold [Player outline](#player-outline) behind scenery remains a separate setting.
+
 ### Daylight and shadows
 
-With **Shadows** active, surface maps including the Asset Map use one [directional light](../game/graphics/sunlight.tscn) from the southwest. Its two shadow splits follow the camera. The shaders shift some painted light into direct daylight so open ground keeps its brightness. With the default settings, the traveller and props retain more painted fill than the ground. Roofs hidden by a cutaway still cast shadows, and lowered walls cast at full height. Furniture picking uses the roof cutaway state. An open-sided roof cuts away without muffling outdoor sounds. Dungeons have no daylight.
+With **Cast shadows** active, surface maps including the Asset Map use one [directional light](../game/graphics/sunlight.tscn) from the southwest. Its two shadow splits follow the camera. The shaders shift some painted light into direct daylight so open ground keeps its brightness. With the default settings, the traveller and props retain more painted fill than the ground. Roofs hidden by a cutaway still cast shadows, and lowered walls cast at full height. Furniture picking uses the roof cutaway state. An open-sided roof cuts away without muffling outdoor sounds. Dungeons have no daylight.
 
 The [terrain shader](../game/world/grid.gdshader) scales the chosen shadow color by the floor's lightness, preserving grain and limiting each channel to its sunlit value. The swatch sets a tint, so the result varies with the surface and shadow intensity. Route and destination cues keep their own colors. Movement no longer adds a pool of light around the traveller.
 
-Hooded spotlights use the same shadow intensity on every map. Only the traveller casts into these lights, using render layer 3, so the housing cannot block its own beam. The hearth, dining tables, altar, hatch and ladder use unshadowed omnidirectional lights. Zero intensity or switching off Shadows disables the sun and shadow maps while leaving local lights in place.
+Hooded spotlights use the same shadow intensity on every map. Only the traveller casts into these lights, using render layer 3, so the housing cannot block its own beam. The hearth, dining tables, altar, hatch and ladder use unshadowed omnidirectional lights. Zero intensity or switching off **Cast shadows** disables the sun and shadow maps while leaving local lights in place.
 
 ### Light bloom
 
@@ -134,7 +142,9 @@ A [shared floor mask](../game/graphics/contact_mask.gd) shades the base terrain 
 
 To give a stationary village prop contact shadows, add its model name to `MODELS`. Keep the feet at local Y = 0 in the imported mesh. The mask samples edges with both ends within 5 cm of the base and fades out over 21 cm. Check the gaps between legs on the [Asset Map](ashwick.md#asset-map).
 
-The mask reuses samples cached on each mesh and batches changes as props appear or leave. One single-channel texture covers the visible props at up to 16 pixels per metre. Widely spaced props share a lower resolution to keep each side near or below 2048 pixels. Changing strength reuses the mask. Zero or off releases the texture.
+The mask batches changes as props appear or leave. One single-channel texture covers the visible props at up to 16 pixels per metre. Widely spaced props share a lower resolution to keep each side near or below 2048 pixels. Changing strength reuses the mask. Zero or off releases the texture.
+
+Graphics keeps numeric floor samples for the listed immutable GLB models by submesh path. Other meshes keep their own samples. Returning to a layout with identical world-space samples reuses the mask pixels immediately. Moving or hiding furniture changes the samples even when the outer bounds stay the same. The two most recent eligible layouts can each keep up to 512 KiB of samples and pixels. No map, model or GPU texture is held by this cache.
 
 ### Ambient occlusion
 
@@ -146,7 +156,9 @@ The effect is weaker on upward-facing surfaces to leave room for [contact shadow
 
 Film grain adds fine monochrome variation to the 3D image at screen-pixel scale. Its pattern changes 24 times per second during play and holds still while paused. Adjust its strength in Settings, then resume to see it move. The [surface brushwork](#pixel-materials) stays attached to the models and terrain at its original strength.
 
-Film grain and ambient occlusion share [one camera pass](../game/graphics/post_process.tscn) before the player outline and HUD. Its cost scales with screen resolution. At zero strength or with an effect off, the shader skips that calculation. The grain clock stops when grain is inactive. Disabling both effects skips the entire pass.
+### Shared screen effects
+
+Cel outlines, ambient occlusion and film grain share [one full-screen pass](../game/graphics/post_process.tscn) before the gold player outline and HUD. The quad follows the traveller across maps so the outline fade uses the same center as the terrain. Cost scales with screen resolution. The shader skips each inactive effect and the grain clock stops when grain is inactive. With all three inactive the whole pass stops, even if the cel bands remain visible.
 
 ### Future options
 

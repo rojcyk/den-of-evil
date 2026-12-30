@@ -24,10 +24,10 @@ func bind_switch(button: CheckButton, key: String, default_value: bool) -> void:
 	button.toggled.connect(store.bind("display", key))
 
 
-func bind_percent(slider: SettingsSlider, label: Label, section: String, key: String) -> void:
+func bind_slider(slider: SettingsSlider, label: Label, section: String, key: String, unit := "%") -> void:
 	var saved: Variant = get_value(section, key, slider.value)
 	if (saved is float or saved is int) and is_finite(saved):
 		slider.set_value_no_signal(saved)
-	label.text = "%d%%" % slider.value
-	slider.preview_changed.connect(func(value: float) -> void: label.text = "%d%%" % value)
+	label.text = "%d" % slider.value + unit
+	slider.preview_changed.connect(func(value: float) -> void: label.text = "%d" % value + unit)
 	slider.adjusted.connect(store.bind(section, key))

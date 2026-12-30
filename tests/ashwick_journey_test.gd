@@ -853,9 +853,16 @@ func _check_cellar() -> void:
 	if not _check(manager.write_snapshot(path).is_empty() and snapshot.return_point == [ASHWICK, &"cellar_return"],
 		"Saving in the cellar records its Ashwick return entrance"):
 		return
+	var cellar_contact := _contact_stamp()
+	var surface_contacts: Array[Dictionary] = []
+	var capture_contacts := func() -> void: surface_contacts.append(_contact_stamp())
+	manager.map_changed.connect(capture_contacts, CONNECT_ONE_SHOT)
 	var left := await _use_passage(exit, ASHWICK)
 	_check(left and _game.walk.tile == _game.yard.entrances[&"cellar_return"]
 		and departures == [CELLAR, ASHWICK], "The cellar's Exit returns once to the cottage")
+	_check(left and surface_contacts.size() == 1 and not surface_contacts[0].is_empty()
+		and not cellar_contact.is_empty() and surface_contacts[0] != cellar_contact,
+		"Ashwick's first frame after the cellar already has its own furniture contact mask")
 	if not _check(manager.load_snapshot(path, true).is_empty() and _playing(ASHWICK),
 			"Checking the cellar save leaves the running village alone"):
 		return
@@ -864,15 +871,33 @@ func _check_cellar() -> void:
 	_check(restored and _playing(CELLAR) and manager.snapshot() == snapshot
 		and reloaded != null and reloaded.contents.quantity_at(0) == 11 and bag.used() == 0
 		and not _game.items.container, "Restoring reconstructs the same cellar and stack exactly once")
+	manager.map_changed.connect(capture_contacts, CONNECT_ONE_SHOT)
 	_check(await _use_passage(_game.yard.targets_by_id.get(&"stairs") as Passage, ASHWICK)
 		and _game.walk.tile == _game.yard.entrances[&"cellar_return"],
 		"A restored cellar still has a functioning Exit")
+	_check(surface_contacts.size() == 2 and not surface_contacts[0].is_empty()
+		and surface_contacts[0] == surface_contacts[1],
+		"Returning after a reload immediately restores the same surface mask and bounds")
 	var empty_restored := manager.load_snapshot(empty_path).is_empty()
 	var empty_chest := _game.yard.targets_by_id.get(&"stores_chest") as Chest
 	_check(empty_restored and _playing(CELLAR) and manager.snapshot() == empty_snapshot
 		and empty_chest != null and empty_chest.contents.used() == 0
 		and bag.quantity_at(0) == 3 and bag.item_at(1) == &"rope" and bag.quantity_at(1) == 1,
 		"Restoring an emptied cellar chest keeps its exact stock in the bag without duplicating it")
+
+
+func _contact_stamp() -> Dictionary:
+	var texture := _game.grid.get_shader_parameter(&"contact_mask") as ImageTexture
+	if not texture:
+		return {}
+	var mask := texture.get_image()
+	if not mask or mask.is_empty():
+		return {}
+	var pixels := mask.get_data()
+	if pixels.count(0) == pixels.size() or float(_game.grid.get_shader_parameter(&"contact_strength")) <= 0.0:
+		return {}
+	return {"bounds": _game.grid.get_shader_parameter(&"contact_bounds"),
+		"size": mask.get_size(), "pixels": pixels}
 
 
 func _check_legacy_saves() -> void:

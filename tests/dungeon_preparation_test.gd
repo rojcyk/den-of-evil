@@ -39,6 +39,8 @@ func _run() -> void:
 			_probe.paths["res://game/world/" + model + ".glb"] = true
 		await _accepted_and_repeated_commands()
 		await _unmount()
+		await _cancel_pending_return()
+		await _unmount()
 		await _remove_cancel_activate()
 		await _unmount()
 		await _save_during_preparation()
@@ -138,6 +140,53 @@ func _remove_cancel_activate() -> void:
 		return
 	_record(manager.restore(saved).is_empty() and _topology() == graph,
 		"An ordinary restore builds the same navigation counts, seams, joins and routes as async arrival")
+
+
+func _cancel_pending_return() -> void:
+	await _mount()
+	if not _enter():
+		return
+	var manager := _game.manager
+	var departure := manager.snapshot()
+	var actor := _game.actor
+	if not _record(_queue(Exit, &"Exit"), "Request a return from the vault landing"):
+		return
+	manager.stream()
+	if not _record(manager._arrival and not manager._arrival.path.is_empty() and not manager._arrival.map
+			and manager.snapshot() == departure
+			and _events.is_empty(), "Reading the destination definition leaves the current map and save active"):
+		return
+	actor.move_to(Landing)
+	manager.advance(STEP)
+	if not _record(not manager._arrival and _game.actor == actor and manager.snapshot() == departure
+			and _events.is_empty(), "Canceling a pending destination read keeps the departure in play"):
+		return
+	if not _record(_queue(Exit, &"Exit") and _prepare_with_requests_pending(),
+			"Immediate retry reaches the surface asset requests without another command"):
+		return
+	var candidate: WeakRef = weakref(manager._arrival.map)
+	var world: WeakRef = weakref(manager._arrival.simulation)
+	actor.move_to(Landing)
+	manager.advance(STEP)
+	if not _record(not manager._arrival and not candidate.get_ref() and not world.get_ref()
+			and manager.snapshot() == departure and _events.is_empty(),
+			"Canceling during asset requests discards the destination and keeps the original save"):
+		return
+	_record(_queue(Exit, &"Exit") and _finish(&"Exit") and _at(Yard, WestReturn)
+		and _drain() and _events == [[&"Exit", true]],
+		"Retrying while canceled requests drain installs the correct surface once")
+
+
+func _prepare_with_requests_pending() -> bool:
+	var manager := _game.manager
+	for pump in 1200:
+		manager.stream()
+		var arrival := manager._arrival
+		if arrival and arrival.stream and arrival.stream.phase == Stream.Phase.REQUESTED \
+				and not arrival.stream._paths.is_empty():
+			return true
+		OS.delay_usec(125)
+	return false
 
 
 func _save_during_preparation() -> void:
@@ -287,7 +336,7 @@ func _prepare(ready: bool, staged_target: StringName = &"") -> bool:
 			if not ready and (staged_target.is_empty()
 					or (arrival.stream.busy() and arrival.map.targets_by_id.has(staged_target))):
 				return true
-		if arrival and not arrival.map.load_error.is_empty():
+		if arrival and arrival.map and not arrival.map.load_error.is_empty():
 			return false
 		OS.delay_usec(125)
 	return false
@@ -301,7 +350,7 @@ func _finish(action: StringName) -> bool:
 		if not _events.is_empty():
 			return _events == [[action, true]]
 		var arrival := manager._arrival
-		if arrival and arrival.stream and arrival.stream.phase == Stream.Phase.REQUESTED:
+		if arrival and (not arrival.stream or arrival.stream.phase == Stream.Phase.REQUESTED):
 			OS.delay_usec(125)
 	return false
 
@@ -310,7 +359,7 @@ func _drain() -> bool:
 	var manager := _game.manager
 	for pump in 1200:
 		manager.stream()
-		if manager._retired.is_empty():
+		if manager._retired.is_empty() and manager._retired_definitions.is_empty():
 			return true
 		OS.delay_usec(125)
 	return false

@@ -9,6 +9,9 @@ const PAINT := preload("res://game/world/paint.gdshader")
 const PAINT_DOUBLE := preload("res://game/world/paint_double.gdshader")
 const SAMPLE_SPACING := Ground.SAMPLE_SPACING
 const VIEW_LIMIT := 29.0  # Leave three tiles of headroom inside the prefetch band.
+# Round the player to a tile only for coarse culling. The shader still fades
+# from the exact position, up to sqrt(0.5) metres from that tile's centre.
+const CULL_DISTANCE_SQUARED := (VIEW_LIMIT + 1.0) * (VIEW_LIMIT + 1.0)
 const ROOF_MARGIN := 0.1
 # Fixed trunk height and bend per metre squared. The ash stays rigid through
 # the rope attachment, including when nested in the church's tree scene.
@@ -66,7 +69,6 @@ class CutawayRoof:
 # Cache the affected nodes once when a wall streams in. Its grid tiles or edges
 # never change. Only the visible height and mouse/touch picking are adjusted.
 class CutawayWall:
-	var area: RoofArea
 	var sides: Vector2i
 	var interior := false
 	var half_span := Vector2.ZERO
@@ -75,11 +77,10 @@ class CutawayWall:
 	var cut := false
 
 	func _init(model: Node3D, footprint: RoofArea, edges: Vector2i, panel: MapPlacement) -> void:
-		area = footprint
 		sides = edges
 		if panel:
 			interior = panel.interior_wall
-			if not interior and area.sections.size() > 1:
+			if not interior and footprint.sections.size() > 1:
 				half_span = Vector2(sides).orthogonal() * (panel.size.x * panel.size.y * 0.5)
 		meshes = model.find_children("*", "MeshInstance3D", true, false)
 		for body: StaticBody3D in model.find_children("*", "StaticBody3D", true, false):
@@ -109,12 +110,24 @@ class CutawayWall:
 		for body in layers:
 			body.collision_layer = 0 if cut else layers[body]
 
+
+# Panels and their roof can reside in different regions. Group by the
+# shared footprint, independent of which models have streamed in.
+class WallGroup:
+	var panels: Dictionary[Node3D, CutawayWall] = {}
+	var active := false
+
+
 var grid := ShaderMaterial.new()
 var raised: Dictionary[int, Ground] = {}
 ## Only resident roofs. Cutaways follow the rendered player, including after a restore.
 var roofs: Dictionary[Node3D, CutawayRoof] = {}
 var sheltered := false
-var _walls: Dictionary[Node3D, CutawayWall] = {}
+var _wall_areas: Dictionary[Node3D, RoofArea] = {}
+var _wall_groups: Dictionary[RoofArea, WallGroup] = {}
+var _view_tile := Vector2.INF
+var _prop_bounds: Dictionary[MeshInstance3D, Rect2] = {}
+var _culled_layers: Dictionary[MeshInstance3D, int] = {}
 var _raised_bounds := AABB()
 var _region_bounds: Dictionary[StringName, AABB] = {}
 var _paint: Dictionary[Array, ShaderMaterial] = {}
@@ -180,6 +193,11 @@ func set_background(color: Color) -> void:
 
 func follow(pos: Vector3, layer: int) -> void:
 	var point := Vector2(pos.x, pos.z)
+	var tile := point.round()
+	if tile != _view_tile:
+		_view_tile = tile
+		for mesh in _prop_bounds:
+			_update_horizon(mesh, _prop_bounds[mesh])
 	grid.set_shader_parameter("player_position", point)
 	for key in _paint:
 		_paint[key].set_shader_parameter("player_position", point)
@@ -189,16 +207,22 @@ func follow(pos: Vector3, layer: int) -> void:
 		roof.set_cut(layer == 0 and roof.area.has_point(point))
 		if roof.cut and not roof.area.open_air:
 			sheltered = true
-	if _walls.is_empty() or not is_inside_tree():
+	if _wall_groups.is_empty() or not is_inside_tree():
 		return
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return
 	var eye := camera.global_position
-	for model in _walls:
-		var wall := _walls[model]
-		wall.set_cut(layer == 0 and wall.area.has_point(point)
-			and wall.obstructs(model.global_position, eye, point))
+	for area in _wall_groups:
+		var group := _wall_groups[area]
+		var inside := layer == 0 and area.has_point(point)
+		# Reevaluate camera obstruction while inside, then restore once on exit.
+		if not inside and not group.active:
+			continue
+		group.active = inside
+		for model in group.panels:
+			var wall := group.panels[model]
+			wall.set_cut(inside and wall.obstructs(model.global_position, eye, point))
 
 
 func add_roof(model: Node3D, area: RoofArea) -> void:
@@ -206,7 +230,10 @@ func add_roof(model: Node3D, area: RoofArea) -> void:
 
 
 func add_cutaway_wall(model: Node3D, area: RoofArea, sides: Vector2i, panel: MapPlacement) -> void:
-	_walls[model] = CutawayWall.new(model, area, sides, panel)
+	if not _wall_groups.has(area):
+		_wall_groups[area] = WallGroup.new()
+	_wall_areas[model] = area
+	_wall_groups[area].panels[model] = CutawayWall.new(model, area, sides, panel)
 
 
 func under_visible_roof(point: Vector2) -> bool:
@@ -219,13 +246,25 @@ func under_visible_roof(point: Vector2) -> bool:
 
 func forget_prop(model: Node3D) -> void:
 	roofs.erase(model)
-	_walls.erase(model)
+	if _wall_areas.has(model):
+		var area := _wall_areas[model]
+		var group := _wall_groups[area]
+		group.panels.erase(model)
+		_wall_areas.erase(model)
+		if group.panels.is_empty():
+			_wall_groups.erase(area)
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		_prop_bounds.erase(mesh)
+		_restore_layers(mesh)
 
 
-func apply_paint(root: Node3D) -> void:
+func apply_paint(root: Node3D, static_prop := false) -> void:
 	# Share matte material variants without retaining source meshes or scenes.
 	for visual: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if not visual.mesh or not visual.mesh.get_surface_count():
+			continue
 		var bend: Vector2 = TREE_BENDS.get(visual.get_parent().scene_file_path, Vector2.ZERO)
+		var cull := static_prop and not visual.material_override and not visual.material_overlay
 		for i in visual.mesh.get_surface_count():
 			var source := visual.get_active_material(i) as StandardMaterial3D
 			if not source or source.albedo_texture or source.metallic != 0.0 \
@@ -233,6 +272,7 @@ func apply_paint(root: Node3D) -> void:
 					or source.transparency or source.emission_enabled \
 					or source.normal_enabled or source.cull_mode == BaseMaterial3D.CULL_FRONT \
 					or source.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+				cull = false  # Every surface must discard fragments beyond VIEW_LIMIT.
 				continue
 			var key := [source.cull_mode]
 			if not source.vertex_color_use_as_albedo:
@@ -247,10 +287,51 @@ func apply_paint(root: Node3D) -> void:
 			visual.set_surface_override_material(i, _paint[key])
 			if bend != Vector2.ZERO:
 				visual.set_instance_shader_parameter(&"tree_bend", bend)
-				visual.extra_cull_margin = 0.1  # The tallest windpine moves up to 9.2 cm.
+				# The tallest windpine moves up to 9.2 cm.
+				visual.extra_cull_margin = maxf(visual.extra_cull_margin, 0.1)
 				if _paint[key] not in _wind_materials:
 					_wind_materials.append(_paint[key])
+		if cull:
+			_register_bounds(visual)
 	model_attached.emit(root)
+
+
+func _register_bounds(mesh: MeshInstance3D) -> void:
+	# Arrival scenes can still be off-tree. Compose the local transforms
+	# into ground coordinates without querying global_transform.
+	var pose := Transform3D.IDENTITY
+	var part: Node3D = mesh
+	while part != self:
+		if not part or part.top_level:
+			return
+		pose = part.transform * pose
+		part = part.get_parent() as Node3D
+	var box := mesh.get_aabb()
+	if mesh.custom_aabb != AABB():
+		box = box.merge(mesh.custom_aabb)
+	box = pose * box.grow(mesh.extra_cull_margin)
+	var rect := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+	_prop_bounds[mesh] = rect
+	if _view_tile != Vector2.INF:
+		_update_horizon(mesh, rect)
+
+
+func _update_horizon(mesh: MeshInstance3D, rect: Rect2) -> void:
+	# Godot visibility ranges are camera-relative. Here the player can be
+	# 40 m from the camera. Mask just the mesh, preserving lights and picking.
+	var nearest := _view_tile.clamp(rect.position, rect.end)
+	if _view_tile.distance_squared_to(nearest) > CULL_DISTANCE_SQUARED:
+		if not _culled_layers.has(mesh):
+			_culled_layers[mesh] = mesh.layers
+			mesh.layers = 0
+	else:
+		_restore_layers(mesh)
+
+
+func _restore_layers(mesh: MeshInstance3D) -> void:
+	if _culled_layers.has(mesh):
+		mesh.layers = _culled_layers[mesh]
+		_culled_layers.erase(mesh)
 
 
 func terrain_paths(id: StringName) -> Array[String]:

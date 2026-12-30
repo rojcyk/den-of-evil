@@ -67,23 +67,28 @@ These switches on **General** take effect while Settings is open. The game saves
 
 ## Graphics
 
-Open **Settings → Graphics** and drag the window aside to compare the same view as you adjust it. Try a cast shadow by the well, the lanterns at the church door and the legs of a table inside a cottage. See [how the lighting effects work](graphics.md#optional-enhanced-graphics).
+Open **Settings → Graphics** and drag the window aside to compare the same view as you adjust it. Each setting has its own row. Turn on an effect to reveal its controls directly below it. Turning it off hides those controls and remembers their values.
 
-| Control | Default | Effect |
-| --- | --- | --- |
-| Pixel textures | On | Apply the [Pixel finish](ashwick.md#pixel-finish) to the traveller, terrain, scenery and drops. Turning it off reveals the underlying colors. Your previous choice carries over to this tab. |
-| [Anti-aliasing](graphics.md#anti-aliasing) | Off | Choose **MSAA 2×** or **MSAA 4×** to smooth model edges, or **SMAA** to smooth the rendered image. Compare the church roof and window frames as you switch. |
-| Base brightness | 45% | Set the brightness of painted surfaces from 40% to 100%. The difference is clearest beyond the reach of lanterns and fires. |
-| Shadows | On, 85% | Adjust shadows cast by daylight and by the traveller under hooded lanterns. |
-| Shadow color | `#706960` | Tint daylight shadows on the ground. Lantern shadows, figures, props and contact shading keep their own colors. |
-| Light bloom | On, 35% | Soften the edges of lantern glass, hearth flames and altar candles. |
-| Contact shadows | On, 55% | Darken the ground at the base of the well and under furniture legs, sacks and barrels. |
-| [Ambient occlusion](graphics.md#ambient-occlusion) | On, 50% | Shade tight corners and creases where visible surfaces meet. |
-| [Film grain](graphics.md#film-grain) | On, 20% | Add fine moving grain over the 3D scene. The pattern holds still in Settings, so resume play to see the motion. |
+| Group | Control | Default | Effect |
+| --- | --- | --- | --- |
+| Image | Base brightness | 45% | Set the brightness of painted surfaces from 40% to 100%. Look beyond the reach of lanterns and fires. |
+| Image | [Anti-aliasing](graphics.md#anti-aliasing) | Off | Choose **MSAA 2×** or **MSAA 4×** to smooth model edges, or **SMAA** to smooth the rendered image. |
+| Art style | Pixel textures | On | Apply the [Pixel finish](ashwick.md#pixel-finish) to the traveller, terrain, scenery and drops. |
+| Art style | [Cel shading](graphics.md#cel-shading) | Off | Give the traveller, scenery and drops distinct bands of light and shade. |
+| Art style | Cel intensity | 100% | Strengthen the contrast between bands and darken the outlines. |
+| Art style | Outline thickness | 1 px | Choose 0–3 pixels in one-pixel steps. At 0 px the bands remain. The gold [Player outline](#display-switches) works independently. |
+| Shadows | Cast shadows | On, 85% | Adjust shadows cast by daylight and by the traveller under hooded lanterns. |
+| Shadows | Shadow color | `#706960` | Tint daylight shadows on the ground. Lantern shadows, figures, props and contact shading keep their own colors. |
+| Shadows | [Contact shadows](graphics.md#contact-shadows) | On, 55% | Darken the ground at the base of the well and under furniture legs, sacks and barrels. |
+| Shadows | [Ambient occlusion](graphics.md#ambient-occlusion) | On, 50% | Shade tight corners and creases where visible surfaces meet. |
+| Effects | [Light bloom](graphics.md#light-bloom) | On, 35% | Soften the edges of lantern glass, hearth flames and altar candles. |
+| Effects | [Film grain](graphics.md#film-grain) | On, 20% | Add fine moving grain over the 3D scene. The pattern holds still in Settings, so resume play to see the motion. |
 
-All sliders move in steps of five percentage points. Each effect with an intensity slider has its own 0–100% range. Zero stops the effect with the slider still visible. Switching the effect off hides its controls and remembers the values.
+Percentage sliders move in five-point steps. Each intensity ranges from 0% to 100%. At zero the effect stops and its controls stay visible. For cel shading this stops both the bands and the outlines.
 
-With **Shadows** on, select the color swatch. Pick a hue on the strip and drag in the square, or enter a six-digit RGB hex value and press Enter. Watch the ground change as you adjust the color. Click or tap outside the picker to close it and save the color. **Reset** restores the warm default without changing intensity.
+On narrow screens the intensity sliders keep each effect's name, such as **Cel**, **Contact** or **Bloom**, even when its switch scrolls out of view. Other labels shorten to **Brightness**, **Outline** and **Color**. Open the color picker to see the hex value.
+
+With **Cast shadows** on, select the color swatch. Pick a hue on the strip and drag in the square, or enter a six-digit RGB hex value and press Enter. Watch the ground change as you adjust the color. Click or tap outside the picker to close it and save the color. **Reset** restores the warm default without changing intensity.
 
 Changes preview immediately while play is paused. The game remembers each graphics preference across maps and restarts, separately from game progress.
 

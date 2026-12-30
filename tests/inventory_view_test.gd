@@ -902,7 +902,11 @@ func _check_brightness_swipe() -> void:
 		and float(saved.get_value("display", "base_brightness", -1.0)) == slider.value,
 		"A horizontal touch drag saves brightness without scrolling or changing the paused game")
 	await _check_anti_aliasing_swipe(scroll, graphics.anti_aliasing)
-	await _check_lighting_slider_swipes(scroll, graphics)
+	scroll.ensure_control_visible(graphics.cel_shading)
+	await _ticks(3)
+	ViewportInput.click(root, _center(graphics.cel_shading))
+	await _ticks(3)
+	await _check_graphics_slider_swipes(scroll, graphics)
 
 
 func _check_anti_aliasing_swipe(scroll: ScrollContainer, choice: OptionButton) -> void:
@@ -937,10 +941,11 @@ func _check_anti_aliasing_swipe(scroll: ScrollContainer, choice: OptionButton) -
 	popup.hide()
 
 
-func _check_lighting_slider_swipes(scroll: ScrollContainer, graphics: GraphicsFixture.Graphics) -> void:
-	var sliders := [graphics.shadow_intensity, graphics.bloom_intensity, graphics.contact_intensity,
-		graphics.occlusion_intensity, graphics.film_intensity]
-	var keys := ["shadow_intensity", "bloom_intensity", "contact_intensity", "occlusion_intensity", "film_intensity"]
+func _check_graphics_slider_swipes(scroll: ScrollContainer, graphics: GraphicsFixture.Graphics) -> void:
+	var sliders := [graphics.cel_intensity, graphics.outline_thickness, graphics.shadow_intensity,
+		graphics.bloom_intensity, graphics.contact_intensity, graphics.occlusion_intensity, graphics.film_intensity]
+	var keys := ["cel_intensity", "outline_thickness", "shadow_intensity", "bloom_intensity",
+		"contact_intensity", "occlusion_intensity", "film_intensity"]
 	for i in sliders.size():
 		var slider: HSlider = sliders[i]
 		scroll.ensure_control_visible(slider)
@@ -963,10 +968,13 @@ func _check_lighting_slider_swipes(scroll: ScrollContainer, graphics: GraphicsFi
 		await _ticks(3)
 		before = scroll.scroll_vertical
 		rect = slider.get_global_rect()
-		var horizontal_start := Vector2(lerpf(rect.position.x, rect.end.x, 0.90), rect.get_center().y)
-		await _settings_swipe(horizontal_start, Vector2(3, 1))
+		var decrease := initial == slider.max_value
+		var start_ratio := 0.75 if decrease else 0.90
+		var horizontal_start := Vector2(lerpf(rect.position.x, rect.end.x, start_ratio), rect.get_center().y)
+		await _settings_swipe(horizontal_start, Vector2(-3 if decrease else 3, 1))
+		var changed := slider.value < initial if decrease else slider.value > initial
 		var saved := ConfigFile.new()
-		_record(slider.value > initial and scroll.scroll_vertical == before and paused
+		_record(changed and scroll.scroll_vertical == before and paused
 			and _game.manager.snapshot() == snapshot and saved.load(_settings_path) == OK
 			and float(saved.get_value("display", keys[i], -1.0)) == slider.value,
 			"A horizontal %s drag commits without moving the world" % slider.tooltip_text)

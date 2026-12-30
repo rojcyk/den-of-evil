@@ -34,6 +34,8 @@ func _run() -> void:
 		and _graphics().shadow_color.color == Color("706960") and _world_shadows(true, true),
 		"Cold Ashwick startup enables every eligible shadow and initializes daylight")
 	_check_post_defaults("Fresh Graphics")
+	_check_cel_defaults("Fresh Graphics")
+	await _check_graphics_rows()
 	await _check_strip(false)
 	await _unmount()
 
@@ -49,10 +51,11 @@ func _run() -> void:
 	await _check_brightness()
 	await _check_extra_lighting()
 	await _check_camera_effects()
+	await _check_cel_shading()
 	var previous_post: WeakRef = weakref(_post())
 	await _check_shadows()
 	await _unmount()
-	_check(previous_post.get_ref() == null, "Removing the game releases its camera's shared effect pass")
+	_check(previous_post.get_ref() == null, "Removing the game releases its shared view effect")
 	_check(root.msaa_3d == Viewport.MSAA_2X and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA,
 		"Removing Graphics restores both incoming viewport values")
 	root.msaa_3d = original_msaa
@@ -68,8 +71,11 @@ func _run() -> void:
 	var loaded := _graphics()
 	_check(not loaded.ambient_occlusion.button_pressed
 		and loaded.occlusion_intensity.value == 65.0 and loaded.film_grain.button_pressed
-		and loaded.film_intensity.value == 40.0 and _post_matches(0.0, 0.4),
-		"Reload keeps the independent AO and Film grain choices and enables only film")
+		and loaded.film_intensity.value == 40.0 and _post_matches(0.0, 0.4, true),
+		"Reload restores Film grain alongside Cel shading and keeps AO off")
+	_check(loaded.cel_shading.button_pressed and loaded.cel_intensity.value == 80.0
+		and loaded.outline_thickness.value == 3.0 and _cel_matches(0.8, 3.0),
+		"Reload restores the enabled Cel shading switch and both custom settings")
 	_check(loaded.shadow_intensity.value == 40.0 and loaded.shadow_color.color == Color("5278ab")
 		and _game.grid.get_shader_parameter("shadow_color") == Color("5278ab")
 		and not loaded.light_bloom.button_pressed and loaded.bloom_intensity.value == 65.0
@@ -336,6 +342,8 @@ func _check_extra_lighting() -> void:
 	_check(env.glow_enabled and is_equal_approx(env.glow_intensity, 0.91)
 		and graphics.contact_intensity.value == 55.0,
 		"Bloom previews a stronger glow while contact intensity is unchanged")
+	page.ensure_control_visible(graphics.light_bloom)
+	await _draw_ui()
 	_click(graphics.light_bloom)
 	_check(not env.glow_enabled and not graphics.bloom_intensity.is_visible_in_tree()
 		and graphics.bloom_intensity.value == 65.0 and graphics.contact_intensity.is_visible_in_tree(),
@@ -350,6 +358,8 @@ func _check_extra_lighting() -> void:
 	_check(grid.get_shader_parameter("contact_mask") is ImageTexture
 		and is_equal_approx(float(grid.get_shader_parameter("contact_strength")), 0.364),
 		"Contact intensity restores the mask and previews its new strength")
+	page.ensure_control_visible(graphics.contact_shadows)
+	await _draw_ui()
 	_click(graphics.contact_shadows)
 	await _draw_ui()
 	_check(not graphics.contact_intensity.is_visible_in_tree() and graphics.contact_intensity.value == 70.0
@@ -373,7 +383,7 @@ func _check_camera_effects() -> void:
 	var hud := _game.hud
 	var graphics := _graphics()
 	var post := _post()
-	if not _check(post != null, "Graphics has a shared pass on the gameplay camera"):
+	if not _check(post != null, "Graphics has a shared view effect attached to the player"):
 		return
 	var material := post.material_override as ShaderMaterial
 	_click(hud.gear)
@@ -448,17 +458,195 @@ func _check_camera_effects() -> void:
 		"Leaving Settings resumes film grain frame changes during play")
 
 
+func _check_cel_shading() -> void:
+	var hud := _game.hud
+	var graphics := _graphics()
+	var post := _post()
+	_click(hud.gear)
+	await _draw_ui()
+	GraphicsFixture.click_tab(root, hud.settings_tabs, 1)
+	await _draw_ui()
+	var page := hud.settings_tabs.get_current_tab_control() as ScrollContainer
+	var checkpoint := _game.manager.snapshot()
+	var route_revision := _game.walk.route_revision
+	var zoom := _game.camera._zoom
+	_check(not graphics.cel_intensity.is_visible_in_tree() and not graphics.outline_thickness.is_visible_in_tree(),
+		"Cel shading starts with both dependent sliders hidden")
+	page.ensure_control_visible(graphics.cel_shading)
+	await _draw_ui()
+	_click(graphics.cel_shading)
+	await _draw_ui()
+	_check(graphics.cel_intensity.is_visible_in_tree() and graphics.outline_thickness.is_visible_in_tree()
+		and _cel_matches(1.0, 1.0) and _post_matches(0.0, 0.4, true),
+		"Enabling Cel shading previews its default intensity and outline beside Film grain")
+	page.ensure_control_visible(graphics.film_grain)
+	await _draw_ui()
+	_click(graphics.film_grain)
+	_check(_post() == post and _post_matches(0.0, 0.0, true),
+		"Outlines alone keep the shared camera pass visible with the grain clock stopped")
+	page.ensure_control_visible(graphics.outline_thickness)
+	await _draw_ui()
+	_set_slider(graphics.outline_thickness, 0.0)
+	_check(_cel_matches(1.0, 0.0) and _post_matches(0.0, 0.0),
+		"Zero outline thickness leaves the shading bands and hides the idle camera pass")
+	_set_slider(graphics.outline_thickness, 3.0)
+	page.ensure_control_visible(graphics.cel_intensity)
+	await _draw_ui()
+	_set_slider(graphics.cel_intensity, 0.0)
+	_check(graphics.cel_shading.button_pressed and graphics.cel_intensity.is_visible_in_tree()
+		and graphics.outline_thickness.is_visible_in_tree() and graphics.outline_thickness.value == 3.0
+		and _cel_matches(0.0, 3.0) and _post_matches(0.0, 0.0),
+		"Zero intensity stops the bands and outlines while both settings stay available")
+	_set_slider(graphics.cel_intensity, 80.0)
+	var cel_level := graphics.cel_intensity.get_node("../Level") as Label
+	var outline_level := graphics.outline_thickness.get_node("../Level") as Label
+	_check(_cel_matches(0.8, 3.0) and _post_matches(0.0, 0.0, true)
+		and cel_level.text == "80%" and outline_level.text == "3 px",
+		"Adjusting intensity previews the chosen strength with the custom outline thickness")
+	page.ensure_control_visible(graphics.cel_shading)
+	await _draw_ui()
+	_click(graphics.cel_shading)
+	await _draw_ui()
+	var cfg := ConfigFile.new()
+	_check(not graphics.cel_intensity.is_visible_in_tree() and not graphics.outline_thickness.is_visible_in_tree()
+		and _cel_matches(0.0, 3.0) and _post_matches(0.0, 0.0) and cfg.load(_settings_path) == OK
+		and cfg.get_value("display", "cel_shading", true) == false
+		and cfg.get_value("display", "cel_intensity", -1.0) == 80.0
+		and cfg.get_value("display", "outline_thickness", -1.0) == 3.0,
+		"Turning Cel shading off hides its rows and saves its switch independently of both values")
+	_click(graphics.cel_shading)
+	await _draw_ui()
+	page.ensure_control_visible(graphics.film_grain)
+	await _draw_ui()
+	_click(graphics.film_grain)
+	_check(paused and _game.manager.snapshot() == checkpoint and _game.walk.route_revision == route_revision
+		and _game.camera._zoom == zoom and _cel_matches(0.8, 3.0) and _post_matches(0.0, 0.4, true),
+		"Re-enabling Cel shading restores the selected strength and thickness without moving the world")
+	_click(hud.gear)
+
+
+func _check_graphics_rows() -> void:
+	var hud := _game.hud
+	var graphics := _graphics()
+	_click(hud.gear)
+	await _draw_ui()
+	GraphicsFixture.click_tab(root, hud.settings_tabs, 1)
+	await _draw_ui()
+	var page := hud.settings_tabs.get_current_tab_control() as ScrollContainer
+	_click(graphics.cel_shading)
+	await _draw_ui()
+	var controls: Array[Control] = [
+		graphics.base_brightness, graphics.anti_aliasing, graphics.pixel_textures, graphics.cel_shading,
+		graphics.cel_intensity, graphics.outline_thickness, graphics.shadows, graphics.shadow_intensity,
+		graphics.shadow_color, graphics.contact_shadows, graphics.contact_intensity, graphics.ambient_occlusion,
+		graphics.occlusion_intensity, graphics.light_bloom, graphics.bloom_intensity,
+		graphics.film_grain, graphics.film_intensity,
+	]
+	var rows: Array[Control] = []
+	for control in controls:
+		var row := control
+		while row.get_parent() != graphics:
+			row = row.get_parent() as Control
+		rows.append(row)
+	var previous_min := root.min_size
+	root.min_size = Vector2i.ZERO
+	for size in [Vector2i(1280, 720), Vector2i(320, 568), Vector2i(568, 320)]:
+		root.size = size
+		await _draw_ui()
+		var clip := page.get_global_rect()
+		var last_bottom := -INF
+		var contained := root.get_visible_rect().encloses(hud.panel.get_global_rect())
+		var bad_rows := PackedStringArray()
+		rows.sort_custom(func(a: Control, b: Control) -> bool: return a.global_position.y < b.global_position.y)
+		for row in rows:
+			var bounds := row.get_global_rect()
+			if (not row.is_visible_in_tree() or bounds.position.y < last_bottom
+					or bounds.position.x < clip.position.x or bounds.end.x > clip.end.x):
+				bad_rows.append("%s %s" % [row.name, bounds])
+			last_bottom = bounds.end.y
+		var diagnostic := "" if contained and bad_rows.is_empty() else (
+			" (viewport %s, panel %s, clip %s, controls %s)" % [
+				root.get_visible_rect(), hud.panel.get_global_rect(), clip, ", ".join(bad_rows)])
+		_check(root.size == size and contained and bad_rows.is_empty(),
+			"Every Graphics control fits on its own row at %d × %d%s" % [size.x, size.y, diagnostic])
+		if size == Vector2i(320, 568):
+			var labels := PackedStringArray()
+			var distinct := true
+			for slider: HSlider in [graphics.cel_intensity, graphics.shadow_intensity,
+					graphics.contact_intensity, graphics.occlusion_intensity, graphics.bloom_intensity,
+					graphics.film_intensity]:
+				var label := slider.get_node_or_null("../Label") as Label
+				var caption := label.text.strip_edges().to_lower() if label else ""
+				distinct = distinct and not caption.is_empty() and label.is_visible_in_tree() and not labels.has(caption)
+				labels.append(caption)
+			_check(distinct, "Each compact intensity slider has its own visible label")
+	page.scroll_vertical = 0
+	await _draw_ui()
+	var header: Button = hud.get_node("%Close")
+	var close_rect := header.get_global_rect()
+	var save_rect := hud.save_exit.get_global_rect()
+	var preferences := FileAccess.get_file_as_bytes(_settings_path)
+	var bottom := await _wheel_to_graphics_control(page, graphics.film_intensity)
+	var bottom_offset := page.scroll_vertical
+	var top := await _wheel_to_graphics_control(page, graphics.base_brightness)
+	_check(bottom and top and page.scroll_vertical < bottom_offset
+		and header.is_visible_in_tree() and hud.save_exit.is_visible_in_tree()
+		and header.get_global_rect() == close_rect and hud.save_exit.get_global_rect() == save_rect
+		and FileAccess.get_file_as_bytes(_settings_path) == preferences,
+		"The short Graphics tab scrolls to the last row and back with its header and Save and Exit fixed")
+	root.size = Vector2i(1280, 720)
+	root.min_size = previous_min
+	await _draw_ui()
+	page.ensure_control_visible(graphics.cel_shading)
+	await _draw_ui()
+	_click(graphics.cel_shading)
+	_click(hud.gear)
+	await _draw_ui()
+
+
+func _wheel_to_graphics_control(page: ScrollContainer, control: Control) -> bool:
+	var clip := page.get_global_rect()
+	Inputs.hover(root, clip.get_center())
+	for step in range(60):
+		var bounds := control.get_global_rect()
+		if clip.encloses(bounds):
+			return true
+		var direction := MOUSE_BUTTON_WHEEL_UP if bounds.position.y < clip.position.y else MOUSE_BUTTON_WHEEL_DOWN
+		Inputs.mouse_button(root, clip.get_center(), direction, true)
+		Inputs.mouse_button(root, clip.get_center(), direction, false)
+		await _draw_ui()
+	return false
+
+
+func _cel_matches(strength: float, thickness: float) -> bool:
+	var post := _post()
+	if post == null:
+		return false
+	var globals := _graphics().get_node("Globals")
+	var material := post.material_override as ShaderMaterial
+	return is_equal_approx(float(globals.get("params/cel_strength")), strength) \
+		and is_equal_approx(float(material.get_shader_parameter("outline_strength")), strength) \
+		and (strength == 0.0 or is_equal_approx(float(material.get_shader_parameter("outline_thickness")), thickness))
+
+
+func _check_cel_defaults(profile: String) -> void:
+	var graphics := _graphics()
+	_check(not graphics.cel_shading.button_pressed and graphics.cel_intensity.value == 100.0
+		and graphics.outline_thickness.value == 1.0 and _cel_matches(0.0, 1.0),
+		"%s starts with Cel shading off, intensity at 100%% and outlines at 1 px" % profile)
+
+
 func _post() -> MeshInstance3D:
-	return _game.camera.get_node_or_null("PostProcess") as MeshInstance3D
+	return _game.player.get_node_or_null("PostProcess") as MeshInstance3D
 
 
-func _post_matches(occlusion: float, film: float) -> bool:
+func _post_matches(occlusion: float, film: float, outlines := false) -> bool:
 	var post := _post()
 	if post == null:
 		return false
 	var material := post.material_override as ShaderMaterial
 	var clock := post.get_node("FilmClock") as Timer
-	return post.visible == (occlusion > 0.0 or film > 0.0) and clock.is_stopped() == (film == 0.0) \
+	return post.visible == (occlusion > 0.0 or film > 0.0 or outlines) and clock.is_stopped() == (film == 0.0) \
 		and is_equal_approx(float(material.get_shader_parameter("occlusion_strength")), occlusion) \
 		and is_equal_approx(float(material.get_shader_parameter("film_strength")), film)
 
@@ -497,9 +685,20 @@ func _check_interactive_contact_model() -> void:
 	paused = true
 	await _draw_ui()
 	var initial := _contact_pixels()
+	var bounds: Variant = _game.grid.get_shader_parameter(&"contact_bounds")
+	var original := view.model.position
 	view.hide()
 	await _draw_ui()
 	var hidden := _contact_pixels()
+	view.model.position.x += 1.0
+	view.show()
+	await _draw_ui()
+	var shifted := _contact_pixels()
+	_check(not shifted.is_empty() and shifted != initial and shifted != hidden
+		and _game.grid.get_shader_parameter(&"contact_bounds") == bounds,
+		"Returning furniture at a different position changes the contact pixels within the same mask bounds")
+	view.hide()
+	view.model.position = original
 	view.show()
 	await _draw_ui()
 	_check(not initial.is_empty() and hidden != initial and _contact_pixels() == initial,
@@ -640,6 +839,8 @@ func _check_shadows() -> void:
 	await _draw_ui()
 	GraphicsFixture.click_tab(root, hud.settings_tabs, 1)
 	await _draw_ui()
+	page.ensure_control_visible(shadow_switch)
+	await _draw_ui()
 	_check(paused and shadow_switch.is_visible_in_tree() and not shadow_switch.button_pressed
 		and not _graphics().shadow_color.is_visible_in_tree() and _graphics().shadow_intensity.value == 40.0,
 		"Reopening Graphics still shows Shadows off")
@@ -680,11 +881,13 @@ func _check_shadows() -> void:
 	await _draw_ui()
 	GraphicsFixture.click_tab(root, hud.settings_tabs, 1)
 	await _draw_ui()
+	page.ensure_control_visible(shadow_switch)
+	await _draw_ui()
 	_click(shadow_switch)
 	_check(not shadow_switch.button_pressed and _world_shadows(false, false),
 		"The same setting toggles cellar lantern shadows without adding daylight")
-	_check(_post() == camera_post and _post_matches(0.0, 0.4),
-		"The camera retains one shared effect pass across surface and cellar travel")
+	_check(_post() == camera_post and _post_matches(0.0, 0.4, true) and _cel_matches(0.8, 3.0),
+		"The same camera pass and Cel shading values survive surface and cellar travel")
 	_click(hud.gear)
 
 
@@ -735,6 +938,7 @@ func _check_older_and_invalid_preferences() -> void:
 		"Older preferences retain Pixel textures and use the new brightness default")
 	_check(_aa_matches(0), "A profile with no anti-aliasing key defaults to Off")
 	_check_post_defaults("An old profile without AO and Film grain settings")
+	_check_cel_defaults("An old profile without Cel shading settings")
 	_check(_graphics().get_node_or_null("%SurfaceGrain") == null
 		and not ProjectSettings.has_setting("shader_globals/surface_grain"),
 		"A legacy Surface grain preference has no active control or shader override")
@@ -756,12 +960,16 @@ func _check_older_and_invalid_preferences() -> void:
 	cfg.set_value("display", "film_intensity", "invalid")
 	cfg.set_value("display", "contact_shadows", "invalid")
 	cfg.set_value("display", "contact_intensity", "invalid")
+	cfg.set_value("display", "cel_shading", "invalid")
+	cfg.set_value("display", "cel_intensity", "invalid")
+	cfg.set_value("display", "outline_thickness", "invalid")
 	_check(cfg.save(_settings_path) == OK, "Create malformed Graphics values")
 	await _mount()
 	_check(_graphics().pixel_textures.button_pressed and _graphics().base_brightness.value == 45.0,
 		"Malformed values fall back to the Graphics defaults")
 	_check(_aa_matches(0), "An unknown anti-aliasing mode falls back to Off")
 	_check_post_defaults("Malformed AO and Film grain settings")
+	_check_cel_defaults("A profile with malformed Cel shading settings")
 	_check(_graphics().shadows.button_pressed and _graphics().shadow_intensity.value == 85.0
 		and _graphics().shadow_color.color == Color("706960") and _world_shadows(true, true),
 		"Malformed Shadows preference falls back to on")
@@ -775,7 +983,10 @@ func _check_older_and_invalid_preferences() -> void:
 	cfg.set_value("display", "occlusion_intensity", -25)
 	cfg.set_value("display", "film_grain", true)
 	cfg.set_value("display", "film_intensity", 200)
-	_check(cfg.save(_settings_path) == OK, "Create a brightness below the slider range")
+	cfg.set_value("display", "cel_shading", true)
+	cfg.set_value("display", "cel_intensity", 250.0)
+	cfg.set_value("display", "outline_thickness", -1.0)
+	_check(cfg.save(_settings_path) == OK, "Create a profile with out-of-range Graphics values")
 	await _mount()
 	_check(_graphics().base_brightness.value == _graphics().base_brightness.min_value
 		and is_equal_approx(float(_graphics().get_node("Globals").get("params/base_brightness")), 0.4),
@@ -783,13 +994,21 @@ func _check_older_and_invalid_preferences() -> void:
 	_check(_aa_matches(0), "A non-string anti-aliasing preference falls back to Off")
 	_check(_graphics().occlusion_intensity.value == 0.0 and _graphics().film_intensity.value == 100.0
 		and _post_matches(0.0, 1.0), "Out-of-range AO and Film grain strengths clamp to their own ranges")
+	_check(_graphics().cel_intensity.value == 100.0 and _graphics().outline_thickness.value == 0.0
+		and _cel_matches(1.0, 0.0), "Out-of-range cel intensity and thickness clamp before preview")
 	await _unmount()
 	cfg.set_value("display", "film_grain", false)
 	cfg.set_value("display", "film_intensity", 65.0)
-	_check(cfg.save(_settings_path) == OK, "Save an explicit Film grain Off choice with a custom strength")
+	cfg.set_value("display", "cel_shading", false)
+	cfg.set_value("display", "cel_intensity", 71.0)
+	cfg.set_value("display", "outline_thickness", 1.9)
+	_check(cfg.save(_settings_path) == OK, "Save explicit Film grain and Cel shading Off choices with custom values")
 	await _mount()
 	_check(not _graphics().film_grain.button_pressed and _graphics().film_intensity.value == 65.0
 		and _post_matches(0.0, 0.0), "Reload retains the explicit Film grain Off choice and its 65% strength")
+	_check(not _graphics().cel_shading.button_pressed and _graphics().cel_intensity.value == 70.0
+		and _graphics().outline_thickness.value == 2.0 and _cel_matches(0.0, 2.0),
+		"An explicit Cel shading Off choice loads with both values snapped to their slider steps")
 	await _unmount()
 
 

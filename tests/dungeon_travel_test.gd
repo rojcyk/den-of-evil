@@ -650,7 +650,7 @@ func _prepare_arrival() -> bool:
 
 func _yield_if_loading() -> void:
 	var arrival := _game.manager._arrival
-	if arrival and arrival.stream and arrival.stream.phase == Stream.Phase.REQUESTED:
+	if arrival and (not arrival.stream or arrival.stream.phase == Stream.Phase.REQUESTED):
 		OS.delay_usec(125)
 
 

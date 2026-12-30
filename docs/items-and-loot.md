@@ -32,6 +32,14 @@ Each slot has its own dropdown. Mix **Headgear**, **Body**, **Gloves**, **Belt**
 
 Use **Turn left** and **Turn right** to check the fit. Changing one piece preserves the viewing angle. **Reset** restores the starting clothes and empty hands. Close with **×** or **Escape**. The selections disappear when you leave the window. They never enter your bag, affect your attributes or get saved. Equipping items in play remains future work.
 
+## Equipment slots
+
+The planned equipment layout has **ten slots** separate from bag storage. Headgear, body armor, pants, gloves, shoes and an amulet each occupy one slot. Two more slots each hold a ring.
+
+The main hand and off hand can hold separate items. A two-handed weapon occupies both hand slots at once. Equipping, removing or restoring that weapon operates on one item, with both hands reserved or released together.
+
+The Asset Map previews cloth, leather and iron designs for [headgear](ashwick.md#headgear), [body armor](ashwick.md#body-armor), [pants](ashwick.md#pants), [gloves](ashwick.md#gloves), [boots](ashwick.md#boots) and [belts](ashwick.md#belts). The belt previews use the traveller’s existing `Belt` node and add no equipment slot. The [wooden and iron weapons and shields](ashwick.md#weapons-and-shields) show main-hand, off-hand and two-handed grips. The displays leave the player's inventory and appearance unchanged.
+
 ## Inventory and chest contents
 
 Select the backpack at the top of the left menu to open **Inventory**. The starter bag has 20 slots in four columns and five rows. It starts empty. Open the [chest in the test yard](interactions.md#test-yard) to see both panels. Its eight slots start with a stack of 100 coins and a separate house key.

@@ -30,6 +30,12 @@ static func is_skinned_crawler(model: Node3D) -> bool:
 	return _is_skinned(model, UPPER_BODY_PARENTS.merged(CRAWLER_PARENTS), UPPER_BODY_REGIONS, true)
 
 
+static func weights_bones(part: MeshInstance3D, names: Array[StringName]) -> bool:
+	var skeleton := part.get_node_or_null(part.skeleton) as Skeleton3D
+	var used := {}
+	return skeleton and _valid_skin(part, skeleton, used) and used.has_all(names)
+
+
 static func _is_skinned(model: Node3D, parents: Dictionary, regions: Array, exact_bone_count := false) -> bool:
 	if not model:
 		return false

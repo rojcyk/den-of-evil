@@ -6,14 +6,20 @@
 
 [sub_resource type="Resource" id="Floor"]
 script = ExtResource("3_region")
-id = &"south_wood"
-bounds = Rect2i(-48, 33, 81, 16)
-terrain_path = "res://game/world/village/south_wood.glb"
+id = &"deep_wood"
+bounds = Rect2i(-20, 23, 41, 26)
+terrain_path = "res://game/world/previews/deep_wood.glb"
+
+[sub_resource type="Resource" id="Rows"]
+script = ExtResource("3_region")
+id = &"forest_rows"
+bounds = Rect2i(-22, -45, 51, 30)
+terrain_path = "res://game/world/previews/gallery_forest.glb"
 
 [resource]
 script = ExtResource("1_map")
 map_id = &"forest"
 shared_cues = ExtResource("2_cues")
 align_camera_to_grid = true
-regions = Array[ExtResource("3_region")]([SubResource("Floor")])
+regions = Array[ExtResource("3_region")]([SubResource("Floor"), SubResource("Rows")])
 spawn_id = &"scene"

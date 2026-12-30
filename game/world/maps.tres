@@ -60,6 +60,7 @@ path = "res://game/world/previews/houses.tres"
 script = ExtResource("2_file")
 map_id = &"npcs"
 title = "NPCs"
+preview_action = ""
 rows_entrance = &"rows"
 path = "res://game/world/previews/npcs.tres"
 
@@ -67,6 +68,7 @@ path = "res://game/world/previews/npcs.tres"
 script = ExtResource("2_file")
 map_id = &"loot"
 title = "Loot"
+preview_action = ""
 rows_entrance = &"rows"
 path = "res://game/world/previews/loot.tres"
 
@@ -74,6 +76,7 @@ path = "res://game/world/previews/loot.tres"
 script = ExtResource("2_file")
 map_id = &"equipment"
 title = "Equipment"
+preview_action = "Anvil"
 rows_entrance = &"rows"
 path = "res://game/world/previews/equipment.tres"
 

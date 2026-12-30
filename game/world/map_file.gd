@@ -5,6 +5,8 @@ extends Resource
 @export var map_id: StringName
 ## Surface destinations opt into Maps by name. Dungeons use their links instead.
 @export var title: String
-## Preview maps expose a second arrival beside the comparison rows.
+## A named comparison entrance puts this destination under Previews.
 @export var rows_entrance: StringName
+## Leave empty for a preview that opens directly on its rows.
+@export var preview_action := "Scene"
 @export_file("*.tres") var path: String

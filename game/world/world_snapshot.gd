@@ -6,7 +6,7 @@ const WorldChanges := preload("res://game/world/world_changes.gd")
 const Location := preload("res://game/world/world_location.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
-const VERSION := 13
+const VERSION := 14
 const VAULT_RETURNS := {&"west_vault": &"west_return", &"east_vault": &"east_return"}
 const MAGIC := 0x53454f44 # DOES in little-endian order.
 const DIGEST_BYTES := 32
@@ -63,9 +63,13 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 		return "Unexpected return entrance."
 	if not Inventory.valid_slots(data.get("bag"), capacity):
 		return "Invalid saved inventory."
-	location = surface.at(Vector2i.ZERO if relocated else address[3])
+	var tile := WorldChanges.updated_tile(prior, surface.map_id, address[3])
+	location = surface.at(Vector2i.ZERO if relocated else tile)
 	bag = data.bag.duplicate(true)
-	return changes.restore(data.changes, catalog, location if data.version == 2 else null, prior)
+	var error := changes.restore(data.changes, catalog, location if data.version == 2 else null, prior)
+	if tile != address[3]:
+		changes.migrated_on_load = true
+	return error
 
 
 # Keep the old address contract without loading retired terrain or scenes.

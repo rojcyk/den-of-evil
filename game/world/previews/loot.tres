@@ -6,9 +6,9 @@
 
 [sub_resource type="Resource" id="Floor"]
 script = ExtResource("3_region")
-id = &"flagstones"
+id = &"loot_rows"
 bounds = Rect2i(-10, -8, 21, 17)
-terrain_path = "res://game/world/undercroft/flagstones.glb"
+terrain_path = "res://game/world/previews/gallery_loot.glb"
 
 [resource]
 script = ExtResource("1_map")
@@ -16,4 +16,4 @@ map_id = &"loot"
 shared_cues = ExtResource("2_cues")
 align_camera_to_grid = true
 regions = Array[ExtResource("3_region")]([SubResource("Floor")])
-spawn_id = &"scene"
+spawn_id = &"rows"

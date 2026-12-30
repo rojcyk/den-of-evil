@@ -8,7 +8,7 @@ From the repository root, start Godot 4.8 with the following command.
 godot --path .
 ```
 
-A new game starts by the well in [Ashwick](docs/ashwick.md). Later launches resume your save. Press **M** or select the folded map below the backpack to visit the [Asset Map](docs/ashwick.md#asset-map). Under [Previews](docs/world.md#map-previews), choose **Scene** for an assembled example or **Rows** to compare assets by type. To try the equipment anvil with a separate save, run `godot --path . -- --map=equipment`.
+A new game starts by the well in [Ashwick](docs/ashwick.md). Later launches resume your save. Press **M** or select the folded map below the backpack to visit the [Asset Map](docs/ashwick.md#asset-map). Under [Previews](docs/world.md#map-previews), choose **Rows** to compare individual assets, **Scene** to explore an assembled example or **Anvil** to try on equipment. To try the equipment anvil with a separate save, run `godot --path . -- --map=equipment`.
 
 ## Tests
 

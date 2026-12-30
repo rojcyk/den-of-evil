@@ -1,78 +1,72 @@
 @tool
 extends "res://game/world/village/village_plan.gd"
-## Timber has been cut back along two crossing trails. The glade opens west
-## into the comparison rows. Keep both paths free of solid brush and trunks.
+## Two worn tracks meet below a bare ash. The west bank is heavy with conifers,
+## the east with birch and rushes. Low scrub behind the fork leaves a sightline
+## from the camera to the traveller.
 
 const Gallery := preload("res://game/world/previews/central_rows.gd")
 const Woods := preload("res://game/world/village/ashwick_woods.gd")
-# Northwest corner (-3, 33). Use Ashwick's planting key.
+
+# Northwest corner (-20, 23). Ashwick's planting key, plus R for exposed rock.
 const GROVE := [
-	"..................................",
-	".I......B...C......A..B.....I...C.",
-	"...h.....j....b.I...t....C.......j",
-	".......I..W..h.........C...j..B...",
-	"..B.......b....B...I......h..r....",
-	"...d....t....s...g....j....I...s..",
-	"..................................",
-	"..................................",
-	".......e....b....r...h......t.....",
-	"..j......h...d.t....j....h....t...",
-	"...........h.....b........b.e.....",
-	".j......t.......j.....b....r....h.",
-	"...b.......b.......e.....t....h...",
-	".......h......h......j.........I..",
-	"..C.....s........t.....j...r....j.",
-	"..................................",
+	".B..j....W...b.BjCtg.C....B.W.jjbCh..I...",
+	".....C...g..C.gbRjh.R...W..s.gebjrrC...W.",
+	"..Bb....B.....W.de....Bt.b..I......j.....",
+	"......W....t...bs..B.j....W...he..I..I.j.",
+	".C.h......C..B......j...B.g..j..I.h.b....",
+	"....W..Bee....b....t.I..b...d....h.I...W.",
+	"....j......W..C....b..g...A...gr.Br......",
+	".C.h..C..B....g....h.ttI.b.....g...I..I..",
+	"....B...j....RRh.......gh....h.j..b......",
+	".....t..W...B.b....j.de.W.....t.....Bj.I.",
+	".B........j...Cb..sI..tb....e.h....j.....",
+	"....t.B...W.h..e..h.bA.R.....h...Ih..W...",
+	"...C.j...t..B.b....d.egd..sj...b...B.....",
+	".Wj....Wb....hBj..........e.rrj....b..I..",
+	"...t.B....C.s...gs.......hr..h....I.h....",
+	"..C.......b..B.b..g....sI....Ir.....W....",
+	".....h..B.....j.g..s..e.g..b..gW.g.....I.",
+	"....B..j...C...W.b.g..h.h...rB....C.b....",
+	".C.j...W.....b..h.b.g.....j....Ih.....C..",
+	"......b...B..W.h..RR..b.C....j.....B.g...",
+	"....C....j......C.de...h....W..tW..t.....",
+	".B..b...W..bB....j...b....h......j..C..W.",
+	".....B..h....g.B.....g..C...j.B..C...j...",
+	"....t.....C.....b..j...h...B....b.....B..",
+	"..W....C..h..j...W.bj..B....g.....W......",
+	"....j...b....C.t..h......C....C....b.....",
 ]
 
 
 func _init() -> void:
-	_place(&"scene", Placement.Kind.ENTRANCE, 1, 39)
-	_place(&"rows", Placement.Kind.ENTRANCE, -28, 43)
+	_place(&"scene", Placement.Kind.ENTRANCE, 0, 37)
+	_place(&"rows", Placement.Kind.ENTRANCE, 0, -20)
 	var samples := Gallery.samples()
 	for sample in samples.values():
 		if Gallery.is_plant(sample.id):
 			var plant := sample.duplicate() as Placement
-			plant.tile += Vector2i(-28, 60)
-			plant.align_to_ground = plant.kind == Placement.Kind.DECORATION
+			plant.tile.y -= 8
 			placements.append(plant)
-	var rock := samples[&"rock"].duplicate() as Placement
-	rock.tile = Vector2i(6, 37)
-	placements.append(rock)
-	var stone := _place(&"row_rock", Placement.Kind.SCENERY, -18, 41)
-	stone.model_path = rock.model_path
+	var rock := _place(&"row_rock", Placement.Kind.SCENERY, 10, -27)
+	rock.model_path = samples[&"rock"].model_path
 
+	# The cropped Ashwick terrain uses the same world coordinates as its
+	# grass mask. One region-owned batch scene dresses both banks.
+	var cover := _place(&"ground_cover", Placement.Kind.DECORATION, 0, 35)
+	cover.model_path = "res://game/world/village/forest_floor.tscn"
 	for row in GROVE.size():
 		var line: String = GROVE[row]
 		for column in line.length():
-			var x := column - 3
-			var z := row + 33
 			var symbol := line[column]
+			if symbol == ".":
+				continue
+			var x := column - 20
+			var z := row + 23
 			var turn := posmod(7 * x + 3 * z + (x * z >> 2), 4) as Placement.Facing
-			if symbol != ".":
-				var p := _prop(Woods.MODELS[symbol], x, z, turn)
-				if symbol in ["s", "d", "r", "g", "e"]:
-					p.kind = Placement.Kind.DECORATION
-			if x < 0 or x > 3:
-				_border(x, z, turn)
+			if symbol == "R":
+				_place(&"", Placement.Kind.SCENERY, x, z, turn).model_path = rock.model_path
+				continue
+			var p := _prop(Woods.MODELS[symbol], x, z, turn)
+			if symbol in ["s", "d", "r", "g", "e"]:
+				p.kind = Placement.Kind.DECORATION
 	_name_scenery()
-
-
-func _border(x: int, z: int, turn: Placement.Facing) -> void:
-	if z in [33, 39, 40, 48] or x == -3 or x == 30:
-		return
-	var model := "grass_thick"
-	var edge := z in [38, 41]
-	var corner := x in [-1, 4]
-	if edge and corner:
-		model = "grass_corner"
-		turn = (SOUTH if x < 0 else WEST) if z == 38 else (EAST if x < 0 else NORTH)
-	elif edge:
-		model = "grass_edge"
-		turn = SOUTH if z == 38 else NORTH
-	elif corner:
-		model = "grass_edge"
-		turn = EAST if x < 0 else WEST
-	var patch := _prop(model, x, z, turn)
-	patch.kind = Placement.Kind.DECORATION
-	patch.align_to_ground = true

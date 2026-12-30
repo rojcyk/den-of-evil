@@ -14,18 +14,18 @@ Your bag travels with you. Each map remembers its drops, chest contents, doors a
 
 ### Map previews
 
-In **M → Previews**, choose **Scene** beside a theme to see its assets together or **Rows** to compare individual pieces by type. Both buttons stay available on the current preview, so you can jump back after walking away or loading a save. Use Maps to switch between the separate rooms and rows in the three underground examples.
+In **M → Previews**, choose **Rows** to compare individual pieces by type. The three underground maps, Forest and Houses also have a **Scene** button. Use Maps to switch between the assembled scene and its separate display floor. NPCs and Loot open directly on their rows. Equipment has an **Anvil** shortcut for trying on gear. You can use these buttons again after walking away or loading a save.
 
-| Theme | Scene and comparison rows | Launch ID |
+| Theme | What to look for | Launch ID |
 | --- | --- | --- |
 | [Church Basement](ashwick.md#church-basement-kit) | Archive and stores, masonry, doors, lights and furnishings | `undercroft` |
 | [Abandoned Crypt](ashwick.md#abandoned-crypt) | Processional hall, burial vaults, tombs and fittings | `abandoned_crypt` |
 | [Dirty Cave](ashwick.md#dirty-cave) | Mine camp, rock faces, crossings and mining gear | `dirty_cave` |
-| Forest | A woodland crossing and a rock by the trail. Walk west for seven tree variants, four bushes, eight grasses and rushes, and the rock. | `forest` |
-| Houses | Five furnished Ashwick homes face the street. Compare roofs, doors, furnishings, outdoor pieces and wall panels in front of them. The cottage hatch is a display piece. | `houses` |
-| NPCs | The villagers face the undead. Compare three allies, seven skeletons and three zombies in separate rows. The figures hold their poses without fighting. | `npcs` |
-| Loot | Spilled cargo by a cart and two rows of floor models. You can walk over the keys, rope, bag and coins without collecting them. | `loot` |
-| [Equipment](items-and-loot.md#equipment-preview) | A fitting anvil between mannequins and [38 rows of worn or held gear](ashwick.md#equipment-rows) | `equipment` |
+| Forest | Two trails fork around a bare ash in dense woodland. The separate rows show seven tree variants, four bushes, a rock and eight grasses and rushes. | `forest` |
+| Houses | Five furnished Ashwick homes face a worn lane. The separate rows include roofs, doors, furnishings, a forge and anvil, the cart, fence and wall panels. The cottage hatch is a display piece. | `houses` |
+| NPCs | Three villagers, seven skeletons and three zombies stand in separate rows. The figures hold their poses without fighting. | `npcs` |
+| Loot | Compare the two keys on one row and the rope, bag and coins on the other. You can walk over these samples without collecting them. | `loot` |
+| [Equipment](items-and-loot.md#equipment-preview) | Try on gear at the anvil or compare [38 rows of fitted designs](ashwick.md#equipment-rows) by type and material. | `equipment` |
 
 For an isolated save, run `godot --path . -- --map=forest`. Substitute any launch ID above, `ashwick`, `asset_map` or `ashwick_cellar`. Each ID selects a [separate save directory](architecture.md#checkpoint-storage-and-recovery). A fresh preview starts on that map. Launching it again resumes its checkpoint, even if you saved on another map. The cellar preview uses the same return ladder.
 

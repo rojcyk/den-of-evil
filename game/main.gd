@@ -177,14 +177,18 @@ func _finish_load() -> void:
 	phase = Phase.PLAYING
 	if manager.relocated_on_load and yard.definition.map_id == &"asset_map":
 		_show_notice(null, "You moved to the Asset Map\nentrance. Your original save\nhas been kept.")
+	elif manager.relocated_on_load and yard.definition.map_id in [&"forest", &"houses"]:
+		_show_notice(null, "You moved to the preview\nentrance. Original save kept.")
 	elif manager.blocked_on_load and manager.changes.retired_maps_on_load:
 		_show_notice(null, "You moved to the square.\nItems on retired maps stay\nin the original save.")
 	elif manager.blocked_on_load:
 		_show_notice(null, "Your old spot is blocked.\nYou moved to the square.\nOriginal save kept.")
 	elif manager.relocated_on_load:
 		_show_notice(null, "You moved to Ashwick\nwith your bag. Old map items\nstay in the original save.")
-	elif manager.changes.migrated_on_load:
+	elif manager.changes.retired_maps_on_load:
 		_show_notice(null, "Old map contents stay\nin the original save.")
+	elif manager.changes.migrated_on_load:
+		_show_notice(null, "Map updated. Your original\nsave has been kept.")
 
 
 func _ask_to_use_original() -> void:

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/undercroft/table_trestle.glb" id="1_trestle"]
+[ext_resource type="PackedScene" path="res://game/world/undercroft/cellarer_jug.glb" id="2_jug"]
+[ext_resource type="PackedScene" path="res://game/world/undercroft/tallow_dip.tscn" id="3_candle"]
+
+[node name="CellarerTable" type="Node3D"]
+
+[node name="Trestle" parent="." instance=ExtResource("1_trestle")]
+
+[node name="Stoneware" parent="." instance=ExtResource("2_jug")]
+position = Vector3(-0.49, 0.78, -0.02)
+
+[node name="Candle" parent="." instance=ExtResource("3_candle")]
+position = Vector3(0.13, 0.78, -0.13)
+rotation = Vector3(0, 3.14, 0)

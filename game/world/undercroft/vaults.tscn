@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/undercroft/vault.glb" id="1_vault"]
+
+[node name="Undercroft" type="Node3D"]
+
+[node name="Chantry" parent="." instance=ExtResource("1_vault")]
+position = Vector3(-5, 0, -4)
+
+[node name="Bindery" parent="." instance=ExtResource("1_vault")]
+position = Vector3(5, 0, -4)
+
+[node name="Archive" parent="." instance=ExtResource("1_vault")]
+position = Vector3(-5, 0, 4)
+
+[node name="Stores" parent="." instance=ExtResource("1_vault")]
+position = Vector3(5, 0, 4)

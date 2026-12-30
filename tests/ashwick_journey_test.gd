@@ -24,6 +24,7 @@ const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
 
 const ASHWICK := &"ashwick"
 const GALLERY := &"asset_map"
+const BASEMENT := &"undercroft"
 const CELLAR := &"ashwick_cellar"
 const CELLAR_LINK := &"cellar_steps"
 const TREES := [&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar"]
@@ -44,6 +45,7 @@ const CHURCH_WALLS := [&"quoin", &"buttress", &"barred_wall", &"lancet_wall",
 const REMOVED_GALLERY := [&"house_door", &"door", &"vault_west", &"vault_east"]
 const GRAVES := [&"headstone", &"headstone_leaning", &"headstone_sunken", &"headstone_ivy"]
 const DOORS := [&"plank_door", &"cottage_door", &"chapel_door", &"stone_door", &"bedroom_door"]
+const BASEMENT_DOORS := [&"door_oak", &"door_grille", &"door_wicket"]
 const FURNITURE := [&"bed", &"bed_quilt", &"chair", &"table_small", &"table", &"table_long",
 	&"pew", &"hearth", &"altar"]
 const SMITHY_TOOLS := [&"forge", &"anvil", &"crates"]
@@ -75,6 +77,7 @@ func _run() -> void:
 			await _check_bedroom_saves()
 			await _check_woodland()
 			await _check_gallery()
+			await _check_basement()
 			await _check_cellar()
 		await _unmount()
 		await _check_legacy_saves()
@@ -466,16 +469,15 @@ func _walk_to(tile: Vector2i) -> bool:
 func _check_gallery() -> void:
 	var yaw := _game.camera._yaw
 	if not _check(await _select_map(GALLERY) and _playing(GALLERY),
-			"The Maps menu lists only Ashwick and Asset Map and selects the gallery"):
+			"The Maps menu includes the separate Church Basement preview and selects the gallery"):
 		return
 	_check(is_zero_approx(_game.camera._yaw), "The gallery aligns its display rows with the camera on arrival")
-	_check_gallery_inventory()
 	_check_gallery_cart()
 	_check_gallery_characters()
 	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
 		and _game.yard.doors.size() == DOORS.size()
 		and _row([&"cellar_steps", &"cellar_exit"]) != null,
-		"The gallery keeps all five village door models, hatch and ladder and drops the historical doors and vault arches")
+		"The starting gallery keeps the five village doors, hatch and ladder and drops the historical doors and vault arches")
 	_check(_row(PLANK_WALLS + [&"plank_partition"]) != null and _row(STONE_WALLS + [&"stone_partition"]) != null
 		and _row(CHURCH_WALLS) != null and _row(ROOFS, true) != null,
 		"Plank, stone and church walls, both partitions and all seven roofs have horizontal displays with clear gaps")
@@ -501,7 +503,41 @@ func _check_gallery() -> void:
 	_check(_row(grave_samples, true) != null and _space_between_models(grave_samples),
 		"The fresh grave joins the grave marker row with two clear tiles between samples")
 	_check_fresh_grave(Vector2i(11, 8), Vector2i(11, 10), "Asset Map")
-	for id in DOORS:
+	await _check_display_doors(DOORS)
+	await _check_smithy_gallery()
+	await _check_east_wing()
+	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
+	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
+	var returning := await _select_map(ASHWICK)
+	_check(returning and _playing(ASHWICK) and _game.walk.tile == _game.yard.spawn
+		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
+	await process_frame
+	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+
+
+func _check_east_wing() -> void:
+	if not _check(await _walk_to(Vector2i(36, 0)), "Follow the display aisle east toward the basement kit"):
+		return
+	for tick in 240:
+		if _game.world.grid.is_region_loaded(&"east_wing"):
+			break
+		_game.manager.stream()
+		OS.delay_usec(1000)
+		await process_frame
+	if not _check(await _walk_to(Vector2i(46, 0)), "Cross into the streamed east wing of the gallery"):
+		return
+	_check_gallery_inventory()
+	_check(LightFixture.local_lights(_game, _game.yard, 14, 6),
+		"The east wing adds the wall torches and candles from the basement")
+	_check(_row(BASEMENT_DOORS + [&"arch_lancet"]) != null
+		and _row([&"corner_font", &"corner_drain", &"corner_ashlar", &"corner_seep", &"corner_cluster",
+			&"corner_shored", &"corner_tee", &"corner_cross", &"pier_cluster"]) != null,
+		"The doors and corner pieces have spaced horizontal rows")
+	await _check_display_doors(BASEMENT_DOORS)
+
+
+func _check_display_doors(ids: Array) -> void:
+	for id in ids:
 		var door := _game.yard.targets_by_id.get(id) as Door
 		var point_and_click: bool = id in [&"plank_door", &"stone_door", &"bedroom_door"]
 		var opened := false
@@ -516,14 +552,6 @@ func _check_gallery() -> void:
 		await _settle()
 		_check(closing and not door.is_open and is_zero_approx(door.progress),
 			"%s can close again and returns to the closed pose" % id)
-	await _check_smithy_gallery()
-	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
-	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
-	var returning := await _select_map(ASHWICK)
-	_check(returning and _playing(ASHWICK) and _game.walk.tile == _game.yard.spawn
-		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
-	await process_frame
-	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
 
 
 func _check_gallery_characters() -> void:
@@ -627,19 +655,24 @@ func _check_gallery_inventory() -> void:
 		for child: Node in model.find_children("*", "Node", true, false):
 			if not child.scene_file_path.is_empty():
 				exports[child.scene_file_path] = true
+			# An inherited scene can add a light directly to its source GLB.
+			if child is MeshInstance3D and child.mesh:
+				var source: String = child.mesh.resource_path.get_slice("::", 0)
+				if source.get_extension() == "glb":
+					exports[source] = true
 	var terrain := {}
-	for map_id in [ASHWICK, CELLAR, GALLERY]:
+	for map_id in [ASHWICK, CELLAR, GALLERY, BASEMENT]:
 		for region in Catalog.definition_for(map_id).regions:
 			terrain[region.terrain_path] = true
 			for surface in region.surfaces:
 				terrain[surface.terrain_path] = true
 	var missing := PackedStringArray()
-	for directory in ["res://game/world/village", "res://game/world/obstacles"]:
+	for directory in ["res://game/world/village", "res://game/world/obstacles", "res://game/world/undercroft"]:
 		for file in DirAccess.get_files_at(directory):
 			var path: String = directory.path_join(file)
 			if file.get_extension() == "glb" and not terrain.has(path) and not exports.has(path):
 				missing.append(file)
-	_check(missing.is_empty(), "Every reusable village and obstacle model appears in the gallery (missing models %s)"
+	_check(missing.is_empty(), "Every reusable village, basement and obstacle model appears in the gallery (missing models %s)"
 		% ", ".join(missing))
 	_check(exports.keys().all(func(path: String) -> bool:
 		return not terrain.has(path) and not path.begins_with("res://tests/")),
@@ -854,13 +887,33 @@ func _select_map(id: StringName) -> bool:
 	_tap_key(KEY_M)
 	await process_frame
 	var menu := _game.hud.map_menu
-	if (not menu.visible or menu._buttons.size() != 2 or not menu._buttons.has(ASHWICK)
-			or not menu._buttons.has(GALLERY)):
+	if (not menu.visible or menu._buttons.size() != 3 or not menu._buttons.has(ASHWICK)
+			or not menu._buttons.has(GALLERY) or not menu._buttons.has(BASEMENT)):
 		return false
 	var choice := menu._buttons[id] as Button
 	Inputs.click(root, choice.get_global_rect().get_center())
 	await process_frame
 	return not menu.visible and not paused
+
+
+func _check_basement() -> void:
+	if not _check(await _select_map(BASEMENT) and _playing(BASEMENT),
+			"Reach the standalone church basement from Maps"):
+		return
+	var doors := [&"chantry", &"screen", &"stores"]
+	var route := [Vector2i(-5, -3), Vector2i(5, -3), Vector2i(5, 3)]
+	for i in doors.size():
+		var door := _game.yard.targets_by_id.get(doors[i]) as Door
+		_check(door and not door.is_open and await _walk_to(route[i]) and door.is_open,
+			"Walk through the %s door in the fixed basement layout" % doors[i])
+	_check(await _walk_to(_game.yard.spawn), "Return to the archive through the open arch")
+	var path := _folder.path_join("undercroft.doe")
+	var snapshot := _game.manager.snapshot()
+	_check(_game.manager.write_snapshot(path).is_empty() and _game.manager.load_snapshot(path).is_empty()
+		and _playing(BASEMENT) and _game.manager.snapshot() == snapshot
+		and doors.all(func(id: StringName) -> bool: return _game.yard.targets_by_id[id].is_open),
+		"Reload the archive and all three open doors without changing the saved layout")
+	_check(await _select_map(ASHWICK) and _playing(ASHWICK), "Leave the basement preview through Maps")
 
 
 func _check_cellar() -> void:

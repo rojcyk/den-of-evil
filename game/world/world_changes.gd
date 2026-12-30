@@ -155,7 +155,7 @@ func snapshot() -> Dictionary:
 static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 	if version in [2, 3] and map_id == &"ashwick":
 		return Rect2i(-32, -32, 65, 65)
-	if version >= 4 and version <= 9:
+	if version >= 4 and version <= 10:
 		if map_id == &"ashwick":
 			return Rect2i(-48, -48, 97, 97)
 		if map_id == &"asset_map":
@@ -168,8 +168,13 @@ static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 # Exclude the old briar and fence under the smithy, the thorn beneath the
 # grave's spoil pile and the byre table tiles that used to hold the hearth.
 static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
-	if version < 5 or version > 9:
+	if version < 5 or version > 10:
 		return previous_bounds(version, map_id).has_point(tile)
+	# The three armor rows occupy formerly open tiles east of the altar.
+	if map_id == &"asset_map" and tile.y in [3, 8, 12] and tile.x in [21, 25, 29, 33, 37]:
+		return true
+	if version == 10:
+		return false
 	# The shrine and both exhibits are new blockers. The village tree replaces a briar.
 	if map_id == &"ashwick" and tile == Vector2i(-2, 19):
 		return true

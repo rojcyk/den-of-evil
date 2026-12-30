@@ -18,6 +18,14 @@ An [item](entities.md#five-entity-categories) can serve several purposes. A ring
 
 In the world, [Examine](interactions.md#examine-and-discoveries) gives a short description or a discovery. In Inventory, the player can read an item's details without approaching a world target.
 
+## Equipment slots
+
+The planned equipment layout has **ten slots** separate from bag storage. Headgear, body armor, pants, gloves, shoes and an amulet each occupy one slot. Two more slots each hold a ring.
+
+The main hand and off hand can hold separate items. A two-handed weapon occupies both hand slots at once. Equipping, removing or restoring that weapon operates on one item, with both hands reserved or released together.
+
+The [Asset Map](ashwick.md#body-armor) previews cloth, leather and iron designs for the body slot. The displays leave the player's inventory and appearance unchanged.
+
 ## Inventory and chest contents
 
 Select the backpack at the top of the left menu to open **Inventory**. The starter bag has 20 slots in four columns and five rows. It starts empty. Open the [chest in the test yard](interactions.md#test-yard) to see both panels. Its eight slots start with a stack of 100 coins and a separate house key.

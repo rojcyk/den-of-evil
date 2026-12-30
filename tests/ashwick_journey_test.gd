@@ -17,10 +17,18 @@ const Inputs := preload("res://tests/viewport_input.gd")
 const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const LightFixture := preload("res://tests/village_light_fixture.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
+const MapGround := preload("res://game/world/map_ground.gd")
+const PlayerFigure := preload("res://game/characters/player_figure.gd")
 const CharacterRig := preload("res://tests/character_rig_fixture.gd")
 const SKELETONS := [&"skeleton_mage", &"skeleton_archer", &"skeleton_sword_shield", &"skeleton_two_handed_mace"]
 const VILLAGERS := [&"blacksmith", &"merchant", &"priest"]
 const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
+
+const ARMOR_ROWS := [
+	[&"cloth_starless_vigil", &"cloth_cinder_cantor", &"cloth_ossuary_reader", &"cloth_fen_oracle", &"cloth_thorn_penitent"],
+	[&"leather_bellstrap", &"leather_yew", &"leather_oxblood", &"leather_shearling", &"leather_nightjar"],
+	[&"iron_bell_guard", &"iron_breach_ward", &"iron_reliquary", &"iron_cinder_scale", &"iron_pallbearer"],
+]
 
 const ASHWICK := &"ashwick"
 const GALLERY := &"asset_map"
@@ -472,6 +480,7 @@ func _check_gallery() -> void:
 	_check_gallery_inventory()
 	_check_gallery_cart()
 	_check_gallery_characters()
+	var armor_sample := _check_gallery_armor()
 	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
 		and _game.yard.doors.size() == DOORS.size()
 		and _row([&"cellar_steps", &"cellar_exit"]) != null,
@@ -524,6 +533,7 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+	_check(armor_sample and not armor_sample.get_ref(), "Leaving the gallery releases the fitted armor mesh")
 
 
 func _check_gallery_characters() -> void:
@@ -549,6 +559,37 @@ func _check_gallery_characters() -> void:
 		if id in ZOMBIES:
 			_check(model and model.find_children("*", "AnimationPlayer", true, false).is_empty(),
 				"%s displays a static pose without an animation player" % id)
+
+
+func _check_gallery_armor() -> WeakRef:
+	var sample: WeakRef
+	var models := _scenery_models()
+	var previous: Placement
+	for row: Array in ARMOR_ROWS:
+		var last := _row(row)
+		_check(last and _space_between_models(row) and (not previous or last.tile.y - previous.tile.y >= 3),
+			"The %s row has five separate traveller displays with clear gaps" % String(row[0]).get_slice("_", 0))
+		previous = last
+		for id: StringName in row:
+			var placement := _game.yard.placements.get(id) as Placement
+			var path := "res://game/characters/armor/%s" % id
+			var figure := models.get(path + ".tscn") as PlayerFigure
+			if not _check(placement and placement.kind == Placement.Kind.SCENERY
+					and placement.model_path == path + ".tscn" and figure and figure.body_armor
+					and figure.body_armor.resource_path == path + ".glb" and CharacterRig.is_skinned_humanoid(figure),
+					"%s has a separate player with one weighted humanoid rig" % id):
+				continue
+			var armor := figure.find_child("Tunic", true, false) as MeshInstance3D
+			var material := armor.get_active_material(0) as ShaderMaterial
+			sample = weakref(armor.mesh)
+			_check(armor.is_visible_in_tree() and armor.mesh.resource_path.begins_with(path + ".glb::")
+				and armor.find_blend_shape_by_name(&"Seated") >= 0 and armor.find_blend_shape_by_name(&"Reclining") >= 0
+				and material and material.shader in [MapGround.PAINT, MapGround.PAINT_DOUBLE]
+				and not figure.find_child("BodyTorso", true, false).visible
+				and figure.find_child("Trousers", true, false).visible and figure.find_child("Boots", true, false).visible
+				and Snapshot.WorldChanges.can_relocate(10, GALLERY, placement.tile),
+				"%s replaces the torso with its painted, poseable mesh on a migrated display tile" % id)
+	return sample
 
 
 func _check_gallery_cart() -> void:
@@ -1055,7 +1096,7 @@ func _check_legacy_saves() -> void:
 	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
 		"An obsolete destination in a new checkpoint does not invoke legacy migration")
 	_check_first_expansion_checkpoints(data.bag)
-	for version in [6, 7, 8, 9]:
+	for version in [6, 7, 8, 9, 10]:
 		_check_layout_checkpoints(data.bag, version)
 	await _unmount()
 	await _check_folder_warning(data)
@@ -1147,6 +1188,12 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 			[ASHWICK, Vector2i(-2, 19), 1, Vector2i(14, 8), "Ashwick shrine"],
 			[GALLERY, Vector2i(-21, 20), 1, Vector2i(-15, 20), "Asset Map shrine"],
 			[GALLERY, Vector2i(22, -18), 1, Vector2i(16, -18), "Asset Map proving tree"],
+		]
+	elif version == 10:
+		cases = [
+			[GALLERY, Vector2i(21, 3), 1, Vector2i(22, -18), "Asset Map cloth row"],
+			[GALLERY, Vector2i(29, 8), 1, Vector2i(-21, 20), "Asset Map leather row"],
+			[GALLERY, Vector2i(37, 12), 1, Vector2i(25, 20), "Asset Map iron row"],
 		]
 	var manager := _game.manager
 	for scenario: Array in cases:

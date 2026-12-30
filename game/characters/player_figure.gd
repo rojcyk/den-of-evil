@@ -17,18 +17,41 @@ const COVERS := {
 
 @export var paint: ShaderMaterial
 @export_flags_3d_render var render_layers := 1
+## Visible garments when this scene is instantiated. An empty list leaves the linen wrap.
+@export var garments: Array[StringName] = []
+## Optional fitted replacement for the tunic on this instance.
+@export var body_armor: PackedScene
 
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
 var _pose: StringName
 
 
-func _ready() -> void:
+func _notification(what: int) -> void:
+	# Regions can be painted and culled before their nodes enter the tree.
+	if what != NOTIFICATION_SCENE_INSTANTIATED:
+		return
 	for part: MeshInstance3D in $Model.find_children("*", "MeshInstance3D", true, false):
 		_parts[part.name] = part
 		part.material_override = paint
 		part.layers = render_layers
 	for garment: StringName in COVERS:
-		set_garment_visible(garment, false)
+		set_garment_visible(garment, garment in garments)
+	if body_armor:
+		_fit_armor()
+
+
+func _fit_armor() -> void:
+	# Keep one skeleton and the tunic's existing pose, paint and visibility rules.
+	var source := body_armor.instantiate()
+	var armor := source.find_child("Armor", true, false) as MeshInstance3D
+	if armor and armor.mesh and armor.skin and armor.find_blend_shape_by_name(&"Seated") >= 0 \
+			and armor.find_blend_shape_by_name(&"Reclining") >= 0:
+		var tunic := _parts[&"Tunic"]
+		tunic.mesh = armor.mesh
+		tunic.skin = armor.skin
+	else:
+		push_error("%s needs a skinned Armor mesh with Seated and Reclining poses." % body_armor.resource_path)
+	source.free()
 
 
 func set_garment_visible(garment: StringName, shown: bool) -> void:

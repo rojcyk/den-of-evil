@@ -24,6 +24,7 @@ const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
 
 const ASHWICK := &"ashwick"
 const GALLERY := &"asset_map"
+const CAVE := &"dirty_cave"
 const CELLAR := &"ashwick_cellar"
 const CELLAR_LINK := &"cellar_steps"
 const TREES := [&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar"]
@@ -75,6 +76,7 @@ func _run() -> void:
 			await _check_bedroom_saves()
 			await _check_woodland()
 			await _check_gallery()
+			await _check_cave()
 			await _check_cellar()
 		await _unmount()
 		await _check_legacy_saves()
@@ -466,10 +468,9 @@ func _walk_to(tile: Vector2i) -> bool:
 func _check_gallery() -> void:
 	var yaw := _game.camera._yaw
 	if not _check(await _select_map(GALLERY) and _playing(GALLERY),
-			"The Maps menu lists only Ashwick and Asset Map and selects the gallery"):
+			"The Maps menu includes the separate Dirty Cave preview and selects the gallery"):
 		return
 	_check(is_zero_approx(_game.camera._yaw), "The gallery aligns its display rows with the camera on arrival")
-	_check_gallery_inventory()
 	_check_gallery_cart()
 	_check_gallery_characters()
 	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
@@ -517,6 +518,7 @@ func _check_gallery() -> void:
 		_check(closing and not door.is_open and is_zero_approx(door.progress),
 			"%s can close again and returns to the closed pose" % id)
 	await _check_smithy_gallery()
+	await _check_cave_wing()
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)
@@ -524,6 +526,37 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+
+
+func _check_cave_wing() -> void:
+	if not _check(await _walk_to(Vector2i(0, 41)), "Follow the display aisle south toward the cave kit"):
+		return
+	for tick in 240:
+		if _game.world.grid.is_region_loaded(&"cave_wing"):
+			break
+		_game.manager.stream()
+		OS.delay_usec(1000)
+		await process_frame
+	if not _check(await _walk_to(Vector2i(0, 46)), "Cross into the streamed south wing of the gallery"):
+		return
+	_check_gallery_inventory()
+	_check(LightFixture.local_lights(_game, _game.yard, 12, 6),
+		"The south wing adds the two wall lamps, a brazier and a glowcap")
+	var turns := [&"cave_corner_canted", &"cave_corner_sump", &"cave_corner_shale",
+		&"cave_corner_seep", &"cave_corner_teeth", &"cave_corner_roots", &"cave_corner_tee",
+		&"cave_corner_cross", &"cave_pier_stone", &"cave_pier_broken"]
+	var openings := [&"cave_bars_fixed", &"cave_bars_breached", &"cave_arch_shored",
+		&"cave_arch_shale", &"cave_trestle_pit"]
+	_check(_row(openings) != null and _row(turns) != null and _space_between_models(turns),
+		"The bars, arches and corner pieces have spaced horizontal rows")
+	var walls := [&"cave_wall_shale", &"cave_wall_iron", &"cave_wall_seep", &"cave_wall_teeth",
+		&"cave_wall_roots", &"cave_wall_mould", &"cave_wall_scree", &"cave_wall_rift",
+		&"cave_wall_fold", &"cave_wall_collapse"]
+	_check(_row(walls) != null, "All long cave walls share a display row with two free tiles between panels")
+	var crags := [&"cave_cliff_fault", &"cave_cliff_wedge", &"cave_cliff_blade"]
+	_check(_row(crags) != null and _space_between_models(crags),
+		"The large outcrops leave two clear tiles between their widest faces")
+	_check(_game.yard.doors.size() == DOORS.size(), "The cave exhibits add no interactive doors")
 
 
 func _check_gallery_characters() -> void:
@@ -627,19 +660,24 @@ func _check_gallery_inventory() -> void:
 		for child: Node in model.find_children("*", "Node", true, false):
 			if not child.scene_file_path.is_empty():
 				exports[child.scene_file_path] = true
+			# An inherited scene can add a light directly to its source GLB.
+			if child is MeshInstance3D and child.mesh:
+				var source: String = child.mesh.resource_path.get_slice("::", 0)
+				if source.get_extension() == "glb":
+					exports[source] = true
 	var terrain := {}
-	for map_id in [ASHWICK, CELLAR, GALLERY]:
+	for map_id in [ASHWICK, CELLAR, GALLERY, CAVE]:
 		for region in Catalog.definition_for(map_id).regions:
 			terrain[region.terrain_path] = true
 			for surface in region.surfaces:
 				terrain[surface.terrain_path] = true
 	var missing := PackedStringArray()
-	for directory in ["res://game/world/village", "res://game/world/obstacles"]:
+	for directory in ["res://game/world/village", "res://game/world/obstacles", "res://game/world/cave"]:
 		for file in DirAccess.get_files_at(directory):
 			var path: String = directory.path_join(file)
 			if file.get_extension() == "glb" and not terrain.has(path) and not exports.has(path):
 				missing.append(file)
-	_check(missing.is_empty(), "Every reusable village and obstacle model appears in the gallery (missing models %s)"
+	_check(missing.is_empty(), "Every reusable village, cave and obstacle model appears in the gallery (missing models %s)"
 		% ", ".join(missing))
 	_check(exports.keys().all(func(path: String) -> bool:
 		return not terrain.has(path) and not path.begins_with("res://tests/")),
@@ -854,13 +892,38 @@ func _select_map(id: StringName) -> bool:
 	_tap_key(KEY_M)
 	await process_frame
 	var menu := _game.hud.map_menu
-	if (not menu.visible or menu._buttons.size() != 2 or not menu._buttons.has(ASHWICK)
-			or not menu._buttons.has(GALLERY)):
+	if (not menu.visible or menu._buttons.size() != 3 or not menu._buttons.has(ASHWICK)
+			or not menu._buttons.has(GALLERY) or not menu._buttons.has(CAVE)):
 		return false
 	var choice := menu._buttons[id] as Button
 	Inputs.click(root, choice.get_global_rect().get_center())
 	await process_frame
 	return not menu.visible and not paused
+
+
+func _check_cave() -> void:
+	if not _check(await _select_map(CAVE) and _playing(CAVE),
+			"Reach the standalone dirty cave from Maps"):
+		return
+	var grid := _game.world.grid
+	_check(_game.yard.doors.is_empty() and not grid.has_floor(Vector2i(-4, 3))
+		and not grid.has_floor(Vector2i(-4, 5)) and not grid.has_floor(Vector2i(-9, -4))
+		and not grid.has_floor(Vector2i(-7, -4)), "Fixed iron bars block both sides of each gap without doors")
+	_check(await _walk_to(Vector2i(-4, 4)) and await _walk_to(Vector2i(-8, 4)),
+		"Walk through the broken bars into the camp")
+	_check(await _walk_to(Vector2i(-8, -4)) and await _walk_to(Vector2i(-8, -7)),
+		"Pass between the remaining iron bars into the crushed drift")
+	_check(await _walk_to(Vector2i(-2, -7)) and await _walk_to(Vector2i(0, -6))
+		and await _walk_to(Vector2i(0, -4)), "Leave the collapse through the timber arch and pass under the trestle")
+	_check(await _walk_to(Vector2i(9, -3)) and await _walk_to(Vector2i(7, 5))
+		and await _walk_to(_game.yard.spawn), "Reach both muddy crossings and return to the start")
+	var path := _folder.path_join("dirty_cave.doe")
+	var snapshot := _game.manager.snapshot()
+	_check(_game.manager.write_snapshot(path).is_empty() and _game.manager.load_snapshot(path).is_empty()
+		and _playing(CAVE) and _game.manager.snapshot() == snapshot
+		and _game.yard.doors.is_empty(),
+		"Reload the cave with the same layout and no door state")
+	_check(await _select_map(ASHWICK) and _playing(ASHWICK), "Leave the cave preview through Maps")
 
 
 func _check_cellar() -> void:

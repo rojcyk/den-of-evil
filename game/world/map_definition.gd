@@ -49,11 +49,15 @@ func validation_error(coverage: Region.Index) -> String:
 		if not error.is_empty():
 			return "%s: %s" % [placement.id, error]
 		var rect := placement.footprint()
+		# A model contained by its owner needs no second coverage query.
+		var single_region := placement.is_prop() or placement.is_furnishing()
+		if single_region:
+			var owner := coverage.at(placement.tile)
+			if not owner.is_empty() and coverage.by_id[owner].encloses(rect):
+				continue
 		if not coverage.covers(rect):
 			return "%s: footprint extends outside the map." % placement.id
-		# Each imported prop is a single scene, placed and released by one region.
-		if (placement.is_prop() or placement.is_furnishing()) \
-				and not coverage.by_id[coverage.at(placement.tile)].encloses(rect):
+		if single_region:
 			return "%s: keep the entire model in one region." % placement.id
 		if placement.id == spawn_id and placement.kind == Placement.Kind.ENTRANCE:
 			has_spawn = true

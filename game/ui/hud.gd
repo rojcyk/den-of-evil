@@ -76,8 +76,8 @@ func _ready() -> void:
 	settings_header.panel = panel
 	settings_header.dragged.connect(_place_settings)
 	get_viewport().size_changed.connect(_fit_settings)
-	# After rotation, wrapping can change the label's minimum height a frame later.
-	save_message.minimum_size_changed.connect(_fit_settings)
+	# Compact labels and wrapped save messages settle after the viewport resize.
+	panel.minimum_size_changed.connect(_fit_settings)
 	_bind_window(settings_header, "settings_position")
 	_bind_window(items.layout.bag_header, "inventory_position")
 	_bind_window(items.layout.container_header, "container_position")
@@ -127,7 +127,7 @@ func _bind_window(header: WindowHeader, key: String) -> void:
 
 
 func _bind_volume(slider: SettingsSlider, key: String, label: Label) -> void:
-	_preferences.bind_percent(slider, label, "audio", key)
+	_preferences.bind_slider(slider, label, "audio", key)
 	slider.adjusted.connect(preferences_changed.emit.unbind(1))
 
 

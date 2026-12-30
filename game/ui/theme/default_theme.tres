@@ -118,6 +118,16 @@ corner_radius_bottom_right = 4
 [sub_resource type="StyleBoxLine" id="RowDivider"]
 color = Color(0.29, 0.35, 0.405, 0.45)
 
+[sub_resource type="StyleBoxFlat" id="SectionRule"]
+content_margin_top = 8.0
+content_margin_bottom = 4.0
+draw_center = false
+border_width_bottom = 1
+border_color = Color(0.29, 0.35, 0.405, 0.7)
+
+[sub_resource type="StyleBoxEmpty" id="DetailInset"]
+content_margin_left = 10.0
+
 [sub_resource type="StyleBoxEmpty" id="SwitchRow"]
 content_margin_top = 4.0
 content_margin_bottom = 4.0
@@ -258,9 +268,18 @@ PrimaryButton/styles/normal = SubResource("Primary")
 PrimaryButton/styles/pressed = SubResource("Primary")
 RowDivider/base_type = &"HSeparator"
 RowDivider/styles/separator = SubResource("RowDivider")
-EffectRow/base_type = &"HFlowContainer"
-EffectRow/constants/h_separation = 16
-EffectRow/constants/v_separation = 2
+GraphicScroll/base_type = &"ScrollContainer"
+GraphicScroll/constants/scrollbar_h_separation = 8
+GraphicSwitch/base_type = &"SettingSwitch"
+GraphicSwitch/font_sizes/font_size = 17
+GraphicLabel/base_type = &"SettingLabel"
+GraphicLabel/font_sizes/font_size = 17
+SettingDetail/base_type = &"Label"
+SettingDetail/styles/normal = SubResource("DetailInset")
+SettingDetail/colors/font_color = Color(0.76, 0.82, 0.87, 1)
+SettingSection/base_type = &"AccentLabel"
+SettingSection/font_sizes/font_size = 14
+SettingSection/styles/normal = SubResource("SectionRule")
 SettingChoice/base_type = &"OptionButton"
 SettingChoice/styles/normal = SubResource("Toolbar")
 SettingChoice/styles/hover = SubResource("ToolbarActive")

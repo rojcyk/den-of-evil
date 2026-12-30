@@ -62,7 +62,8 @@ func _run() -> void:
 	_check(graphics.base_brightness.get_theme_stylebox(&"slider")
 		== hud.music_volume.get_theme_stylebox(&"slider"),
 		"Base brightness and Music use the shared slider style")
-	for slider: HSlider in [graphics.occlusion_intensity, graphics.film_intensity]:
+	for slider: HSlider in [graphics.occlusion_intensity, graphics.film_intensity,
+			graphics.cel_intensity, graphics.outline_thickness]:
 		_check(slider.get_theme_stylebox(&"slider") == graphics.base_brightness.get_theme_stylebox(&"slider"),
 			"%s shares the Settings slider style" % slider.tooltip_text)
 	var anti_aliasing := graphics.anti_aliasing
@@ -73,7 +74,7 @@ func _run() -> void:
 	var unchecked := theme.get_icon(&"unchecked", &"SettingSwitch")
 	for toggle: Button in [hud.grid_toggle, hud.fps_counter, hud.route_line, hud.player_outline,
 			graphics.pixel_textures, graphics.shadows, graphics.light_bloom, graphics.contact_shadows,
-			graphics.ambient_occlusion, graphics.film_grain,
+			graphics.ambient_occlusion, graphics.film_grain, graphics.cel_shading,
 			hud.actor_collision]:
 		_check(toggle is CheckButton and toggle.toggle_mode and toggle.focus_mode == Control.FOCUS_ALL
 			and checked != null and unchecked != null and checked != unchecked

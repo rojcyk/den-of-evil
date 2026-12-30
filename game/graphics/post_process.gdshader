@@ -3,6 +3,9 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled;
 
 uniform sampler2D scene_color : hint_screen_texture, filter_nearest, repeat_disable;
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
+uniform float outline_strength = 0.0;
+uniform float outline_thickness = 0.0;
+uniform float view_limit;
 uniform float occlusion_strength = 0.0;
 uniform float film_strength = 0.0;
 uniform int film_frame = 0;
@@ -12,10 +15,41 @@ void vertex() {
 }
 
 // Mobile uses reversed Z, with the far plane at zero.
-vec3 view_point(vec2 uv, mat4 inverse_projection) {
-	float depth = textureLod(scene_depth, uv, 0.0).r;
+float depth_at(vec2 uv) {
+	return textureLod(scene_depth, uv, 0.0).r;
+}
+
+vec3 unproject(vec2 uv, float depth, mat4 inverse_projection) {
 	vec4 point = inverse_projection * vec4(uv * 2.0 - 1.0, depth, 1.0);
 	return point.xyz / point.w;
+}
+
+vec3 view_point(vec2 uv, mat4 inverse_projection) {
+	return unproject(uv, depth_at(uv), inverse_projection);
+}
+
+// Draw on the far side of a depth break. Opposite samples cancel on
+// sloping floors and grazing walls.
+float contour_at(vec2 uv, float depth, vec2 offset, mat4 inverse_projection, mat4 inverse_view, vec2 center) {
+	vec2 x = vec2(offset.x, 0.0);
+	vec2 y = vec2(0.0, offset.y);
+	vec2 horizontal = vec2(depth_at(uv - x), depth_at(uv + x));
+	vec2 vertical = vec2(depth_at(uv - y), depth_at(uv + y));
+	float edge = max(horizontal.x + horizontal.y, vertical.x + vertical.y) - 2.0 * depth;
+	if (edge <= 0.0) {
+		return 0.0;
+	}
+	vec2 closest = max(horizontal, vertical);
+	float front = max(closest.x, closest.y);
+	vec3 point = unproject(uv, front, inverse_projection);
+	// Convert the depth step to metres at the foreground surface. Reject
+	// tiny facets at a distance, and fade the ink before the stream boundary.
+	float width = abs(2.0 * inverse_projection[1].y * point.z * offset.y);
+	float threshold = max(0.055, 2.0 * width);
+	float gap = edge * abs(inverse_projection[2].w) * point.z * point.z;
+	vec2 world = (inverse_view * vec4(point, 1.0)).xz;
+	float fade = smoothstep(view_limit * 0.6, view_limit, distance(world, center));
+	return smoothstep(threshold, 2.0 * threshold, gap) * (1.0 - fade);
 }
 
 // Prefer the neighbour on the same face when a silhouette crosses the pixel.
@@ -84,10 +118,23 @@ void fragment() {
 	vec3 color = textureLod(scene_color, SCREEN_UV, 0.0).rgb;
 	float peak = max(max(color.r, color.g), color.b);
 	float shade = 0.0;
-	// Spare the route, destination and lamp cores. The outline draws later.
-	if (occlusion_strength > 0.0 && peak < 0.60) {
-		shade = ambient_occlusion(SCREEN_UV, 1.0 / VIEWPORT_SIZE, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
-		shade *= occlusion_strength * (1.0 - smoothstep(0.18, 0.60, peak));
+	// Spare the route, destination and lamp cores. The gold player rim draws later.
+	if (peak < 0.60) {
+		vec2 pixel = 1.0 / VIEWPORT_SIZE;
+		if (occlusion_strength > 0.0) {
+			shade = occlusion_strength * ambient_occlusion(SCREEN_UV, pixel, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
+		}
+		if (outline_strength > 0.0 && outline_thickness > 0.0) {
+			// Include the inner pixels so ink stays attached to thin ropes and twigs.
+			float depth = depth_at(SCREEN_UV);
+			float edge = 0.0;
+			for (int radius = 1; radius <= int(outline_thickness); radius++) {
+				edge = max(edge, contour_at(SCREEN_UV, depth, pixel * float(radius),
+					INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, NODE_POSITION_WORLD.xz));
+			}
+			shade = mix(shade, 0.92, edge * outline_strength);
+		}
+		shade *= 1.0 - smoothstep(0.18, 0.60, peak);
 	}
 	ALBEDO = vec3(0.0);
 	ALPHA = shade;

@@ -18,6 +18,9 @@ const SettingsSlider := preload("res://game/ui/settings_slider.gd")
 @onready var pixel_textures: CheckButton = %PixelTextures
 @onready var anti_aliasing: OptionButton = %AntiAliasing
 @onready var base_brightness: SettingsSlider = %BaseBrightness
+@onready var cel_shading: CheckButton = %CelShading
+@onready var cel_intensity: SettingsSlider = %CelIntensity/Slider
+@onready var outline_thickness: SettingsSlider = %OutlineThickness/Slider
 @onready var shadows: CheckButton = %Shadows
 @onready var shadow_intensity: SettingsSlider = %Intensity/Slider
 @onready var shadow_color: ColorPickerButton = %ShadowColor
@@ -36,12 +39,16 @@ var _ground: MapGround
 var _sun: DirectionalLight3D
 var _environment: Environment
 var _contacts: ContactMask
+var _contact_cache := ContactMask.Cache.new()
 var _post: MeshInstance3D
 
 
 func configure(preferences: Preferences) -> void:
 	preferences.bind_switch(pixel_textures, "pixel_textures", true)
 	_bind_anti_aliasing(preferences)
+	_bind_effect(preferences, cel_shading, "cel_shading", %CelIntensity, "cel_intensity",
+		"Cel intensity", 100, _refresh_post, false)
+	_bind_outline(preferences)
 	_bind_effect(preferences, shadows, "shadows", %Intensity, "shadow_intensity",
 		"Shadow intensity", 85, _refresh_shadows)
 	_bind_shadow_color(preferences)
@@ -50,14 +57,30 @@ func configure(preferences: Preferences) -> void:
 	_bind_effect(preferences, contact_shadows, "contact_shadows", %Contact, "contact_intensity",
 		"Contact intensity", 55, _refresh_contacts)
 	_bind_effect(preferences, ambient_occlusion, "ambient_occlusion", %Occlusion, "occlusion_intensity",
-		"Ambient occlusion intensity", 50, _refresh_post)
+		"Occlusion intensity", 50, _refresh_post)
 	_bind_effect(preferences, film_grain, "film_grain", %Film, "film_intensity",
-		"Film grain intensity", 20, _refresh_post)
-	preferences.bind_percent(base_brightness, %BrightnessLevel, "display", "base_brightness")
+		"Grain intensity", 20, _refresh_post)
+	preferences.bind_slider(base_brightness, %BrightnessLevel, "display", "base_brightness")
+	get_parent_control().theme_type_variation = &"GraphicScroll"
+	resized.connect(_fit_rows)
+	_fit_rows()
+	_refresh_post()
 	_set_pixel_textures(pixel_textures.button_pressed)
 	_set_brightness(base_brightness.value)
 	pixel_textures.toggled.connect(_set_pixel_textures)
 	base_brightness.preview_changed.connect(_set_brightness)
+
+
+func _fit_rows() -> void:
+	# Leave the controls and their values together on narrow screens.
+	var compact := size.x < 350.0
+	$Brightness/Label.text = "Brightness" if compact else "Base brightness"
+	%OutlineThickness/Label.text = "Outline" if compact else "Outline thickness"
+	$ShadowColorRow/Label.text = "Color" if compact else "Shadow color"
+	%ColorHex.visible = not compact
+	for row: HBoxContainer in [%CelIntensity, %Intensity, %Contact, %Occlusion, %Bloom, %Film]:
+		var title: String = row.get_node("Slider").accessibility_name
+		row.get_node("Label").text = title.trim_suffix(" intensity") if compact else title
 
 
 func _bind_anti_aliasing(preferences: Preferences) -> void:
@@ -87,16 +110,29 @@ func _set_anti_aliasing(mode: String) -> void:
 
 
 func _bind_effect(preferences: Preferences, toggle: CheckButton, key: String, row: HBoxContainer,
-		intensity_key: String, title: String, initial: float, refresh: Callable) -> void:
+		intensity_key: String, title: String, initial: float, refresh: Callable, enabled := true) -> void:
 	var slider: SettingsSlider = row.get_node("Slider")
 	slider.value = initial
 	slider.tooltip_text = title
-	preferences.bind_switch(toggle, key, true)
-	preferences.bind_percent(slider, row.get_node("Level"), "display", intensity_key)
+	slider.accessibility_name = title
+	preferences.bind_switch(toggle, key, enabled)
+	preferences.bind_slider(slider, row.get_node("Level"), "display", intensity_key)
 	row.visible = toggle.button_pressed
 	toggle.toggled.connect(row.set_visible)
 	toggle.toggled.connect(refresh.unbind(1))
 	slider.preview_changed.connect(refresh.unbind(1))
+
+
+func _bind_outline(preferences: Preferences) -> void:
+	outline_thickness.max_value = 3.0
+	outline_thickness.step = 1.0
+	outline_thickness.value = 1.0
+	outline_thickness.accessibility_name = "Outline thickness"
+	outline_thickness.tooltip_text = "Set the width of cel outlines. Choose 0 px for shading alone"
+	preferences.bind_slider(outline_thickness, %OutlineThickness/Level, "display", "outline_thickness", " px")
+	%OutlineThickness.visible = cel_shading.button_pressed
+	cel_shading.toggled.connect(%OutlineThickness.set_visible)
+	outline_thickness.preview_changed.connect(_refresh_post.unbind(1))
 
 
 func _bind_shadow_color(preferences: Preferences) -> void:
@@ -160,11 +196,16 @@ func _set_brightness(percent: float) -> void:
 
 
 func map_displayed(ground: MapGround, outdoors: bool) -> void:
-	# The camera stays with the traveller across region and map changes.
+	# The full-screen shader uses its world origin to fade ink at the traveller's horizon.
 	var camera := ground.get_viewport().get_camera_3d()
 	if camera and not _post:
 		_post = POST_PROCESS.instantiate()
-		camera.add_child(_post)
+		var traveller := camera.get_parent_node_3d()
+		if not traveller:
+			traveller = camera
+		traveller.add_child(_post)
+		var material := _post.material_override as ShaderMaterial
+		material.set_shader_parameter(&"view_limit", MapGround.VIEW_LIMIT)
 		_post.get_node("FilmClock").timeout.connect(_advance_film)
 		tree_exiting.connect(_post.queue_free)
 		_refresh_post()
@@ -181,7 +222,7 @@ func map_displayed(ground: MapGround, outdoors: bool) -> void:
 	_environment = ground.get_world_3d().environment
 	_contacts = ContactMask.new()
 	ground.add_child(_contacts)
-	_contacts.setup(ground)
+	_contacts.setup(ground, _contact_cache)
 	_refresh_shadows()
 	_refresh_bloom()
 	_refresh_contacts()
@@ -236,6 +277,8 @@ func _refresh_contacts() -> void:
 
 
 func _refresh_post() -> void:
+	var cel := cel_intensity.ratio if cel_shading.button_pressed else 0.0
+	_globals.set("params/cel_strength", cel)
 	if not _post:
 		return
 	var ao := occlusion_intensity.ratio if ambient_occlusion.button_pressed else 0.0
@@ -243,7 +286,9 @@ func _refresh_post() -> void:
 	var material := _post.material_override as ShaderMaterial
 	material.set_shader_parameter(&"occlusion_strength", ao)
 	material.set_shader_parameter(&"film_strength", film)
-	_post.visible = ao > 0.0 or film > 0.0
+	material.set_shader_parameter(&"outline_strength", cel)
+	material.set_shader_parameter(&"outline_thickness", outline_thickness.value)
+	_post.visible = ao > 0.0 or film > 0.0 or (cel > 0.0 and outline_thickness.value > 0.0)
 	var clock: Timer = _post.get_node("FilmClock")
 	if film == 0.0:
 		clock.stop()

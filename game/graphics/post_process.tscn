@@ -14,7 +14,7 @@ flip_faces = true
 
 [node name="PostProcess" type="MeshInstance3D"]
 visible = false
-position = Vector3(0, 0, -1)
+extra_cull_margin = 2.0
 cast_shadow = 0
 gi_mode = 0
 ignore_occlusion_culling = true

@@ -25,6 +25,7 @@ const EAST_DOOR := &"tollhouse_east"
 const MAP_ID := &"test_yard"
 const STORED_PATH := "res://game/world/terrain.glb"
 const CHEST_MODEL := "res://game/world/obstacles/chest.glb"
+const ROCK_MODEL := "res://game/world/obstacles/rock.glb"
 const STEP := 1.0 / 60.0
 
 var _game: Game
@@ -65,6 +66,13 @@ func _round_trip() -> void:
 	var chest := _game.yard.chest
 	var old_chest: WeakRef = weakref(chest)
 	var old_piece: WeakRef = weakref(_game.ground.regions[YARD])
+	var rock := _road_rock()
+	if not _record(rock != null and rock.layers != 0,
+			"The yard rock has its normal render layers at spawn"):
+		return
+	var rock_layers := rock.layers
+	var old_rock: WeakRef = weakref(rock)
+	rock = null
 	if not _record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 101
 			and _game.items.bag.quantity_at(0) == 100 and _game.items.bag.has_item(YardFixture.HOUSE_KEY),
 			"Take All moves the coins and house key into the player bag"):
@@ -81,6 +89,11 @@ func _round_trip() -> void:
 	if not _record(await _walk(Vector2i(45, 9)) and await _idle() and await _walk(Vector2i(52, 9)),
 			"Walk across the two-region tollhouse through both unlocked doors"):
 		return
+	rock = _road_rock()
+	_record(rock != null and rock.layers == 0 and rock.is_visible_in_tree()
+		and _game.world.grid.tile_state(Vector2i(4, 0)) == Graph.TileState.BLOCKED,
+		"The distant yard rock skips rendering while its region and blocked tile stay active")
+	rock = null
 	var east := _game.yard.targets_by_id[EAST_DOOR] as Door
 	east.perform(&"Close")
 	east.perform(&"Lock")
@@ -94,6 +107,7 @@ func _round_trip() -> void:
 		"Save during unlink uses the last committed player center and keeps the yard hidden")
 	if not _record(await _arrive(Vector2i(75, 9)) and await _idle()
 			and not _game.ground.regions.has(YARD) and not old_chest.get_ref() and not old_piece.get_ref()
+			and not old_rock.get_ref()
 			and not ResourceLoader.has_cached(STORED_PATH) and not ResourceLoader.has_cached(CHEST_MODEL),
 			"Completed retirement releases scene, target and regional model resources"):
 		return
@@ -108,6 +122,10 @@ func _round_trip() -> void:
 			and not _game.ground.regions[YARD].visible and not _game.world.grid.is_region_loaded(YARD),
 			"Reverse over the east seam while the yard stages terrain and navigation together"):
 		return
+	rock = _road_rock()
+	_record(rock != null and rock.layers == 0 and not rock.is_visible_in_tree(),
+		"The rock registers for culling during the hidden yard reload")
+	rock = null
 	var incoming := _game.manager.snapshot()
 	_record(incoming.location[3] == Vector2i(64, 9) and _game.saves.commit(_game.manager).is_empty()
 		and await _idle() and _game.manager.snapshot() == incoming and not _game.walk.is_moving(),
@@ -124,10 +142,25 @@ func _round_trip() -> void:
 		return
 	if not _record(await _walk(Vector2i(30, 9)), "Return across the reattached sloped yard seam"):
 		return
+	rock = _road_rock()
+	_record(rock != null and rock.is_visible_in_tree() and rock.layers == rock_layers
+		and _game.world.grid.tile_state(Vector2i(4, 0)) == Graph.TileState.BLOCKED,
+		"The reattached rock regains its render layers as the player returns and still blocks its original tile")
 	chest = _game.yard.chest
 	_record(chest and chest.locked and not chest.is_open and chest.contents.used() == 0
 		and _game.items.bag.quantity_at(0) == 100 and not _game.items.container
 		and not _game.yard.targets_by_id.has(GONE), "No loot, old container window or removed door resurrects")
+
+
+func _road_rock() -> MeshInstance3D:
+	var piece: Node3D = _game.ground.regions.get(YARD)
+	if piece:
+		for model: Node3D in piece.get_children():
+			if model.scene_file_path == ROCK_MODEL and Vector2(model.position.x, model.position.z) == Vector2(4, 0):
+				var meshes := model.find_children("*", "MeshInstance3D", true, false)
+				if not meshes.is_empty():
+					return meshes.front() as MeshInstance3D
+	return null
 
 
 func _visible_arrivals() -> void:

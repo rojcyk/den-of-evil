@@ -2,6 +2,16 @@
 
 varying vec3 local_position;
 varying vec3 local_normal;
+global uniform float cel_strength;
+
+// Keep three broad planes in the painted fill, even in a room without
+// sunlight. Match the direction of Sunlight in world space, not the camera.
+vec3 cel_paint(vec3 color, vec3 world_normal) {
+	float facing = dot(world_normal, vec3(-0.375, 0.848, 0.375));
+	vec3 tone = mix(vec3(0.46, 0.58, 0.76), vec3(1.14, 1.12, 1.08), smoothstep(-0.08, -0.02, facing));
+	tone = mix(tone, vec3(1.68, 1.54, 1.36), smoothstep(0.54, 0.60, facing));
+	return color * mix(vec3(1.0), tone, cel_strength);
+}
 
 #ifndef PLAYER_SURFACE
 #include "res://game/world/horizon.gdshaderinc"
@@ -75,17 +85,20 @@ void fragment() {
 		surface_position = local_position.xz;
 	}
 	vec3 color = finish_prop(COLOR, surface_position, UV);
-	// Keep the flames luminous even under cover.
+	bool luminous = false;
+#ifndef PLAYER_SURFACE
+	bool fire = flame.y > 0.0 && flame.z > 0.0 && UV2.y > 0.0;
+	luminous = fire || (lantern_glass && COLOR.r > 0.64 && COLOR.g > 0.4 && COLOR.b < 0.205);
+#endif
+	if (cel_strength > 0.0 && !luminous) {
+		color = cel_paint(color, mat3(INV_VIEW_MATRIX) * NORMAL);
+	}
 	float fade = 0.0;
 #ifndef PLAYER_SURFACE
 	fade = horizon_fade(world_xz - player_position);
-	bool fire = flame.y > 0.0 && flame.z > 0.0 && UV2.y > 0.0;
 	vec3 emission = fire ? color : color * paint_fill();
-	if (light_bloom > 0.0) {
-		bool glass = lantern_glass && COLOR.r > 0.64 && COLOR.g > 0.4 && COLOR.b < 0.205;
-		if (glass || fire) {
-			emission += vec3(4.8, fire ? 1.45 : 1.85, 0.38) * light_bloom * (fire ? flame.z : 1.0);
-		}
+	if (light_bloom > 0.0 && luminous) {
+		emission += vec3(4.8, fire ? 1.45 : 1.85, 0.38) * light_bloom * (fire ? flame.z : 1.0);
 	}
 	EMISSION = mix(emission, horizon_color.rgb, fade);
 #else

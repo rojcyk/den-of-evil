@@ -18,6 +18,12 @@ const TILE_BATCH := 192
 const DENSE_TILES := 32 * TILE_BATCH
 const WORK_USEC := 1250
 const ARRIVAL_USEC := 4450
+const ARRIVAL_MAX_USEC := 9800
+# Cap the initial burst and pace subsequent requests by elapsed time. At
+# high frame rates native work can otherwise pile up between physics ticks.
+const ARRIVAL_MAX_IN_FLIGHT := 20
+const ARRIVAL_REQUEST_USEC := 340
+const ARRIVAL_MIN_BATCH := 2
 const RETRY_MSEC := 2000
 
 enum Phase { IDLE, REQUESTED, CREATING, LINKING, UNLINKING, RELEASING }
@@ -27,6 +33,8 @@ var region: StringName
 var _map: Map
 var _world: World
 var _paths: Array[String] = []
+var _pending_paths: Array[String] = []
+var _last_advance := 0
 var _models: Dictionary[String, PackedScene] = {}
 var _load_error := ""
 var _retry_at: Dictionary[StringName, int] = {}
@@ -54,18 +62,35 @@ func request_arrival(ids: Array[StringName]) -> void:
 	var paths := {}
 	for id in ids:
 		_collect(id, paths)
-	_request_paths(paths)
+	_pending_paths.assign(paths.keys())
+	# Preserve discovery order for scenes and shared dependencies when popping from the back.
+	_pending_paths.reverse()
+	phase = Phase.REQUESTED
 
 
 func advance_arrival(frame_start: int) -> void:
 	if not busy() or not arrival_error.is_empty():
 		return
-	var deadline := frame_start + ARRIVAL_USEC
+	# Longer frames allow more work per pump. Keep a smaller budget at high
+	# refresh rates. These limits are soft because each piece must finish.
+	var elapsed := frame_start - _last_advance if _last_advance else ARRIVAL_MAX_IN_FLIGHT * ARRIVAL_REQUEST_USEC
+	_last_advance = frame_start
+	var deadline := frame_start + clampi(int(elapsed * 0.6), ARRIVAL_USEC, ARRIVAL_MAX_USEC)
+	if Time.get_ticks_usec() >= deadline:
+		return
 	if phase == Phase.REQUESTED:
-		if not poll():
-			return
+		poll()
 		if not _load_error.is_empty():
 			arrival_error = _load_error
+			return
+		@warning_ignore("integer_division")
+		var batch := clampi(elapsed / ARRIVAL_REQUEST_USEC, ARRIVAL_MIN_BATCH, ARRIVAL_MAX_IN_FLIGHT)
+		batch = mini(batch, ARRIVAL_MAX_IN_FLIGHT - _paths.size())
+		for i in mini(_pending_paths.size(), batch):
+			if Time.get_ticks_usec() >= deadline:
+				break
+			_request_scene(_pending_paths.pop_back())
+		if not _pending_paths.is_empty() or not _paths.is_empty() or not _load_error.is_empty():
 			return
 	# Do several short pieces per frame, including crossing phase and
 	# region boundaries. Never block waiting for a background load.
@@ -174,7 +199,9 @@ func _request(id: StringName) -> void:
 	_retry_at.erase(id)
 	var paths := {}
 	_collect(id, paths)
-	_request_paths(paths)
+	phase = Phase.REQUESTED
+	for path: String in paths:
+		_request_scene(path)
 
 
 func _collect(id: StringName, paths: Dictionary) -> void:
@@ -183,14 +210,12 @@ func _collect(id: StringName, paths: Dictionary) -> void:
 		paths[path] = true
 
 
-func _request_paths(paths: Dictionary) -> void:
-	phase = Phase.REQUESTED
-	for path: String in paths:
-		if not path.is_empty() and ResourceLoader.exists(path, "PackedScene") \
-				and ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
-			_paths.append(path)
-		else:
-			_load_error = "Cannot request asset '%s'." % path
+func _request_scene(path: String) -> void:
+	if not path.is_empty() and ResourceLoader.exists(path, "PackedScene") \
+			and ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
+		_paths.append(path)
+	else:
+		_load_error = "Cannot request asset '%s'." % path
 
 
 # Godot holds each request until get(). A retired map leaves only path
@@ -216,6 +241,7 @@ func poll(closing := false) -> bool:
 func retire() -> void:
 	_map = null
 	_world = null
+	_pending_paths.clear()
 	_models.clear()
 
 

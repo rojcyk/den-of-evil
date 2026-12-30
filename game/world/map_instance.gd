@@ -117,7 +117,8 @@ func _init(source: Definition = null, instance_id := Location.fresh_instance_id(
 			instance_id = definition.preview_instance
 	if definition.kind == Definition.Kind.DUNGEON:
 		dungeon_link = MAPS.dungeons.get(instance_id)
-		if not source and (not dungeon_link or dungeon_link.dungeon_map != definition.map_id \
+		# A catalog map loaded in the background still needs the same return link.
+		if (not source or not map_id.is_empty()) and (not dungeon_link or dungeon_link.dungeon_map != definition.map_id \
 				or not dungeon_link.has_return(MAPS.definition_for(dungeon_link.surface_map), instance_id)):
 			load_error = "Unknown dungeon instance '%s'." % instance_id
 			return
@@ -729,19 +730,19 @@ func _show_prop(id: StringName, prop: Prop, models: Dictionary) -> void:
 	model.rotation.y = atan2(prop.axis.x, prop.axis.y)
 	if prop.align_to_ground:
 		model.quaternion = _ground_tilt(ground.regions[id], prop.center) * model.quaternion
-	_place(id, model, prop.center)
+	_place(id, model, prop.center, true)
 	if prop.wall_sides != Vector2i.ZERO:
 		ground.add_cutaway_wall(model, prop.roof_area, prop.wall_sides, prop.edge_panel)
 	elif prop.roof_area:
 		ground.add_roof(model, prop.roof_area)
 
 
-func _place(id: StringName, model: Node3D, center: Vector2) -> void:
+func _place(id: StringName, model: Node3D, center: Vector2, static_prop := false) -> void:
 	var owner := ground.regions[id]
 	model.position = Vector3(center.x, owner.height_at(center), center.y)
 	content[id].views.append(model)
 	owner.add_child(model)
-	ground.apply_paint(model)
+	ground.apply_paint(model, static_prop)
 
 
 func _retire_object(p: Placement) -> void:

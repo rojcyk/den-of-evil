@@ -10,33 +10,56 @@ script = ExtResource("1_graphics")
 
 [node name="Globals" type="ShaderGlobalsOverride" parent="."]
 
-[node name="SurfaceRow" type="HFlowContainer" parent="."]
+[node name="Image" type="Label" parent="."]
 layout_mode = 2
-theme_type_variation = &"EffectRow"
+theme_type_variation = &"SettingSection"
+text = "Image"
+uppercase = true
 
-[node name="PixelTextures" type="CheckButton" parent="SurfaceRow"]
+[node name="Brightness" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Brightness"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.6
+theme_type_variation = &"GraphicLabel"
+text = "Base brightness"
+
+[node name="BaseBrightness" type="HSlider" parent="Brightness"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(184, 40)
-custom_maximum_size = Vector2(214, -1)
+custom_minimum_size = Vector2(60, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
-tooltip_text = "Show pixel textures on characters, scenery and terrain"
-theme_type_variation = &"SettingSwitch"
-text = "Pixel textures"
+tooltip_text = "Adjust the light beyond the reach of lanterns and fires"
+theme_type_variation = &"SettingVolume"
+min_value = 40.0
+step = 5.0
+value = 45.0
+scrollable = false
+script = ExtResource("2_slider")
 
-[node name="Edges" type="HBoxContainer" parent="SurfaceRow"]
+[node name="BrightnessLevel" type="Label" parent="Brightness"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+horizontal_alignment = 2
+
+[node name="Edges" type="HBoxContainer" parent="."]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Label" type="Label" parent="SurfaceRow/Edges"]
+[node name="Label" type="Label" parent="Edges"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"GraphicLabel"
 text = "Anti-aliasing"
 
-[node name="AntiAliasing" type="OptionButton" parent="SurfaceRow/Edges"]
+[node name="AntiAliasing" type="OptionButton" parent="Edges"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(108, 40)
+custom_minimum_size = Vector2(100, 40)
 layout_mode = 2
 mouse_filter = 1
 tooltip_text = "Smooth 3D edges with MSAA or the finished image with SMAA"
@@ -54,80 +77,65 @@ popup/item_2/id = 2
 popup/item_3/text = "SMAA"
 popup/item_3/id = 3
 
-[node name="Divider" type="HSeparator" parent="."]
+[node name="Style" type="Label" parent="."]
 layout_mode = 2
-theme_type_variation = &"RowDivider"
+theme_type_variation = &"SettingSection"
+text = "Art style"
+uppercase = true
 
-[node name="Brightness" type="VBoxContainer" parent="."]
-layout_mode = 2
-theme_type_variation = &"SettingsRows"
-
-[node name="Row" type="HFlowContainer" parent="Brightness"]
-layout_mode = 2
-theme_type_variation = &"EffectRow"
-
-[node name="Label" type="Label" parent="Brightness/Row"]
-custom_minimum_size = Vector2(150, 0)
-custom_maximum_size = Vector2(214, -1)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"SettingLabel"
-text = "Base brightness"
-
-[node name="Controls" type="HBoxContainer" parent="Brightness/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="BaseBrightness" type="HSlider" parent="Brightness/Row/Controls"]
+[node name="PixelTextures" type="CheckButton" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 40)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-size_flags_horizontal = 3
 mouse_filter = 1
-tooltip_text = "Adjust the light beyond the reach of lanterns and fires"
-theme_type_variation = &"SettingVolume"
-min_value = 40.0
-step = 5.0
-value = 45.0
-scrollable = false
-script = ExtResource("2_slider")
+tooltip_text = "Show pixel textures on characters, scenery and terrain"
+theme_type_variation = &"GraphicSwitch"
+text = "Pixel textures"
 
-[node name="BrightnessLevel" type="Label" parent="Brightness/Row/Controls"]
+[node name="CelShading" type="CheckButton" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 0)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-theme_type_variation = &"AccentLabel"
-horizontal_alignment = 2
+mouse_filter = 1
+tooltip_text = "Shade surfaces in distinct bands and draw outlines around silhouettes"
+theme_type_variation = &"GraphicSwitch"
+text = "Cel shading"
 
-[node name="ShadowDivider" type="HSeparator" parent="."]
-layout_mode = 2
-theme_type_variation = &"RowDivider"
-
-[node name="ShadowsRow" type="HFlowContainer" parent="."]
-layout_mode = 2
-theme_type_variation = &"EffectRow"
-
-[node name="Shadows" type="CheckButton" parent="ShadowsRow"]
+[node name="CelIntensity" parent="." instance=ExtResource("3_intensity")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(214, 40)
+layout_mode = 2
+
+[node name="OutlineThickness" parent="." instance=ExtResource("3_intensity")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Lighting" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"SettingSection"
+text = "Shadows"
+uppercase = true
+
+[node name="Shadows" type="CheckButton" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 mouse_filter = 1
 tooltip_text = "Cast shadows in daylight and under lanterns"
-theme_type_variation = &"SettingSwitch"
-text = "Shadows"
+theme_type_variation = &"GraphicSwitch"
+text = "Cast shadows"
 
-[node name="Intensity" parent="ShadowsRow" instance=ExtResource("3_intensity")]
+[node name="Intensity" parent="." instance=ExtResource("3_intensity")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="ShadowColorRow" type="HFlowContainer" parent="."]
+[node name="ShadowColorRow" type="HBoxContainer" parent="."]
 layout_mode = 2
-theme_type_variation = &"EffectRow"
 
 [node name="Label" type="Label" parent="ShadowColorRow"]
-custom_minimum_size = Vector2(214, 0)
 layout_mode = 2
-theme_type_variation = &"SettingLabel"
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.6
+theme_type_variation = &"SettingDetail"
 text = "Shadow color"
 
 [node name="Controls" type="HBoxContainer" parent="ShadowColorRow"]
@@ -153,93 +161,67 @@ horizontal_alignment = 1
 
 [node name="ResetShadowColor" type="Button" parent="ShadowColorRow/Controls"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(66, 40)
+custom_minimum_size = Vector2(56, 40)
 layout_mode = 2
 mouse_filter = 1
 tooltip_text = "Restore the warm default shadow color"
 theme_type_variation = &"ToolbarButton"
 text = "Reset"
 
-[node name="BloomDivider" type="HSeparator" parent="."]
-layout_mode = 2
-theme_type_variation = &"RowDivider"
-
-[node name="LightBloomRow" type="HFlowContainer" parent="."]
-layout_mode = 2
-theme_type_variation = &"EffectRow"
-
-[node name="LightBloom" type="CheckButton" parent="LightBloomRow"]
+[node name="ContactShadows" type="CheckButton" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(214, 40)
-layout_mode = 2
-mouse_filter = 1
-tooltip_text = "Soften the light around lantern glass and flames"
-theme_type_variation = &"SettingSwitch"
-text = "Light bloom"
-
-[node name="Bloom" parent="LightBloomRow" instance=ExtResource("3_intensity")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="ContactDivider" type="HSeparator" parent="."]
-layout_mode = 2
-theme_type_variation = &"RowDivider"
-
-[node name="ContactShadowsRow" type="HFlowContainer" parent="."]
-layout_mode = 2
-theme_type_variation = &"EffectRow"
-
-[node name="ContactShadows" type="CheckButton" parent="ContactShadowsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(214, 40)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 mouse_filter = 1
 tooltip_text = "Darken the floor where furnishings meet it"
-theme_type_variation = &"SettingSwitch"
+theme_type_variation = &"GraphicSwitch"
 text = "Contact shadows"
 
-[node name="Contact" parent="ContactShadowsRow" instance=ExtResource("3_intensity")]
+[node name="Contact" parent="." instance=ExtResource("3_intensity")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="OcclusionDivider" type="HSeparator" parent="."]
-layout_mode = 2
-theme_type_variation = &"RowDivider"
-
-[node name="AmbientOcclusionRow" type="HFlowContainer" parent="."]
-layout_mode = 2
-theme_type_variation = &"EffectRow"
-
-[node name="AmbientOcclusion" type="CheckButton" parent="AmbientOcclusionRow"]
+[node name="AmbientOcclusion" type="CheckButton" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(214, 40)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 mouse_filter = 1
 tooltip_text = "Shade nearby surfaces where they meet in corners and creases"
-theme_type_variation = &"SettingSwitch"
+theme_type_variation = &"GraphicSwitch"
 text = "Ambient occlusion"
 
-[node name="Occlusion" parent="AmbientOcclusionRow" instance=ExtResource("3_intensity")]
+[node name="Occlusion" parent="." instance=ExtResource("3_intensity")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="FilmDivider" type="HSeparator" parent="."]
+[node name="Effects" type="Label" parent="."]
 layout_mode = 2
-theme_type_variation = &"RowDivider"
+theme_type_variation = &"SettingSection"
+text = "Effects"
+uppercase = true
 
-[node name="FilmGrainRow" type="HFlowContainer" parent="."]
-layout_mode = 2
-theme_type_variation = &"EffectRow"
-
-[node name="FilmGrain" type="CheckButton" parent="FilmGrainRow"]
+[node name="LightBloom" type="CheckButton" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(214, 40)
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Soften the light around lantern glass and flames"
+theme_type_variation = &"GraphicSwitch"
+text = "Light bloom"
+
+[node name="Bloom" parent="." instance=ExtResource("3_intensity")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FilmGrain" type="CheckButton" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 mouse_filter = 1
 tooltip_text = "Add a fine moving grain to the scene"
-theme_type_variation = &"SettingSwitch"
+theme_type_variation = &"GraphicSwitch"
 text = "Film grain"
 
-[node name="Film" parent="FilmGrainRow" instance=ExtResource("3_intensity")]
+[node name="Film" parent="." instance=ExtResource("3_intensity")]
 unique_name_in_owner = true
 layout_mode = 2

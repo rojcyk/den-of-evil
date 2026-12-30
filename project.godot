@@ -61,6 +61,10 @@ pixel_textures={
 "type": "bool",
 "value": true
 }
+cel_strength={
+"type": "float",
+"value": 0.0
+}
 base_brightness={
 "type": "float",
 "value": 0.45

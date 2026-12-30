@@ -19,18 +19,44 @@ class Arrival:
 	var stairs: Passage
 	var destination: StringName
 	var entrance: StringName
+	var instance: StringName
+	var path := ""
+	var error := ""
 	var map: MapInstance
 	var simulation: WorldSimulation
 	var stream: RegionStream
 
-	func _init(via: Passage, leaving: bool, changes: WorldChanges) -> void:
+	func _init(via: Passage, leaving: bool) -> void:
 		stairs = via
 		destination = via.link.surface_map if leaving else via.link.dungeon_map
-		var instance := Location.fresh_instance_id() if leaving else via.instance_id
-		map = MapInstance.new(null, instance, destination, changes, true)
+		instance = Location.fresh_instance_id() if leaving else via.instance_id
+		entrance = via.link.return_id if leaving else &""
+		error = MapInstance.MAPS.validation_error()
+		if not error.is_empty():
+			return
+		var file := MapInstance.MAPS.path_for(destination)
+		if file.is_empty() or not ResourceLoader.exists(file) \
+				or ResourceLoader.load_threaded_request(file) != OK:
+			error = "Cannot request map '%s'." % destination
+			return
+		path = file
+
+	func prepare(changes: WorldChanges) -> void:
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		var definition: MapInstance.Definition
+		if status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			definition = ResourceLoader.load_threaded_get(path) as MapInstance.Definition
+		path = ""
+		if not definition or definition.map_id != destination:
+			error = "Expected a map definition with ID '%s'." % destination
+			return
+		map = MapInstance.new(definition, instance, destination, changes, true)
 		if not map.load_error.is_empty():
 			return
-		entrance = via.link.return_id if leaving else map.definition.spawn_id
+		if entrance.is_empty():
+			entrance = map.definition.spawn_id
 		var arrival := map.entrance_location(entrance)
 		if not arrival or not map.can_stand(arrival.tile):
 			map.load_error = "Missing or blocked entrance '%s'." % entrance
@@ -54,6 +80,7 @@ var world: WorldSimulation
 var _busy := false
 var _stream: RegionStream
 var _retired: Array[RegionStream] = []
+var _retired_definitions: Array[String] = []
 var _arrival: Arrival
 
 
@@ -325,7 +352,10 @@ func _prepare_travel(frame_start: int) -> void:
 	if not stairs or not active_map.ids_by_target.has(stairs):
 		return
 	if not _arrival:
-		_arrival = Arrival.new(stairs, active_map.dungeon_link != null, changes)
+		_arrival = Arrival.new(stairs, active_map.dungeon_link != null)
+		return
+	if not _arrival.path.is_empty():
+		_arrival.prepare(changes)
 	if _arrival.stream and _arrival.stream.busy():
 		_arrival.stream.advance_arrival(frame_start)
 		_arrival.map.load_error = _arrival.stream.arrival_error
@@ -338,12 +368,14 @@ func _finish_travel() -> void:
 	if not session.actor or session.actor.passage != trip.stairs:
 		_cancel_arrival()
 		return
-	if trip.map.load_error.is_empty() and trip.stream.busy():
+	if not trip.path.is_empty() or (trip.stream and trip.map.load_error.is_empty() and trip.stream.busy()):
 		return
 	if not session.actor.take_passage(trip.stairs):
 		return
 	_arrival = null
-	var problem := _install(trip.map, trip.entrance, null, false, trip)
+	var problem := trip.error
+	if problem.is_empty():
+		problem = _install(trip.map, trip.entrance, null, false, trip)
 	if not problem.is_empty():
 		_cancel_arrival(trip)
 		push_warning("Travel to '%s' failed: %s" % [trip.destination, problem])
@@ -355,11 +387,25 @@ func _cancel_arrival(trip: Arrival = _arrival) -> void:
 	if not trip:
 		return
 	_arrival = null
+	if not trip.path.is_empty():
+		_retired_definitions.append(trip.path)
 	if trip.stream:
 		_retire_stream(trip.stream)
 		trip.map.track_changes(null)
 		trip.simulation.shutdown()
-	trip.map.free()
+	if trip.map:
+		trip.map.free()
+
+
+func _drain_definitions(closing := false) -> void:
+	for i in range(_retired_definitions.size() - 1, -1, -1):
+		var path := _retired_definitions[i]
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS and not closing:
+			continue
+		if status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_get(path)
+		_retired_definitions.remove_at(i)
 
 
 func stream() -> void:
@@ -367,6 +413,8 @@ func stream() -> void:
 		return
 	_busy = true
 	var frame_start := Time.get_ticks_usec()
+	if not _retired_definitions.is_empty():
+		_drain_definitions()
 	for i in range(_retired.size() - 1, -1, -1):
 		if _retired[i].poll():
 			_retired.remove_at(i)
@@ -392,6 +440,7 @@ func _exit_tree() -> void:
 	_retire_stream()
 	# Only final shutdown may wait for a read. Replacement and traversal
 	# drain obsolete loads asynchronously on subsequent frames.
+	_drain_definitions(true)
 	for retired in _retired:
 		retired.poll(true)
 	_retired.clear()

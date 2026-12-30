@@ -36,7 +36,7 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 217 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 219 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
@@ -71,19 +71,20 @@ Continue south past the boots to (0, 59). The cloth belts come first, followed b
 
 ### Weapons and shields
 
-Walk south past the last belt row to find the wooden weapons at X = 0. Continue south to (2, 98) and follow the aisle between the two iron designs for each item. Each traveller holds one item. Three clear tiles separate the travellers in a pair and leave room to walk between rows.
+Walk south past the last belt row to find the wooden weapons at X = 0. Continue south along X = 2 to compare the iron designs. Each traveller holds one item. Three clear tiles separate the travellers in a row and the rows themselves.
 
-| Item | Wooden row | Iron row | Iron at X = 0 | Iron at X = 4 | Grip |
-| --- | --- | --- | --- | --- | --- |
-| Club | Z = 70 | Z = 98 | Banded club | Flanged club | Right hand |
-| Sword | Z = 74 | Z = 102 | Straight sword | Falchion | Right hand |
-| Small shield | Z = 78 | Z = 106 | Round buckler | Square buckler | Left hand |
-| Large shield | Z = 82 | Z = 110 | Arched shield | Kite shield | Left hand |
-| Two-handed hammer | Z = 86 | Z = 114 | Cross-peen hammer | Quarry sledge | Both hands |
-| Dagger | Z = 90 | Z = 118 | Clip-point dagger | Rondel dagger | Right hand |
-| Axe | Z = 94 | Z = 122 | Bearded axe | Crescent axe | Right hand |
+| Item | Wooden row | Iron row | Iron designs from west to east | Grip |
+| --- | --- | --- | --- | --- |
+| Club | Z = 70 | Z = 98 | Banded club, flanged club | Right hand |
+| Sword | Z = 74 | Z = 102 | Straight sword, falchion | Right hand |
+| Small shield | Z = 78 | Z = 106 | Round buckler | Left hand |
+| Large shield | Z = 82 | Z = 110 | Arched shield, kite shield, wall shield | Left hand |
+| Two-handed hammer | Z = 86 | Z = 114 | Cross-peen hammer, quarry sledge | Both hands |
+| Dagger | Z = 90 | Z = 118 | Clip-point dagger, rondel dagger | Right hand |
+| One-handed axe | Z = 94 | Z = 122 | Bearded axe, crescent axe | Right hand |
+| Two-handed axe | Z = 126 | Z = 130 | Long iron axe | Both hands |
 
-Orbit behind the shields to see the grips and bracing. Look across the hammer heads to compare the short peen with the sledge’s two battered striking faces.
+At (4, 110) the kite shield curves over the shoulder and tapers to a point below the knee. Compare it with the broad wall shield at (8, 110). Orbit behind the shields to see the grips and bracing. The last two rows each hold one two-handed axe at X = 0.
 
 ### Gloves
 
@@ -149,7 +150,7 @@ The [full-body characters](../art/blender/characters/) share a 22-bone hierarchy
 
 The [weapon and shield previews](../game/characters/weapons/) pair a standalone item with one of three poses of the traveller. Edit the [grips and items in Blender](../art/blender/characters/weapons/). Place the item origin at the centre of the gripping palm. Export the item on its own and the posed traveller with the grip bones on the rig. The item's Godot scene inherits `grip_main.tscn`, `grip_off.tscn` or `grip_two_handed.tscn`. Instance its GLB under the `Grip` bone attachment with an identity transform.
 
-Use `Grip.R` under `Hand.R` for the club, sword, dagger, axe and hammer. Use `Grip.L` under `Hand.L` for shields. On the hammer pose, align the second grip with the shaft along the item's local +Y in Godot. Attach the hammer only once, at the right hand.
+Use `Grip.R` under `Hand.R` for the club, sword, dagger, axe and hammer. Use `Grip.L` under `Hand.L` for shields. For two-handed axes and hammers, align the second grip with the shaft along the item's local +Y in Godot. Attach the weapon once at the right hand.
 
 The [traveller](../art/blender/characters/ashwick_traveller.blend) starts in a linen wrap. Keep the hidden clothing meshes in the GLB export. The [player figure](../game/characters/player_figure.gd) uses `set_garment_visible()` to show the fitted parts and hide what they cover. `Hood` includes the shoulder mantle. The other pieces are `Tunic`, `Belt` with its purse, `Trousers`, `Boots` and `Gloves` with wrist guards. Preserve both `Seated` and `Reclining` shape keys on every part and use them with the rig at rest.
 

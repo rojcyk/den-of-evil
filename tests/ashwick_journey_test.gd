@@ -36,8 +36,7 @@ const WEAPON_GRIPS := {
 const IRON_WEAPON_VARIANTS := {
 	&"club": [&"iron_flanged_club"],
 	&"sword": [&"iron_falchion_sword"],
-	&"small_shield": [&"iron_square_small_shield"],
-	&"large_shield": [&"iron_kite_large_shield"],
+	&"large_shield": [&"iron_kite_large_shield", &"iron_wall_large_shield"],
 	&"two_handed_hammer": [&"iron_sledge_two_handed_hammer"],
 	&"dagger": [&"iron_rondel_dagger"],
 	&"axe": [&"iron_crescent_axe"],
@@ -592,6 +591,12 @@ func _check_gallery() -> void:
 	var wooden_sample := _check_gallery_weapons("wooden")
 	_check(await _walk_to(Vector2i(0, 123)), "The aisle past all seven iron weapon rows is reachable from the wooden set")
 	var iron_sample := _check_gallery_weapons("iron", IRON_WEAPON_VARIANTS)
+	_check(await _walk_to(Vector2i(0, 131)), "The aisle continues past both two-handed axe displays")
+	var models := _scenery_models()
+	for id: StringName in [&"wooden_two_handed_axe", &"iron_two_handed_axe"]:
+		var axe := _game.yard.placements.get(id) as Placement
+		_check(axe and _dedicated_row([id], axe.tile.y), "%s has its own row with clear aisles" % id)
+		_check_weapon_display(id, "two_handed", models)
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)
@@ -1399,10 +1404,11 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 			[GALLERY, Vector2i(-30, 8), 1, Vector2i(32, -20), "leather glove row"],
 			[GALLERY, Vector2i(-22, 12), 1, Vector2i(38, -16), "iron glove row"],
 		]
-	elif version == 14:
-		cases = []
-		for z in range(98, 123, 4):
-			cases.append([GALLERY, Vector2i(4, z), 1, Vector2i(0, z), "second iron display at Z = %d" % z])
+	elif version in [14, 15]:
+		cases = [[GALLERY, Vector2i(8, 110), 1, Vector2i(0, 110), "wall shield"]]
+		if version == 14:
+			for z in [98, 102, 110, 114, 118, 122]:
+				cases.append([GALLERY, Vector2i(4, z), 1, Vector2i(0, z), "second iron display at Z = %d" % z])
 	var manager := _game.manager
 	for scenario: Array in cases:
 		var map: StringName = scenario[0]

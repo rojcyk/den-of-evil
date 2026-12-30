@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dbo1u8cxwbf6d"
-path="res://.godot/imported/iron_square_small_shield.glb-a4f2238781f23cf0ac3ac889d9a62738.scn"
+uid="uid://bxmef4lvl810f"
+path="res://.godot/imported/wooden_two_handed_axe.glb-ae56df624b6b2ab3bad14edfd46f0c21.scn"
 
 [deps]
 
-source_file="res://game/characters/weapons/iron_square_small_shield.glb"
-dest_files=["res://.godot/imported/iron_square_small_shield.glb-a4f2238781f23cf0ac3ac889d9a62738.scn"]
+source_file="res://game/characters/weapons/wooden_two_handed_axe.glb"
+dest_files=["res://.godot/imported/wooden_two_handed_axe.glb-ae56df624b6b2ab3bad14edfd46f0c21.scn"]
 
 [params]
 

@@ -26,11 +26,11 @@ In the [V1 dungeon](dungeon.md), the player weighs the value of loot against the
 
 ## Equipment preview
 
-Choose **M → Previews → Equipment → Scene**. Select the anvil between the mannequins or tap **Preview equipment**. The traveller approaches the anvil, then play pauses while you dress a separate figure. Choose **Rows** to compare all [117 fitted designs](ashwick.md#equipment-rows).
+Choose **M → Previews → Equipment → Anvil**. Select the anvil or tap **Preview equipment**. The traveller approaches the anvil, then play pauses while you dress a separate figure. Choose **Rows** to compare all [117 fitted designs](ashwick.md#equipment-rows).
 
 Each slot has its own dropdown. Mix **Headgear**, **Body**, **Gloves**, **Belt**, **Pants** and **Boots** with a **One-handed** weapon and **Shield**. Choosing **Two-handed** clears both hand slots. Choosing a one-handed weapon or shield clears the two-handed weapon. Scroll the list on a short or narrow screen.
 
-Use **Turn left** and **Turn right** to check the fit. Changing one piece preserves the viewing angle. **Reset** restores the starting clothes and empty hands. Close with **×** or **Escape**. The selections disappear when you leave the window. They never enter your bag, affect your attributes or get saved. Equipping items in play remains future work.
+Drag across the figure with the left or middle mouse button, swipe, or use **Turn left** and **Turn right**. Point at the part you want to inspect and scroll the wheel to zoom up to 4×. Changing a piece preserves the rotation and zoom level. **Reset** restores the front view, starting clothes and empty hands. Close with **×** or **Escape**. The selections disappear when you leave the window. They never enter your bag, affect your attributes or get saved. Equipping items in play remains future work.
 
 ## Equipment slots
 

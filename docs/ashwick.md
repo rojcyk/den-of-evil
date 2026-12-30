@@ -36,14 +36,14 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. All 446 display placements also appear in the [eight themed previews](world.md#map-previews). The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. All 445 display placements also appear in the [eight themed previews](world.md#map-previews). The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | North past the doors | The blacksmith, merchant and priest share the allied row at Z = −7. At Z = −11, the [seven skeletons](monsters.md#skeleton-variants) run from left to right in this order — unarmed, priest, mage, archer, sword-and-shield guard, mace warrior and knight. The fresh zombie, decayed walker and torso-only crawler follow. All thirteen models show their rigged rest poses. |
 | Farther north | Grass at Z = −15, bushes at Z = −19 and trees at Z = −24 each have their own row. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −24) just east of the cedar. The seven roofs, including the cellar ceiling, line up at Z = −34. Step beneath them to check the cutaway. |
-| North past the roofs | Enter the equipment wing at Z = −45. Walk past the mannequin to the [38 equipment rows](#equipment-rows), from headgear at Z = −56 to shields at Z = −170. Use the [Equipment scene](items-and-loot.md#equipment-preview) for the fitting anvil. |
+| North past the roofs | Enter the equipment wing at Z = −45. Follow the [38 equipment rows](#equipment-rows) from headgear at Z = −56 to shields at Z = −170. Use [Equipment → Anvil](items-and-loot.md#equipment-preview) to try on an outfit. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 | East | Walk east along the starting aisle to (45, 0) for the [church basement kit](#church-basement-kit). Find the doors and torches immediately north, then the corners and longer walls. South of the aisle are the shelves, barrels, books, tables, chairs, tomb, short wall panels and vaulted ceiling. |
 | Farther west | Cross into the [crypt display](#abandoned-crypt) at (−42, 0). The urns, bones and tombs line the aisle. Walk north to compare doorways, lights, corners and wall panels. The furniture, vault, mosaic and smaller details are to the south. |
@@ -53,7 +53,7 @@ In the first row south, try both beds and the chair, then put out and relight th
 
 ### Equipment rows
 
-Choose **M → Previews → Equipment → Rows** to arrive at (2, −54). Walk north along X = 2. Each traveller shows a single item, with three clear tiles between figures and at least two between rows. The wider aisle separates gloves from belts. Use **Scene** to [try different combinations](items-and-loot.md#equipment-preview) at the anvil.
+Choose **M → Previews → Equipment → Rows** to arrive at (2, −54). Walk north along X = 2. Each traveller shows a single item, with three clear tiles between figures and at least two between rows. The wider aisle separates gloves from belts. Use **Anvil** to [try different combinations](items-and-loot.md#equipment-preview) at the anvil.
 
 Each clothing row has five travellers at X = −8, −4, 0, 4 and 8. The table gives the Z coordinate for each row.
 
@@ -170,7 +170,7 @@ All maps use the [shared finish shader](../game/world/finish.gdshaderinc) and [b
 
 When adding, replacing or retiring a reusable world object, update the [Asset Map placements](../game/world/asset_map.tres) in the same change. Use the same models, [lights](graphics.md#local-lights) and interactions as the game. Keep terrain regions and test fixtures out. Group each family on one horizontal row with at least two clear tiles between samples, including overhanging branches and eaves. Extend the [floor bands](../art/blender/world/asset_map.blend) and re-export the floor if needed.
 
-The [gallery script](../game/world/previews/gallery.gd) shares the east, west and south wings with the three underground previews. It prefixes copied IDs with `row_` to keep door and fixture state separate from each assembled scene. The other previews draw from the [central rows](../game/world/previews/central_rows.gd). Edit the [shared cottage plan](../game/world/village/cottage_plan.gd) to change a house in both Ashwick and Houses.
+The [gallery script](../game/world/previews/gallery.gd) shares the east, west and south wings with the three underground previews. It prefixes copied IDs with `row_` to keep door and fixture state separate from each assembled scene. Forest, Houses, NPCs and Loot draw from the [central rows](../game/world/previews/central_rows.gd). Keep the bands on their [Blender floors](../art/blender/world/previews/) aligned with the sample centres. Leave the recess for the open grave at (11, 8) on the Houses display floor. Edit the [shared cottage plan](../game/world/village/cottage_plan.gd) to change a house in both Ashwick and Houses.
 
 The [equipment catalog](../game/world/previews/equipment_catalog.gd) supplies both the fitting window and the [equipment displays](../game/world/previews/equipment.gd). The file name starts with the material. Weapon names end in the type, and shield names end in `small_shield` or `large_shield`. Keep each type and material on its own row. Keep each fitted garment scene beside its matching GLB. Edit the [north wing floor](../art/blender/world/previews/gallery_equipment.blend) in Blender if the rows outgrow it.
 

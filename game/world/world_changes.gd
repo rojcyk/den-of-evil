@@ -155,21 +155,29 @@ func snapshot() -> Dictionary:
 static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 	if version in [2, 3] and map_id == &"ashwick":
 		return Rect2i(-32, -32, 65, 65)
-	if version in [4, 5, 6, 7, 8] and map_id == &"ashwick":
-		return Rect2i(-48, -48, 97, 97)
-	if version in [4, 5, 6, 7, 8] and map_id == &"asset_map":
-		# The gallery widened during v4, before the next save version.
-		return Rect2i(-41, -44, 83, 89)
+	if version >= 4 and version <= 9:
+		if map_id == &"ashwick":
+			return Rect2i(-48, -48, 97, 97)
+		if map_id == &"asset_map":
+			# The gallery widened during v4, before the next save version.
+			return Rect2i(-41, -44, 83, 89)
 	return Rect2i()
 
 
-# Versions 5 through 8 can only move positions that were open in those layouts.
+# From version 5 onward, only move positions that were open in that layout.
 # Exclude the old briar and fence under the smithy, the thorn beneath the
 # grave's spoil pile and the byre table tiles that used to hold the hearth.
 static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
-	if version not in [5, 6, 7, 8]:
+	if version < 5 or version > 9:
 		return previous_bounds(version, map_id).has_point(tile)
-	# Only the abandoned cart and its display cover new tiles in version 9.
+	# The roadside shrine and smithy's proving tree first block these tiles in v10.
+	if map_id == &"ashwick" and tile in [Vector2i(-2, 19), Vector2i(11, 8)]:
+		return true
+	if map_id == &"asset_map" and tile in [Vector2i(-21, 20), Vector2i(22, -18)]:
+		return true
+	if version == 9:
+		return false
+	# The abandoned cart and its display arrived in v9.
 	if map_id == &"ashwick" and Rect2i(4, 3, 3, 2).has_point(tile):
 		return true
 	if map_id == &"asset_map" and Rect2i(-17, 19, 3, 2).has_point(tile):

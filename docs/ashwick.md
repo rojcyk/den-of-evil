@@ -11,8 +11,10 @@ Coordinates give X then Z. North is decreasing Z. Click or tap the ground to wal
 - **Northwest** — Take the gap in the palings west of the church. The cemetery shares the church’s rise. Look for thirteen upright, leaning, sunken and ivy-covered markers. A spade and a pile of fresh earth stand beside the empty grave at (−13, −10).
 - **Southeast of the well** — Look for the abandoned cart at (5, 4), just north of the palings. The wheel nearest the fence has collapsed. Walk along the north side to see the surviving wheel and the empty bed.
 - **Around the square** — Five houses have beds, lit hearths, plain wooden shutters and different roofs and chimney positions. Look for repairs on the western cottage and a slate roof to the northeast. Follow the short lane east past the well, then round the weaver’s house to the south. The blacksmith’s pergola shelters a forge, an anvil, crates and two barrels. Step between the posts to see the slats disappear above the anvil. They return when you step out.
+- **Smithy yard** — Walk south from the anvil into the yard between the two houses. At the centre (11, 8), a tree stands cut down to half its height. The crossed blade marks face north toward the workshop. The smith used it to test new weapons.
 - **South** — Two side paths lead off the main trail to the L-shaped houses. Turn west to the east-facing timber door at (−8, 14). A plank partition separates the long table from a bedroom with two beds in the north wing. The eastern path leads to the stone house at (8, 11). Its east wing holds a single bed, a table and a chair behind a stone partition. The plain wooden bedroom doors open from either side. Both rooms share the roof cutaway, and the recessed yard stays outdoors.
-- **Beyond the lanes** — Keep going south between the two houses. The trail bends west past the birches and fades into the woodland track near (0, 37). The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 823 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. The ground rises and falls gently between the level house floors and through the surrounding woods.
+- **Southern entrance** — Follow the trail south between the two houses. At (−2, 19) a small shrine stands on the west verge. Approach from the woods to see a small carving of Mary beneath a simple plank roof. Stones brace the single post, which bears a wooden cross.
+- **Beyond the lanes** — Continue south past the shrine. The trail bends west past the birches and fades into the woodland track near (0, 37). The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 823 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. The ground rises and falls gently between the level house floors and through the surrounding woods.
 
 At the church, listen for the latch and watch the lanterns dip as the door opens. Close it, then right-click or hold and choose **Lock**. Select the door again. The lock shakes and rattles while the door stays shut. Choose **Unlock** from the menu, then walk into the church to open the door automatically.
 
@@ -34,13 +36,13 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 94 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 96 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
-| Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Step beneath the roofs to check the cutaway. |
-| South | Furniture, gravestones and the open grave, storage, small items, the cart and other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
+| Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −18) just east of the cedar. Step beneath the roofs to check the cutaway. |
+| South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
 
@@ -53,6 +55,8 @@ To inspect the finish, leave **Pixel textures** on and turn off **Grid**. Orbit 
 ## Edit the kit
 
 The [map](../game/world/ashwick.tres) defines regions and sound cues. Edit the [village](../game/world/village/ashwick_layout.gd) and [cellar](../game/world/village/ashwick_cellar.gd) placements in their scripts. The [shared plan](../game/world/village/village_plan.gd) builds ordinary `MapPlacement` resources when the definition loads. Keep door, stair, entrance and chest IDs stable for saves. Rotate each house as a unit and align its hearth with the chimney. Keep the thresholds level and leave the worn paths through the commons clear of grass. The church uses the same asymmetric `chapel_front` panel on both sides of the porch. Face the western panel north and the eastern one south to place the windows near the outer corners.
+
+The [shrine](../art/blender/world/village/marian_shrine.blend) and [proving tree](../art/blender/world/village/proving_tree.blend) each block one tile and have no actions. The shrine faces south on both maps. The tree faces north in the smithy yard and south on the Asset Map.
 
 Set `align_to_ground` on a scenery placement to tilt the model to the slope at its centre. The [cart](../art/blender/world/village/abandoned_cart.blend) faces west and blocks the same 3 × 2 tiles whether tilted in the village or level on the Asset Map, just west of the fence sample.
 

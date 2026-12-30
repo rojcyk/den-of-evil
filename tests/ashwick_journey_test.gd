@@ -168,6 +168,12 @@ func _check_village() -> void:
 	await _check_ash_with_rope(&"church_ash", Vector2i(6, -4))
 	_check_understory()
 	_check_village_cart()
+	_check(_has_scenery("marian_shrine", Vector2i(-2, 19)),
+		"One shrine faces south from its own blocked tile beside the village entrance")
+	var grid := _game.world.grid
+	_check(grid.connected(Vector2i(-1, 18), Vector2i(-1, 19))
+		and grid.connected(Vector2i(-1, 19), Vector2i(-1, 20)),
+		"The road past the shrine stays open across the village entrance")
 	await _check_square_and_lanes()
 
 
@@ -187,6 +193,18 @@ func _check_village_cart() -> void:
 		var point := model.to_global(offset)
 		return absf(point.y - _game.ground.height_at(Vector2(point.x, point.z))) < 0.01),
 		"The village cart's local ground plane follows the slope beneath the model")
+
+
+func _has_scenery(model: String, tile: Vector2i, facing: Placement.Facing = Placement.Facing.SOUTH) -> bool:
+	var path := "res://game/world/village/%s.glb" % model
+	var matches := _game.yard.definition.placements.filter(func(p: Placement) -> bool:
+		return p.model_path == path)
+	if matches.size() != 1:
+		return false
+	var placement: Placement = matches[0]
+	return placement.kind == Placement.Kind.SCENERY and placement.facing == facing \
+		and placement.footprint() == Rect2i(tile, Vector2i.ONE) \
+		and not _game.world.grid.has_floor(tile) and _scenery_models().has(path)
 
 
 func _check_square_and_lanes() -> void:
@@ -319,6 +337,14 @@ func _check_smithy() -> void:
 		and await _walk_to(Vector2i(11, 4)) and GraphicsFixture.roof_matches(roof, true)
 		and await _walk_to(Vector2i(11, 6)) and GraphicsFixture.roof_matches(roof, false),
 		"The outdoor pergola cuts away at the forge and anvil and returns beyond the posts")
+	_check(_has_scenery("proving_tree", Vector2i(11, 8), Placement.Facing.NORTH),
+		"One proving tree blocks its own tile and faces the smithy from the yard")
+	var grid := _game.world.grid
+	_check(grid.connected(Vector2i(10, 7), Vector2i(10, 8))
+		and grid.connected(Vector2i(10, 8), Vector2i(10, 9))
+		and await _walk_to(Vector2i(11, 7)) and await _walk_to(Vector2i(10, 8))
+		and await _walk_to(Vector2i(11, 9)),
+		"The yard stays walkable past the proving tree from the smithy to the stone house")
 	_check(await _walk_to(_game.yard.spawn), "The smithy lane leads back to the well")
 
 
@@ -452,14 +478,16 @@ func _check_gallery() -> void:
 	_check(LightFixture.local_lights(_game, _game.yard, 8, 6),
 		"The gallery runs the same native fire and lantern lighting as the world")
 	await _check_gallery_flames()
-	var trees := _row(TREES)
+	var trees := _row(TREES + [&"proving_tree"])
 	var bushes := _row(BUSHES)
 	var turf := _row(GRASS)
 	await _check_ash_with_rope(&"ash_with_rope", ROPE_ASH_SAMPLE)
 	_check(trees != null and bushes != null and turf != null and
 		absi(trees.tile.y - bushes.tile.y) >= 3 and absi(bushes.tile.y - turf.tile.y) >= 3,
 		"Trees, bushes and grass occupy separate horizontal rows with at least two clear tiles")
-	_check(_space_between_models(TREES) and _space_between_models(BUSHES)
+	_check(_has_scenery("proving_tree", Vector2i(22, -18)),
+		"The Asset Map displays the same south-facing proving tree")
+	_check(_space_between_models(TREES + [&"proving_tree"]) and _space_between_models(BUSHES)
 		and _space_between_models(ROOFS), "Branches and roof eaves leave two clear tiles between exhibits")
 	_check(_row(DOORS) != null and _row(FURNITURE) != null
 		and _row([&"provisions", &"grain_sacks", &"cask", &"chest"]) != null,
@@ -500,6 +528,11 @@ func _check_gallery_cart() -> void:
 		and fence != null and cart.tile.y <= fence.tile.y and fence.tile.y < cart.footprint().end.y
 		and _space_between_models([&"abandoned_cart", &"pale_fence"]),
 		"The Asset Map displays the village cart in the outdoor row with two clear tiles beside it")
+	var shrine := _game.yard.placements.get(&"marian_shrine") as Placement
+	_check(_has_scenery("marian_shrine", Vector2i(-21, 20)) and cart != null and shrine != null
+		and cart.tile.y <= shrine.tile.y and shrine.tile.y < cart.footprint().end.y
+		and _space_between_models([&"marian_shrine", &"abandoned_cart"]),
+		"The Asset Map displays the same south-facing shrine in the outdoor row with two clear tiles beside it")
 
 
 func _check_gallery_partitions() -> void:
@@ -992,7 +1025,7 @@ func _check_legacy_saves() -> void:
 	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
 		"An obsolete destination in a new checkpoint does not invoke legacy migration")
 	_check_first_expansion_checkpoints(data.bag)
-	for version in [6, 7, 8]:
+	for version in [6, 7, 8, 9]:
 		_check_layout_checkpoints(data.bag, version)
 	await _unmount()
 	await _check_folder_warning(data)
@@ -1078,6 +1111,13 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 		cases = [
 			[ASHWICK, Vector2i(6, 4), 1, Vector2i(11, 2), "Ashwick cart"],
 			[GALLERY, Vector2i(-15, 20), 1, Vector2i(25, 20), "Asset Map cart"],
+		]
+	elif version == 9:
+		cases = [
+			[ASHWICK, Vector2i(-2, 19), 1, Vector2i(6, 4), "Ashwick shrine"],
+			[ASHWICK, Vector2i(11, 8), 1, Vector2i(14, 5), "Ashwick proving tree"],
+			[GALLERY, Vector2i(-21, 20), 1, Vector2i(-15, 20), "Asset Map shrine"],
+			[GALLERY, Vector2i(22, -18), 1, Vector2i(16, -18), "Asset Map proving tree"],
 		]
 	var manager := _game.manager
 	for scenario: Array in cases:

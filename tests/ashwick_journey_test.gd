@@ -25,13 +25,13 @@ const VILLAGERS := [&"blacksmith", &"merchant", &"priest"]
 const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
 
 const WEAPON_GRIPS := {
-	&"wooden_club": "main",
-	&"wooden_sword": "main",
-	&"wooden_small_shield": "off",
-	&"wooden_large_shield": "off",
-	&"wooden_two_handed_hammer": "two_handed",
-	&"wooden_dagger": "main",
-	&"wooden_axe": "main",
+	&"club": "main",
+	&"sword": "main",
+	&"small_shield": "off",
+	&"large_shield": "off",
+	&"two_handed_hammer": "two_handed",
+	&"dagger": "main",
+	&"axe": "main",
 }
 const BELT_ROWS := [
 	[&"cloth_archive_sash", &"cloth_fen_cord", &"cloth_cantor_girdle",
@@ -580,7 +580,9 @@ func _check_gallery() -> void:
 	_check(await _walk_to(Vector2i(0, 67)), "The aisle past all three belt rows is reachable from the boots")
 	var belt_sample := _check_gallery_gear(BELT_ROWS, "belts", &"Belt")
 	_check(await _walk_to(Vector2i(0, 95)), "The aisle past all seven wooden weapon rows is reachable from the belts")
-	var weapon_sample := _check_gallery_weapons()
+	var wooden_sample := _check_gallery_weapons("wooden")
+	_check(await _walk_to(Vector2i(0, 123)), "The aisle past all seven iron weapon rows is reachable from the wooden set")
+	var iron_sample := _check_gallery_weapons("iron")
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)
@@ -588,7 +590,8 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
-	_check(weapon_sample and not weapon_sample.get_ref(), "Leaving the gallery releases the held weapon mesh")
+	_check(wooden_sample and not wooden_sample.get_ref(), "Leaving the gallery releases the wooden weapon mesh")
+	_check(iron_sample and not iron_sample.get_ref(), "Leaving the gallery releases the iron weapon mesh")
 	_check(belt_sample and not belt_sample.get_ref(), "Leaving the gallery releases the fitted belt mesh")
 	_check(boot_sample and not boot_sample.get_ref(), "Leaving the gallery releases the fitted boot mesh")
 	_check(glove_sample and not glove_sample.get_ref(), "Leaving the gallery releases the fitted glove mesh")
@@ -632,11 +635,12 @@ func _dedicated_row(ids: Array, z: int) -> bool:
 	return true
 
 
-func _check_gallery_weapons() -> WeakRef:
+func _check_gallery_weapons(material: String) -> WeakRef:
 	var models := _scenery_models()
 	var previous: Placement
 	var sample: WeakRef
-	for id: StringName in WEAPON_GRIPS:
+	for kind: StringName in WEAPON_GRIPS:
+		var id := StringName("%s_%s" % [material, kind])
 		var placement := _game.yard.placements.get(id) as Placement
 		var path := "res://game/characters/weapons/%s" % id
 		var display := models.get(path + ".tscn") as Node3D
@@ -647,7 +651,7 @@ func _check_gallery_weapons() -> WeakRef:
 				"%s has a separate traveller in a dedicated row with clear aisles" % id):
 			continue
 		previous = placement
-		var pose: String = WEAPON_GRIPS[id]
+		var pose: String = WEAPON_GRIPS[kind]
 		var side := "L" if pose == "off" else "R"
 		var traveller := display.get_node_or_null("Traveller") as Node3D
 		var grip := display.get_node_or_null("Grip") as BoneAttachment3D
@@ -666,10 +670,10 @@ func _check_gallery_weapons() -> WeakRef:
 		if pose == "two_handed":
 			var support := skeleton.find_bone("Grip.L")
 			if _check(support >= 0 and skeleton.get_bone_parent(support) == skeleton.find_bone("Hand.L"),
-					"The hammer has a second grip on the left hand"):
+					"%s has a second grip on the left hand" % id):
 				var local := item.to_local(skeleton.to_global(skeleton.get_bone_global_pose(support).origin))
 				_check(Vector2(local.x, local.z).length() < 0.005 and local.y > 0.2,
-					"Both hands align along the same hammer shaft with space between them")
+					"Both hands align along the %s shaft with space between them" % id)
 		var mesh := item.find_child("Shield" if pose == "off" else "Weapon", true, false) as MeshInstance3D
 		if not _check(mesh and mesh.mesh and not mesh.skin and mesh.is_visible_in_tree() and mesh.layers != 0,
 				"%s shows its rigid mesh when approached" % id):

@@ -36,7 +36,7 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 203 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 210 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
@@ -45,7 +45,7 @@ Choose **M → Asset Map** to compare 203 samples under the same lighting and Pi
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −18) just east of the cedar. Step beneath the roofs to check the cutaway. |
 | East | Walk right along the starting aisle. The [headgear](#headgear) is on the north side and the [body armor](#body-armor) is on the south side. Continue north past the headgear to see the [pants](#pants) east of the proving tree. Each group has 15 designs in three rows facing south. |
-| South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. Continue south for the [boots](#boots), [belts](#belts) and [wooden weapons and shields](#wooden-weapons-and-shields). |
+| South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. Continue south for the [boots](#boots), [belts](#belts) and [wooden and iron weapons and shields](#weapons-and-shields). |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
 
@@ -69,19 +69,21 @@ Continue south past the boots to (0, 59). The cloth belts come first, followed b
 | Leather · Z = 62 | Tracker’s Belt, Briar Sling, Fletcher’s Belt, Fallow Girdle, Rookery Belt |
 | Iron · Z = 66 | Buckled Girth, Chain Keeper, Sentry’s Belt, Rivet Strap, Latch Belt |
 
-### Wooden weapons and shields
+### Weapons and shields
 
-Walk south past the last belt row to (0, 71). Each short band holds one traveller. Follow either side of the centre line to see all seven. Turn the camera behind the shields to see the grips and bracing. The hammer rests across both hands.
+Walk south along either side of the centre line past the last belt row. The wooden set begins at (0, 70). The iron set follows in the same order at (0, 98). Each short band holds one traveller with three clear tiles to the next band. Orbit behind the shields to see the grips and bracing. Both hammers rest across two hands.
 
-| Z at X = 0 | Wooden item | Grip |
-| --- | --- | --- |
-| 70 | Club | Right hand |
-| 74 | Sword | Right hand |
-| 78 | Small shield | Left hand |
-| 82 | Large shield | Left hand |
-| 86 | Two-handed hammer | Both hands |
-| 90 | Dagger | Right hand |
-| 94 | Axe | Right hand |
+| Item | Wooden row at X = 0 | Iron row at X = 0 | Grip |
+| --- | --- | --- | --- |
+| Club | Z = 70 | Z = 98 | Right hand |
+| Sword | Z = 74 | Z = 102 | Right hand |
+| Small shield | Z = 78 | Z = 106 | Left hand |
+| Large shield | Z = 82 | Z = 110 | Left hand |
+| Two-handed hammer | Z = 86 | Z = 114 | Both hands |
+| Dagger | Z = 90 | Z = 118 | Right hand |
+| Axe | Z = 94 | Z = 122 | Right hand |
+
+Look for the overlapping repairs on the iron shields, the rings binding the iron club to its haft and the nicks along the sword edge. The iron hammer has a short peen opposite the square striking face.
 
 ### Gloves
 
@@ -145,7 +147,7 @@ Ashwick references [Godot assets](../game/world/village/) exported from the [Ble
 
 The [full-body characters](../art/blender/characters/) share a 22-bone hierarchy, with extra bones for held items. The [crawler](../art/blender/characters/zombie_crawler.blend) has a 14-bone upper body rig with a separate jaw. Its spine connects directly to the root. Select `Rig` in Blender and enable viewport overlays to pose the bones. For a two-handed grip, pose the right hand with the mace and match the left hand to the shaft.
 
-The [wooden equipment previews](../game/characters/weapons/) pair a standalone item with one of three poses of the traveller. Edit the [grips and items in Blender](../art/blender/characters/weapons/). Place the item origin at the centre of the gripping palm. Export the item on its own and the posed traveller with the grip bones on the rig. The item's Godot scene inherits `grip_main.tscn`, `grip_off.tscn` or `grip_two_handed.tscn`. Instance its GLB under the `Grip` bone attachment with an identity transform.
+The [weapon and shield previews](../game/characters/weapons/) pair a standalone item with one of three poses of the traveller. Edit the [grips and items in Blender](../art/blender/characters/weapons/). Place the item origin at the centre of the gripping palm. Export the item on its own and the posed traveller with the grip bones on the rig. The item's Godot scene inherits `grip_main.tscn`, `grip_off.tscn` or `grip_two_handed.tscn`. Instance its GLB under the `Grip` bone attachment with an identity transform.
 
 Use `Grip.R` under `Hand.R` for the club, sword, dagger, axe and hammer. Use `Grip.L` under `Hand.L` for shields. On the hammer pose, align the second grip with the shaft along the item's local +Y in Godot. Attach the hammer only once, at the right hand.
 

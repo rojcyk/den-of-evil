@@ -11,6 +11,14 @@ const RouteLine := preload("res://game/world/route_line.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
 const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
 const Traveller := preload("res://tests/traveller_fixture.gd")
+const CharacterRig := preload("res://tests/character_rig_fixture.gd")
+const TRAVELLER_BODY := [
+	&"AshwickTraveller", &"BodyHair", &"BodyTorso", &"BodyHands", &"BodyWrap", &"BodyLegs", &"BodyFeet",
+]
+const GARMENT_COVERAGE := {
+	&"Hood": [&"BodyHair"], &"Tunic": [&"BodyTorso"], &"Belt": [],
+	&"Trousers": [&"BodyWrap", &"BodyLegs"], &"Boots": [&"BodyFeet"], &"Gloves": [&"BodyHands"],
+}
 const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const LightFixture := preload("res://tests/village_light_fixture.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
@@ -103,6 +111,7 @@ func _check_default_game() -> void:
 	_record(_game.phase == Game.Phase.PLAYING and _game.yard.definition.map_id == MapInstance.MAPS.default_id
 		and _game.figure.get_parent() == _game.player and _has_shared_finish(),
 		"A fresh default game loads the Pixel traveller under the player")
+	_check_traveller_rig()
 	_record(_village_lights(), "The fresh village has thirteen flame lights and eight hooded lanterns")
 	await _unmount(settings)
 
@@ -197,6 +206,53 @@ func _check_shared_finish() -> void:
 	shadows.button_pressed = true
 	_record(unlit and _village_lights(),
 		"The older fixtures keep unlit materials and Ashwick restores its local model lights on return")
+
+
+func _check_traveller_rig() -> void:
+	var model := Traveller.model(_game.figure)
+	_record(CharacterRig.is_skinned_humanoid(model),
+		"The traveller's body and clothing use the same weighted humanoid rig")
+	if not model:
+		return
+	var parts := {}
+	var model_meshes := model.find_children("*", "MeshInstance3D", true, false)
+	for mesh: MeshInstance3D in model_meshes:
+		parts[mesh.name] = mesh
+	var garments := GARMENT_COVERAGE.keys()
+	if not _record(model_meshes.size() == TRAVELLER_BODY.size() + garments.size()
+			and parts.has_all(TRAVELLER_BODY + garments) and _outfit_matches(parts, []),
+			"The traveller starts in the cloth wrap with each of the six garments hidden"):
+		return
+	if not _record(_game.figure.has_method(&"set_garment_visible"),
+			"The traveller exposes a model control for separate garments"):
+		return
+
+	for garment: StringName in garments:
+		_game.figure.call(&"set_garment_visible", garment, true)
+		var shown := _outfit_matches(parts, [garment])
+		_game.figure.call(&"set_garment_visible", garment, false)
+		_record(shown and _outfit_matches(parts, []),
+			"%s toggles independently and swaps only the body regions it covers" % garment)
+
+	for garment: StringName in garments:
+		_game.figure.call(&"set_garment_visible", garment, true)
+	var dressed := _outfit_matches(parts, garments)
+	for garment: StringName in garments:
+		_game.figure.call(&"set_garment_visible", garment, false)
+	_record(dressed and _outfit_matches(parts, []),
+		"The full outfit can be shown together and removed to restore the cloth wrap")
+
+
+func _outfit_matches(parts: Dictionary, garments: Array) -> bool:
+	var covered := []
+	for garment: StringName in garments:
+		covered.append_array(GARMENT_COVERAGE[garment])
+	for part: StringName in parts:
+		var mesh := parts[part] as MeshInstance3D
+		var expected := part in garments or (part in TRAVELLER_BODY and part not in covered)
+		if mesh.is_visible_in_tree() != expected:
+			return false
+	return true
 
 
 func _has_shared_finish() -> bool:

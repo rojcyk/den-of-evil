@@ -493,17 +493,22 @@ func _fire_visual(target: Target, lit: bool, light_count := -1) -> bool:
 
 
 func _traveller_pose(target: Target, lying := false) -> bool:
-	var body := _game.figure.get_node("Model/AshwickTraveller") as MeshInstance3D
-	var sit := body.find_blend_shape_by_name(&"Seated")
-	var lie := body.find_blend_shape_by_name(&"Reclining")
-	if sit < 0 or lie < 0:
+	var model := _game.figure.get_node_or_null("Model")
+	if not model:
 		return false
+	var parts := model.find_children("*", "MeshInstance3D", true, false)
+	if parts.is_empty():
+		return false
+	for part: MeshInstance3D in parts:
+		var sit := part.find_blend_shape_by_name(&"Seated")
+		var lie := part.find_blend_shape_by_name(&"Reclining")
+		if sit < 0 or lie < 0 or part.get_blend_shape_value(sit) != (1.0 if target and not lying else 0.0) \
+				or part.get_blend_shape_value(lie) != (1.0 if target and lying else 0.0):
+			return false
 	var expected := target.center if target else Vector2(_game.walk.tile)
 	var player := _game.player.position
 	var forward := _game.figure.basis.z
-	return body.get_blend_shape_value(sit) == (1.0 if target and not lying else 0.0) \
-		and body.get_blend_shape_value(lie) == (1.0 if target and lying else 0.0) \
-		and Vector2(player.x, player.z).is_equal_approx(expected) \
+	return Vector2(player.x, player.z).is_equal_approx(expected) \
 		and (not target or Vector2(forward.x, forward.z).is_equal_approx(Vector2(target.facing)))
 
 

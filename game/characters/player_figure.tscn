@@ -11,11 +11,7 @@ shader_parameter/brushwork = ExtResource("3_brushwork")
 
 [node name="Figure" type="Node3D"]
 script = ExtResource("4_figure")
+paint = SubResource("Traveller")
+render_layers = 5
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
-
-[node name="AshwickTraveller" parent="Model" index="0"]
-layers = 5
-surface_material_override/0 = SubResource("Traveller")
-
-[editable path="Model"]

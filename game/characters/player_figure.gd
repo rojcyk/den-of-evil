@@ -1,27 +1,55 @@
+@tool
 extends Node3D
 ## The standing model faces -Z. Rest poses share the furniture's +Z front
 ## and floor-centred pivot, including the pillow end of a rotated bed.
 
 const Furniture := preload("res://game/world/furniture.gd")
 
-var _pose := -1
+# Each fitted piece replaces the skin or cloth beneath it to avoid clipping.
+const COVERS := {
+	&"Hood": [&"BodyHair"],  # Includes the shoulder mantle.
+	&"Tunic": [&"BodyTorso"],
+	&"Belt": [],
+	&"Trousers": [&"BodyWrap", &"BodyLegs"],
+	&"Boots": [&"BodyFeet"],
+	&"Gloves": [&"BodyHands"],
+}
 
-@onready var _body: MeshInstance3D = $Model/AshwickTraveller
-@onready var _seated := _body.find_blend_shape_by_name(&"Seated")
-@onready var _reclining := _body.find_blend_shape_by_name(&"Reclining")
+@export var paint: ShaderMaterial
+@export_flags_3d_render var render_layers := 1
+
+var _parts: Dictionary[StringName, MeshInstance3D] = {}
+var _pose: StringName
+
+
+func _ready() -> void:
+	for part: MeshInstance3D in $Model.find_children("*", "MeshInstance3D", true, false):
+		_parts[part.name] = part
+		part.material_override = paint
+		part.layers = render_layers
+	for garment: StringName in COVERS:
+		set_garment_visible(garment, false)
+
+
+func set_garment_visible(garment: StringName, shown: bool) -> void:
+	for covered: StringName in COVERS[garment]:
+		_parts[covered].visible = not shown
+	_parts[garment].visible = shown
 
 
 func pose(direction: Vector2i, resting: Furniture) -> void:
-	var next := -1
+	var next := &""
 	if resting:
-		next = _reclining if resting.is_bed else _seated
+		next = &"Reclining" if resting.is_bed else &"Seated"
 		rotation.y = atan2(resting.facing.x, resting.facing.y)
 	elif direction != Vector2i.ZERO:
 		rotation.y = atan2(-direction.x, -direction.y)
 	if _pose == next:
 		return
-	if _pose >= 0:
-		_body.set_blend_shape_value(_pose, 0.0)
+	# Keep hidden pieces in the same pose so they can be shown at any time.
+	for part: MeshInstance3D in _parts.values():
+		if _pose != &"":
+			part.set_blend_shape_value(part.find_blend_shape_by_name(_pose), 0.0)
+		if next != &"":
+			part.set_blend_shape_value(part.find_blend_shape_by_name(next), 1.0)
 	_pose = next
-	if _pose >= 0:
-		_body.set_blend_shape_value(_pose, 1.0)

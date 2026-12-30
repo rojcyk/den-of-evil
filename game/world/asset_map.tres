@@ -829,11 +829,441 @@ kind = 10
 tile = Vector2i(6, 39)
 model_path = "res://game/world/obstacles/wall.glb"
 
+[sub_resource type="Resource" id="EastWing"]
+script = ExtResource("3_region")
+id = &"east_wing"
+bounds = Rect2i(42, -17, 44, 35)
+terrain_path = "res://game/world/undercroft/gallery_east.glb"
+
+[sub_resource type="Resource" id="vault"]
+script = ExtResource("2_prop")
+id = &"vault"
+kind = 12
+tile = Vector2i(75, 7)
+size = Vector2i(10, 8)
+model_path = "res://game/world/undercroft/vault.glb"
+
+[sub_resource type="Resource" id="wall_ashlar"]
+script = ExtResource("2_prop")
+id = &"wall_ashlar"
+kind = 10
+tile = Vector2i(45, -15)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/wall_ashlar.glb"
+
+[sub_resource type="Resource" id="wall_seep"]
+script = ExtResource("2_prop")
+id = &"wall_seep"
+kind = 10
+tile = Vector2i(50, -15)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/wall_seep.glb"
+
+[sub_resource type="Resource" id="wall_shored"]
+script = ExtResource("2_prop")
+id = &"wall_shored"
+kind = 10
+tile = Vector2i(55, -15)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/wall_shored.glb"
+
+[sub_resource type="Resource" id="wall_breach"]
+script = ExtResource("2_prop")
+id = &"wall_breach"
+kind = 10
+tile = Vector2i(60, -15)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/wall_breach.glb"
+
+[sub_resource type="Resource" id="wall_lancets"]
+script = ExtResource("2_prop")
+id = &"wall_lancets"
+kind = 10
+tile = Vector2i(65, -15)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/wall_lancets.glb"
+
+[sub_resource type="Resource" id="wall_grille"]
+script = ExtResource("2_prop")
+id = &"wall_grille"
+kind = 10
+tile = Vector2i(70, -15)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/wall_grille.glb"
+
+[sub_resource type="Resource" id="wall_fresco"]
+script = ExtResource("2_prop")
+id = &"wall_fresco"
+kind = 10
+tile = Vector2i(75, -15)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/wall_fresco.glb"
+
+[sub_resource type="Resource" id="wall_reliquary"]
+script = ExtResource("2_prop")
+id = &"wall_reliquary"
+kind = 10
+tile = Vector2i(80, -15)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/wall_reliquary.glb"
+
+[sub_resource type="Resource" id="wall_short"]
+script = ExtResource("2_prop")
+id = &"wall_short"
+kind = 10
+tile = Vector2i(63, 13)
+model_path = "res://game/world/undercroft/wall_short.glb"
+
+[sub_resource type="Resource" id="wall_salt"]
+script = ExtResource("2_prop")
+id = &"wall_salt"
+kind = 10
+tile = Vector2i(67, 13)
+model_path = "res://game/world/undercroft/wall_salt.glb"
+
+[sub_resource type="Resource" id="wall_shaft"]
+script = ExtResource("2_prop")
+id = &"wall_shaft"
+kind = 10
+tile = Vector2i(71, 13)
+model_path = "res://game/world/undercroft/wall_shaft.glb"
+
+[sub_resource type="Resource" id="corner_font"]
+script = ExtResource("2_prop")
+id = &"corner_font"
+kind = 10
+tile = Vector2i(45, -10)
+size = Vector2i(2, 2)
+model_path = "res://game/world/undercroft/corner_font.glb"
+
+[sub_resource type="Resource" id="corner_drain"]
+script = ExtResource("2_prop")
+id = &"corner_drain"
+kind = 10
+tile = Vector2i(49, -10)
+size = Vector2i(2, 2)
+model_path = "res://game/world/undercroft/corner_drain.glb"
+
+[sub_resource type="Resource" id="corner_ashlar"]
+script = ExtResource("2_prop")
+id = &"corner_ashlar"
+kind = 10
+tile = Vector2i(54, -10)
+model_path = "res://game/world/undercroft/corner_ashlar.glb"
+
+[sub_resource type="Resource" id="corner_seep"]
+script = ExtResource("2_prop")
+id = &"corner_seep"
+kind = 10
+tile = Vector2i(58, -10)
+model_path = "res://game/world/undercroft/corner_seep.glb"
+
+[sub_resource type="Resource" id="corner_cluster"]
+script = ExtResource("2_prop")
+id = &"corner_cluster"
+kind = 10
+tile = Vector2i(62, -10)
+model_path = "res://game/world/undercroft/corner_cluster.glb"
+
+[sub_resource type="Resource" id="corner_shored"]
+script = ExtResource("2_prop")
+id = &"corner_shored"
+kind = 10
+tile = Vector2i(66, -10)
+model_path = "res://game/world/undercroft/corner_shored.glb"
+
+[sub_resource type="Resource" id="corner_tee"]
+script = ExtResource("2_prop")
+id = &"corner_tee"
+kind = 10
+tile = Vector2i(70, -10)
+model_path = "res://game/world/undercroft/corner_tee.glb"
+
+[sub_resource type="Resource" id="corner_cross"]
+script = ExtResource("2_prop")
+id = &"corner_cross"
+kind = 10
+tile = Vector2i(74, -10)
+model_path = "res://game/world/undercroft/corner_cross.glb"
+
+[sub_resource type="Resource" id="pier_cluster"]
+script = ExtResource("2_prop")
+id = &"pier_cluster"
+kind = 10
+tile = Vector2i(78, -10)
+model_path = "res://game/world/undercroft/pier_cluster.glb"
+
+[sub_resource type="Resource" id="door_oak_sill"]
+script = ExtResource("2_prop")
+id = &"door_oak_sill"
+kind = 1
+tile = Vector2i(45, -4)
+
+[sub_resource type="Resource" id="door_oak"]
+script = ExtResource("2_prop")
+id = &"door_oak"
+kind = 3
+tile = Vector2i(45, -4)
+model_path = "res://game/world/undercroft/door_oak.glb"
+
+[sub_resource type="Resource" id="door_grille_sill"]
+script = ExtResource("2_prop")
+id = &"door_grille_sill"
+kind = 1
+tile = Vector2i(50, -4)
+
+[sub_resource type="Resource" id="door_grille"]
+script = ExtResource("2_prop")
+id = &"door_grille"
+kind = 3
+tile = Vector2i(50, -4)
+model_path = "res://game/world/undercroft/door_grille.glb"
+
+[sub_resource type="Resource" id="door_wicket_sill"]
+script = ExtResource("2_prop")
+id = &"door_wicket_sill"
+kind = 1
+tile = Vector2i(55, -4)
+
+[sub_resource type="Resource" id="door_wicket"]
+script = ExtResource("2_prop")
+id = &"door_wicket"
+kind = 3
+tile = Vector2i(55, -4)
+model_path = "res://game/world/undercroft/door_wicket.glb"
+
+[sub_resource type="Resource" id="arch_lancet"]
+script = ExtResource("2_prop")
+id = &"arch_lancet"
+kind = 11
+tile = Vector2i(60, -4)
+model_path = "res://game/world/undercroft/arch_lancet.glb"
+
+[sub_resource type="Resource" id="torch_basket_back"]
+script = ExtResource("2_prop")
+id = &"torch_basket_back"
+kind = 10
+tile = Vector2i(64, -4)
+model_path = "res://game/world/undercroft/wall_short.glb"
+
+[sub_resource type="Resource" id="torch_basket"]
+script = ExtResource("2_prop")
+id = &"torch_basket"
+kind = 11
+tile = Vector2i(64, -4)
+model_path = "res://game/world/undercroft/torch_basket.tscn"
+
+[sub_resource type="Resource" id="torch_pitch_back"]
+script = ExtResource("2_prop")
+id = &"torch_pitch_back"
+kind = 10
+tile = Vector2i(67, -4)
+model_path = "res://game/world/undercroft/wall_short.glb"
+
+[sub_resource type="Resource" id="torch_pitch"]
+script = ExtResource("2_prop")
+id = &"torch_pitch"
+kind = 11
+tile = Vector2i(67, -4)
+model_path = "res://game/world/undercroft/torch_pitch.tscn"
+
+[sub_resource type="Resource" id="torch_spent_back"]
+script = ExtResource("2_prop")
+id = &"torch_spent_back"
+kind = 10
+tile = Vector2i(70, -4)
+model_path = "res://game/world/undercroft/wall_short.glb"
+
+[sub_resource type="Resource" id="torch_spent"]
+script = ExtResource("2_prop")
+id = &"torch_spent"
+kind = 11
+tile = Vector2i(70, -4)
+model_path = "res://game/world/undercroft/torch_spent.glb"
+
+[sub_resource type="Resource" id="pall_banner_back"]
+script = ExtResource("2_prop")
+id = &"pall_banner_back"
+kind = 10
+tile = Vector2i(73, -4)
+model_path = "res://game/world/undercroft/wall_short.glb"
+
+[sub_resource type="Resource" id="pall_banner"]
+script = ExtResource("2_prop")
+id = &"pall_banner"
+kind = 11
+tile = Vector2i(73, -4)
+model_path = "res://game/world/undercroft/pall_banner.glb"
+
+[sub_resource type="Resource" id="votive_stand"]
+script = ExtResource("2_prop")
+id = &"votive_stand"
+kind = 10
+tile = Vector2i(77, -4)
+model_path = "res://game/world/undercroft/votive_stand.tscn"
+
+[sub_resource type="Resource" id="tallow_dip"]
+script = ExtResource("2_prop")
+id = &"tallow_dip"
+kind = 11
+tile = Vector2i(81, -4)
+model_path = "res://game/world/undercroft/tallow_dip.tscn"
+
+[sub_resource type="Resource" id="shelf_archive"]
+script = ExtResource("2_prop")
+id = &"shelf_archive"
+kind = 10
+tile = Vector2i(45, 3)
+size = Vector2i(2, 1)
+model_path = "res://game/world/undercroft/shelf_archive.glb"
+
+[sub_resource type="Resource" id="shelf_stripped"]
+script = ExtResource("2_prop")
+id = &"shelf_stripped"
+kind = 10
+tile = Vector2i(49, 3)
+size = Vector2i(2, 1)
+model_path = "res://game/world/undercroft/shelf_stripped.glb"
+
+[sub_resource type="Resource" id="shelf_provisions"]
+script = ExtResource("2_prop")
+id = &"shelf_provisions"
+kind = 10
+tile = Vector2i(53, 3)
+size = Vector2i(2, 1)
+model_path = "res://game/world/undercroft/shelf_provisions.glb"
+
+[sub_resource type="Resource" id="barrel_sealed"]
+script = ExtResource("2_prop")
+id = &"barrel_sealed"
+kind = 10
+tile = Vector2i(58, 3)
+model_path = "res://game/world/undercroft/barrel_sealed.glb"
+
+[sub_resource type="Resource" id="barrel_breached"]
+script = ExtResource("2_prop")
+id = &"barrel_breached"
+kind = 10
+tile = Vector2i(61, 3)
+model_path = "res://game/world/undercroft/barrel_breached.glb"
+
+[sub_resource type="Resource" id="barrel_cradle"]
+script = ExtResource("2_prop")
+id = &"barrel_cradle"
+kind = 10
+tile = Vector2i(64, 3)
+model_path = "res://game/world/undercroft/barrel_cradle.glb"
+
+[sub_resource type="Resource" id="table_clerk"]
+script = ExtResource("2_prop")
+id = &"table_clerk"
+kind = 10
+tile = Vector2i(45, 8)
+size = Vector2i(2, 1)
+model_path = "res://game/world/undercroft/table_clerk.glb"
+
+[sub_resource type="Resource" id="table_trestle"]
+script = ExtResource("2_prop")
+id = &"table_trestle"
+kind = 10
+tile = Vector2i(50, 8)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/table_trestle.glb"
+
+[sub_resource type="Resource" id="reading_table"]
+script = ExtResource("2_prop")
+id = &"reading_table"
+kind = 10
+tile = Vector2i(55, 8)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/reading_table.tscn"
+
+[sub_resource type="Resource" id="cellarer_table"]
+script = ExtResource("2_prop")
+id = &"cellarer_table"
+kind = 10
+tile = Vector2i(60, 8)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/cellarer_table.tscn"
+
+[sub_resource type="Resource" id="chair_high"]
+script = ExtResource("2_prop")
+id = &"chair_high"
+kind = 14
+tile = Vector2i(66, 8)
+model_path = "res://game/world/undercroft/chair_high.glb"
+
+[sub_resource type="Resource" id="chair_mended"]
+script = ExtResource("2_prop")
+id = &"chair_mended"
+kind = 14
+tile = Vector2i(71, 8)
+model_path = "res://game/world/undercroft/chair_mended.glb"
+
+[sub_resource type="Resource" id="book_open"]
+script = ExtResource("2_prop")
+id = &"book_open"
+kind = 11
+tile = Vector2i(68, 3)
+model_path = "res://game/world/undercroft/book_open.glb"
+
+[sub_resource type="Resource" id="book_bound"]
+script = ExtResource("2_prop")
+id = &"book_bound"
+kind = 11
+tile = Vector2i(71, 3)
+model_path = "res://game/world/undercroft/book_bound.glb"
+
+[sub_resource type="Resource" id="book_stack"]
+script = ExtResource("2_prop")
+id = &"book_stack"
+kind = 11
+tile = Vector2i(74, 3)
+model_path = "res://game/world/undercroft/book_stack.glb"
+
+[sub_resource type="Resource" id="loose_leaves"]
+script = ExtResource("2_prop")
+id = &"loose_leaves"
+kind = 11
+tile = Vector2i(77, 3)
+model_path = "res://game/world/undercroft/loose_leaves.glb"
+
+[sub_resource type="Resource" id="cellarer_jug"]
+script = ExtResource("2_prop")
+id = &"cellarer_jug"
+kind = 11
+tile = Vector2i(82, 3)
+model_path = "res://game/world/undercroft/cellarer_jug.glb"
+
+[sub_resource type="Resource" id="ledger_tomb"]
+script = ExtResource("2_prop")
+id = &"ledger_tomb"
+kind = 10
+tile = Vector2i(45, 13)
+size = Vector2i(3, 1)
+model_path = "res://game/world/undercroft/ledger_tomb.glb"
+
+[sub_resource type="Resource" id="rose_inlay"]
+script = ExtResource("2_prop")
+id = &"rose_inlay"
+kind = 11
+tile = Vector2i(51, 12)
+size = Vector2i(3, 3)
+model_path = "res://game/world/undercroft/rose_inlay.glb"
+
+[sub_resource type="Resource" id="fallen_mortar"]
+script = ExtResource("2_prop")
+id = &"fallen_mortar"
+kind = 11
+tile = Vector2i(57, 13)
+size = Vector2i(2, 1)
+model_path = "res://game/world/undercroft/fallen_mortar.glb"
+
 [resource]
 script = ExtResource("1_map")
 map_id = &"asset_map"
 shared_cues = ExtResource("6_interactions")
 align_camera_to_grid = true
-regions = Array[ExtResource("3_region")]([SubResource("Gallery")])
+regions = Array[ExtResource("3_region")]([SubResource("Gallery"), SubResource("EastWing")])
 spawn_id = &"aisle"
-placements = Array[ExtResource("2_prop")]([SubResource("aisle"), SubResource("chapel_roof"), SubResource("cottage_roof"), SubResource("cottage_roof_patch"), SubResource("cottage_roof_slate"), SubResource("cottage_roof_byre"), SubResource("cottage_roof_spinney"), SubResource("cellar_ceiling"), SubResource("birch"), SubResource("blackpine"), SubResource("ash"), SubResource("ash_with_rope"), SubResource("windpine"), SubResource("cedar"), SubResource("proving_tree"), SubResource("juniper"), SubResource("hazel"), SubResource("thorn"), SubResource("briar"), SubResource("zombie_fresh"), SubResource("zombie_decayed"), SubResource("zombie_crawler"), SubResource("skeleton_mage"), SubResource("skeleton_archer"), SubResource("skeleton_sword_shield"), SubResource("skeleton_two_handed_mace"), SubResource("blacksmith"), SubResource("merchant"), SubResource("priest"), SubResource("grass_bent"), SubResource("grass_short"), SubResource("rushes"), SubResource("grass_dry"), SubResource("grass_seed"), SubResource("grass_thick"), SubResource("grass_edge"), SubResource("grass_corner"), SubResource("plank_door"), SubResource("cottage_door"), SubResource("chapel_door_sill"), SubResource("chapel_door"), SubResource("stone_door"), SubResource("bedroom_door"), SubResource("bed"), SubResource("bed_quilt"), SubResource("chair"), SubResource("table_small"), SubResource("table"), SubResource("table_long"), SubResource("pew"), SubResource("hearth"), SubResource("altar"), SubResource("headstone"), SubResource("headstone_leaning"), SubResource("headstone_sunken"), SubResource("headstone_ivy"), SubResource("fresh_grave"), SubResource("provisions"), SubResource("grain_sacks"), SubResource("cask"), SubResource("chest"), SubResource("chest_key"), SubResource("house_key"), SubResource("coins"), SubResource("rope"), SubResource("loot_bag"), SubResource("marian_shrine"), SubResource("abandoned_cart"), SubResource("pale_fence"), SubResource("well"), SubResource("rock"), SubResource("pavers"), SubResource("runner"), SubResource("pergola"), SubResource("pergola_post"), SubResource("pergola_post_ne"), SubResource("pergola_post_sw"), SubResource("pergola_post_se"), SubResource("forge"), SubResource("anvil"), SubResource("crates"), SubResource("cellar_steps"), SubResource("cellar_exit"), SubResource("plank_corner"), SubResource("plank_post"), SubResource("plank_wall"), SubResource("plank_shutter"), SubResource("plank_partition"), SubResource("oak_corner"), SubResource("daub_post"), SubResource("daub_wall"), SubResource("daub_wall_mended"), SubResource("shutter_wall"), SubResource("shutter_wall_boarded"), SubResource("house_wall"), SubResource("burnt_rafters"), SubResource("stone_corner"), SubResource("stone_post"), SubResource("stone_wall"), SubResource("stone_shutter"), SubResource("stone_partition"), SubResource("quoin"), SubResource("buttress"), SubResource("barred_wall"), SubResource("lancet_wall"), SubResource("chapel_wing"), SubResource("chapel_front"), SubResource("cellar_wall"), SubResource("cellar_post"), SubResource("pillar"), SubResource("wall")])
+placements = Array[ExtResource("2_prop")]([SubResource("aisle"), SubResource("chapel_roof"), SubResource("cottage_roof"), SubResource("cottage_roof_patch"), SubResource("cottage_roof_slate"), SubResource("cottage_roof_byre"), SubResource("cottage_roof_spinney"), SubResource("cellar_ceiling"), SubResource("birch"), SubResource("blackpine"), SubResource("ash"), SubResource("ash_with_rope"), SubResource("windpine"), SubResource("cedar"), SubResource("proving_tree"), SubResource("juniper"), SubResource("hazel"), SubResource("thorn"), SubResource("briar"), SubResource("zombie_fresh"), SubResource("zombie_decayed"), SubResource("zombie_crawler"), SubResource("skeleton_mage"), SubResource("skeleton_archer"), SubResource("skeleton_sword_shield"), SubResource("skeleton_two_handed_mace"), SubResource("blacksmith"), SubResource("merchant"), SubResource("priest"), SubResource("grass_bent"), SubResource("grass_short"), SubResource("rushes"), SubResource("grass_dry"), SubResource("grass_seed"), SubResource("grass_thick"), SubResource("grass_edge"), SubResource("grass_corner"), SubResource("plank_door"), SubResource("cottage_door"), SubResource("chapel_door_sill"), SubResource("chapel_door"), SubResource("stone_door"), SubResource("bedroom_door"), SubResource("bed"), SubResource("bed_quilt"), SubResource("chair"), SubResource("table_small"), SubResource("table"), SubResource("table_long"), SubResource("pew"), SubResource("hearth"), SubResource("altar"), SubResource("headstone"), SubResource("headstone_leaning"), SubResource("headstone_sunken"), SubResource("headstone_ivy"), SubResource("fresh_grave"), SubResource("provisions"), SubResource("grain_sacks"), SubResource("cask"), SubResource("chest"), SubResource("chest_key"), SubResource("house_key"), SubResource("coins"), SubResource("rope"), SubResource("loot_bag"), SubResource("marian_shrine"), SubResource("abandoned_cart"), SubResource("pale_fence"), SubResource("well"), SubResource("rock"), SubResource("pavers"), SubResource("runner"), SubResource("pergola"), SubResource("pergola_post"), SubResource("pergola_post_ne"), SubResource("pergola_post_sw"), SubResource("pergola_post_se"), SubResource("forge"), SubResource("anvil"), SubResource("crates"), SubResource("cellar_steps"), SubResource("cellar_exit"), SubResource("plank_corner"), SubResource("plank_post"), SubResource("plank_wall"), SubResource("plank_shutter"), SubResource("plank_partition"), SubResource("oak_corner"), SubResource("daub_post"), SubResource("daub_wall"), SubResource("daub_wall_mended"), SubResource("shutter_wall"), SubResource("shutter_wall_boarded"), SubResource("house_wall"), SubResource("burnt_rafters"), SubResource("stone_corner"), SubResource("stone_post"), SubResource("stone_wall"), SubResource("stone_shutter"), SubResource("stone_partition"), SubResource("quoin"), SubResource("buttress"), SubResource("barred_wall"), SubResource("lancet_wall"), SubResource("chapel_wing"), SubResource("chapel_front"), SubResource("cellar_wall"), SubResource("cellar_post"), SubResource("pillar"), SubResource("wall"), SubResource("vault"), SubResource("wall_ashlar"), SubResource("wall_seep"), SubResource("wall_shored"), SubResource("wall_breach"), SubResource("wall_lancets"), SubResource("wall_grille"), SubResource("wall_fresco"), SubResource("wall_reliquary"), SubResource("wall_short"), SubResource("wall_salt"), SubResource("wall_shaft"), SubResource("corner_font"), SubResource("corner_drain"), SubResource("corner_ashlar"), SubResource("corner_seep"), SubResource("corner_cluster"), SubResource("corner_shored"), SubResource("corner_tee"), SubResource("corner_cross"), SubResource("pier_cluster"), SubResource("door_oak_sill"), SubResource("door_oak"), SubResource("door_grille_sill"), SubResource("door_grille"), SubResource("door_wicket_sill"), SubResource("door_wicket"), SubResource("arch_lancet"), SubResource("torch_basket_back"), SubResource("torch_basket"), SubResource("torch_pitch_back"), SubResource("torch_pitch"), SubResource("torch_spent_back"), SubResource("torch_spent"), SubResource("pall_banner_back"), SubResource("pall_banner"), SubResource("votive_stand"), SubResource("tallow_dip"), SubResource("shelf_archive"), SubResource("shelf_stripped"), SubResource("shelf_provisions"), SubResource("barrel_sealed"), SubResource("barrel_breached"), SubResource("barrel_cradle"), SubResource("table_clerk"), SubResource("table_trestle"), SubResource("reading_table"), SubResource("cellarer_table"), SubResource("chair_high"), SubResource("chair_mended"), SubResource("book_open"), SubResource("book_bound"), SubResource("book_stack"), SubResource("loose_leaves"), SubResource("cellarer_jug"), SubResource("ledger_tomb"), SubResource("rose_inlay"), SubResource("fallen_mortar")])

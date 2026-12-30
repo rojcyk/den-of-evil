@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/undercroft/table_trestle.glb" id="1_trestle"]
+[ext_resource type="PackedScene" path="res://game/world/undercroft/book_stack.glb" id="2_stack"]
+[ext_resource type="PackedScene" path="res://game/world/undercroft/book_open.glb" id="3_parish"]
+[ext_resource type="PackedScene" path="res://game/world/undercroft/book_bound.glb" id="4_bound"]
+[ext_resource type="PackedScene" path="res://game/world/undercroft/tallow_dip.tscn" id="5_candle"]
+
+[node name="ReadingTable" type="Node3D"]
+
+[node name="Trestle" parent="." instance=ExtResource("1_trestle")]
+
+[node name="SavedBooks" parent="." instance=ExtResource("2_stack")]
+position = Vector3(-0.88, 0.78, -0.08)
+rotation = Vector3(0, -0.17, 0)
+
+[node name="Register" parent="." instance=ExtResource("3_parish")]
+position = Vector3(-0.12, 0.78, 0.09)
+rotation = Vector3(0, 0.11, 0)
+
+[node name="Missal" parent="." instance=ExtResource("4_bound")]
+position = Vector3(0.94, 0.78, -0.06)
+rotation = Vector3(0, -0.4, 0)
+
+[node name="Candle" parent="." instance=ExtResource("5_candle")]
+position = Vector3(0.38, 0.78, -0.13)
+rotation = Vector3(0, 2.67, 0)

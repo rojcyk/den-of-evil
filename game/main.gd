@@ -522,6 +522,8 @@ func _play_interaction(target: Interactable, action: StringName) -> void:
 	var fallback := &""
 	if target is GroundItem and action == &"Take":
 		fallback = _pickup_sound(target.item)
+	if target is MapInstance.Chest and action == &"Examine" and target.locked and not target.required_key:
+		fallback = &"Locked"
 	if target is MapInstance.LightFixture:
 		fallback = &"CandleLit" if action == &"Light" else &"CandleOut"
 	var travel := target is InteractionController.Passage

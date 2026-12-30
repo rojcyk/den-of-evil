@@ -36,7 +36,7 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 181 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 196 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
@@ -45,7 +45,7 @@ Choose **M → Asset Map** to compare 181 samples under the same lighting and Pi
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −18) just east of the cedar. Step beneath the roofs to check the cutaway. |
 | East | Walk right along the starting aisle. The [headgear](#headgear) is on the north side and the [body armor](#body-armor) is on the south side. Continue north past the headgear to see the [pants](#pants) east of the proving tree. Each group has 15 designs in three rows facing south. |
-| South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. Continue south for the [boot displays](#boots). |
+| South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. Continue south for the [boots](#boots) and [belts](#belts). |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
 
@@ -58,6 +58,16 @@ Walk south past the last wall samples to (0, 46). Each material has a row of fiv
 | Cloth · Z = 45 | Archive Slippers, Fen Boots, Cantor’s Boots, Vestry Shoes, Pilgrim’s Boots |
 | Leather · Z = 49 | Fellwalker Boots, Mirehide Boots, Hartpath Boots, Otterbank Boots, Charburner Boots |
 | Iron · Z = 53 | Coal Porter’s Boots, Sapper’s Splints, Quarry Greaves, Tinker’s Treads, Ferry Guard Boots |
+
+### Belts
+
+Continue south past the boots to (0, 59). The cloth belts come first, followed by leather and iron. Each belt has its own traveller in the same plain tunic, trousers and boots. There are three clear tiles between models and between rows. Walk around the rows to see how the sashes tie, where the hunting gear hangs and how the straps hold the salvaged iron in place.
+
+| Row | From west to east at X = −8, −4, 0, 4 and 8 |
+| --- | --- |
+| Cloth · Z = 58 | Archive Sash, Fen Cord, Cantor’s Girdle, Vestry Apron, Pilgrim’s Sash |
+| Leather · Z = 62 | Tracker’s Belt, Briar Sling, Fletcher’s Belt, Fallow Girdle, Rookery Belt |
+| Iron · Z = 66 | Buckled Girth, Chain Keeper, Sentry’s Belt, Rivet Strap, Latch Belt |
 
 ### Gloves
 
@@ -127,11 +137,14 @@ Fit each piece on the traveller’s rest rig. Export only the rig and one skinne
 
 | Blender source | Mesh | Preview scene | Property | Garment |
 | --- | --- | --- | --- | --- |
+| [Belts](../art/blender/characters/belts/) | `Belt` | [Belt preview](../game/characters/belts/preview.tscn) | `belt` | `Belt`, with the tunic and trousers visible |
 | [Boots](../art/blender/characters/boots/) | `Boots` | [Boot preview](../game/characters/boots/preview.tscn) | `boots` | `Boots`, with `BodyFeet` hidden |
 | [Gloves](../art/blender/characters/gloves/) | `Gloves` | [Glove preview](../game/characters/gloves/preview.tscn) | `gloves` | `Gloves`, with `BodyHands` hidden |
 | [Pants](../art/blender/characters/pants/) | `Pants` | [Pants preview](../game/characters/pants/preview.tscn) | `pants` | `Trousers`, with `BodyWrap` and `BodyLegs` hidden |
 | [Headgear](../art/blender/characters/headgear/) | `Headgear` | [Headgear preview](../game/characters/headgear/preview.tscn) | `headgear` | `Hood`, with `BodyHair` hidden |
 | [Body armor](../art/blender/characters/armor/) | `Armor` | [Armor preview](../game/characters/armor/preview.tscn) | `body_armor` | `Tunic`, with `BodyTorso` hidden |
+
+Each belt replaces the whole original belt, including its purse. Fit the band over the tunic and keep hanging ends and pouches clear of the hands in all three poses.
 
 The boot mesh includes both feet. Fit the tops to the ends of the trousers in all three poses. Check the soles against level ground when standing and seated.
 

@@ -33,6 +33,11 @@ const WEAPON_GRIPS := {
 	&"dagger": "main",
 	&"axe": "main",
 }
+const LONG_WEAPON_GRIPS := {
+	&"two_handed_axe": "two_handed",
+	&"two_handed_sword": "two_handed_sword",
+	&"spear": "two_handed",
+}
 const IRON_WEAPON_VARIANTS := {
 	&"club": [&"iron_flanged_club"],
 	&"sword": [&"iron_falchion_sword"],
@@ -591,15 +596,14 @@ func _check_gallery() -> void:
 	var wooden_sample := _check_gallery_weapons("wooden")
 	_check(await _walk_to(Vector2i(0, 123)), "The aisle past all seven iron weapon rows is reachable from the wooden set")
 	var iron_sample := _check_gallery_weapons("iron", IRON_WEAPON_VARIANTS)
-	_check(await _walk_to(Vector2i(0, 139)), "The aisle continues past the two-handed axes and swords")
+	_check(await _walk_to(Vector2i(0, 147)), "The aisle continues past the two-handed axes, swords and spears")
 	var models := _scenery_models()
-	for kind in ["axe", "sword"]:
-		var pose := "two_handed_sword" if kind == "sword" else "two_handed"
+	for kind: StringName in LONG_WEAPON_GRIPS:
 		for material in ["wooden", "iron"]:
-			var id := StringName("%s_two_handed_%s" % [material, kind])
+			var id := StringName("%s_%s" % [material, kind])
 			var weapon := _game.yard.placements.get(id) as Placement
 			_check(weapon and _dedicated_row([id], weapon.tile.y), "%s has its own row with clear aisles" % id)
-			_check_weapon_display(id, pose, models)
+			_check_weapon_display(id, LONG_WEAPON_GRIPS[kind], models)
 	var lights := _game.yard.find_children("*", "OmniLight3D", true, false)
 	var gallery_light := weakref(null if lights.is_empty() else lights.front()) as WeakRef
 	var returning := await _select_map(ASHWICK)

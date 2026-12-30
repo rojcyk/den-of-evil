@@ -24,6 +24,14 @@ const SKELETONS := [&"skeleton_mage", &"skeleton_archer", &"skeleton_sword_shiel
 const VILLAGERS := [&"blacksmith", &"merchant", &"priest"]
 const ZOMBIES := [&"zombie_fresh", &"zombie_decayed", &"zombie_crawler"]
 
+const GLOVE_ROWS := [
+	[&"cloth_ink_gloves", &"cloth_fen_bindings", &"cloth_cantor_mitts",
+		&"cloth_vestry_gloves", &"cloth_pilgrim_wraps"],
+	[&"leather_bowyers_wraps", &"leather_briar_mitts", &"leather_stringhand_guards",
+		&"leather_snarers_gloves", &"leather_rookhide_gloves"],
+	[&"iron_knocker_mitts", &"iron_nailers_splints", &"iron_catchers_guards",
+		&"iron_cartwrights_scales", &"iron_dented_vambraces"],
+]
 const PANTS_ROWS := [
 	[&"cloth_archive_breeches", &"cloth_fen_hose", &"cloth_cantor_skirt",
 		&"cloth_vestry_trousers", &"cloth_pilgrim_wrap"],
@@ -493,6 +501,7 @@ func _check_gallery() -> void:
 	_check_gallery_inventory()
 	_check_gallery_cart()
 	_check_gallery_characters()
+	var glove_sample := _check_gallery_gear(GLOVE_ROWS, "gloves", &"Gloves", 13)
 	var pants_sample := _check_gallery_gear(PANTS_ROWS, "pants", &"Trousers", 12)
 	var headgear_sample := _check_gallery_gear(HEADGEAR_ROWS, "headgear", &"Hood", 11)
 	var armor_sample := _check_gallery_gear(ARMOR_ROWS, "armor", &"Tunic", 10)
@@ -548,6 +557,7 @@ func _check_gallery() -> void:
 		and is_equal_approx(_game.camera._yaw, yaw), "Returning from the gallery restores the previous camera orbit")
 	await process_frame
 	_check(gallery_light != null and gallery_light.get_ref() == null, "Leaving the gallery releases its imported light nodes")
+	_check(glove_sample and not glove_sample.get_ref(), "Leaving the gallery releases the fitted glove mesh")
 	_check(pants_sample and not pants_sample.get_ref(), "Leaving the gallery releases the fitted pants mesh")
 	_check(headgear_sample and not headgear_sample.get_ref(), "Leaving the gallery releases the fitted headgear mesh")
 	_check(armor_sample and not armor_sample.get_ref(), "Leaving the gallery releases the fitted armor mesh")
@@ -596,20 +606,26 @@ func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior
 					and figure and CharacterRig.is_skinned_humanoid(figure),
 					"%s has a separate player with one weighted humanoid rig" % id):
 				continue
-			var sources := {&"Hood": figure.headgear, &"Tunic": figure.body_armor, &"Trousers": figure.pants}
+			var sources := {
+				&"Hood": figure.headgear, &"Tunic": figure.body_armor,
+				&"Trousers": figure.pants, &"Gloves": figure.gloves,
+			}
 			var source := sources[garment] as PackedScene
 			var gear := figure.find_child(garment, true, false) as MeshInstance3D
 			if not _check(source and source.resource_path == path + ".glb" and gear
 					and sources.values().count(null) == sources.size() - 1,
 					"%s supplies the expected fitted %s" % [id, garment]):
 				continue
+			if garment == &"Gloves":
+				_check(CharacterRig.weights_both_hands(gear), "%s fits both hands on the same player" % id)
+			var bare_arms := garment in [&"Trousers", &"Gloves"]
 			var material := gear.get_active_material(0) as ShaderMaterial
 			sample = weakref(gear.mesh)
 			_check(gear.is_visible_in_tree() and gear.mesh.resource_path.begins_with(path + ".glb::")
 				and gear.find_blend_shape_by_name(&"Seated") >= 0 and gear.find_blend_shape_by_name(&"Reclining") >= 0
 				and material and material.shader in [MapGround.PAINT, MapGround.PAINT_DOUBLE]
-				and figure.find_child("Tunic", true, false).visible == (garment != &"Trousers")
-				and figure.find_child("BodyTorso", true, false).visible == (garment == &"Trousers")
+				and figure.find_child("Tunic", true, false).visible != bare_arms
+				and figure.find_child("BodyTorso", true, false).visible == bare_arms
 				and figure.find_child("Trousers", true, false).visible and figure.find_child("Boots", true, false).visible
 				and Snapshot.WorldChanges.can_relocate(prior_version, GALLERY, placement.tile),
 				"%s replaces the %s with its painted, poseable mesh on a migrated display tile" % [id, garment])
@@ -618,7 +634,10 @@ func _check_gallery_gear(rows: Array, folder: String, garment: StringName, prior
 
 
 func _covers_body_when_worn(figure: PlayerFigure, gear: MeshInstance3D) -> bool:
-	var expected := {&"Hood": [&"BodyHair"], &"Tunic": [&"BodyTorso"], &"Trousers": [&"BodyWrap", &"BodyLegs"]}
+	var expected := {
+		&"Hood": [&"BodyHair"], &"Tunic": [&"BodyTorso"],
+		&"Trousers": [&"BodyWrap", &"BodyLegs"], &"Gloves": [&"BodyHands"],
+	}
 	var parts: Array[MeshInstance3D] = []
 	for part_name: StringName in expected[gear.name]:
 		parts.append(figure.find_child(part_name, true, false))
@@ -1134,7 +1153,7 @@ func _check_legacy_saves() -> void:
 	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
 		"An obsolete destination in a new checkpoint does not invoke legacy migration")
 	_check_first_expansion_checkpoints(data.bag)
-	for version in [6, 7, 8, 9, 10, 11, 12]:
+	for version in range(6, Snapshot.VERSION):
 		_check_layout_checkpoints(data.bag, version)
 	await _unmount()
 	await _check_folder_warning(data)
@@ -1244,6 +1263,12 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 			[GALLERY, Vector2i(26, -24), 1, Vector2i(21, -12), "cloth pants row"],
 			[GALLERY, Vector2i(32, -20), 1, Vector2i(29, -8), "leather pants row"],
 			[GALLERY, Vector2i(38, -16), 1, Vector2i(37, -3), "iron pants row"],
+		]
+	elif version == 13:
+		cases = [
+			[GALLERY, Vector2i(-38, 3), 1, Vector2i(26, -24), "cloth glove row"],
+			[GALLERY, Vector2i(-30, 8), 1, Vector2i(32, -20), "leather glove row"],
+			[GALLERY, Vector2i(-22, 12), 1, Vector2i(38, -16), "iron glove row"],
 		]
 	var manager := _game.manager
 	for scenario: Array in cases:

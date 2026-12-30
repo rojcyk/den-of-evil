@@ -23,6 +23,7 @@ const COVERS := {
 @export var headgear: PackedScene
 @export var body_armor: PackedScene
 @export var pants: PackedScene
+@export var gloves: PackedScene
 
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
 var _pose: StringName
@@ -44,6 +45,8 @@ func _notification(what: int) -> void:
 		_fit_garment(&"Tunic", body_armor, "Armor")
 	if pants:
 		_fit_garment(&"Trousers", pants, "Pants")
+	if gloves:
+		_fit_garment(&"Gloves", gloves, "Gloves")
 
 
 func _fit_garment(garment: StringName, scene: PackedScene, mesh_name: String) -> void:

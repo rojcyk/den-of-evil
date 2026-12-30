@@ -155,7 +155,7 @@ func snapshot() -> Dictionary:
 static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 	if version in [2, 3] and map_id == &"ashwick":
 		return Rect2i(-32, -32, 65, 65)
-	if version >= 4 and version <= 12:
+	if version >= 4 and version <= 13:
 		if map_id == &"ashwick":
 			return Rect2i(-48, -48, 97, 97)
 		if map_id == &"asset_map":
@@ -168,11 +168,13 @@ static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 # Exclude the old briar and fence under the smithy, the thorn beneath the
 # grave's spoil pile and the byre table tiles that used to hold the hearth.
 static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
-	if version < 5 or version > 12:
+	if version < 5 or version > 13:
 		return previous_bounds(version, map_id).has_point(tile)
 	# Only relocate across the versions that added these equipment rows.
 	if map_id == &"asset_map":
-		if tile.x in [26, 29, 32, 35, 38] and tile.y in [-24, -20, -16]:
+		if tile.x in [-38, -34, -30, -26, -22] and tile.y in [3, 8, 12]:
+			return true  # Gloves in v14.
+		if version <= 12 and tile.x in [26, 29, 32, 35, 38] and tile.y in [-24, -20, -16]:
 			return true  # Pants in v13.
 		if tile.x in [21, 25, 29, 33, 37]:
 			if version <= 11 and tile.y in [-12, -8, -3]:

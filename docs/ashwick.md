@@ -36,17 +36,28 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare 151 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare 166 samples under the same lighting and Pixel finish as the village. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
 | West | Walk left from the starting aisle. The blacksmith, merchant and priest stand west of the doors. Five tiles north of them, the skeleton mage, archer, sword-and-shield warrior and two-handed mace wielder stand west of the grass. Four tiles farther north, the zombies progress from a freshly turned walker to a decayed walker with exposed ribs and a torso-only crawler. All ten characters are rigged and displayed in their rest poses. |
+| Southwest | The [glove displays](#gloves) start directly south of the villagers, west of the beds. |
 | Immediately ahead | From left to right, the timber house, plaster house, church, stone house and bedroom doors. Open each one, walk through and close it from the other side. |
 | Farther north | Grass clumps and patches, bushes, trees, then seven roofs including the cellar ceiling. Compare the plain ash and the ash with the rope side by side. Find the proving tree at (22, −18) just east of the cedar. Step beneath the roofs to check the cutaway. |
 | East | Walk right along the starting aisle. The [headgear](#headgear) is on the north side and the [body armor](#body-armor) is on the south side. Continue north past the headgear to see the [pants](#pants) east of the proving tree. Each group has 15 designs in three rows facing south. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
+
+### Gloves
+
+Walk west from the starting aisle to the villagers, then turn south to (−22, 4). The cloth gloves are on the first band. Continue south for leather and iron. All 15 travellers wear plain trousers and boots with their forearms uncovered. Orbit to compare the finger openings, palm repairs and the guards on the backs of the hands. The archer’s longer guard protects the bow arm.
+
+| Row | From west to east at X = −38, −34, −30, −26 and −22 |
+| --- | --- |
+| Cloth · Z = 3 | Ink Gloves, Fen Bindings, Cantor’s Mitts, Vestry Gloves, Pilgrim’s Wraps |
+| Leather · Z = 8 | Bowyer’s Wraps, Briar Mitts, Stringhand Guards, Snarer’s Gloves, Rookhide Gloves |
+| Iron · Z = 12 | Knocker Mitts, Nailer’s Splints, Catcher’s Guards, Cartwright’s Scales, Dented Vambraces |
 
 ### Pants
 
@@ -106,9 +117,12 @@ Fit each piece on the traveller’s rest rig. Export only the rig and one skinne
 
 | Blender source | Mesh | Preview scene | Property | Garment |
 | --- | --- | --- | --- | --- |
+| [Gloves](../art/blender/characters/gloves/) | `Gloves` | [Glove preview](../game/characters/gloves/preview.tscn) | `gloves` | `Gloves`, with `BodyHands` hidden |
 | [Pants](../art/blender/characters/pants/) | `Pants` | [Pants preview](../game/characters/pants/preview.tscn) | `pants` | `Trousers`, with `BodyWrap` and `BodyLegs` hidden |
 | [Headgear](../art/blender/characters/headgear/) | `Headgear` | [Headgear preview](../game/characters/headgear/preview.tscn) | `headgear` | `Hood`, with `BodyHair` hidden |
 | [Body armor](../art/blender/characters/armor/) | `Armor` | [Armor preview](../game/characters/armor/preview.tscn) | `body_armor` | `Tunic`, with `BodyTorso` hidden |
+
+The glove mesh includes both hands. Keep any exposed fingers or palms on that mesh so the skin stays visible when the figure hides its bare hands. Check wrist joins and finger contact with the trousers in the seated pose.
 
 For an L, set `roof_sections` to the hall and wing rectangles relative to the northwest corner of the entire roof. The village layout rotates both sections with the house. Each bedroom has three one-tile edge panels with `interior_wall` enabled and a door that swings into the hall. Roof coverage on both sides lets the panels lower when they stand between the camera and the player. Keep the two door IDs `byre_bedroom` and `spinney_bedroom` stable across edits.
 

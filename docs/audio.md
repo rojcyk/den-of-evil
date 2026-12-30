@@ -42,6 +42,21 @@ Water strikes the flagstones every 5–15 seconds, joists creak every 27–65 se
 
 To reuse these sounds in another basement, set its map or region `ambience_path` to `res://game/audio/cellar/ambience.tscn`. The **Effects** slider controls the whole room. Resuming a save downstairs starts fresh timers. Climbing back up the ladder restores the cottage sounds.
 
+## Dungeon previews
+
+Open **M** and choose a preview. Each map has two original instrumentals. Either piece can start the visit. The [scheduler](../game/audio/music_schedule.gd) alternates them, sometimes leaving a rest after the first piece. The more tense piece can play during exploration. Neither piece depends on a combat event.
+
+| Map and score | Piece | Length | What to listen for |
+| --- | --- | --- | --- |
+| [Church Basement](../game/audio/undercroft/score.tres) | [The Last Dry Leaf](../game/audio/undercroft/the_last_dry_leaf.ogg) | 1:56 | A falling figure on plucked gut strings. A low bow answers in the gaps. |
+| Church Basement | [When the Bellows Falter](../game/audio/undercroft/when_the_bellows_falter.ogg) | 1:48 | A bowed line pulls against an uneven pluck as the organ fades. |
+| [Abandoned Crypt](../game/audio/crypt/score.tres) | [Water at the Shroud](../game/audio/crypt/water_at_the_shroud.ogg) | 1:52 | Bow hair catches against a string. A thin metallic tone hangs over the silence. |
+| Abandoned Crypt | [Pallbearers Below](../game/audio/crypt/pallbearers_below.ogg) | 2:00 | A muffled drum sets a slow funeral pace, then drops out under the last cello phrase. |
+| [Dirty Cave](../game/audio/cave/score.tres) | [The Last Shift](../game/audio/cave/the_last_shift.ogg) | 1:56 | A low flute call gets shorter each time it returns. |
+| Dirty Cave | [The Hoist Slips](../game/audio/cave/the_hoist_slips.ogg) | 2:03 | Short down-bows, hollow wood and hide drums pull against each other like a failing winch. |
+
+The crypt leaves the longest rests, from 18 to 42 seconds. The basement leaves 12 to 32 seconds and the cave leaves 9 to 27. The Asset Map stays unscored. Run `godot --headless --script res://tests/run.gd -- ashwick_music` to verify both pieces on each map and the release of their streams after travel.
+
 ## Author a location
 
 1. Make a [MusicScore](../game/audio/music_score.gd) resource. Add paths to non-looping Ogg Vorbis recordings and tune the entrance, overlap and rest ranges in seconds. Set `max_run` to 1 to leave silence after every piece. Keep overlaps shorter than the shortest recording. Include the audio files when exporting with a resource selection filter.

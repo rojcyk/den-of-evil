@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MusicScore" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/audio/music_score.gd" id="1_score"]
+
+[resource]
+script = ExtResource("1_score")
+tracks = PackedStringArray("res://game/audio/crypt/water_at_the_shroud.ogg", "res://game/audio/crypt/pallbearers_below.ogg")
+entrance_seconds = Vector2(1, 3)
+overlap_seconds = Vector2(4, 6)
+rest_seconds = Vector2(18, 42)
+max_run = 2

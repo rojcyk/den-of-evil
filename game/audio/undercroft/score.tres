@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MusicScore" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/audio/music_score.gd" id="1_score"]
+
+[resource]
+script = ExtResource("1_score")
+tracks = PackedStringArray("res://game/audio/undercroft/the_last_dry_leaf.ogg", "res://game/audio/undercroft/when_the_bellows_falter.ogg")
+entrance_seconds = Vector2(1.5, 3)
+overlap_seconds = Vector2(4, 7)
+rest_seconds = Vector2(12, 32)
+max_run = 2

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://game/world/map_definition.gd" id="1_map"]
 [ext_resource type="Script" path="res://game/world/map_placement.gd" id="2_prop"]
 [ext_resource type="Script" path="res://game/world/map_region.gd" id="3_region"]
+[ext_resource type="Resource" path="res://game/audio/undercroft/score.tres" id="4_music"]
 
 [sub_resource type="Resource" id="Basement"]
 script = ExtResource("3_region")
@@ -907,6 +908,7 @@ model_path = "res://game/world/undercroft/torch_basket.tscn"
 [resource]
 script = ExtResource("1_map")
 map_id = &"undercroft"
+music = ExtResource("4_music")
 shared_cues = ExtResource("6_interactions")
 align_camera_to_grid = true
 regions = Array[ExtResource("3_region")]([SubResource("Basement")])

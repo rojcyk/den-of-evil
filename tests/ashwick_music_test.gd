@@ -47,6 +47,7 @@ func _run() -> void:
 		if assets_ready:
 			await _check_cues()
 			await _check_region_and_stairs()
+			await _check_dungeon_scores()
 			await _check_game()
 		_check(_clean(), "Remove the isolated music settings and game save")
 	_check(await AudioFixture.wait_for_release(self, AudioFixture.ASHWICK_AMBIENCE),
@@ -414,6 +415,41 @@ func _check_region_and_stairs() -> void:
 	_check(game.yard.definition.map_id == CELLAR and await _wait_for_cue(music, SCORE[1]),
 		"A committed stair cue takes effect after entering the cellar")
 	await _unmount(game)
+
+
+func _check_dungeon_scores() -> void:
+	var game := _mount()
+	var music := game.get_node("Music")
+	var heard: Array[String] = []
+	for id in [&"undercroft", &"abandoned_crypt", &"dirty_cave"]:
+		if not _check(game.manager.visit_map(id).is_empty(), "Enter %s for its score" % id):
+			break
+		var score := game.yard.definition.music
+		if not _check(score and score.tracks.size() == 2 and music.schedule.score == score,
+				"%s selects its own pair of recordings" % id):
+			break
+		if not _check(await _wait_for_count(music, 1, ENTRY_LIMIT), "%s starts after its entrance delay" % id):
+			break
+		var first := _players(music)[0].stream.resource_path
+		var second: String = music.schedule.peek_track()
+		if not _check(first in score.tracks and second in score.tracks and first != second,
+				"%s schedules the other piece before repeating" % id):
+			break
+		for path in [first, second]:
+			if path == second:
+				music.request_track(second, 0.25)
+			if not _check(await _wait_for_cue(music, path), "%s plays on the Music bus" % path.get_file()):
+				break
+			var stream := load(path) as AudioStreamOggVorbis
+			_check(stream and not stream.loop and stream.get_length() > score.overlap_seconds.y
+				and path not in SCORE and path not in heard, "%s is a distinct, finite recording" % path.get_file())
+			heard.append(path)
+		_check(game.manager.visit_map(ASSET_MAP).is_empty(), "Leave %s for the quiet gallery" % id)
+		await _frames(ENTRY_LIMIT)
+		_check(_released(music), "Both %s voices release after travel" % id)
+	await _unmount(game)
+	_check(heard.size() == 6 and await AudioFixture.wait_for_release(self, heard),
+		"All six dungeon streams are released after leaving the previews")
 
 
 func _check_game() -> void:

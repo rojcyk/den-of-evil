@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MusicScore" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/audio/music_score.gd" id="1_score"]
+
+[resource]
+script = ExtResource("1_score")
+tracks = PackedStringArray("res://game/audio/cave/the_last_shift.ogg", "res://game/audio/cave/the_hoist_slips.ogg")
+entrance_seconds = Vector2(1, 2.5)
+overlap_seconds = Vector2(3, 6)
+rest_seconds = Vector2(9, 27)
+max_run = 2

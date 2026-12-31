@@ -16,13 +16,21 @@ An [item](entities.md#five-entity-categories) can serve several purposes. A ring
 | Usable | Use a tool such as a shovel. |
 | Crafting supply (deferred) | Supply an ingredient such as iron ore. |
 
-In the world, [Examine](interactions.md#examine-and-discoveries) gives a short description or a discovery. In Inventory, the player can read an item's known details without approaching a world target. Magical gear requires an [identification scroll](item-generation.md#names-and-identification) to reveal its properties.
+In the world, [Examine](interactions.md#examine-and-discoveries) gives a short description or a discovery. In Inventory, the player can read an item's known details without approaching a world target. [Identification scrolls](item-generation.md#names-and-identification) are planned.
 
 Check [attribute requirements](attributes.md#requirements) when equipping an item. A temporary bonus can improve a character's statistics during play without qualifying them to wear new gear.
 
 ## Supplies for the descent
 
 In the [V1 dungeon](dungeon.md), the player weighs the value of loot against the supplies needed to go deeper. A [torch](dungeon.md#light-sources) reveals more ground but burns out sooner than a lantern. Preserve the remaining burn time of a partly used light through floor changes and [Save and Exit](dungeon.md#saving-a-descent).
+
+## Personal storage
+
+The player has a personal stash in Ashwick. Store items and gold there between trips. The stash belongs to the character and survives dungeon regeneration, [death](dungeon.md#death-and-the-grave) and restarts. Its size, location and possible upgrades are open.
+
+On [death underground](dungeon.md#death-and-the-grave), a sword in the backpack is lost with the rest of the backpack contents and all carried gold. A sword in an [equipment slot](#equipment-slots) stays equipped. A sword left in the stash stays in Ashwick. The same rules apply to items brought from town and items found on the current trip.
+
+Preserve the exact item, quantity, [rolled properties and identification state](item-generation.md#saving-generated-items) across deposits and withdrawals. Save both sides of a transfer together. After a restart a transferred item must exist in exactly one place.
 
 ## Equipment preview
 
@@ -46,10 +54,10 @@ Select the backpack at the top of the left menu to open **Inventory**. The start
 
 | Action | How to use it |
 | --- | --- |
-| View details | Hover, right-click or press and hold a stack to see its name, quantity and description. With only Inventory open, a click or tap also shows these details. |
-| [Drop](#ground-items-and-pickups) | With only Inventory open, click or tap your stack, then select **Drop**. Right-clicking or holding your stack also shows **Drop**, even with a container open. |
-| Take or deposit | With both panels open, click or tap a stack to move it to the other panel. |
-| Choose a slot | Drag a stack with the mouse or one finger to a visible slot in the same panel or the other panel. A window covering a slot blocks drops onto it. |
+| View details | Hover, right-click or press and hold an item in either panel. With only Inventory open, a click or tap also shows its details. |
+| [Drop](#ground-items-and-pickups) | With only Inventory open, click or tap your item, then select **Drop**. Right-clicking or holding your item also shows **Drop**, even with a container open. |
+| Take or deposit | With both panels open, click or tap an item to move it to the other panel. |
+| Choose a slot | Drag an item with the mouse or one finger to a visible slot in the same panel or the other panel. A window covering a slot blocks drops onto it. |
 | Take All | Move as much as fits from the chest into Inventory. The button disables when the chest is empty. |
 | Close Chest | Select × on Chest to shut the lid and leave Inventory open. |
 | Close Inventory | Select × on Inventory or the backpack, or press Escape on desktop. This also closes any open chest and its lid. |
@@ -58,13 +66,34 @@ Coins stack to **9,999 per slot**. Each coil of rope takes one slot. Stacks of t
 
 Taking items from [Ashwick's cellar chest](ashwick.md#storage-cellar) or a loot bag briefly highlights the receiving slots. If taking the last item closes a loot bag, watch the backpack instead. **Take All** plays one sound for the whole transfer. If only part fits, the message reports how much moved and the remaining items stay visible in the container. If nothing fits, you hear a soft sound and see a message instead of the pickup highlight.
 
-Only the finger that pressed a stack can drag or drop it. Moving another finger already on the screen leaves the gesture intact. Putting another finger down during the gesture cancels it without moving any items.
+Only the finger that pressed an item can drag or drop it. Moving another finger already on the screen leaves the gesture intact. Putting another finger down during the gesture cancels it without moving any items.
 
 Drag either title bar to [move Inventory or Chest](settings-and-debug.md#window-positions). Managing items leaves the world running. Opening Settings, resizing the window or losing focus cancels an unfinished drag.
 
 **Keeping loot.** [Replacing the map](world.md#try-the-second-layout) or restarting after [Save and Exit](settings-and-debug.md#save-and-exit) closes the lid and ends access. The bag and chest keep their exact slots together, even for stacks above a newly reduced stack limit. To check, use **Take All** on the fresh yard chest, close and lock it, then save and restart. The bag should hold 100 coins and both keys. Unlock and open the chest to confirm that it stayed empty.
 
 The [west and east vaults](world.md#visit-the-watch-vaults) each start with 61 coins. Both use the same player bag. Deposits, withdrawals and locks affect only the chest you used. Returning to an empty vault chest leaves it empty.
+
+### Stacks and individual items
+
+Coins, rope and keys need only an item ID and a count. Each key still occupies a slot of its own. An individual item also carries an ID for that copy, its level, the resolved properties, whether the player knows them and an optional Unique ID. It occupies one slot and never merges.
+
+Inspect a stack to see its name, quantity and description. Inspect an identified sword to see its name, level and properties. An unidentified sword shows **Iron sword** and **Unidentified**. Its level, properties and any Unique name stay hidden. The same rules apply inside a chest or loot bag.
+
+#### Try the two swords
+
+Run the [sword preview scene](../game/items/sword_preview.tscn) from the project root. Starting the normal game leaves out the sample bag.
+
+```sh
+godot --path . --scene res://game/items/sword_preview.tscn
+```
+
+1. On a fresh start in Ashwick, click or tap the **Loot bag** one tile east of the traveller at **(1, 0)**. Hold **Alt** on desktop to find it.
+2. Right-click or hold each sword. The first is level 3 with **+2 Strength**. The second is **Unidentified**. Use **Take All** and reopen the backpack.
+3. Select the second sword and choose **Drop**. Step aside. Right-click or hold the blade and choose **Examine** for a short description. The ground label reads **Iron sword · Unidentified**. Click or tap the blade or its tile to take it again.
+4. Leave one sword in the [cellar chest](ashwick.md#storage-cellar), return to Ashwick and use **Save and Exit**. Launch the same scene again. One sword should be in your backpack and the other in the chest, with the same [properties and identification state](item-generation.md#names-and-identification).
+
+The preview uses its own settings and saves. Returning to the square or reloading a checkpoint preserves the [current owner of each sword](architecture.md#individual-items). An emptied bag stays gone.
 
 ## Yard keys
 
@@ -80,15 +109,15 @@ After unlocking the house, find the rope inside at **(−5, 2)**. Click or tap t
 
 **Take** moves as much as fits. A full inventory leaves the item on the floor. If only some coins fit, the rest stay in the same pile. The message shows how many you took and how many remain. In Ashwick the backpack briefly brightens when you take a loose item. A full bag gives the same refusal sound as a failed withdrawal.
 
-**Drop** places the entire selected stack at your feet. While moving, you drop from the last tile center reached. Each tile has **one ground slot per floor**, so the bridge and the road below can both hold items. A character can share the tile with a ground item.
+**Drop** places the entire selected stack or individual item at your feet. While moving, you drop from the last tile center reached. Each tile has **one ground slot per floor**, so the bridge and the road below can both hold items. A character can share the tile with a ground item.
 
-If that slot is taken or reserved for a stone doorway, the game tries the nearest free slot along open paths on the same loaded floor. Thin walls leave the slot usable but block passage across the wall. Drops cannot cross a closed door. If no slot is reachable, **No space to drop here** appears and the stack stays in Inventory.
+If that slot is taken or reserved for a stone doorway, the game tries the nearest free slot along open paths on the same loaded floor. Thin walls leave the slot usable but block passage across the wall. Drops cannot cross a closed door. If no slot is reachable, **No space to drop here** appears and the item stays in its original inventory slot.
 
 **Try a round trip.** Take the rope, walk one tile east and drop it. Leave the region or use [Save and Exit](settings-and-debug.md#save-and-exit) and restart. The original spot stays empty and the rope remains where you dropped it. Each vault keeps its own drops, including the exact contents of any partly emptied bag.
 
 ## Loot bags
 
-Several stacks can share a single eight-slot bag on the floor. Select **Open** to walk onto its tile and use the same transfers and **Take All** as a chest. Walking away ends access. Taking the last item removes the bag and frees the ground slot.
+Stacks and individual items can share a single eight-slot bag on the floor. Select **Open** to walk onto its tile and use the same transfers and **Take All** as a chest. Walking away ends access. Taking the last item removes the bag and frees the ground slot.
 
 The [bag creation API](architecture.md#ground-items) is available to game systems. [Item generation](item-generation.md), equipment and purchasing extra inventory capacity are future work.
 

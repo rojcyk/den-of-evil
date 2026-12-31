@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="LightObservations" format=3]
+
+[ext_resource type="Script" path="res://game/world/light_observations.gd" id="1_light"]
+
+[resource]
+script = ExtResource("1_light")
+lit = "Red coals under the logs."
+extinguished = "The lever is within reach."

@@ -54,7 +54,7 @@ func fit(size: Vector2) -> void:
 		_container.fit(_bag.slot_size)
 		if vertical > side:
 			bag = Vector2(_bounds.get_center().x - _bag.size.x / 2, _bounds.end.y - _bag.size.y)
-			container = Vector2(bag.x, _bounds.position.y)
+			container = Vector2(_bounds.get_center().x - _container.size.x / 2, _bounds.position.y)
 	elif size.y > size.x and size.x < 600:
 		bag.y = _bounds.end.y - _bag.size.y
 
@@ -78,11 +78,11 @@ func _slot_size(stacked: bool) -> int:
 	var available := _bounds.size.y - Slots.HEADER - Slots.PADDING + Slots.GAP
 	if stacked:
 		rows += container_rows
-		available -= _margin + Slots.HEADER + Slots.PADDING + Slots.FOOTER - Slots.GAP
+		available -= _margin + Slots.HEADER + Slots.PADDING + Slots.FOOTER - Slots.GAP + _container.letter_size.y
 	var down := available / maxi(1, rows)
 	if not stacked and container_rows > 0:
 		# Both grids share a slot size, but only the container needs a footer.
-		down = minf(down, (available - Slots.FOOTER) / container_rows)
+		down = minf(down, (available - Slots.FOOTER - _container.letter_size.y) / container_rows)
 	return clampi(floori(minf(across, down)) - Slots.GAP, 1, 64)
 
 

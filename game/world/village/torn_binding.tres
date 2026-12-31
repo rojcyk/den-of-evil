@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="KeyDiscovery" format=3]
+
+[ext_resource type="Script" path="res://game/world/key_discovery.gd" id="1_discovery"]
+
+[resource]
+script = ExtResource("1_discovery")
+id = &"torn_binding"
+key_id = &"church_key"
+found = "You take the church key\nfrom the torn binding."
+no_room = "Bag full. Free a slot\nfor the church key."

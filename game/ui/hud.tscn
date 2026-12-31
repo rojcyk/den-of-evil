@@ -10,6 +10,15 @@
 [ext_resource type="PackedScene" path="res://game/ui/map_menu.tscn" id="8_menu"]
 [ext_resource type="Script" path="res://game/ui/settings_slider.gd" id="9_slider"]
 [ext_resource type="PackedScene" path="res://game/graphics/graphics.tscn" id="10_graphics"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/character.svg" id="11_character_icon"]
+[ext_resource type="PackedScene" path="res://game/ui/character_panel.tscn" id="12_character"]
+
+[sub_resource type="InputEventAction" id="ToggleCharacter"]
+action = &"toggle_character"
+
+[sub_resource type="Shortcut" id="CharacterShortcut"]
+resource_name = "Character"
+events = [SubResource("ToggleCharacter")]
 
 [node name="HUD" type="CanvasLayer"]
 process_mode = 3
@@ -30,10 +39,26 @@ offset_right = 64.0
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"Sidebar"
 
+[node name="Character" type="Button" parent="."]
+texture_filter = 1
+offset_left = 10.0
+offset_top = 114.0
+offset_right = 54.0
+offset_bottom = 158.0
+tooltip_text = "Character"
+focus_mode = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"ToolbarButton"
+toggle_mode = true
+shortcut = SubResource("CharacterShortcut")
+icon = ExtResource("11_character_icon")
+icon_alignment = 1
+expand_icon = true
+
 [node name="SidebarScroll" type="ScrollContainer" parent="."]
 anchor_bottom = 1.0
 offset_left = 10.0
-offset_top = 114.0
+offset_top = 166.0
 offset_right = 64.0
 offset_bottom = -62.0
 mouse_filter = 0
@@ -74,6 +99,8 @@ theme_type_variation = &"ToolbarButton"
 text = "Preview equipment"
 
 [node name="Items" parent="." instance=ExtResource("4_items")]
+
+[node name="CharacterPanel" parent="." instance=ExtResource("12_character")]
 
 [node name="ActionHint" type="Label" parent="."]
 visible = false

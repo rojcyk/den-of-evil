@@ -8,6 +8,7 @@ const Door := preload("res://game/world/door.gd")
 const Furniture := preload("res://game/world/furniture.gd")
 const Passage := preload("res://game/world/passage.gd")
 const Inventory := preload("res://game/items/inventory.gd")
+const Stats := preload("res://game/characters/character_stats.gd")
 
 signal resolved(target: Interactable, action: StringName, result: Interactable.Result)
 signal removed
@@ -18,6 +19,7 @@ var resting: Furniture
 # A session can keep using a target after the action itself resolves.
 var active_access: Callable
 var inventory: Inventory
+var stats: Stats
 var place_drop: Callable
 # Only the player has a world manager to accept a trip.
 var request_travel: Callable
@@ -57,6 +59,7 @@ func _detach() -> void:
 	_stand_up()
 	active_access = Callable()
 	inventory = null
+	stats = null
 	place_drop = Callable()
 	request_travel = Callable()
 	_targets = {}

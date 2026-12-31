@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3]
+
+[ext_resource type="Script" path="res://game/characters/character_definition.gd" id="1_character"]
+
+[resource]
+script = ExtResource("1_character")
+id = &"traveller"
+name = "Traveller"
+description = "A traveller in Ashwick."
+player = true

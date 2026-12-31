@@ -87,6 +87,8 @@ var _arrival: Arrival
 func start() -> String:
 	if _busy or active_map or not is_inside_tree():
 		return "Start the world once after it enters the tree."
+	if not session.stats:
+		return "Invalid starting character statistics."
 	_busy = true
 	var candidate := get_node_or_null("Map") as MapInstance
 	if not candidate:
@@ -161,6 +163,7 @@ func snapshot() -> Dictionary:
 		return {}
 	return {
 		"version": Snapshot.VERSION, "location": location.key().duplicate(),
+		"stats": session.stats.snapshot(),
 		"bag": session.items.bag.snapshot(), "changes": changes.snapshot(),
 		"return_point": active_map.dungeon_link.return_point() if active_map.dungeon_link else [],
 	}
@@ -323,7 +326,7 @@ func _install(candidate: MapInstance, entrance_id: StringName, saved: Snapshot =
 	if active_map.streamed:
 		_stream = RegionStream.new(active_map, world)
 		active_map.streamer = _stream
-	session.attach(player)
+	session.attach(player, saved.stats if saved else null)
 	player.request_travel = _request_travel
 	if saved:
 		# The bag was validated and copied before teardown. Refresh map bindings

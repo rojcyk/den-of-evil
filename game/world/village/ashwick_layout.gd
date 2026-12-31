@@ -4,6 +4,7 @@ extends "res://game/world/village/cottage_plan.gd"
 ## the break in the western palings to the graves or the east fork up the hill.
 
 const Woods := preload("res://game/world/village/ashwick_woods.gd")
+const ASH_LEVER := preload("res://game/world/village/ash_lever.tres")
 
 
 func _init() -> void:
@@ -20,6 +21,25 @@ func _init() -> void:
 	_lanes()
 	_planting()
 	_name_scenery()
+
+
+func _furnish(site: String) -> Placement:
+	var hearth := super(site)
+	if site == "cottage":
+		hearth.light_observations = preload("res://game/world/village/cottage_hearth.tres")
+		hearth.lever = ASH_LEVER
+	return hearth
+
+
+func _side_bay(cover: StringName, panel: String, z: int, side: Placement.Facing) -> void:
+	if cover != &"cottage_roof" or side != NORTH:
+		super(cover, panel, z, side)
+		return
+	var gate := _place(ASH_LEVER.gate_id, Placement.Kind.EDGE_DOOR, 0, z, side, "bedroom_door")
+	gate.starts_locked = true
+	gate.lever = ASH_LEVER
+	for x in [1, 2]:
+		_wall(cover, "daub_post", x, z, side, 1, true)
 
 
 func _church() -> void:
@@ -40,7 +60,17 @@ func _church() -> void:
 	for x in [-4, -1, 2]:
 		_wall(&"belfry", "lancet_wall" if x == -1 else "barred_wall", x, -19, NORTH, 3)
 	_place(&"high_altar", Placement.Kind.ALTAR, -1, -18, SOUTH, "altar").size = Vector2i(3, 1)
-	for z in [-15, -13, -11, -9]:
+	var book := _place(&"prayer_book", Placement.Kind.SCENERY, -3, -15)
+	book.size = Vector2i(3, 1)
+	book.model_path = "res://game/world/undercroft/reading_table.tscn"
+	book.scenery_definition = preload("res://game/world/village/prayer_book.tres")
+	book.key_discovery = preload("res://game/world/village/torn_binding.tres")
+	var chest := _place(&"church_chest", Placement.Kind.CHEST, 2, -15)
+	chest.name_override = "Church chest"
+	chest.required_key = book.key_discovery.key_id
+	chest.starts_locked = true
+	chest.letter = "Father, the bell is gone.\nIt tolled under my feet.\n— The sexton"
+	for z in [-13, -11, -9]:
 		_prop("pew", -3, z, NORTH, 2)
 		_prop("pew", 2, z, NORTH, 2)
 	_prop("runner", 0, -12).kind = Placement.Kind.DECORATION
@@ -128,6 +158,8 @@ func _planting() -> void:
 			var x := column - 48
 			var z := row - 48
 			var p := _prop(Woods.MODELS[symbol], x, z, _facing(x, z))
+			if symbol == "I" and p.tile == Vector2i(-1, 27):
+				p.scenery_definition = preload("res://game/world/village/trailside_birch.tres")
 			if symbol in ["s", "d", "r", "g", "e"]:
 				p.kind = Placement.Kind.DECORATION
 

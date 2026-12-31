@@ -35,6 +35,9 @@ func _run() -> void:
 		_check_catalog()
 		_check_identities()
 		_check_bad_layouts()
+		_check_scenery_definitions()
+		_check_discovery_definitions()
+		_check_lever_links()
 	print("Map definition tests: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
 
@@ -237,6 +240,128 @@ func _check_bad_layouts() -> void:
 	door.facing = Placement.Facing.EAST
 	definition.placements.append(door)
 	_reject(definition, "crosses a house wall", "A stone doorway cannot route through an uncut thin wall")
+
+
+func _check_scenery_definitions() -> void:
+	var layout := _test_definition()
+	var first := _placement(&"first_birch", Kind.SCENERY, Vector2i(1, 0))
+	first.model_path = "res://game/world/village/birch.glb"
+	var text := Placement.SceneryType.new()
+	text.id = &"fixture_birch"
+	text.name = "Birch"
+	text.description = "Its bark is pale."
+	first.scenery_definition = text
+	var second := first.duplicate() as Placement
+	second.id = &"second_birch"
+	second.tile = Vector2i(3, 0)
+	layout.placements.append_array([first, second])
+	var valid := MapInstance.new(layout)
+	_record(valid.load_error.is_empty() and valid.targets_by_id.has(first.id) and valid.targets_by_id.has(second.id),
+		"Two placements may share one scenery definition without an above-ground picking shape")
+	valid.free()
+	second.scenery_definition = text.duplicate() as Placement.SceneryType
+	_reject(layout, "Duplicate scenery definition ID", "Distinct scenery resources cannot claim the same definition ID")
+	second.scenery_definition = null
+	text.id = &" \t"
+	_reject(layout, "needs an ID", "Examinable scenery requires a nonblank definition ID")
+	text.id = &"fixture_birch"
+	text.name = " "
+	_reject(layout, "needs a name and description", "Examinable scenery requires a readable name")
+	text.name = "Birch"
+	text.description = "\t"
+	_reject(layout, "needs a name and description", "Examinable scenery requires a readable description")
+	text.description = "Its bark is pale."
+	first.kind = Kind.DECORATION
+	_reject(layout, "Only scenery", "Walkable decoration cannot use a blocking scenery definition")
+
+
+func _check_discovery_definitions() -> void:
+	var layout := _test_definition()
+	var first := _placement(&"reading_a", Kind.SCENERY, Vector2i(1, 0))
+	first.model_path = "res://game/world/village/birch.glb"
+	var discovery := Placement.Discovery.new()
+	discovery.id = &"fixture_secret"
+	discovery.key_id = &"church_key"
+	discovery.found = "There was a key underneath."
+	discovery.no_room = "Make room for the key."
+	first.key_discovery = discovery
+	layout.placements.append(first)
+	_reject(layout, "needs examinable scenery", "A saved discovery must belong to examinable scenery")
+	var description := Placement.SceneryType.new()
+	description.id = &"fixture_reading"
+	description.name = "Marker"
+	description.description = "The hiding spot is empty."
+	first.scenery_definition = description
+	discovery.id = &"  "
+	_reject(layout, "discovery ID", "A discovery with a blank identity fails validation")
+	discovery.id = &"fixture_secret"
+	discovery.key_id = &"coins"
+	_reject(layout, "Unknown discovery key", "A non-key item cannot serve as a discovery key")
+	discovery.key_id = &"church_key"
+	discovery.no_room = " "
+	_reject(layout, "full bag message", "A reward discovery requires refusal text for full inventory")
+	discovery.no_room = "Make room for the key."
+	var second := first.duplicate() as Placement
+	second.id = &"reading_b"
+	second.tile = Vector2i(3, 0)
+	layout.placements.append(second)
+	var changes := MapInstance.WorldChanges.new()
+	var map := MapInstance.new(layout, &"discovery_first", &"", changes)
+	var a := map.targets_by_id.get(first.id) as MapInstance.ExaminableScenery
+	var b := map.targets_by_id.get(second.id) as MapInstance.ExaminableScenery
+	if a == null or b == null:
+		_record(false, "Two live placements can share a discovery definition")
+		map.free()
+		return
+	var bag := MapInstance.Inventory.new(2)
+	var awarded := a.perform_for(&"Examine", bag)
+	_record(awarded.success and a.discovered and not b.discovered and bag.used() == 1,
+		"A shared discovery definition grants a key only for the examined placement")
+	map.free()
+	map = MapInstance.new(layout, &"discovery_second", &"", changes)
+	a = map.targets_by_id.get(first.id) as MapInstance.ExaminableScenery
+	b = map.targets_by_id.get(second.id) as MapInstance.ExaminableScenery
+	_record(a != null and b != null and a.discovered and not b.discovered
+		and a.perform_for(&"Examine", bag).message == description.description
+		and bag.used() == 1 and b.perform_for(&"Examine", bag).success and bag.used() == 2,
+		"Rebuilding the map restores only the discovered placement and leaves the other reward available")
+	map.free()
+
+
+func _check_lever_links() -> void:
+	var layout := _test_definition()
+	var hearth := _placement(&"test_hearth", Kind.HEARTH, Vector2i(1, -2), Vector2i(2, 1))
+	hearth.model_path = "res://game/world/village/hearth.glb"
+	hearth.light_observations = preload("res://game/world/village/cottage_hearth.tres")
+	var gate := _placement(&"test_gate", Kind.EDGE_DOOR, Vector2i(3, -2))
+	gate.model_path = "res://game/world/village/cottage_door.glb"
+	gate.starts_locked = true
+	var link := preload("res://game/world/village/ash_lever.tres").duplicate() as Placement.Lever
+	link.hearth_id = hearth.id
+	link.gate_id = gate.id
+	gate.lever = link
+	layout.placements.append_array([hearth, gate])
+	_reject(layout, "one examinable hearth and one bolted edge door", "Reject a gate whose hearth does not share its link")
+	hearth.lever = link
+	link.gate_id = &"missing_gate"
+	_reject(layout, "one examinable hearth and one bolted edge door", "Reject a lever that points to a missing placement")
+	link.gate_id = gate.id
+	gate.starts_locked = false
+	_reject(layout, "one examinable hearth and one bolted edge door", "Reject an unbolted door assigned to a lever")
+	gate.starts_locked = true
+	gate.required_key = &"church_key"
+	_reject(layout, "one examinable hearth and one bolted edge door", "Reject a key lock on a lever-only gate")
+	gate.required_key = &""
+	link.id = &" "
+	_reject(layout, "a discovery ID", "Reject a lever whose discovery ID is blank")
+	link.id = &"fixture_lever"
+	link.spent = " "
+	_reject(layout, "all lever messages", "Reject a lever with an empty spent observation")
+	link.spent = "The lever stays down."
+	var map := MapInstance.new(layout)
+	_record(map.load_error.is_empty() and map.targets_by_id.has(hearth.id) and map.targets_by_id.has(gate.id),
+		"An examinable hearth and bolted edge door with one shared link mount together")
+	map.free()
 
 
 func _reject(definition: Definition, message: String, description: String) -> void:

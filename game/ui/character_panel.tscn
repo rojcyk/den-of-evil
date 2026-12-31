@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/character_panel.gd" id="1_character"]
+[ext_resource type="Script" path="res://game/ui/window_header.gd" id="2_header"]
+
+[node name="CharacterPanel" type="PanelContainer"]
+visible = false
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"WindowFrame"
+script = ExtResource("1_character")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="Rows"]
+layout_mode = 2
+
+[node name="Drag" type="Control" parent="Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"WindowHeader"
+script = ExtResource("2_header")
+
+[node name="Title" type="Label" parent="Rows/Header/Drag"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+mouse_filter = 2
+vertical_alignment = 1
+theme_type_variation = &"WindowTitle"
+text = "Character"
+
+[node name="Close" type="Button" parent="Rows/Header"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+tooltip_text = "Close Character"
+theme_type_variation = &"WindowClose"
+text = "×"
+
+[node name="Divider" type="HSeparator" parent="Rows"]
+layout_mode = 2
+theme_type_variation = &"RowDivider"
+
+[node name="Scroll" type="ScrollContainer" parent="Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+horizontal_scroll_mode = 0
+
+[node name="Stats" type="VBoxContainer" parent="Rows/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Rule" type="Label" parent="Rows/Scroll/Stats"]
+layout_mode = 2
+theme_type_variation = &"StatDetail"
+autowrap_mode = 3
+text = "Gold shows your current attributes. Gear checks ignore temporary effects and the item’s own bonus."
+
+[node name="Attributes" type="VBoxContainer" parent="Rows/Scroll/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Secondary" type="HFlowContainer" parent="Rows/Scroll/Stats"]
+layout_mode = 2
+theme_type_variation = &"StatFlow"
+
+[node name="Vitals" type="VBoxContainer" parent="Rows/Scroll/Stats/Secondary"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Heading" type="Label" parent="Rows/Scroll/Stats/Secondary/Vitals"]
+layout_mode = 2
+theme_type_variation = &"SettingSection"
+text = "VITALS & ARMOR"
+
+[node name="Resistances" type="VBoxContainer" parent="Rows/Scroll/Stats/Secondary"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Heading" type="Label" parent="Rows/Scroll/Stats/Secondary/Resistances"]
+layout_mode = 2
+theme_type_variation = &"SettingSection"
+text = "RESISTANCES"

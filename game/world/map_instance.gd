@@ -19,10 +19,12 @@ const Link := preload("res://game/world/dungeon_link.gd")
 const Chest := preload("res://game/world/chest.gd")
 const ChestView := preload("res://game/world/chest_view.gd")
 const Furniture := preload("res://game/world/furniture.gd")
+const ExaminableScenery := preload("res://game/world/examinable_scenery.gd")
 const FittingStation := preload("res://game/world/previews/fitting_station.gd")
 const LightFixture := preload("res://game/world/light_fixture.gd")
 const LightFixtureView := preload("res://game/world/light_fixture_view.gd")
 const Door := preload("res://game/world/door.gd")
+const LeverGate := preload("res://game/world/lever_gate.gd")
 const DoorView := preload("res://game/world/door_view.gd")
 const Items := preload("res://game/items/catalog.gd")
 const Inventory := preload("res://game/items/inventory.gd")
@@ -49,6 +51,7 @@ class Content:
 	var models: Dictionary[String, int] = {}
 	var prepared: Dictionary[String, PackedScene] = {}
 	var props: Array[Prop] = []
+	var examinable: Dictionary[StringName, Prop] = {}
 	var objects: Array[Placement] = []
 	var views: Array[Node3D] = []
 	var drops: Array[GroundItem.Entry] = []
@@ -156,7 +159,7 @@ func create_simulation(staged_capacity := 0) -> WorldSimulation:
 	_staged = staged_capacity > 0
 	var world := WorldSimulation.new(cells, doors, walls, targets, ground.bounds, surface, ground.coverage,
 		ground.regions.keys() if streamed else [], surfaces, staged_capacity)
-	world.ground_spawned.connect(_on_ground_spawned)
+	world.ground_spawned.connect(_on_ground_spawned, CONNECT_APPEND_SOURCE_OBJECT)
 	if streamed:
 		_world = world
 	return world
@@ -224,6 +227,9 @@ func _build() -> String:
 				cells[tile] = &"support"
 	for p in definition.placements:
 		placements[p.id] = p
+		if p.lever and not _changes:
+			# Standalone layouts also need to remember a remote opening.
+			_changes = WorldChanges.new()
 		match p.kind:
 			Kind.ROOF:
 				roofs[p.id] = MapGround.RoofArea.new(p)
@@ -398,7 +404,14 @@ func _add_prop(p: Placement, roofs: Dictionary[StringName, MapGround.RoofArea]) 
 			prop.wall_sides = Vector2i((prop.center - prop.center.clamp(inner.position, inner.end)).sign())
 			if prop.wall_sides == Vector2i.ZERO:
 				return "Wall '%s' must sit on the roof perimeter." % p.id
-	content[ground.coverage.at(p.tile)].add(prop)
+	var owner := content[ground.coverage.at(p.tile)]
+	if p.scenery_definition:
+		# Count and stage the target and its prop as one streamed object.
+		owner.objects.append(p)
+		owner.examinable[p.id] = prop
+		owner.models[prop.path] = 1
+	else:
+		owner.add(prop)
 	return ""
 
 
@@ -486,16 +499,26 @@ func _add_target(p: Placement) -> String:
 		var instance: StringName = _scope[1] if dungeon_link else p.id
 		target = Passage.new(p.tile, axis, _stair_link(p), instance, dungeon_link != null)
 		targets.append(target)
+	elif p.scenery_definition:
+		target = ExaminableScenery.new(p, walls, state != null and p.key_discovery != null
+			and state.discovery_id == p.key_discovery.id)
+		targets.append(target)
 	elif p.is_furnishing():
 		if p.kind in Placement.LIGHT_KINDS:
-			target = LightFixture.new(p, walls, state == null)
+			var fixture := LightFixture.new(p, walls, state == null or state.lit)
+			if p.lever:
+				fixture.discovered = state != null and state.discovery_id == p.lever.id
+				fixture.operated = _changes.lookup(_scope, p.lever.gate_id) != null
+				fixture.request_pull = _pull_lever
+			target = fixture
 		elif p.kind == Kind.FITTING_STATION:
 			target = FittingStation.new(p, walls)
 		else:
 			target = Furniture.new(p, walls)
 		targets.append(target)
 	elif p.kind == Kind.CHEST:
-		var box := Chest.new(p.tile, axis, Items.items.get(p.required_key), state.locked if state else p.starts_locked)
+		var box := Chest.new(p.tile, axis, Items.items.get(p.required_key),
+			state.locked if state else p.starts_locked, p)
 		if state:
 			if not box.contents.restore(state.slots):
 				return "Invalid chest contents."
@@ -505,6 +528,9 @@ func _add_target(p: Placement) -> String:
 		targets.append(box)
 		if _authored_chests == 1:
 			chest = box
+	elif p.lever:
+		target = LeverGate.new(p, state != null and state.is_open)
+		doors[p.tile] = target
 	else:
 		var door := Door.new(p.tile, axis, p.kind == Kind.EDGE_DOOR, Items.items.get(p.required_key),
 			state.locked if state else p.starts_locked)
@@ -519,6 +545,24 @@ func _add_target(p: Placement) -> String:
 	_watch_removal(target)
 	target.state_changed.connect(_record, CONNECT_APPEND_SOURCE_OBJECT)
 	return ""
+
+
+func _pull_lever(hearth: LightFixture) -> Interactable.Result:
+	var link := hearth.lever
+	if not _changes or not link or targets_by_id.get(link.hearth_id) != hearth \
+			or not hearth.allows(LightFixture.PULL) or (_world and _world._retiring_tile(hearth.tile)):
+		return Interactable.Result.new(false, "Action unavailable")
+	var gate := targets_by_id.get(link.gate_id) as LeverGate
+	if gate and gate.occupied.is_valid() and gate.occupied.call(gate.tile):
+		return Interactable.Result.new(false, "Doorway occupied")
+	if not _changes._release_gate(_scope, link):
+		return Interactable.Result.new(false, "Action unavailable")
+	# All persistent and live decisions precede the first topology or menu signal.
+	hearth.operated = true
+	if gate:
+		gate._release()
+	hearth.actions_changed.emit()
+	return Interactable.Result.new(true, link.pulled)
 
 
 func can_stand(tile: Vector2i, layer := 0) -> bool:
@@ -606,7 +650,8 @@ func _on_removed(key: Array, id: StringName) -> void:
 
 
 func _record(target: Interactable) -> void:
-	if not _changes or (_world and _world._retiring_tile(target.tile)):
+	# Lever gates commit by placement ID before any live door signals.
+	if not _changes or target is LeverGate or (_world and _world._retiring_tile(target.tile)):
 		return
 	if target is GroundItem and target.contents.used():
 		target.entry.slots = target.contents.snapshot()
@@ -641,6 +686,8 @@ func _forget(target: Interactable) -> void:
 
 
 func _drop(target: Interactable) -> void:
+	if target is LightFixture:
+		target.request_pull = Callable()
 	if target is GroundItem:
 		var view := ground_items.get(target.cell) as InteractableView
 		if view:
@@ -712,6 +759,9 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 	var target := targets_by_id.get(p.id) as Interactable
 	if not target:
 		return
+	if target is ExaminableScenery:
+		_show_prop(id, content[id].examinable[p.id], models, target)
+		return
 	var model: PackedScene = models[_model_path(p)]
 	if target is GroundItem:
 		_show_ground(id, target, model)
@@ -728,11 +778,16 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 	_place(id, view, target.center)
 
 
-func _show_prop(id: StringName, prop: Prop, models: Dictionary) -> void:
-	var model := (models[prop.path] as PackedScene).instantiate() as Node3D
+func _show_prop(id: StringName, prop: Prop, models: Dictionary, target: ExaminableScenery = null) -> void:
+	var scene: PackedScene = models[prop.path]
+	var model: Node3D
+	if target and target.definition.pick_base:
+		model = InteractableView.new(target, scene, target.definition.pick_base)
+	else:
+		model = scene.instantiate()
 	model.rotation.y = atan2(prop.axis.x, prop.axis.y)
 	if prop.align_to_ground:
-		model.quaternion = _ground_tilt(ground.regions[id], prop.center) * model.quaternion
+		model.quaternion = _ground_tilt(_ground_slope(ground.regions[id], prop.center)) * model.quaternion
 	_place(id, model, prop.center, true)
 	if prop.wall_sides != Vector2i.ZERO:
 		ground.add_cutaway_wall(model, prop.roof_area, prop.wall_sides, prop.edge_panel)
@@ -775,8 +830,14 @@ func _bind_drop(id: StringName, target: GroundItem) -> void:
 	target.state_changed.connect(_record, CONNECT_APPEND_SOURCE_OBJECT)
 
 
-func _on_ground_spawned(target: GroundItem) -> void:
+func _on_ground_spawned(target: GroundItem, source: WorldSimulation) -> void:
+	# Only a new, resident drop may create an entry. Replaying a notification
+	# after pickup, retirement or shutdown must not bring the old slots back.
+	if not source.has_target(target) or not target.contents.used():
+		return
 	var id := ground.coverage.at(target.tile)
+	if target in content[id].live_drops:
+		return
 	content[id].add_drop(target.entry)
 	if _changes:
 		_changes.add_drop(_scope, target.entry)
@@ -803,7 +864,23 @@ func _show_ground(id: StringName, target: GroundItem, scene: PackedScene) -> voi
 	var point := target.center
 	var floor_piece := ground.regions[id] if target.layer == 0 else ground.raised[target.layer]
 	var height := floor_piece.height_at(point)
-	view.quaternion = _ground_tilt(floor_piece, point)
+	var slope := _ground_slope(floor_piece, point)
+	if target.item:
+		view.model.transform = target.item.ground_transform * view.model.transform
+		var span := target.item.ground_span
+		if span.y > span.x:
+			# The grip and tip can rest on different terrain triangles.
+			# Fit the length across them while retaining the local cross slope.
+			var axis := view.model.basis.y
+			var direction := Vector2(axis.x, axis.z).normalized()
+			var start := floor_piece.height_at(point + direction * span.x)
+			var end := floor_piece.height_at(point + direction * span.y)
+			var rise := (end - start) / (span.y - span.x)
+			slope += direction * (rise - slope.dot(direction))
+			var middle := Vector2(target.tile)
+			height = maxf(height, start - rise * span.x)
+			height = maxf(height, floor_piece.height_at(middle) - rise * (middle - point).dot(direction))
+	view.quaternion = _ground_tilt(slope)
 	view.position = Vector3(point.x, height, point.y)
 	ground_items[target.cell] = view
 	ground.regions[id].add_child(view)
@@ -811,7 +888,11 @@ func _show_ground(id: StringName, target: GroundItem, scene: PackedScene) -> voi
 
 
 # Props and drops can sit between tile centres, including on bridge ramps.
-static func _ground_tilt(floor_piece: Ground, point: Vector2) -> Quaternion:
+static func _ground_tilt(slope: Vector2) -> Quaternion:
+	return Quaternion(Vector3.UP, Vector3(-slope.x, 1, -slope.y).normalized())
+
+
+static func _ground_slope(floor_piece: Ground, point: Vector2) -> Vector2:
 	var dx := floor_piece.height_at(point + Vector2(0.1, 0)) - floor_piece.height_at(point - Vector2(0.1, 0))
 	var dz := floor_piece.height_at(point + Vector2(0, 0.1)) - floor_piece.height_at(point - Vector2(0, 0.1))
-	return Quaternion(Vector3.UP, Vector3(-dx, 0.2, -dz).normalized())
+	return Vector2(dx, dz) / 0.2

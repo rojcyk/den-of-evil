@@ -72,9 +72,13 @@ The player's committed tile selects the region. Streaming a neighboring region d
 
 Use the exact action name, such as `Open`, and the target placement ID, such as `chapel_entry`. A successful explicit interaction and opening a door automatically while walking both reach the same rules. A collected item keeps its placement ID through its final `Take`. On stairs, author `Enter` or `Exit` on the departure side. The sound can finish across the boundary and any music request applies after the destination score is ready.
 
-For each event the cue player tries the exact source first, then the rule with no source. Only if neither matches the original action does it try a fallback event in the same order. Even a music-only action rule takes priority. [Ashwick's six exterior doors](../game/world/ashwick.tres) have their own `Open` rules for the latch and music. Bedroom doors use `DoorOpen`. Only the library's `DoorClose`, `ChestOpen` and `ChestClose` recordings skip ahead for a shorter swing.
+For each event the cue player tries the exact source first, then the rule with no source. Only if neither matches the original action does it try a fallback event in the same order. Even a music-only action rule takes priority. [Ashwick's six main entrances](../game/world/ashwick.tres) have their own `Open` rules for the latch and music. Bedroom doors use `DoorOpen`. Only the library's `DoorClose`, `ChestOpen` and `ChestClose` recordings skip ahead for a shorter swing.
 
-A loose `Take` falls back to `TakeCoins`, `TakeKey` or `TakeCloth`. Container withdrawals use those events directly without a source. Confirmed lock refusals use `Locked`. On a locked, keyless chest, `Examine` falls back to `Locked` whether you tap the chest or choose the action from the menu. Pickups with no room use `InventoryFull`. Canceling an approach plays no sound.
+The [western cottage back door](ashwick.md#western-cottage-shortcut) uses a separate `Pull lever` rule on `cottage_hearth`. A successful release plays [unlock.ogg](../game/audio/interaction/unlock.ogg) once and leaves the music unchanged. The cue stays silent on **Examine**, a blocked pull or a reload.
+
+A loose `Take` falls back to `TakeCoins`, `TakeKey` or `TakeCloth`. Container withdrawals use those events directly without a source. The [prayer book](ashwick.md#church-key-and-letter) uses the `TakeKey` fallback only when **Examine** grants the Church key. Later readings are silent. Pickups with no room use `InventoryFull`. Canceling an approach plays no sound.
+
+Confirmed lock refusals use `Locked`. On a locked, keyless chest, `Examine` falls back to `Locked` whether you tap the chest or choose the action from the menu.
 
 Crossing a region boundary sends `EnterRegion` with the destination region ID. Starting or restoring a map selects its score without replaying an arrival action. An incoming urgent request takes precedence over routine requests while the new recording loads. A subsequent urgent event can bring back the same music after a rest begins.
 

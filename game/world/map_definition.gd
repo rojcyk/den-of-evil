@@ -3,6 +3,7 @@ extends Resource
 ## Shared, authored data. Mutable objects belong to an individual MapInstance.
 
 const Placement := preload("res://game/world/map_placement.gd")
+const Items := preload("res://game/items/catalog.gd")
 const Region := preload("res://game/world/map_region.gd")
 const Score := preload("res://game/audio/music_score.gd")
 const Cue := preload("res://game/audio/sound_cue.gd")
@@ -30,6 +31,8 @@ enum Kind { SURFACE, DUNGEON }
 
 
 func validation_error(coverage: Region.Index) -> String:
+	if not Items.load_error.is_empty():
+		return Items.load_error
 	if String(map_id).strip_edges().is_empty() or kind < 0 or kind >= Kind.size():
 		return "A map needs an ID and a valid map kind."
 	if String(surface_id).strip_edges().is_empty():
@@ -37,17 +40,30 @@ func validation_error(coverage: Region.Index) -> String:
 	for floor in coverage.floors:
 		if floor and floor.id == surface_id:
 			return "Duplicate base surface ID '%s'." % surface_id
-	var ids: Dictionary[StringName, bool] = {}
+	var ids: Dictionary[StringName, Placement] = {}
+	var linked: Array[Placement] = []
+	var chests: Dictionary[StringName, Placement.ChestType] = {}
+	var scenery: Dictionary[StringName, Placement.SceneryType] = {}
 	var has_spawn := false
 	for placement in placements:
 		if not placement or String(placement.id).strip_edges().is_empty():
 			return "Every placement and entrance needs an ID."
 		if ids.has(placement.id):
 			return "Duplicate placement or entrance ID '%s'." % placement.id
-		ids[placement.id] = true
+		ids[placement.id] = placement
+		if placement.lever:
+			linked.append(placement)
 		var error := placement.validation_error(coverage.bounds)
 		if not error.is_empty():
 			return "%s: %s" % [placement.id, error]
+		if placement.kind == Placement.Kind.CHEST:
+			var source := placement.chest_type()
+			if chests.get_or_add(source.id, source) != source:
+				return "%s: Duplicate chest definition ID '%s'." % [placement.id, source.id]
+		if placement.scenery_definition:
+			var feature := placement.scenery_definition
+			if scenery.get_or_add(feature.id, feature) != feature:
+				return "%s: Duplicate scenery definition ID '%s'." % [placement.id, feature.id]
 		var rect := placement.footprint()
 		# A model contained by its owner needs no second coverage query.
 		var single_region := placement.is_prop() or placement.is_furnishing()
@@ -63,4 +79,8 @@ func validation_error(coverage: Region.Index) -> String:
 			has_spawn = true
 	if not has_spawn:
 		return "Missing spawn entrance '%s'." % spawn_id
+	for placement in linked:
+		var error := placement.lever_error(ids)
+		if not error.is_empty():
+			return "%s: %s" % [placement.id, error]
 	return ""

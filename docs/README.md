@@ -17,7 +17,7 @@ These pages describe the agreed design. They do not imply that a feature is impl
 | Area | Decisions |
 | --- | --- |
 | [Architecture](architecture.md) | Core rules, extensible content, internal modules and optional features |
-| [The dungeon beneath Ashwick](dungeon.md) | V1 scope, floor progression, monsters, bosses, light, sanity and supplies |
+| [The dungeon beneath Ashwick](dungeon.md) | Generation, permanent shortcuts, trips to town, death, bosses, madness, light, saving and [quest ideas](dungeon.md#quest-todo) |
 | [Entities and capabilities](entities.md) | Player, NPCs, world objects, scenery, items, relationships and lifecycle |
 | [Character attributes and progression](attributes.md) | Classless development, five attributes, mana, requirements and [open design decisions](attributes.md#design-todo) |
 | [Ashwick](ashwick.md) | Village tour, storage cellar, Asset Map and editable world kit |
@@ -28,7 +28,7 @@ These pages describe the agreed design. They do not imply that a feature is impl
 | [Interactions](interactions.md) | Approaches, examination, discoveries, locks and destruction |
 | [Combat](combat.md) | Attacks, abilities, damage types, defenses, immunities and passives |
 | [Monsters](monsters.md) | Creature families, skeleton variants, level, rank, elite modifiers and individual encounters |
-| [Items and loot](items-and-loot.md) | Item functions, inventory, equipment, loot bags and drop placement |
+| [Items and loot](items-and-loot.md) | Item functions, inventory, [personal storage](items-and-loot.md#personal-storage), equipment, loot bags and drop placement |
 | [Item generation](item-generation.md) | Source levels, drop tables, rolled properties, names, identification and proposed drop rates |
 | [Controls and camera](controls-and-camera.md) | Mouse, touch, orbit, tilt and zoom |
 | [Platforms and UI](platforms-and-ui.md) | Desktop resizing, mobile orientation and responsive layouts |

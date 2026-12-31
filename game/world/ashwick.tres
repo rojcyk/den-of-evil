@@ -54,6 +54,12 @@ sound = "res://game/audio/ashwick/oak_latch.ogg"
 music_action = 1
 track = "res://game/audio/ashwick/hearth.ogg"
 
+[sub_resource type="Resource" id="PullLever"]
+script = ExtResource("5_cue")
+event = &"Pull lever"
+source = &"cottage_hearth"
+sound = "res://game/audio/interaction/unlock.ogg"
+
 [sub_resource type="Resource" id="commons"]
 script = ExtResource("3_region")
 id = &"commons"
@@ -90,6 +96,6 @@ map_id = &"ashwick"
 shared_cues = ExtResource("6_interactions")
 music = ExtResource("4_music")
 ambience_path = "res://game/audio/ashwick/ambience.tscn"
-audio_cues = Array[ExtResource("5_cue")]([SubResource("OpenChapel"), SubResource("OpenCottage"), SubResource("OpenWeaver"), SubResource("OpenCroft"), SubResource("OpenByre"), SubResource("OpenSpinney")])
+audio_cues = Array[ExtResource("5_cue")]([SubResource("OpenChapel"), SubResource("OpenCottage"), SubResource("OpenWeaver"), SubResource("OpenCroft"), SubResource("OpenByre"), SubResource("OpenSpinney"), SubResource("PullLever")])
 regions = Array[ExtResource("3_region")]([SubResource("commons"), SubResource("north_wood"), SubResource("east_wood"), SubResource("south_wood"), SubResource("west_wood")])
 spawn_id = &"square"

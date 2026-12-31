@@ -14,14 +14,15 @@ The working bindings follow the Old School RuneScape interaction model. The same
 | Show [ground item names](items-and-loot.md#ground-items-and-pickups) | Hold either Alt key | — |
 | Open or close [Inventory](items-and-loot.md#inventory-and-chest-contents) | Click the backpack | Tap the backpack |
 | Open or close [Maps](world.md#choose-a-map) | Press M or click the folded map below the backpack | Tap the folded map below the backpack |
-| Move [Inventory, a container, Maps or Settings](platforms-and-ui.md#movable-windows) | Drag the title bar | Drag the title bar with one finger |
+| Open or close [Character](attributes.md#read-the-character-panel) | Press C or click the hooded traveller below Maps | Tap the hooded traveller below Maps |
+| Move [Inventory, a container, Character, Maps or Settings](platforms-and-ui.md#movable-windows) | Drag the title bar | Drag the title bar with one finger |
 | Orbit the player | Hold the middle mouse button and drag horizontally, or use the Left and Right arrows | Horizontal swipe |
 | Tilt the view | Hold the middle mouse button and drag vertically, or use the Up and Down arrows | Vertical swipe |
 | Zoom in or out | Scroll wheel | Pinch |
 | Switch between walking and running | Click the toggle | Tap the toggle |
 | Replace a pending action | Issue a new command | Issue a new command |
 
-Use **×** to close Maps or Settings. On desktop, Escape cancels an active window drag first. Otherwise it closes the open dialog. Change the Maps shortcut under **Project Settings → Input Map** using `toggle_maps`.
+Use **×** to close Character, Maps or Settings. On desktop, Escape cancels an active window drag first. Otherwise it closes the open dialog. Change the Character and Maps shortcuts under **Project Settings → Input Map** using `toggle_character` and `toggle_maps`.
 
 Release Alt to hide ground item names. If both Alt keys are down, the names stay visible until you release both. Change the binding under **Project Settings → Input Map** using `show_ground_items`.
 

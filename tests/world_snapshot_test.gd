@@ -9,6 +9,7 @@ const Door := preload("res://game/world/door.gd")
 const Items := preload("res://game/items/catalog.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
 const YardFixture := preload("res://tests/yard_fixture.gd")
+const Stats := preload("res://game/characters/character_stats.gd")
 const YARD := &"test_yard"
 const FORK := &"toll_fork"
 const COINS := &"coins"
@@ -18,6 +19,8 @@ const ROAD_BOX := &"road_box"
 const FORK_TILE := Vector2i(0, 1)
 const EXTRA_SLOT := 6
 const CHILD_TIMEOUT_MS := 20000
+const STR := &"strength"
+const RING := &"snapshot_ring"
 
 var _game: Game
 var _folder: String
@@ -109,6 +112,14 @@ func _write_checkpoint() -> void:
 	var bag := _game.items.bag
 	var chest := _game.yard.chest
 	var stone := _game.yard.targets_by_id[STONE] as Door
+	var stats := manager.session.stats
+	var departing_actor := _game.actor
+	if not _record(_game.actor.stats == stats and stats.set_base(STR, 40)
+			and stats.set_modifier(Stats.PERMANENT, &"training", {STR: 4})
+			and stats.set_modifier(Stats.EQUIPMENT, RING, {STR: 10})
+			and stats.set_modifier(Stats.TEMPORARY, &"effect", {STR: 7})
+			and _saved_strength(stats), "The starting player uses the session's single set of stat sources"):
+		return
 	if not _record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 101
 			and bag.quantity_at(0) == 100 and bag.has_item(YardFixture.HOUSE_KEY),
 			"Unlock the yard chest and loot its 100 coins and house key"):
@@ -122,6 +133,9 @@ func _write_checkpoint() -> void:
 	if not _record(chest.locked and stone.locked and not _game.yard.targets_by_id.has(EDGE)
 			and manager.replace_map(FORK).is_empty(), "Leave a locked empty chest, a locked door and a removed door in the unloaded yard"):
 		return
+	_record(manager.session.stats == stats and _game.actor.stats == stats and departing_actor.stats == null
+		and _game.actor != departing_actor and _saved_strength(_game.actor.stats),
+		"Map replacement rebinds the player without accumulating sources or leaving them on the retired actor")
 	var roadside := _game.yard.targets_by_id[ROAD_BOX] as Chest
 	if not _record(_open(roadside), "Open the roadside chest at Toll Fork"):
 		return
@@ -143,6 +157,12 @@ func _write_checkpoint() -> void:
 	checkpoint.bag[0][1] = 900
 	checkpoint.changes[[FORK, &""]][ROAD_BOX].slots[0] = [COINS, 4]
 	_record(manager.snapshot() == expected, "Captured bag and object values are detached from live state")
+	checkpoint.stats.equipment[RING][STR] = 900
+	_record(manager.snapshot() == expected and expected.stats.size() == 4 and expected.stats.base[STR] == 40
+		and expected.stats.permanent == {&"training": {STR: 4}}
+		and expected.stats.equipment == {RING: {STR: 10}}
+		and expected.stats.temporary == {&"effect": {STR: 7}},
+		"The checkpoint captures detached stat sources without calculated totals")
 	var path := _folder.path_join("checkpoint.doe")
 	var error := manager.write_snapshot(path)
 	if not _record(error.is_empty(), "Write the verified versioned checkpoint to a new file"):
@@ -174,21 +194,28 @@ func _read_checkpoint() -> void:
 	var previous_actor := _game.actor
 	var previous_world := _game.world
 	var previous_chest := _game.yard.chest
+	var previous_stats := manager.session.stats
 	if not _record(bag.used() == 0 and _game.yard.definition.map_id == YARD and YardFixture.open_yard_chest(_game),
 			"The reader starts a fresh game with active access to a different chest"):
 		return
 	var path := _folder.path_join("checkpoint.doe")
+	_record(previous_stats == previous_actor.stats and previous_stats.set_base(STR, 17)
+		and previous_stats.effective(STR) == 17, "The fresh process has different live values before validating the checkpoint")
 	var before := manager.snapshot()
 	var notifications: Array[bool] = []
 	var watch := func() -> void: notifications.append(true)
 	manager.map_changed.connect(watch)
 	bag.changed.connect(watch)
+	previous_stats.changed.connect(watch)
 	_record(manager.load_snapshot(path, true).is_empty() and manager.snapshot() == before
 		and _game.actor == previous_actor and _game.world == previous_world
 		and _game.items.container == previous_chest and notifications.is_empty(),
 		"Validation alone preserves the live session and emits no changes")
+	_record(manager.session.stats == previous_stats and previous_actor.stats == previous_stats
+		and previous_stats.effective(STR) == 17, "Check-only validation leaves the live statistics object and value intact")
 	manager.map_changed.disconnect(watch)
 	bag.changed.disconnect(watch)
+	previous_stats.changed.disconnect(watch)
 
 	var initial_limit: int = Items.items[COINS].stack_limit
 	Items.items[COINS].stack_limit = 50
@@ -196,6 +223,8 @@ func _read_checkpoint() -> void:
 	Items.items[COINS].stack_limit = initial_limit
 	if not success:
 		return
+	_record(manager.session.stats != previous_stats and previous_stats.effective(STR) == 17
+		and previous_actor.stats == null, "A fresh-process restore binds the saved sources to the new actor only")
 	_record(_game.items.bag == bag and bag.used() == 4 and bag.quantity_at(0) == 100
 		and bag.has_item(YardFixture.CHEST_KEY) and bag.has_item(YardFixture.HOUSE_KEY)
 		and bag.quantity_at(EXTRA_SLOT) == 17 and not _game.items.container
@@ -207,6 +236,9 @@ func _read_checkpoint() -> void:
 		"The saved Toll Fork chest stays empty and its transient lid state resets")
 	var stale := _game.world.pick(Vector2i(0, 3))
 	var stale_actor := _game.actor
+	var changed_stats := manager.session.stats
+	_record(changed_stats.remove_modifier(Stats.EQUIPMENT, RING) and changed_stats.effective(STR) == 51,
+		"The live player can remove the qualifying item between restores")
 	bag.add(COINS, 1)
 	roadside.contents.add(COINS, 5)
 	if not _record(_open(roadside), "The live game can change its bag and reopen the saved chest between restores"):
@@ -214,6 +246,8 @@ func _read_checkpoint() -> void:
 	_game.actor.move_to(Vector2i(0, 3))
 	if not _record(_game.walk.is_moving() and _restore_once(path, expected), "Rereading the same file yields the same exact checkpoint"):
 		return
+	_record(stale_actor.stats == null and manager.session.stats != changed_stats and changed_stats.effective(STR) == 51,
+		"Restoring twice replaces the mutated sources and detaches the retired actor")
 	_game._select(stale, Vector2.ZERO, false)
 	_record(stale.location.key() == _game.world.surface.at(stale.tile).key() and not _game.walk.is_moving()
 		and stale_actor != _game.actor and not _game.items.container and not _game.hud.items.container.visible,
@@ -239,12 +273,14 @@ func _restore_once(path: String, expected: Dictionary) -> bool:
 	var coherent: Array[bool] = []
 	var see_map := func() -> void:
 		events.append("map")
-		coherent.append(bag.snapshot() == expected.bag and _game.actor.location.key() == expected.location)
+		coherent.append(bag.snapshot() == expected.bag and _game.actor.location.key() == expected.location
+			and _game.actor.stats == manager.session.stats and _saved_strength(_game.actor.stats))
 	var see_bag := func() -> void:
 		events.append("bag")
 		coherent.append(manager.snapshot().is_empty() and not manager.restore(expected).is_empty()
 			and _game.ground == _game.yard.ground and _game.walk == _game.actor.walk
-			and bag.snapshot() == expected.bag and _game.actor.location.key() == expected.location)
+			and bag.snapshot() == expected.bag and _game.actor.location.key() == expected.location
+			and _game.actor.stats == manager.session.stats and _saved_strength(_game.actor.stats))
 	manager.map_changed.connect(see_map)
 	bag.changed.connect(see_bag)
 	var error := manager.load_snapshot(path)
@@ -264,11 +300,13 @@ func _check_rejections(path: String, good: Dictionary) -> void:
 	var session := _game.items
 	var bag := session.bag
 	var chest := session.container
+	var stats := manager.session.stats
 	var before := manager.snapshot()
 	var notifications: Array[bool] = []
 	var watch := func() -> void: notifications.append(true)
 	manager.map_changed.connect(watch)
 	bag.changed.connect(watch)
+	stats.changed.connect(watch)
 	var world_records := manager.changes.snapshot()
 	manager.changes.remove([YARD, &""], &"absent")
 	manager.changes.remove([YARD], EDGE)
@@ -283,6 +321,15 @@ func _check_rejections(path: String, good: Dictionary) -> void:
 	bad = good.duplicate(true)
 	bad.erase("bag")
 	_reject(bad, "Reject a missing inventory")
+	bad = good.duplicate(true)
+	bad.erase("stats")
+	_reject(bad, "Reject a version 17 save missing its required statistics field")
+	bad = good.duplicate(true)
+	bad.stats.base[STR] = 99
+	bad.stats.equipment[RING][STR] = "not a stat value"
+	_reject(bad, "Reject a version 17 save with a malformed modifier and a different base")
+	_record(not manager.restore(bad, true).is_empty() and manager.session.stats == stats
+		and actor.stats == stats and _saved_strength(stats), "Malformed stats fail preflight and preserve the live statistics")
 	bad = good.duplicate(true)
 	bad.bag[0] = [&"unknown_item", 1]
 	_reject(bad, "Reject an unknown item")
@@ -321,10 +368,17 @@ func _check_rejections(path: String, good: Dictionary) -> void:
 	_record(FileAccess.get_file_as_bytes(path) == bytes and manager.snapshot() == before
 		and _game.actor == actor and _game.world == world and _game.items == session
 		and session.bag == bag and session.container == chest and _game.hud.items.container.visible
+		and manager.session.stats == stats and actor.stats == stats and _saved_strength(stats)
 		and notifications.is_empty(),
 		"Rejected data and files leave the original checkpoint, live world, bag and open access untouched")
 	manager.map_changed.disconnect(watch)
 	bag.changed.disconnect(watch)
+	stats.changed.disconnect(watch)
+
+
+func _saved_strength(stats: Stats) -> bool:
+	return stats and stats.base(STR) == 40 and stats.effective(STR) == 61 \
+		and stats.qualifying(STR) == 54 and stats.qualifying(STR, RING) == 44
 
 
 func _reject(data: Dictionary, label: String) -> void:

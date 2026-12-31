@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <g transform="translate(32 32) rotate(-45)">
+    <!-- A shallow fuller between two nicked cutting edges. -->
+    <path fill="#1e2430" d="M-19 -7L14 -6 17 -4 19 -6 31 -5 43 0 31 5 -19 7Z"/>
+    <path fill="#8299b6" d="M-18 -5L13 -4 17 -2 20 -4 30 -3.5 40 0 30 3.5 -18 5Z"/>
+    <path fill="#c6d9e3" d="M-18 -5L13 -4 17 -2 20 -4 30 -3.5 40 0H-18Z"/>
+    <path fill="#f3f5ea" d="M-15 -5L13 -4 10 -2 -15 -3ZM20 -4L30 -3.5 40 0 29 -1 18 -2Z"/>
+    <path fill="#505f74" d="M-16 -1L22 0 -12 1.5 -16 1Z"/>
+    <path fill="#c6d9e3" d="M-11 5L-6 2 0 4 30 2 40 0 30 3.5Z"/>
+    <!-- A short hide wrap and a peened iron pommel. -->
+    <path fill="#231c1d" d="M-34 -4H-18V4H-34Z"/>
+    <path fill="#95593a" d="M-33 -2.5H-19V2.5H-33Z"/>
+    <path fill="#d79c64" d="M-32 -2.5H-27L-30 0H-33ZM-26 -2.5H-22L-25 0H-29Z"/>
+    <path fill="#1e2430" d="M-39 -2L-36 -6H-32L-29 -3V3L-32 6H-36L-39 2Z"/>
+    <path fill="#7389a9" d="M-37 -2L-35 -4H-32L-31 2 -34 4H-36Z"/>
+    <path fill="#c6d9e3" d="M-37 -2L-35 -4H-32L-34 0 -37 1Z"/>
+    <!-- Clipped guard ends, one rubbed bright. -->
+    <path fill="#1e2430" d="M-22 -15L-19 -17H-15V15L-18 17H-22Z"/>
+    <path fill="#7389a9" d="M-20 -14L-17 -15V14L-20 15Z"/>
+    <path fill="#c6d9e3" d="M-20 -14L-17 -15V-2L-20 1ZM-19 4L-17 2V12L-19 13Z"/>
+  </g>
+</svg>

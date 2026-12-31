@@ -121,7 +121,11 @@ func _check_ground(target: GroundItem) -> void:
 # A player drops one stack. A loot source supplies up to eight stacks in
 # inventory slot format. A rejected placement leaves the source untouched.
 func _place_stack(item: StringName, quantity: int, origin: Location) -> bool:
-	return _spawn_ground(origin, [[item, quantity]]) != null
+	return _place_slot([item, quantity], origin)
+
+
+func _place_slot(slot: Array, origin: Location) -> bool:
+	return _spawn_ground(origin, [slot]) != null
 
 
 func spawn_loot(origin: Location, slots: Array) -> GroundItem:
@@ -304,7 +308,7 @@ func _place_actor(start: Vector2i, allow_overlap: bool, layer: int) -> Interacti
 	if _closed or not grid or not grid.has_floor(start, layer) or (not allow_overlap and _occupancy.occupied(start, layer)):
 		return null
 	var actor := InteractionController.new(GridWalk.new(grid, start, _occupancy, layer), _targets, surface, surfaces)
-	actor.place_drop = _place_stack
+	actor.place_drop = _place_slot
 	_actors[actor] = true
 	_tick_order = NO_ACTORS
 	return actor
@@ -364,11 +368,13 @@ func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
 		if hit.layer != 0:
 			return pick_at(surfaces.at(hit.layer, hit.tile)) if hit is GroundItem else null
 		# An overhanging model can be hit beyond its owning region.
-		tile = hit.nearest_cell(tile)
-		if not grid.is_loaded(tile):
-			return null
+		# A released gate no longer redirects a stale mesh hit to its anchor.
 		if hit.primary_action().is_empty():
 			hit = null
+		else:
+			tile = hit.nearest_cell(tile)
+		if not grid.is_loaded(tile):
+			return null
 	elif grid.tile_state(tile) == GridGraph.TileState.UNLOADED:
 		return null
 	var selection := WorldPick.new(surface, tile, grid.has_floor(tile), hit)
@@ -379,6 +385,8 @@ func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
 			selection.primary = item
 	for candidate: Interactable in _at.get(tile, []):
 		if not grid.is_target_loaded(candidate):
+			continue
+		if candidate is Door and candidate.primary_action().is_empty():
 			continue
 		if candidate != hit:
 			selection.targets.append(candidate)

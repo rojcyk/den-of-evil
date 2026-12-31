@@ -16,7 +16,7 @@ Use the mouse wheel or swipe up to see the rest of a tab. The title bar, close b
 
 [Maps](world.md#choose-a-map) also pauses the game. Closing it resumes the pending walk or action. Choosing a different map ends the old route and closes any open container. Maps is unavailable during Settings, saving and recovery.
 
-Opening inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
+Opening [Character](platforms-and-ui.md#character-window), Inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
 
 ## Save and Exit
 
@@ -26,7 +26,7 @@ Choose **Save and Exit** in Settings. Closing the desktop game window during pla
 - **Save failed.** The game stays paused and keeps the previous save intact. **Retry** checks the same folder again. If its files changed during play, restore the original files first or choose **Save elsewhere…** on desktop. **Return to game** keeps your current progress in memory. If nearby terrain is unavailable, you can walk back to a loaded area and save there.
 - **Save elsewhere…** On desktop, choose a folder. The game creates a new subfolder, verifies the save there and exits. On the next launch, it resumes from that subfolder. If the game cannot remember the location, it stays open and offers **Open save folder** so you can find the verified copy. Canceling the folder picker takes you back to the error.
 - **Quit without saving** on desktop asks you to confirm that you want to lose progress since the last successful save. **Cancel** returns to the error with the session still paused.
-- **Restart.** Even if a region was loading or unloading during the save, you resume at the last tile center reached with the surrounding area ready. Routes and open chest access end. There is no gameplay autosave. Forcing the app to stop can lose changes since the last successful save.
+- **Restart.** Even if a region was loading or unloading during the save, you resume at the last tile center reached with the surrounding area ready. Routes and open chest access end. The current build has no gameplay autosave. Forcing the app to stop can lose changes since the last successful save. [Expedition autosaves](dungeon.md#saving-a-descent) are planned.
 
 Saving while approaching the [cellar hatch or ladder](ashwick.md#storage-cellar) keeps you on the departure map, even while waiting to travel. Select it again after restarting. Saving after the switch keeps you at the destination. Travel alone does not save the game.
 
@@ -44,7 +44,7 @@ Display preferences and window positions save separately as you change them. Rec
 
 ## Window positions
 
-Release a [window's title bar](platforms-and-ui.md#movable-windows) after dragging to save its position across restarts. Settings, Maps and Inventory each remember their own position. Every openable container shares one position, so moving a chest window also sets where the next container opens.
+Release a [window's title bar](platforms-and-ui.md#movable-windows) after dragging to save its position across restarts. Settings, Maps, Character and Inventory each remember their own position. Every openable container shares one position, so moving a chest window also sets where the next container opens.
 
 These windows stop at the right edge of the left menu along its full height. You can drag them flush with the top, right and bottom of the screen. Reopening a window or resizing the game keeps it on screen and clear of the menu, even with an older saved position. These adjustments preserve the saved position.
 

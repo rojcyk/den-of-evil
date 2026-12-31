@@ -6,6 +6,7 @@ const Definition := preload("res://game/world/map_definition.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const Door := preload("res://game/world/door.gd")
 const Chest := preload("res://game/world/chest.gd")
+const ExaminableScenery := preload("res://game/world/examinable_scenery.gd")
 const LightFixture := preload("res://game/world/light_fixture.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
@@ -41,6 +42,8 @@ signal placement_removed(key: Array, id: StringName)
 
 class Record:
 	var kind: int
+	var discovery_id: StringName
+	var lit := false
 	var removed := false
 	var locked := false
 	var is_open := false
@@ -79,16 +82,35 @@ func lookup(key: Array, id: StringName) -> Record:
 	return _maps[key].get(id) if _maps.has(key) else null
 
 
+## The open edge is the operation record. No resident door is required.
+func _release_gate(key: Array, link: Placement.Lever) -> bool:
+	var hearth := lookup(key, link.hearth_id)
+	if not hearth or hearth.kind != Kind.HEARTH or hearth.lit \
+			or hearth.discovery_id != link.id or lookup(key, link.gate_id):
+		return false
+	var gate := Record.new()
+	gate.kind = Kind.EDGE_DOOR
+	gate.is_open = true
+	_maps[key][link.gate_id] = gate
+	return true
+
+
 func record(key: Array, id: StringName, target: Interactable, starts_locked := false) -> void:
-	# All light fixtures start lit. Relighting one removes its record.
-	if (target is LightFixture and target.lit) \
+	# Relighting a fixture restores its default unless a discovery remains.
+	if (target is LightFixture and target.lit and not target.discovered) \
 			or (target is Door and target.locked == starts_locked and not target.is_open):
 		if _maps.has(key) and _maps[key].erase(id) and _maps[key].is_empty():
 			_maps.erase(key)
 		return
 	var state := Record.new()
-	if target is LightFixture:
+	if target is ExaminableScenery and target.discovery and target.discovered:
+		state.kind = Kind.SCENERY
+		state.discovery_id = target.discovery.id
+	elif target is LightFixture:
 		state.kind = target.kind
+		state.lit = target.lit
+		if target.discovered:
+			state.discovery_id = target.lever.id
 	elif target is Door:
 		state.locked = target.locked
 		state.kind = Kind.EDGE_DOOR if target.is_edge else Kind.STONE_DOOR
@@ -113,7 +135,7 @@ func remove(key: Array, id: StringName, kind := -1) -> void:
 		return
 	for placement in definition.placements:
 		if placement and placement.id == id:
-			if kind != -1 and kind != placement.kind:
+			if placement.lever or (kind != -1 and kind != placement.kind):
 				return
 			kind = placement.kind
 			break
@@ -150,8 +172,13 @@ func snapshot() -> Dictionary:
 		var records := {}
 		for id in _maps[key]:
 			var state: Record = _maps[key][id]
+			if state.kind == Kind.SCENERY:
+				records[id] = {"kind": state.kind, "discovery_id": state.discovery_id}
+				continue
 			if state.kind in Placement.LIGHT_KINDS:
-				records[id] = {"kind": state.kind, "lit": false}
+				records[id] = {"kind": state.kind, "lit": state.lit}
+				if not state.discovery_id.is_empty():
+					records[id]["discovery_id"] = state.discovery_id
 				continue
 			records[id] = {
 				"kind": state.kind, "removed": state.removed, "locked": state.locked,
@@ -176,9 +203,9 @@ static func previous_bounds(version: int, map_id: StringName) -> Rect2i:
 			return Rect2i(-48, 33, 81, 16)
 	if version in [2, 3] and map_id == &"ashwick":
 		return Rect2i(-32, -32, 65, 65)
+	if version >= 4 and version <= 14 and map_id == &"ashwick":
+		return Rect2i(-48, -48, 97, 97)
 	if version >= 4 and version <= 12:
-		if map_id == &"ashwick":
-			return Rect2i(-48, -48, 97, 97)
 		if map_id == &"asset_map":
 			# The gallery widened during v4, before the next save version.
 			return Rect2i(-41, -44, 83, 89)
@@ -200,6 +227,12 @@ static func updated_tile(version: int, map_id: StringName, tile: Vector2i) -> Ve
 # Exclude the old briar and fence under the smithy, the thorn beneath the
 # grave's spoil pile and the byre table tiles that used to hold the hearth.
 static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
+	# The reading table extends one tile beyond the former west pew.
+	if version >= 5 and version <= 14 and map_id == &"ashwick":
+		if tile == Vector2i(-1, -15):
+			return true
+		if version >= 13:
+			return false
 	if version == 13 and map_id == &"forest":
 		return Rect2i(-4, 33, 37, 16).has_point(tile) and tile.x not in V13_GROVE_SOLIDS.get(tile.y, [])
 	if version == 13 and map_id == &"houses":
@@ -262,14 +295,14 @@ static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bo
 # Validate all saved IDs against catalog resources, without instantiating
 # terrain, navigation or objects for any inactive area.
 func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = null,
-		prior_version := 0) -> String:
+		prior_version := 0, ownership: Inventory.Ownership = Inventory.Ownership.new()) -> String:
 	var migrated := false
 	var retired := false
 	var restored: Dictionary[Array, Dictionary] = {}
 	var drops: Dictionary[Array, Dictionary] = {}
 	# All instances of the same layout share its authored placement IDs.
 	var layouts: Dictionary[StringName, Definition] = {}
-	var kinds_by_map: Dictionary[StringName, Dictionary] = {}
+	var placements_by_map: Dictionary[StringName, Dictionary] = {}
 	for key in maps:
 		if not _valid_scope(key) or not maps[key] is Dictionary or maps[key].is_empty():
 			return "Invalid saved map changes."
@@ -283,14 +316,15 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 			return "Unknown or incompatible map '%s'." % key[0]
 		if not layouts.has(key[0]):
 			layouts[key[0]] = definition
-			var index: Dictionary[StringName, int] = {}
+			var index: Dictionary[StringName, Placement] = {}
 			for placement in definition.placements:
 				if not placement or index.has(placement.id):
 					return "Invalid placements on '%s'." % key[0]
-				index[placement.id] = placement.kind
-			kinds_by_map[key[0]] = index
-		var kinds := kinds_by_map[key[0]]
+				index[placement.id] = placement
+			placements_by_map[key[0]] = index
+		var placements := placements_by_map[key[0]]
 		var records := {}
+		var gates: Array[Placement] = []
 		var loose := {}
 		var bounds := previous_bounds(prior_version, definition.map_id)
 		for id in maps[key]:
@@ -298,7 +332,8 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 				var slots: Variant = maps[key][id]
 				if id.size() != 2 or not id[0] is StringName or not id[1] is Vector2i \
 						or not slots is Array or slots.size() not in [1, GroundItem.BAG_SLOTS] \
-						or not Inventory.valid_slots(slots, slots.size()) or slots.count(null) == slots.size():
+						or not Inventory.valid_slots(slots, slots.size(), Inventory.Catalog.items, ownership) \
+						or slots.count(null) == slots.size():
 					return "Invalid saved ground item on '%s'." % key[0]
 				if bounds.has_area() and (id[0] != definition.surface_id or not bounds.has_point(id[1])):
 					return "Invalid drop on the previous map."
@@ -312,12 +347,23 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 					return "Invalid saved state for retired door '%s'." % id
 				migrated = true
 				continue
-			if not id is StringName or not kinds.has(id):
+			if not id is StringName or not placements.has(id):
 				return "Unknown placement on '%s'." % key[0]
-			var state := _decode(maps[key][id], kinds[id])
+			var placement: Placement = placements[id]
+			if placement.lever:
+				if not placement.lever_error(placements).is_empty():
+					return "Invalid lever link for '%s' on '%s'." % [id, key[0]]
+				if placement.kind == Kind.EDGE_DOOR:
+					gates.append(placement)
+			var state := _decode(maps[key][id], placement.kind, placement, ownership)
 			if not state:
 				return "Invalid saved state for '%s' on '%s'." % [id, key[0]]
 			records[id] = state
+		# Validate both halves after decoding, regardless of record order.
+		for gate in gates:
+			var hearth := records.get(gate.lever.hearth_id) as Record
+			if not records[gate.id].is_open or not hearth or hearth.discovery_id != gate.lever.id:
+				return "Invalid saved lever gate '%s' on '%s'." % [gate.id, key[0]]
 		var address := scope(definition, key[1])
 		if legacy_location and definition.map_id == &"test_yard":
 			_upgrade_yard(records, loose)
@@ -452,14 +498,31 @@ static func _move_drop(drops: Dictionary, address: Array, coverage: Region.Index
 	return true
 
 
-static func _decode(data: Variant, kind: int) -> Record:
+static func _decode(data: Variant, kind: int, placement: Placement = null,
+		ownership: Inventory.Ownership = null) -> Record:
 	if not data is Dictionary or not data.get("kind") is int or data.kind != kind:
 		return null
+	if kind == Kind.SCENERY:
+		var discovery := placement.key_discovery
+		if not discovery or String(discovery.id).strip_edges().is_empty() or data.size() != 2 \
+				or not data.get("discovery_id") is StringName or data.discovery_id != discovery.id:
+			return null
+		var found := Record.new()
+		found.kind = kind
+		found.discovery_id = discovery.id
+		return found
 	if kind in Placement.LIGHT_KINDS:
-		if data.size() != 2 or not data.get("lit") is bool or data.lit:
+		if not data.get("lit") is bool:
 			return null
 		var fixture := Record.new()
 		fixture.kind = kind
+		fixture.lit = data.lit
+		if data.size() == 2 and not data.lit:
+			return fixture
+		if data.size() != 3 or not placement.lever or not data.get("discovery_id") is StringName \
+				or data.discovery_id != placement.lever.id:
+			return null
+		fixture.discovery_id = data.discovery_id
 		return fixture
 	if kind not in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.GROUND_ITEM] or data.size() != 5 \
 			or not data.get("removed") is bool or not data.get("locked") is bool \
@@ -471,7 +534,7 @@ static func _decode(data: Variant, kind: int) -> Record:
 	elif kind == Kind.GROUND_ITEM:
 		return null  # An authored collectible can only be removed, never modified.
 	elif kind == Kind.CHEST:
-		if data.is_open or not Inventory.valid_slots(data.slots, Chest.SLOTS):
+		if data.is_open or not Inventory.valid_slots(data.slots, Chest.SLOTS, Inventory.Catalog.items, ownership):
 			return null
 	elif not data.slots.is_empty() or (data.is_open and data.locked):
 		return null

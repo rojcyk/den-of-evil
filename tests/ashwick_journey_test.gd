@@ -1359,6 +1359,7 @@ func _check_legacy_saves() -> void:
 		"An unrecognized legacy destination is rejected")
 	invalid = data.duplicate(true)
 	invalid.version = Snapshot.VERSION
+	invalid.stats = before.stats
 	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
 		"An obsolete destination in a new checkpoint does not invoke legacy migration")
 	_check_first_expansion_checkpoints(data.bag)
@@ -1402,6 +1403,7 @@ func _check_first_expansion_checkpoints(bag: Array) -> void:
 
 	var latest := old_gallery.duplicate(true)
 	latest.version = Snapshot.VERSION
+	latest.stats = moved.stats
 	_check(not manager.restore(latest).is_empty() and manager.snapshot() == moved,
 		"The retired door records are rejected when presented as a current checkpoint")
 	_check(moved.version == Snapshot.VERSION and manager.restore(moved).is_empty() and manager.snapshot() == moved,
@@ -1430,6 +1432,7 @@ func _check_first_expansion_checkpoints(bag: Array) -> void:
 		"A version 4 drop covered by new woodland moves intact to a walkable tile")
 	var current := old_village.duplicate(true)
 	current.version = Snapshot.VERSION
+	current.stats = now.stats
 	_check(not manager.restore(current).is_empty() and manager.snapshot() == now,
 		"A blocked current checkpoint is rejected without migrating or replacing the live session")
 
@@ -1507,11 +1510,13 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 
 		var stale_position := old.duplicate(true)
 		stale_position.version = Snapshot.VERSION
+		stale_position.stats = current.stats
 		stale_position.changes = {}
 		_check(not manager.restore(stale_position).is_empty() and manager.snapshot() == current,
 			"A current save rejects a player on the blocked %s tile without replacing the live session" % label)
 		var stale_drop := old.duplicate(true)
 		stale_drop.version = Snapshot.VERSION
+		stale_drop.stats = current.stats
 		stale_drop.location[3] = _game.yard.spawn
 		_check(not manager.restore(stale_drop).is_empty() and manager.snapshot() == current,
 			"A current save rejects a drop on the blocked %s tile without replacing the live session" % label)
@@ -1643,6 +1648,7 @@ func _check_strict_gallery_checkpoints(data: Dictionary, carries_drop: bool) -> 
 	var before := _game.manager.snapshot()
 	var current := data.duplicate(true)
 	current.version = Snapshot.VERSION
+	current.stats = before.stats
 	_check(not _game.manager.restore(current).is_empty() and _game.manager.snapshot() == before,
 		"A current save rejects the blocked exhibit position without changing the live session")
 	var old_tile := Vector2i(-6, 3)

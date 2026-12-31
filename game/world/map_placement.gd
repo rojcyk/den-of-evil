@@ -10,6 +10,12 @@ enum Kind {
 }
 enum Facing { NORTH, EAST, SOUTH, WEST }
 const Items := preload("res://game/items/catalog.gd")
+const ChestType := preload("res://game/world/chest_definition.gd")
+const SceneryType := preload("res://game/world/scenery_definition.gd")
+const Discovery := preload("res://game/world/key_discovery.gd")
+const Observations := preload("res://game/world/light_observations.gd")
+const Lever := preload("res://game/world/hearth_lever.gd")
+const DEFAULT_CHEST: ChestType = preload("res://game/world/iron_bound_chest.tres")
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 const LIGHT_KINDS := {
 	Kind.HEARTH: "Fireplace",
@@ -30,6 +36,14 @@ const LIGHT_KINDS := {
 ## Required for props and furnishings. Doors and stairs may override their usual model.
 ## An edge door with its own model can stand without a house.
 @export_file("*.glb", "*.tscn") var model_path: String
+## Only scenery with a definition offers Examine. The model and blocker stay the same.
+@export var scenery_definition: SceneryType
+## Optional one-time find on this particular examinable placement.
+@export var key_discovery: Discovery
+## Adds Examine after Light or Extinguish without changing the fixture's approach.
+@export var light_observations: Observations
+## Assign the same link to an examinable hearth and its bolted edge door.
+@export var lever: Lever
 ## Tilt the prop to match the slope at its centre. Its grid footprint stays fixed.
 @export var align_to_ground := false
 ## Scenery linked to this roof cuts away on the camera side of the room.
@@ -44,6 +58,13 @@ const LIGHT_KINDS := {
 ## Lockable chests and doors. An empty key ID permits keyless operation.
 @export var required_key: StringName
 @export var starts_locked := false
+## Chests without an explicit definition use the standard iron-bound chest.
+@export var chest_definition: ChestType
+## Empty display overrides inherit the chest definition's text.
+@export var name_override: String
+@export_multiline var description_override: String
+## Permanent text inside an open chest, independent of its movable contents.
+@export_multiline var letter: String
 ## Initial chest contents, in addition to the coins.
 @export var starting_items: Array[StringName] = []
 @export_range(0, 9999, 1, "or_greater") var starting_coins: int
@@ -51,6 +72,12 @@ const LIGHT_KINDS := {
 @export var item_id: StringName
 ## Offset of a decoration or collectible from its footprint centre.
 @export var offset: Vector2
+
+
+func chest_type() -> ChestType:
+	if kind != Kind.CHEST:
+		return null
+	return chest_definition if chest_definition else DEFAULT_CHEST
 
 
 func is_prop() -> bool:
@@ -63,6 +90,21 @@ func is_furnishing() -> bool:
 
 func footprint() -> Rect2i:
 	return Rect2i(tile, size if kind in [Kind.WALL, Kind.HOUSE] or is_prop() or is_furnishing() else Vector2i.ONE)
+
+
+func lever_error(placements: Dictionary) -> String:
+	var hearth := placements.get(lever.hearth_id) as MapPlacement
+	var gate := placements.get(lever.gate_id) as MapPlacement
+	if not hearth or hearth.kind != Kind.HEARTH or hearth.lever != lever or not hearth.light_observations \
+			or not gate or gate.kind != Kind.EDGE_DOOR or gate.lever != lever \
+			or not gate.starts_locked or not gate.required_key.is_empty() or self not in [hearth, gate]:
+		return "A lever needs one examinable hearth and one bolted edge door on this map."
+	if String(lever.id).strip_edges().is_empty():
+		return "A lever needs a discovery ID."
+	for text in [lever.gate_name, lever.bolted, lever.found, lever.pulled, lever.spent]:
+		if text.strip_edges().is_empty():
+			return "Supply the door name and all lever messages."
+	return ""
 
 
 func validation_error(bounds: Rect2i) -> String:
@@ -103,18 +145,44 @@ func validation_error(bounds: Rect2i) -> String:
 			return "Select a .glb or .tscn model in the project."
 	if not roof_id.is_empty() and kind not in [Kind.SCENERY, Kind.EDGE_WALL]:
 		return "Only wall panels and scenery can link to a roof."
+	if light_observations:
+		if kind not in LIGHT_KINDS:
+			return "Only a light fixture can use light observations."
+		if light_observations.lit.strip_edges().is_empty() or light_observations.extinguished.strip_edges().is_empty():
+			return "An examinable light needs observations for both states."
+	if scenery_definition:
+		if kind != Kind.SCENERY:
+			return "Only scenery can use a scenery definition."
+		if String(scenery_definition.id).strip_edges().is_empty():
+			return "A scenery definition needs an ID."
+		if scenery_definition.name.strip_edges().is_empty() or scenery_definition.description.strip_edges().is_empty():
+			return "Examinable scenery needs a name and description."
+	if key_discovery:
+		if not scenery_definition or String(key_discovery.id).strip_edges().is_empty():
+			return "A key discovery needs examinable scenery and a discovery ID."
+		if not Items.items.has(key_discovery.key_id) or not Items.items[key_discovery.key_id].is_key:
+			return "Unknown discovery key '%s'." % key_discovery.key_id
+		if key_discovery.found.strip_edges().is_empty() or key_discovery.no_room.strip_edges().is_empty():
+			return "A key discovery needs both a find and a full bag message."
 	if interior_wall and (kind != Kind.EDGE_WALL or roof_id.is_empty()):
 		return "An interior wall needs an edge panel linked to a roof."
 	if (starts_locked or not required_key.is_empty()) and kind not in [Kind.CHEST, Kind.EDGE_DOOR, Kind.STONE_DOOR]:
 		return "Only a door or chest can have a lock."
 	if not required_key.is_empty() and (not Items.items.has(required_key) or not Items.items[required_key].is_key):
 		return "Unknown key '%s'." % required_key
+	if kind == Kind.CHEST:
+		if String(chest_type().id).strip_edges().is_empty():
+			return "A chest definition needs an ID."
+	elif chest_definition or not name_override.is_empty() or not description_override.is_empty():
+		return "Only a chest can use a chest definition or display overrides."
+	if not letter.is_empty() and (kind != Kind.CHEST or letter.strip_edges().is_empty()):
+		return "A letter needs a chest and readable text."
 	if not starting_items.is_empty() and kind != Kind.CHEST:
 		return "Only a chest can hold starting items."
 	for item in starting_items:
-		if not Items.items.has(item):
+		if not Items.items.has(item) or Items.items[item].individual:
 			return "Unknown starting item '%s'." % item
-	if kind == Kind.GROUND_ITEM and not Items.items.has(item_id):
+	if kind == Kind.GROUND_ITEM and (not Items.items.has(item_id) or Items.items[item_id].individual):
 		return "Unknown ground item '%s'." % item_id
 	if kind in [Kind.GROUND_ITEM, Kind.DECORATION] and (not offset.is_finite() or absf(offset.x) >= 0.5 or absf(offset.y) >= 0.5):
 		return "Keep the offset within half a tile of the centre."

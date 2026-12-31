@@ -2,6 +2,7 @@ extends CanvasLayer
 ## The HUD remains interactive while Settings or Maps pauses the world.
 
 const ActionMenu := preload("res://game/ui/action_menu.gd")
+const CharacterPanel := preload("res://game/ui/character_panel.gd")
 const EquipmentPreview := preload("res://game/ui/equipment_preview.gd")
 const FITTING_WINDOW := preload("res://game/ui/equipment_preview.tscn")
 const GroundItemLabels := preload("res://game/ui/ground_item_labels.gd")
@@ -27,6 +28,8 @@ const SAVE_HEIGHT := 340.0
 @onready var gear: Button = $Gear
 @onready var maps: Button = $Maps
 @onready var map_menu: MapMenu = $MapMenu
+@onready var character: Button = $Character
+@onready var character_panel: CharacterPanel = $CharacterPanel
 @onready var panel: PanelContainer = $Settings
 @onready var settings_header: WindowHeader = $Settings/Rows/Header/Drag
 @onready var settings_tabs: TabContainer = %SettingsTabs
@@ -73,10 +76,17 @@ func _ready() -> void:
 	map_menu.left_edge = _window_left
 	map_menu.close.pressed.connect(close_maps)
 	_bind_window(map_menu.header, "map_position")
+	character.toggled.connect(_set_character_open)
+	character_panel.left_edge = _window_left
+	character_panel.close.pressed.connect(_close_character)
+	character_panel.visibility_changed.connect(refresh_status)
+	character_panel.item_rect_changed.connect(refresh_status)
+	_bind_window(character_panel.header, "character_position")
 	items.layout.left_edge = _window_left
 	ground_labels.offset_left = _window_left
 	ground_labels.hud_labels = [$FPS, $Elevation, action_hint]
 	items.opened.connect(action_menu.hide)
+	items.opened.connect(_close_character)
 	settings_header.panel = panel
 	settings_header.dragged.connect(_place_settings)
 	get_viewport().size_changed.connect(_fit_settings)
@@ -141,10 +151,25 @@ func refresh_status() -> void:
 
 
 func covered_by_items(label: Control) -> bool:
-	for window: Panel in [items.bag, items.container]:
+	for window: Control in [items.bag, items.container, character_panel]:
 		if window.is_visible_in_tree() and window.get_global_rect().intersects(label.get_global_rect()):
 			return true
 	return false
+
+
+func _set_character_open(open: bool) -> void:
+	if open:
+		items.hide_for_character()
+		action_menu.hide()
+		character_panel.scroll.scroll_vertical = 0
+		character_panel.show()
+	else:
+		character_panel.hide()
+		items.resume_container()
+
+
+func _close_character() -> void:
+	character.button_pressed = false
 
 
 func _set_open(open: bool) -> void:
@@ -207,6 +232,8 @@ func close_equipment_preview(resume := true) -> void:
 
 func _pause_world(open: bool) -> void:
 	items.visible = not open
+	character.visible = not open
+	character_panel.visible = not open and character.button_pressed
 	$SidebarScroll.visible = not open
 	if open:
 		action_menu.hide()
@@ -295,6 +322,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif panel.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close_settings()
+	elif character_panel.visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_character()
 	elif items.bag.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		items.dismiss()

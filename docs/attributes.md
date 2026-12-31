@@ -4,6 +4,16 @@
 
 The player and [NPCs](entities.md#npcs-and-relationships) use the same attribute and passive rules. NPCs have authored starting values, attacks and defenses. Only the player equips items.
 
+## Read the Character panel
+
+Select the hooded traveller below **Maps** or press **C**. The [Character window](platforms-and-ui.md#character-window) updates as your statistics change. It is read-only and leaves the game running.
+
+The **gold number** beside each attribute is its current effective value. The line underneath shows the **Base** value and the totals from **Permanent** changes, **Gear** and **Temporary** effects. **For gear** shows how much counts toward [requirements](#requirements) before checking a particular item. Temporary effects never count. When checking an item, the simulation also excludes that item's own bonus.
+
+For example, with 40 base Strength, a permanent +4 from training, a ring worth +10 and a temporary +7, you would see **61** and **For gear 54**. If the ring itself required Strength, only 44 would count toward it.
+
+Scroll down for maximum health and mana, armor and the six [effective resistances](#statistics-in-the-current-build). Resistance percentages include penalties and the 75% cap. The panel has no controls for spending points or equipping gear.
+
 ## Primary attributes
 
 | Attribute | What it influences |
@@ -38,6 +48,24 @@ Magic Find applies to loot. It has no bearing on whether **Examine** reveals an 
 Equipment and abilities can require minimum attributes. Count permanent attributes and qualifying bonuses from other equipped items. Temporary effects never satisfy a requirement. An item cannot supply its own requirement.
 
 For example, a breastplate requires 50 Strength. A character with 40 Strength can meet the requirement by wearing a ring that grants 10 Strength. A temporary bonus of 10 Strength from a potion would leave the character ineligible.
+
+## Statistics in the current build
+
+The [traveller](../game/characters/traveller.tres) starts with 10 in each attribute and no modifiers. A [save from before version 17](architecture.md#upgrading-older-saves) gets the same defaults. The simulation calculates two values for each attribute.
+
+- **Effective** adds permanent changes, equipment and temporary effects to the base.
+- **Qualifying** adds permanent changes and equipment to the base. When testing an item, exclude its own contribution by instance ID. A temporary bonus or penalty has no effect on eligibility.
+
+The [character definition](../game/characters/character_definition.gd) supplies the following provisional starting values and coefficients. Changing them tunes the calculation for that definition. Apply any direct modifier to the corresponding statistic before its limit.
+
+| Statistic | Current calculation |
+| --- | --- |
+| Maximum health | 50 + 5 × effective Vitality, at least 1. The traveller starts at 100. |
+| Maximum mana | 20 + 3 × effective Intelligence, at least 1. The traveller starts at 50. |
+| Armor | Starts at zero and cannot fall below zero. |
+| Fire, Cold, Lightning, Poison, Corruption and Holy resistance | Each starts at 0%. Add signed percentage points, then cap at 75%. Negative totals remain negative. |
+
+These are simulation values. Equipment slots, potion use, effect timers, current health and mana, damage, regeneration and leveling come later. A temporary source currently stays in the [player session](architecture.md#character-statistics) across travel and restart until explicitly removed.
 
 ## Allocation and redistribution
 

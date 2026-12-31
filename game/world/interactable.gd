@@ -10,6 +10,7 @@ signal state_changed
 signal removed
 
 const Inventory := preload("res://game/items/inventory.gd")
+const EXAMINE := &"Examine"
 const SINGLE_CELL: Dictionary[Vector2i, bool] = {}
 const NO_CONTEXT: Array[Vector2i] = []
 
@@ -18,6 +19,8 @@ class Result:
 	var message: String
 	## Only confirmed refusals name a cause. A cancelled approach never touches the lock.
 	var refusal: StringName
+	## A reward put in the actor's bag by this action, independent of later readings.
+	var pickup: Inventory.ItemDefinition
 
 	func _init(ok: bool, text := "", reason: StringName = &"") -> void:
 		success = ok
@@ -63,7 +66,20 @@ func _init(cell: Vector2i, axis: Vector2i, label: String,
 
 @abstract func actions() -> Array[StringName]
 @abstract func action_cells(action: StringName) -> Array[Vector2i]
-@abstract func perform(action: StringName) -> Result
+
+
+# The controller has rechecked the approach and turned the actor. Only
+# resolve the current observation here, never while building a menu or hint.
+func perform(action: StringName) -> Result:
+	if action == EXAMINE and allows(action):
+		var text := _observation()
+		if not text.is_empty():
+			return Result.new(true, text)
+	return Result.new(false, "Action unavailable")
+
+
+func _observation() -> String:
+	return ""
 
 
 # Inventory-dependent actions receive the acting character's current bag

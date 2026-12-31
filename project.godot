@@ -19,6 +19,11 @@ theme/custom="res://game/ui/theme/default_theme.tres"
 
 [input]
 
+toggle_character={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"keycode":67)
+]
+}
 toggle_maps={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"device":-1,"keycode":77)

@@ -1,10 +1,10 @@
 # Item generation
 
-The design below covers how an item comes into existence. [Inventory, loot bags and ground placement](items-and-loot.md) handle the resulting item. The current playable chests have fixed contents. Random equipment generation and identification are planned.
+The design below covers how an item comes into existence. [Inventory, loot bags and ground placement](items-and-loot.md) handle the resulting item. The current playable chests have fixed contents. The [sword preview](items-and-loot.md#try-the-two-swords) uses two fixed copies to exercise identified and unidentified items. Random equipment generation and identification scrolls are planned.
 
 ## Area, source and item levels
 
-1. **Area level** describes the danger of a place. It increases with dungeon depth and can also apply to a surface area.
+1. **Area level** describes the danger of a place. It generally increases with dungeon depth and can also apply to a surface area. A [dangerous side room](dungeon.md#what-changes-with-depth) can have its own level. The player's level never changes it.
 2. **Source level** belongs to the monster, chest or other lootable object. The area's level informs this value. A monster's [rank](monsters.md#variants-levels-and-ranks) is independent of its level.
 3. **Item level** comes from the source that produced the item. Start with the source's level as the item level. A level 9 monster and a level 9 chest can therefore produce level 9 items from different tables.
 
@@ -56,13 +56,17 @@ Six properties are 18 times rarer than exactly three. At two such equipment drop
 
 Use the base name for Normal, Magic and Rare items. Show rolled properties separately after identification. Only Uniques and future Set items have individually authored names. An ordinary **Longsword** keeps that name whether it has one property or six.
 
-**All magical gear starts unidentified**, including Magic, Rare and Unique items. Use one identification scroll to reveal an item's existing properties. No village identification service is planned for V1. [Examine](interactions.md#examine-and-discoveries) in the world still gives a short description or discovery.
+**In the preview**, Inventory and open containers show an identified item's name, level and signed property values in their saved order. An identified Unique shows its personal name first and the base name beneath it. For an unidentified copy, only the base name and **Unidentified** appear. The level, values and Unique identity stay hidden through transfers, drops and reloads. Ground labels and pickup messages use the visible name. [Examine](interactions.md#examine-and-discoveries) adds a short description and leaves statistics to Inventory.
+
+**Planned identification.** All magical gear starts unidentified, including Magic, Rare and Unique items. Use one identification scroll to reveal an item's existing properties. No village identification service is planned for V1.
 
 **Proposed presentation.** Show the base name, color and **Unidentified** before using the scroll. Reveal a Unique's personal name along with its properties. Decide whether unidentified equipment can be worn before implementing equipment.
 
 ## Saving generated items
 
-Preserve the resolved drop against the stable source and dungeon instance, including an empty result. A generated piece needs its own identity, base ID, item level, rolled properties and values, optional Unique ID and identification state. Keep those with the item as it moves between a chest, bag, ground, player inventory and equipment. An item ID and stack count alone cannot distinguish two different Longswords.
+The [fixed examples](../game/items/sword_samples.gd) already carry resolved values. The level 3 sword has +2 Strength. The unidentified level 7 sword has +4 Strength, +1 Dexterity and the Unique ID `oathkeeper`. These values illustrate storage and display. The [version 16 checkpoint](architecture.md#player-and-world-snapshots) keeps each copy with its current owner, including a chest or ground slot outside the loaded area.
+
+**For future generation**, preserve the resolved drop against the stable source and dungeon instance, including an empty result. Carry the [individual item record](architecture.md#individual-items) through equipment and [personal storage](items-and-loot.md#personal-storage) as those systems become available.
 
 On [Save and Exit](world-plan.md#save-and-exit), restore the result and its current owner together. A failed bag placement keeps the original result available. Reloading must never roll another item, refill an emptied chest, duplicate a transferred item or change an identified roll. Consume the scroll and reveal the item as one action.
 

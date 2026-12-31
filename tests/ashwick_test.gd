@@ -7,6 +7,7 @@ const MapInstance := preload("res://game/world/map_instance.gd")
 const Placement := preload("res://game/world/map_placement.gd")
 const Door := preload("res://game/world/door.gd")
 const DoorView := preload("res://game/world/door_view.gd")
+const InteractableView := preload("res://game/world/interactable_view.gd")
 const RouteLine := preload("res://game/world/route_line.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
 const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
@@ -112,7 +113,10 @@ func _check_default_game() -> void:
 		and _game.figure.get_parent() == _game.player and _has_shared_finish(),
 		"A fresh default game loads the Pixel traveller under the player")
 	_check_traveller_rig()
-	_record(_village_lights(), "The fresh village has thirteen flame lights and eight hooded lanterns")
+	_record(_village_lights(), "The fresh village has fifteen local omni lights and eight hooded lanterns")
+	var book := _find_prop(_game.yard.placements[&"prayer_book"])
+	_record(book != null and book.find_children("*", "OmniLight3D", true, false).size() == 1,
+		"The church reading table contributes exactly one candle light")
 	await _unmount(settings)
 
 
@@ -260,7 +264,7 @@ func _has_shared_finish() -> bool:
 
 
 func _village_lights() -> bool:
-	return LightFixture.local_lights(_game, _game.yard, 14, 8)
+	return LightFixture.local_lights(_game, _game.yard, 15, 8)
 
 
 func _no_lights() -> bool:
@@ -468,12 +472,20 @@ func _check_church_silhouette() -> void:
 
 
 func _check_doors() -> void:
+	var back_door := _game.yard.targets_by_id.get(&"cottage_north_gate") as Door
+	var back_tile := Vector2i(-11, -1)
+	_record(back_door != null and _game.yard.doors.get(back_tile) == back_door
+		and back_door.facing == Vector2i.UP and back_door.is_edge and back_door.locked
+		and not back_door.is_open and _game.world.grid.has_floor(back_tile)
+		and back_door.actions() == [&"Examine"], "The ninth door is a bolted north edge on an intact floor tile")
 	var tiles := _game.yard.doors.keys()
+	tiles.erase(back_tile)
 	if not _record(tiles.size() == 8,
 		"All six exterior doors and the two bedroom doors are present"):
 		return
 	var edge_doors := 0
-	for door in _game.yard.doors.values():
+	for tile in tiles:
+		var door: Door = _game.yard.doors[tile]
 		if door.is_edge and not door.is_open and _game.world.grid.has_floor(door.tile):
 			edge_doors += 1
 	_record(edge_doors == 7, "Closed house and bedroom doors leave their threshold tiles usable")
@@ -491,7 +503,8 @@ func _check_doors() -> void:
 		var path: String = models[door.tile].scene_file_path
 		distinct = distinct and not known.has(path)
 		known[path] = true
-	if not _record(models.size() == tiles.size() and distinct,
+	_record(models.has(back_tile), "The bolted back door has a mounted doorway model")
+	if not _record(models.size() == tiles.size() + 1 and distinct,
 			"The church, plaster cottage, timber cottage and stone cottage have distinct door models"):
 		return
 	for tile in tiles:
@@ -689,9 +702,10 @@ func _find_prop(item: Placement) -> Node3D:
 		center += Vector2(Placement.DIRECTIONS[item.facing]) * 0.5
 	for region in _game.ground.regions.values():
 		for node: Node3D in region.get_children():
-			var position := Vector2(node.global_position.x, node.global_position.z)
-			if node.scene_file_path == item.model_path and position.is_equal_approx(center):
-				return node
+			var model: Node3D = node.model if node is InteractableView else node
+			var position := Vector2(model.global_position.x, model.global_position.z)
+			if model.scene_file_path == item.model_path and position.is_equal_approx(center):
+				return model
 	return null
 
 

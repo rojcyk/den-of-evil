@@ -95,6 +95,9 @@ func _ready() -> void:
 	_notice_timer.timeout.connect(_clear_notice)
 	$WorldPointer.pick = _pick
 	$WorldPointer.selected.connect(_select)
+	hud.character.toggled.connect(func(open: bool) -> void:
+		if open:
+			$WorldPointer.cancel())
 	if OS.is_debug_build():
 		hud.actor_collision.toggled.connect(func(enabled: bool) -> void: walk.block_actors = enabled)
 	_auto_quit = get_tree().auto_accept_quit
@@ -337,6 +340,8 @@ func _visit_map(id: StringName, entrance: StringName) -> void:
 func _on_map_changed() -> void:
 	$Cues.stop_swings()
 	hud.close_equipment_preview()
+	hud.character_panel.header.cancel()
+	hud.character_panel.bind(manager.session.stats)
 	hud.fitting_prompt.hide()
 	hud.map_menu.set_current(yard.destination_id())
 	camera.set_grid_alignment(yard.definition.align_camera_to_grid)
@@ -493,7 +498,7 @@ func _interact(target: Interactable, action: StringName, location: Location) -> 
 
 func _on_ground_spawned(target: Interactable) -> void:
 	# Only loose stacks come from Drop. Spawning a loot bag is silent.
-	if target.primary_action() == &"Take":
+	if world and world.has_target(target) and target.primary_action() == &"Take":
 		_show_result(target, &"Drop", Interactable.Result.new(true, "Dropped %s" % target.title.to_lower()))
 
 
@@ -511,7 +516,7 @@ func _on_withdrawal(item: ItemDefinition, quantity: int, slots: PackedInt32Array
 	$Cues.trigger(_pickup_sound(item) if quantity else &"InventoryFull")
 
 
-func _play_interaction(target: Interactable, action: StringName) -> void:
+func _play_interaction(target: Interactable, action: StringName, pickup: ItemDefinition = null) -> void:
 	var source := target.placement_id if target else &""
 	var door := target is MapInstance.Door
 	if action in [&"Open", &"Close"] and (door or target is MapInstance.Chest):
@@ -523,12 +528,12 @@ func _play_interaction(target: Interactable, action: StringName) -> void:
 			$Cues.trigger(action, source, Signal(), &"DoorClose" if door else &"ChestClose",
 				target.get_instance_id(), duration * (1.0 - target.progress))
 		return
-	var fallback := &""
+	var fallback := _pickup_sound(pickup) if pickup else &""
 	if target is GroundItem and action == &"Take":
 		fallback = _pickup_sound(target.item)
 	if target is MapInstance.Chest and action == &"Examine" and target.locked and not target.required_key:
 		fallback = &"Locked"
-	if target is MapInstance.LightFixture:
+	if target is MapInstance.LightFixture and action in [&"Light", &"Extinguish"]:
 		fallback = &"CandleLit" if action == &"Light" else &"CandleOut"
 	var travel := target is InteractionController.Passage
 	$Cues.trigger(action, source, manager.map_changed if travel else Signal(), fallback)
@@ -536,11 +541,17 @@ func _play_interaction(target: Interactable, action: StringName) -> void:
 
 func _show_result(target: Interactable, action: StringName, result: Interactable.Result) -> void:
 	if result.success:
+		# A synchronous bag listener can replace the map before a discovery returns.
+		if result.pickup and (not actor or not actor.accepts_interaction(target)):
+			return
 		# The final step can resolve an action before the physics tick returns.
 		_follow_region()
-		_play_interaction(target, action)
-		if target is GroundItem and action == &"Take":
+		_play_interaction(target, action, result.pickup)
+		if result.pickup or (target is GroundItem and action == &"Take"):
 			hud.items.show_pickup()
+		# Searching a held container again grants access without changing owners.
+		if items.container and target == items.container and items.container.grants_access(action):
+			hud.items.resume_container()
 		if target is MapInstance.FittingStation:
 			hud.open_equipment_preview(ground.get_node_or_null("Sunlight") as DirectionalLight3D)
 	elif result.refusal:
@@ -618,7 +629,7 @@ func _ray_target(screen: Vector2) -> WorldPick:
 # Roofs have no physics. Test the selection after both mesh and floor hits,
 # and again if a touch or menu choice outlives the room's cutaway.
 func _covered(target: Interactable) -> bool:
-	return target is Furnishing and ground.under_visible_roof(target.center)
+	return (target is Furnishing or target is MapInstance.Chest) and ground.under_visible_roof(target.center)
 
 
 func _physics_process(delta: float) -> void:

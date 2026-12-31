@@ -37,25 +37,34 @@ func _init(data: Entry, floor_index: int, offset := DROP_OFFSET) -> void:
 	contents.restore(data.slots)
 	if contents.capacity == 1:
 		item = contents.definition_at(0)
-		title = item.name
+		title = item.display_name(contents.instance_at(0))
 	contents.committed.connect(state_changed.emit)
 
 
 func actions() -> Array[StringName]:
 	if contents.capacity == 1:
-		return [&"Take", &"Examine"]
-	return [&"Open", &"Examine"]
+		return [&"Take", EXAMINE]
+	return [&"Open", EXAMINE]
 
 
 func action_cells(_action: StringName) -> Array[Vector2i]:
 	return [tile]
 
 
+func _observation() -> String:
+	if contents.capacity > 1:
+		return "A tied bag of loot."
+	var current := contents.definition_at(0)
+	if not current:
+		return ""
+	if current.individual:
+		return "%s\n%s" % [title, current.description]
+	return "%s × %d\n%s" % [current.name, contents.quantity_at(0), current.description]
+
+
 func perform(action: StringName) -> Result:
-	if action == &"Examine":
-		if contents.capacity > 1:
-			return Result.new(true, "A tied bag of loot.")
-		return Result.new(true, "%s × %d\n%s" % [title, contents.quantity_at(0), contents.definition_at(0).description])
+	if action == EXAMINE:
+		return super(action)
 	return Result.new(action == &"Open" and contents.capacity > 1)
 
 

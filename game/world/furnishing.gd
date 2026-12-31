@@ -8,14 +8,14 @@ const Placement := preload("res://game/world/map_placement.gd")
 var _approaches: Array[Vector2i] = []
 
 
-func _init(p: Placement, walls: Dictionary, label: String) -> void:
+func _init(p: Placement, walls: Dictionary, label: String, blocks_movement := true) -> void:
 	var axis := Placement.DIRECTIONS[p.facing]
 	var footprint: Dictionary[Vector2i, bool] = {}
 	for x in p.size.x:
 		for z in p.size.y:
 			# Express every covered tile in the model's right/forward basis.
 			var local := Vector2i(x * axis.y - z * axis.x, x * axis.x + z * axis.y)
-			footprint[local] = true
+			footprint[local] = blocks_movement
 	super(p.tile, axis, label, footprint)
 	center += Vector2(p.size - Vector2i.ONE) * 0.5
 	removable = false

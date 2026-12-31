@@ -366,6 +366,7 @@ func _migrate_previews() -> void:
 		"Version 13 Forest rows save moves the player and drop into the detached rows")
 	var stale := legacy.duplicate(true)
 	stale.version = Snapshot.VERSION
+	stale.stats = updated.stats
 	stale.changes = {}
 	_check(not manager.restore(stale).is_empty() and manager.snapshot() == updated,
 		"A current save rejects the retired Forest rows tile without replacing the live session")

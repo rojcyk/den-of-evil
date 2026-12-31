@@ -6,7 +6,8 @@ const WorldChanges := preload("res://game/world/world_changes.gd")
 const Location := preload("res://game/world/world_location.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
-const VERSION := 14
+const Stats := preload("res://game/characters/character_stats.gd")
+const VERSION := 17
 const VAULT_RETURNS := {&"west_vault": &"west_return", &"east_vault": &"east_return"}
 const MAGIC := 0x53454f44 # DOES in little-endian order.
 const DIGEST_BYTES := 32
@@ -15,6 +16,7 @@ const MAX_BYTES := 64 * 1024 * 1024
 
 var location: Location
 var bag: Array
+var stats: Stats
 var changes := WorldChanges.new()
 var old_layout := false
 var relocated := false
@@ -31,8 +33,13 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 		data.return_point = []
 	if data.version < 2 or data.version > VERSION:
 		return "Unsupported save version."
-	if data.size() != 5 or not data.get("changes") is Dictionary or not data.get("return_point") is Array:
+	var fields := 6 if data.version >= 17 else 5
+	if data.size() != fields or not data.get("changes") is Dictionary or not data.get("return_point") is Array:
 		return "Invalid snapshot format."
+	# Earlier versions start with the authored traveller and no modifiers.
+	stats = Stats.create()
+	if not stats or (data.version >= 17 and not stats.restore(data.get("stats"))):
+		return "Invalid character statistics."
 	var address: Variant = data.get("location")
 	if not address is Array or address.size() != 4 or not address[0] is StringName \
 			or not address[1] is StringName or not address[2] is StringName or not address[3] is Vector2i:
@@ -61,12 +68,15 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 			return "The dungeon has no matching return entrance."
 	elif not origin.is_empty():
 		return "Unexpected return entrance."
-	if not Inventory.valid_slots(data.get("bag"), capacity):
+	# Pre-16 slots already have the current compact shape. No individual IDs
+	# existed in these saves, even in a catalog that keeps historical maps.
+	var ownership := Inventory.Ownership.new() if data.version >= 16 else null
+	if not Inventory.valid_slots(data.get("bag"), capacity, Inventory.Catalog.items, ownership):
 		return "Invalid saved inventory."
 	var tile := WorldChanges.updated_tile(prior, surface.map_id, address[3])
 	location = surface.at(Vector2i.ZERO if relocated else tile)
 	bag = data.bag.duplicate(true)
-	var error := changes.restore(data.changes, catalog, location if data.version == 2 else null, prior)
+	var error := changes.restore(data.changes, catalog, location if data.version == 2 else null, prior, ownership)
 	if tile != address[3]:
 		changes.migrated_on_load = true
 	return error

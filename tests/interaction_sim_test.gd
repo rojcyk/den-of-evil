@@ -6,6 +6,9 @@ const Actor := preload("res://game/world/interaction_controller.gd")
 const Chest := preload("res://game/world/chest.gd")
 const Door := preload("res://game/world/door.gd")
 const Interactable := preload("res://game/world/interactable.gd")
+const LightFixture := preload("res://game/world/light_fixture.gd")
+const Placement := preload("res://game/world/map_placement.gd")
+const Items := preload("res://game/items/catalog.gd")
 const World := preload("res://game/world/world_simulation.gd")
 const YardFixture := preload("res://tests/yard_fixture.gd")
 const SPAWN := Vector2i.ZERO
@@ -20,6 +23,9 @@ const HOUSE_OUTSIDE := Vector2i(-2, 4)
 const HOUSE_SAFE := Vector2i(-4, 4)
 const CORNER := Vector2i(-3, 5)
 const STEP := 1.0 / 60.0
+const HEARTH_START := Vector2i(0, 5)
+const HEARTH_LIT := "The hearth is warm."
+const HEARTH_OUT := "The hearth is cold."
 
 class Results:
 	var events: Array = []
@@ -52,6 +58,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_check_chest_approaches()
+	_check_keyed_chest_examination()
+	_check_examine_live_state()
+	_check_examine_interruption()
 	_check_replaced_commands()
 	_check_blocked_approach()
 	_check_isolated_corner()
@@ -111,6 +120,96 @@ func _check_chest_approaches() -> void:
 	_record(refused and refused_close and _resting(actor, SIDE) and chest.is_open
 		and results.messages() == ["Can't reach it", "Can't reach it"],
 		"A blocked front refuses Open and Close even from a legal Examine side")
+
+
+func _check_keyed_chest_examination() -> void:
+	var chest := Chest.new(CHEST_TILE, Vector2i.DOWN, Items.CHEST_KEY, true)
+	chest.contents.add(&"coins", 7)
+	var world := World.new({}, {}, {}, [chest])
+	var actor := world.add_actor(SIDE)
+	var results := Results.new()
+	results.observe(actor)
+	var requested := actor.interact(chest, &"Examine")
+	_ticks(world, 3)
+	_record(requested and _resting(actor, SIDE) and results.count(chest, &"Examine", true) == 1
+		and results.messages() == ["This lock takes the chest key."] and chest.locked and not chest.is_open
+		and chest.contents.quantity_at(0) == 7 and chest.primary_action() == &"Unlock",
+		"Side Examine describes the matching key without unlocking, opening or taking stock")
+	world.shutdown()
+
+
+func _check_examine_live_state() -> void:
+	for initially_lit: bool in [true, false]:
+		var hearth := _test_hearth(initially_lit)
+		var world := World.new({}, {}, {}, [hearth])
+		var actor := world.add_actor(HEARTH_START)
+		var attendant := world.add_actor(Vector2i.ONE)
+		var results := Results.new()
+		results.observe(actor)
+		var requested := actor.interact(hearth, &"Examine")
+		_ticks(world, 6)
+		var still_approaching := actor.walk.is_moving() and results.events.is_empty()
+		var operation := &"Extinguish" if initially_lit else &"Light"
+		var changed := attendant.interact(hearth, operation)
+		_ticks(world, 1)
+		changed = changed and hearth.lit != initially_lit and actor.walk.is_moving() and results.events.is_empty()
+		_finish(world, actor)
+		_ticks(world, 15)
+		var expected := HEARTH_OUT if initially_lit else HEARTH_LIT
+		var approaches := hearth.action_cells(&"Examine")
+		var front: Array[Vector2i] = [Vector2i.DOWN, Vector2i.ONE]
+		var same_front := approaches.size() == front.size() and front.all(approaches.has)
+		_record(requested and still_approaching and changed and same_front
+			and actor.walk.tile in front and _resting(actor, actor.walk.tile) and actor.walk.direction == Vector2i.UP
+			and results.count(hearth, &"Examine", true) == 1 and results.messages() == [expected]
+			and hearth.lit != initially_lit and hearth.primary_action() == (&"Light" if initially_lit else &"Extinguish"),
+			"%s during the approach gives one current observation at a front tile" % operation)
+		world.shutdown()
+
+
+func _check_examine_interruption() -> void:
+	for blocked: bool in [false, true]:
+		var hearth := _test_hearth(true)
+		var world := World.new({}, {}, {}, [hearth])
+		var actor := world.add_actor(HEARTH_START)
+		var left := world.add_actor(Vector2i(-1, 1))
+		var right := world.add_actor(Vector2i(2, 1))
+		var results := Results.new()
+		results.observe(actor)
+		var queued := actor.interact(hearth, &"Examine")
+		_ticks(world, 6)
+		var started := queued and actor.walk.is_moving() and results.events.is_empty()
+		var retreat := Vector2i(4, 5)
+		var interrupted := left.move_to(Vector2i.DOWN) and right.move_to(Vector2i.ONE) if blocked else actor.move_to(retreat)
+		_finish(world, actor)
+		_ticks(world, 90)
+		var outcome := "Both front tiles become occupied" if blocked else "A replacement walking command"
+		var safe := not actor.walk.is_moving() and actor.walk.tile not in hearth.action_cells(&"Examine")
+		if blocked:
+			safe = safe and _resting(left, Vector2i.DOWN) and _resting(right, Vector2i.ONE) \
+				and results.count(hearth, &"Examine", false) == 1 and results.messages() == ["Can't reach it"]
+		else:
+			safe = safe and _resting(actor, retreat) and results.events.is_empty()
+		_record(started and interrupted and safe and hearth.lit, outcome + " stops Examine without an observation")
+		world.remove_actor(left)
+		world.remove_actor(right)
+		results.events.clear()
+		var retried := actor.interact(hearth, &"Examine")
+		_finish(world, actor)
+		_record(retried and results.count(hearth, &"Examine", true) == 1 and results.messages() == [HEARTH_LIT],
+			"A fresh Examine succeeds once after %s" % ("the approach clears" if blocked else "redirection"))
+		world.shutdown()
+
+
+func _test_hearth(lit: bool) -> LightFixture:
+	var placement := Placement.new()
+	placement.kind = Placement.Kind.HEARTH
+	placement.size = Vector2i(2, 1)
+	var observations := Placement.Observations.new()
+	observations.lit = HEARTH_LIT
+	observations.extinguished = HEARTH_OUT
+	placement.light_observations = observations
+	return LightFixture.new(placement, {}, lit)
 
 
 func _check_replaced_commands() -> void:

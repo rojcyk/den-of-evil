@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HearthLever" format=3]
+
+[ext_resource type="Script" path="res://game/world/hearth_lever.gd" id="1_lever"]
+
+[resource]
+script = ExtResource("1_lever")
+id = &"ash_lever"
+hearth_id = &"cottage_hearth"
+gate_id = &"cottage_north_gate"
+gate_name = "Back door"
+bolted = "Bolted from within."
+found = "An iron lever lies\nunder the ash."
+pulled = "The back door swings open."
+spent = "The lever is stuck down."

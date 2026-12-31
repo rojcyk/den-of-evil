@@ -9,6 +9,8 @@ const Layout := preload("res://game/world/map_definition.gd")
 const Placement := preload("res://game/world/map_placement.gd")
 const Chest := preload("res://game/world/chest.gd")
 const Door := preload("res://game/world/door.gd")
+const DoorView := preload("res://game/world/door_view.gd")
+const LightFixture := preload("res://game/world/light_fixture.gd")
 const Stream := preload("res://game/world/region_stream.gd")
 const Changes := preload("res://game/world/world_changes.gd")
 const Items := preload("res://game/items/catalog.gd")
@@ -22,6 +24,9 @@ const EAST := &"east_road"
 const CHEST := &"courtyard_chest"
 const GONE := &"house_door"
 const EAST_DOOR := &"tollhouse_east"
+const LEVER_HEARTH := &"east_road_hearth"
+const LEVER_GATE := &"yard_lever_gate"
+const LEVER_EDGE := Vector2i(2, 8)
 const MAP_ID := &"test_yard"
 const STORED_PATH := "res://game/world/terrain.glb"
 const CHEST_MODEL := "res://game/world/obstacles/chest.glb"
@@ -49,6 +54,8 @@ func _run() -> void:
 		await _staging()
 		await _unmount()
 		await _request_retry()
+		await _unmount()
+		await _remote_lever()
 		await _unmount()
 		_check_default_stock_replaced_by_records()
 		_clean()
@@ -150,6 +157,89 @@ func _round_trip() -> void:
 	_record(chest and chest.locked and not chest.is_open and chest.contents.used() == 0
 		and _game.items.bag.quantity_at(0) == 100 and not _game.items.container
 		and not _game.yard.targets_by_id.has(GONE), "No loot, old container window or removed door resurrects")
+
+
+func _remote_lever() -> void:
+	var layout := Map.MAPS.definition_for(MAP_ID).duplicate() as Layout
+	var link := preload("res://game/world/village/ash_lever.tres").duplicate() as Placement.Lever
+	link.id = &"remote_gate_release"
+	link.hearth_id = LEVER_HEARTH
+	link.gate_id = LEVER_GATE
+	var gate_placement := Placement.new()
+	gate_placement.id = LEVER_GATE
+	gate_placement.kind = Placement.Kind.EDGE_DOOR
+	gate_placement.tile = LEVER_EDGE
+	gate_placement.facing = Placement.Facing.NORTH
+	gate_placement.model_path = "res://game/world/village/bedroom_door.glb"
+	gate_placement.starts_locked = true
+	gate_placement.lever = link
+	var hearth_placement := Placement.new()
+	hearth_placement.id = LEVER_HEARTH
+	hearth_placement.kind = Placement.Kind.HEARTH
+	hearth_placement.tile = Vector2i(75, 7)
+	hearth_placement.size = Vector2i(2, 1)
+	hearth_placement.model_path = "res://game/world/village/hearth.glb"
+	hearth_placement.light_observations = preload("res://game/world/village/cottage_hearth.tres")
+	hearth_placement.lever = link
+	var placements := layout.placements.duplicate()
+	placements.append_array([gate_placement, hearth_placement])
+	layout.placements = placements
+	_mount("remote-lever", layout)
+	var gate := _game.yard.targets_by_id.get(LEVER_GATE) as Door
+	var views := _lever_views()
+	var beyond := LEVER_EDGE + Vector2i.UP
+	if not _record(gate != null and gate.locked and not gate.is_open and views.size() == 1
+			and _game.world.grid.path(LEVER_EDGE, beyond).size() > 2,
+			"Start with one live bolted leaf and no direct link across the yard edge"):
+		return
+	var old_gate: WeakRef = weakref(gate)
+	var old_view: WeakRef = weakref(views[0])
+	var old_region: WeakRef = weakref(_game.ground.regions[YARD])
+	views.clear()
+	var source := _game.world.surface.at(LEVER_EDGE)
+	if not _record(await _walk(Vector2i(30, 9)) and await _idle()
+			and await _walk(Vector2i(45, 9)) and await _idle()
+			and await _walk(Vector2i(75, 9)) and await _idle(), "Walk through the streamed seams to the distant hearth"):
+		return
+	var retired := not _game.ground.regions.has(YARD) and not _game.yard.targets_by_id.has(LEVER_GATE) \
+		and _game.world.grid.tile_state(LEVER_EDGE) == Graph.TileState.UNLOADED
+	_record(retired and not _game.actor.interact(gate, &"Examine", source),
+		"Retirement removes the yard floor, target and ability to use the old door")
+	gate = null
+	if not _record(retired and not old_gate.get_ref() and not old_view.get_ref() and not old_region.get_ref(),
+			"Actual yard retirement frees the old gate, view and regional scene"):
+		return
+	var hearth := _game.yard.targets_by_id.get(LEVER_HEARTH) as LightFixture
+	if not _record(hearth and YardFixture.resolve(_game, hearth, &"Extinguish")
+			and YardFixture.resolve(_game, hearth, &"Examine") and YardFixture.resolve(_game, hearth, LightFixture.PULL),
+			"The cold hearth can reveal and pull its lever with the linked gate unloaded"):
+		return
+	var saved := _game.manager.changes.snapshot()
+	var records: Dictionary = saved.get([MAP_ID, &""], {})
+	_record(hearth.operated and records.get(LEVER_HEARTH, {}).get("discovery_id") == link.id
+		and records.get(LEVER_GATE, {}).get("is_open") == true and not _game.yard.targets_by_id.has(LEVER_GATE),
+		"Operating at a distance records discovery and the opening without mounting a door")
+	if not _record(await _walk(Vector2i(64, 9)) and await _idle() and await _walk(Vector2i(30, 9)),
+			"Return to the yard through the same streaming seams"):
+		return
+	gate = _game.yard.targets_by_id.get(LEVER_GATE) as Door
+	views = _lever_views()
+	_record(gate and gate.is_open and not gate.locked and gate.progress == 1.0 and views.size() == 1
+		and views[0].target == gate and views[0].collision_layer == 0 and gate.actions().is_empty(),
+		"The returning region mounts one settled, actionless door with a non-picking leaf")
+	_record(_game.world.grid.path(LEVER_EDGE, beyond) == [LEVER_EDGE, beyond]
+		and _game.world.grid.path(beyond, LEVER_EDGE) == [beyond, LEVER_EDGE]
+		and await _walk(LEVER_EDGE) and await _walk(beyond) and await _walk(LEVER_EDGE)
+		and _game.manager.changes.snapshot() == saved,
+		"The reconstructed threshold crosses both ways without replaying or changing the saved operation")
+
+
+func _lever_views() -> Array[DoorView]:
+	var views: Array[DoorView] = []
+	for node in _game.yard.find_children("*", "StaticBody3D", true, false):
+		if node is DoorView and node.target.placement_id == LEVER_GATE:
+			views.append(node)
+	return views
 
 
 func _road_rock() -> MeshInstance3D:
@@ -422,7 +512,7 @@ func _clean() -> void:
 	var folder := DirAccess.open(_folder)
 	if not folder:
 		return
-	for case_name in ["journey", "dense", "retry"]:
+	for case_name in ["journey", "dense", "retry", "remote-lever"]:
 		var saves := DirAccess.open(_folder.path_join(case_name))
 		if saves and not folder.is_link(case_name):
 			for file in saves.get_files():

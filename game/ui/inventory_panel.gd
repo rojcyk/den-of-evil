@@ -9,10 +9,13 @@ const GAP := 5
 const FOOTER := 54
 
 @onready var _title: Label = $Header/Title
+@onready var _letter: Label = get_node_or_null("Letter")
 
 var storage: Inventory
 var external := false
 var slot_size := 64
+var letter_size := Vector2.ZERO
+var _grid_origin := Vector2(PADDING, HEADER)
 var arrivals: PackedInt32Array
 var arrival_strength := 0.0:
 	set(value):
@@ -25,7 +28,7 @@ var highlighted := -1:
 			queue_redraw()
 
 
-func bind(inventory: Inventory, title: String) -> void:
+func bind(inventory: Inventory, title: String, letter := "") -> void:
 	if storage:
 		storage.changed.disconnect(queue_redraw)
 	storage = inventory
@@ -33,6 +36,10 @@ func bind(inventory: Inventory, title: String) -> void:
 	if storage:
 		storage.changed.connect(queue_redraw)
 	_title.text = title
+	if _letter:
+		_letter.text = letter
+		_letter.visible = not letter.is_empty()
+		letter_size = _letter.get_combined_minimum_size() + Vector2(0, PADDING) if _letter.visible else Vector2.ZERO
 	queue_redraw()
 
 
@@ -42,8 +49,10 @@ func rows() -> int:
 
 func fit(side: int) -> void:
 	slot_size = side
-	size = Vector2(COLUMNS * (side + GAP) - GAP + PADDING * 2,
-		HEADER + rows() * (side + GAP) - GAP + PADDING + (FOOTER if external else 0))
+	var width := COLUMNS * (side + GAP) - GAP
+	size = Vector2(maxf(width, letter_size.x) + PADDING * 2,
+		HEADER + letter_size.y + rows() * (side + GAP) - GAP + PADDING + (FOOTER if external else 0))
+	_grid_origin = Vector2(floorf((size.x - width) / 2.0), HEADER + letter_size.y)
 	_title.theme_type_variation = &"WindowTitle" if side >= 54 else (
 		&"CompactWindowTitle" if size.x >= 220 else &"SmallWindowTitle")
 	queue_redraw()
@@ -51,7 +60,7 @@ func fit(side: int) -> void:
 
 func slot_rect(index: int) -> Rect2:
 	var cell := Vector2(index % COLUMNS, floori(float(index) / COLUMNS))
-	return Rect2(global_position + Vector2(PADDING, HEADER) + cell * (slot_size + GAP),
+	return Rect2(global_position + _grid_origin + cell * (slot_size + GAP),
 		Vector2.ONE * slot_size)
 
 

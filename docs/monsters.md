@@ -69,7 +69,7 @@ Mix independent labels on Magic and Rare monsters. A modifier supplies effects t
 
 ## Individual encounters
 
-Each dungeon floor has its own Unique. A Boss appears at an interval still to be decided. Both have a dedicated model, personal name and authored combat values. Assign the encounter's level directly and omit automatic rank multipliers. A boss can have a guaranteed [quest outcome](dungeon.md#quest-todo) alongside random loot.
+Each dungeon floor has its own Unique. A Boss appears at an interval still to be decided. Both have a dedicated model, personal name and authored combat values. Assign the encounter's level directly and omit automatic rank multipliers. A [boss fight](dungeon.md#boss-encounters) gates first passage and can have a guaranteed [quest outcome](dungeon.md#quest-todo) alongside random loot. A successful portal escape ends the attempt and restores the undefeated boss to full health.
 
 **Open production question.** A near-endless dungeon and a dedicated new character on every floor require a plan for what happens beyond the last authored encounter. Decide how much content a first release covers and whether encounters can return on later descents.
 

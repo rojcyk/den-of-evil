@@ -20,6 +20,12 @@ Keep [collision and footprints](grid-and-occupancy.md) independent of actions. A
 
 Give each reusable definition a stable ID. Characters, world objects and items have display names and short descriptions. Instances can share the same text. An individual placement or a change in state can supply a more specific description. [Examine](interactions.md#examine-and-discoveries) can also reveal something new.
 
+**In the current build**, the [shared definition](../game/entity_definition.gd) lists all five categories. Items report `ITEM`, chests report `WORLD_OBJECT` and examinable scenery reports `SCENERY`. Unnamed scenery can block its whole footprint without creating an interaction target.
+
+A **definition ID** identifies reusable content such as `iron_bound_chest`. A **placement ID** identifies one copy on a map, such as `stores_chest` in the [storage cellar](ashwick.md#storage-cellar). Chests can [share a definition](architecture.md#chest-definitions-and-placements) while keeping separate names, descriptions, locks and contents.
+
+**Examine** shows the description when the chest is closed and unlocked. A locked chest reports the required key or that it is locked. An open chest reports whether anything remains inside.
+
 Use the classifications relevant to each entity.
 
 - **[Creature family](monsters.md#families)** supports targeting and damage rules. Families include Human, Undead, Demon, Beast, Construct and Spirit.
@@ -30,6 +36,16 @@ Use the classifications relevant to each entity.
 The attacks and abilities assigned to an NPC determine whether it fights up close or at range. There is no separate combat role classification.
 
 There is **no gameplay material system**. Assign [defenses](combat.md#armor-and-resistances), immunities and passives directly. Calling a chest wooden gives it no automatic weakness to fire. Two identical-looking chests can have different defenses.
+
+## Make one scenery placement examinable
+
+Assign a [SceneryDefinition](../game/world/scenery_definition.gd) Resource to `scenery_definition` on a `MapPlacement.Kind.SCENERY` placement. Supply a stable `id`, a `name` and a short `description`. All three must be nonblank. Multiple placements can share the same Resource. A map rejects distinct scenery definitions with the same ID. Leave the field empty on copies that should have no action.
+
+By default, the player selects the footprint tiles. To make part of the model selectable above ground, set `pick_base` to a `CylinderShape3D` centred on the footprint and extending up from ground level. The [Trailside birch definition](../game/world/village/trailside_birch.tres) covers the lower trunk so players can still select the path and loot under the canopy. The movement blocker stays the same.
+
+See `_planting()` in the [Ashwick layout](../game/world/village/ashwick_layout.gd) for the [playable example](interactions.md#trailside-birch). The region releases the view and interaction target on unload. Returning creates a fresh target for the same placement. Examining the birch leaves no save record.
+
+For a one-time find, assign a [KeyDiscovery](../game/world/key_discovery.gd) to the placement’s `key_discovery`. Give it a stable `id`, a catalog `key_id` marked as a key, and both `found` and `no_room` messages. In `_church()`, the [torn binding](../game/world/village/torn_binding.tres) grants the key once. Later readings use the [prayer book’s description](../game/world/village/prayer_book.tres).
 
 ## NPCs and relationships
 
@@ -54,10 +70,12 @@ Characters and destructible objects have hit points (HP). An entity that never t
 
 Death or destruction can leave a body, debris or [surviving loot](interactions.md#breaking-doors-and-chests). Removing the entity is a separate step. Unloading its region does none of these things.
 
+[Player death underground](dungeon.md#death-and-the-grave) closes the active dungeon. The player returns to Ashwick with equipped gear intact. [Regenerating the dungeon](dungeon.md#resets-and-farming) leaves village NPCs and their relationships unchanged.
+
 ## What survives a return
 
 Follow the [world changes](architecture.md#world-changes) and [Save and Exit](world-plan.md#save-and-exit) rules. Keep shared definitions unchanged. Track lasting changes against the individual entity. For an authored placement use its map and placement ID, with the dungeon instance key where applicable. A moving NPC keeps its identity when it crosses a region boundary.
 
 Restore the player and affected entities together, including changed health, relationships, player equipment, lasting passives, discoveries, deaths and destruction. Restore the outcome of an action exactly once. Reloading must never grant a discovered key again, apply an equipment bonus twice or reroll what survived a broken chest.
 
-**Open decisions.** How a quest continues after an NPC dies, whether any quest items survive destruction automatically, and the rules for respawning and temporary passive timers remain open.
+**Open decisions.** How a quest continues after an NPC dies, whether any quest items survive destruction automatically, and the rules for village NPC respawning and temporary passive timers remain open.

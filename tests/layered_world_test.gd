@@ -310,6 +310,7 @@ func _check_viewport_and_restore() -> void:
 		"Save the stable raised surface ID on disk at the same tile as the road")
 	var blocked := data.duplicate(true)
 	blocked.version = 1
+	blocked.erase("stats")
 	blocked.erase("return_point")
 	blocked.location[3] = Vector2i(58, 7)
 	_record(blocked.version == 1 and not _game.manager.restore(blocked).is_empty()

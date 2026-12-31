@@ -15,17 +15,40 @@ Selecting a different destination or action on the way cancels the old action, e
 
 ## Examine and discoveries
 
-**Examine** is the single world action for inspection. The character approaches a valid position and faces the target. Recheck the action on arrival. The required distance can vary by target. Show a short description of what the character observes. Detailed item statistics belong in Inventory.
+Right-click a target or hold it for 450 ms and choose **Examine**. Hovering or opening the menu reveals no observation. On arrival, the game checks the target, approach and action again. You face the target and see one brief notice based on its state at that moment. Detailed item statistics stay in Inventory.
 
-The result can depend on the target's state, earlier discoveries, items the player carries or quest progress. Examination can grant an item, reveal a new action, advance a quest or change the world. The following examples illustrate the design.
+Choose another destination to cancel the examination. If no approach remains reachable, the target unloads or the action becomes unavailable, the old observation never appears.
 
-| Target | First examination | Later visits |
-| --- | --- | --- |
-| Birch tree chosen for examination | “A birch tree.” | The same description can serve many trees. |
-| Prayer book | A brass key falls from the pages. The player receives it. | The book describes the missing pages. It never gives a second key. |
-| Extinguished fireplace | The player notices a lever behind the ashes. | **Pull lever** appears in the context menu when its conditions are met. The player chooses when to pull it. |
+### Trailside birch
 
-Record a discovery and any reward together. Rebuilding the [entity](entities.md#what-survives-a-return) after travel or **Save and Exit** restores the revealed action or the result of using it. Merely opening the context menu reveals nothing hidden.
+Follow [Ashwick's south trail](ashwick.md#walk-the-village) past the shrine to the **Trailside birch** at (−1, 27). **Examine** is its default action, so you can also click or tap the lower trunk or its tile directly.
+
+You approach a reachable tile along a clear side, face the tree and see “Two low branches cut to stubs.” You can repeat this after leaving and returning. The [unmarked birch](entities.md#make-one-scenery-placement-examinable) at (−4, 25) blocks its tile and offers no action.
+
+### Western cottage fireplace
+
+Enter the [western cottage](ashwick.md#western-cottage-shortcut) at (−8, 1). A click or tap on the fireplace always chooses **Extinguish** or **Light**. Right-click or hold and choose **Examine** to approach (−13, 0) or (−12, 0) and face north. The result depends on the fire when you arrive.
+
+| Fireplace at arrival | Examine |
+| --- | --- |
+| Burning | “Red coals under the logs.” |
+| Cold, first discovery | “An iron lever lies under the ash.” |
+| Cold, discovered | “The lever is within reach.” |
+| Cold, already pulled | “The lever is stuck down.” |
+
+Only a completed cold examination reveals **Pull lever** in the fireplace menu. Relighting hides it until the fire goes out again. Cancel either approach by choosing another destination. If you see “Doorway occupied” when you pull, wait for the threshold to clear and try again.
+
+A successful pull opens the back door permanently. The door offers only **Examine** while bolted and no actions once open. You can walk through or pick up items on either side. [Travel and saves](architecture.md#world-changes) preserve discovery and opening separately. An older save with a cold fire still needs the first examination.
+
+### Prayer book and church chest
+
+In [Ashwick’s church](ashwick.md#church-key-and-letter), select the open pages or any of the three table tiles to **Examine** the prayer book. The book’s text changes as soon as the **Church key** enters Inventory. Cancel on the way or arrive with a full bag and you can retry. Moving, storing or dropping the key never resets the [discovery](architecture.md#world-changes), even after travel or restart.
+
+Carry the key to **Unlock** the chest, then **Open** it to read the letter. **Take All** leaves the letter in place. On the open chest, **Examine** reports “A letter lies inside.” or “A letter and other items lie inside.” It leaves the lid and access unchanged.
+
+### Planned discoveries
+
+Other discoveries could depend on carried items or quest progress. Keep each discovery and its outcome together across travel and **Save and Exit**.
 
 ## Examples of object behavior
 

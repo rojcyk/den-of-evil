@@ -16,7 +16,7 @@ Edit [default_theme.tres](../game/ui/theme/default_theme.tres) in Godot's Theme 
 
 | To change | Edit in the Theme |
 | --- | --- |
-| Window background, border and corners | The `panel` StyleBox shared by `WindowFrame` and `InventoryPanel`. Settings, the action menu, Inventory and Chest all use this frame without a drop shadow. |
+| Window background, border and corners | The `panel` StyleBox shared by `WindowFrame` and `InventoryPanel`. Settings, Character, the action menu, Inventory and Chest all use this frame without a drop shadow. |
 | Window headings | `WindowTitle` for the standard size and `AccentLabel` for the shared gold text. Narrow item panels use `CompactWindowTitle` and `SmallWindowTitle`. |
 | Buttons | `ToolbarButton` for the gear, backpack and secondary actions, `SettingsButton` for gear icon colors, `WindowClose` for window close buttons and `PrimaryButton` for Take All, Save and Exit and primary recovery actions. |
 | Settings switches | `SettingSwitch` for the CheckButton style, font size and checked and unchecked icons. The icons are embedded DPITexture resources so the project Theme loads before the first asset import. |
@@ -24,6 +24,7 @@ Edit [default_theme.tres](../game/ui/theme/default_theme.tres) in Godot's Theme 
 | Settings tabs and effects | `SettingsTabs` for tab styles, `SettingVolume` for sliders and `ShadowPicker` for the compact color picker. |
 | Graphics rows | `SettingSection` for headings, `GraphicSwitch` and `GraphicLabel` for main rows, `SettingDetail` for indented controls and `GraphicScroll` for space beside the scrollbar. |
 | Inventory slots, highlights and stack counts | The custom styles, colors and font sizes on `InventoryPanel`. |
+| Character statistics | `CompactWindowTitle` for current attributes, `StatDetail` for the breakdown and qualifying values, and `StatFlow` for spacing between values. |
 
 Set the Theme's default font to change the typeface across the UI. Keep placement and responsive layout in the scenes and scripts. Custom drawing reads its styles from the same Theme through the control's `get_theme_*` methods.
 
@@ -40,6 +41,16 @@ Layout changes must preserve gameplay state. Resizing during a walk should not r
 Give every persistent window a draggable title bar and a [remembered position](settings-and-debug.md#window-positions). Use the shared [window header](../game/ui/window_header.gd) for new windows. Context menus and tooltips stay anchored to the action or item that brought them up.
 
 Drag the title bar with the mouse or one finger. A window may cover the character. Escape, a second touch, loss of focus, hiding the window or resizing the viewport cancels the drag without saving a new position. Keep controls reachable on rotation and restore the preferred position when space permits.
+
+### Character window
+
+Click or tap the hooded traveller below **Maps** to [inspect your attributes](attributes.md#read-the-character-panel). Press **C** on desktop to toggle the window. Close it with the same button, **×** or Escape. Settings and Maps temporarily hide Character while they pause play.
+
+The [panel](../game/ui/character_panel.tscn) starts on the right. Drag its title bar to move it. Use the wheel or swipe vertically to scroll, leaving the title bar and **×** in reach. On narrow screens the contribution lines wrap and **Resistances** moves below **Vitals & Armor**. Scrolling over the panel leaves the camera and your route alone.
+
+Opening Character cancels any unfinished inventory drag and hides Inventory. If a chest or loot bag is open, it stays accessible while you remain in reach. Close Character, select the backpack or access the same container again to return to its contents. Opening a different container also dismisses Character.
+
+The window follows the [player session](architecture.md#character-statistics) through cellar trips and checkpoint restores. A map change cancels an unfinished window drag. Run `godot --headless --script res://tests/run.gd -- character_panel inventory_view ui_theme world_manager` for the [panel checks](../tests/character_panel_test.gd) and related suites.
 
 ## Layout checks
 

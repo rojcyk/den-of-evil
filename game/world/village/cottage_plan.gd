@@ -64,7 +64,7 @@ func _house(site: String, centre: Vector2i, front: Placement.Facing,
 				_wall(cover, corner, x, wing * 6, end, 1, true)
 		else:
 			_wall(cover, window if fire_at_front else wall, -3, z, side, 3, true)
-			_wall(cover, wall if fire_at_front else window, 0, z, side, 3, true)
+			_side_bay(cover, wall if fire_at_front else window, z, side)
 			_wall(cover, post, 3, z, side, 1, true)
 		_wall(cover, corner, -3, z, WEST, 1, true)
 		_wall(cover, corner, 3, z, EAST, 1, true)
@@ -84,6 +84,10 @@ func _house(site: String, centre: Vector2i, front: Placement.Facing,
 		var section := _orient(canopy.roof_sections[i], along, across)
 		section.position += centre - canopy.tile
 		canopy.roof_sections[i] = section
+
+
+func _side_bay(cover: StringName, panel: String, z: int, side: Placement.Facing) -> void:
+	_wall(cover, panel, 0, z, side, 3, true)
 
 
 func _orient(rect: Rect2i, along: Vector2i, across: Vector2i) -> Rect2i:

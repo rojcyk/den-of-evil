@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SceneryDefinition" format=3]
+
+[ext_resource type="Script" path="res://game/world/scenery_definition.gd" id="1_scenery"]
+
+[sub_resource type="CylinderShape3D" id="Pages"]
+radius = 0.4
+height = 0.86
+
+[resource]
+script = ExtResource("1_scenery")
+id = &"prayer_book"
+name = "Prayer book"
+description = "The burial prayers\nhave been torn out."
+pick_base = SubResource("Pages")

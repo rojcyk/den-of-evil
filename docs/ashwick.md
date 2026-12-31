@@ -14,13 +14,35 @@ Coordinates give X then Z. North is decreasing Z. Click or tap the ground to wal
 - **Smithy yard** — Walk southeast from the anvil toward the woods. At the eastern edge of the yard (14, 8), a tree stands cut down to half its height. The crossed blade marks face north toward the workshop. The smith used it to test new weapons.
 - **South** — Two side paths lead off the main trail to the L-shaped houses. Turn west to the east-facing timber door at (−8, 14). A plank partition separates the long table from a bedroom with two beds in the north wing. The eastern path leads to the stone house at (8, 11). Its east wing holds a single bed, a table and a chair behind a stone partition. The plain wooden bedroom doors open from either side. Both rooms share the roof cutaway, and the recessed yard stays outdoors.
 - **Southern entrance** — Follow the trail south between the two houses. At (−2, 19) a small shrine stands on the west verge. Approach from the woods to see a small carving of Mary beneath a simple plank roof. Stones brace the single post, which bears a wooden cross.
-- **Beyond the lanes** — Continue south past the shrine. The trail bends west past the birches and fades into the woodland track near (0, 37). The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 823 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. The ground rises and falls gently between the level house floors and through the surrounding woods.
+- **Beyond the lanes** — Continue south past the shrine. Click or tap the lower trunk of the [Trailside birch](interactions.md#trailside-birch) at (−1, 27). When you reach it, you see “Two low branches cut to stubs.” The trail bends west past the birches and fades into the woodland track near (0, 37). The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 823 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. The ground rises and falls gently between the level house floors and through the surrounding woods.
 
 At the church, listen for the latch and watch the lanterns dip as the door opens. Close it, then right-click or hold and choose **Lock**. Select the door again. The lock shakes and rattles while the door stays shut. Choose **Unlock** from the menu, then walk into the church to open the door automatically.
 
-Step inside any house to [sit at the table, lie down or tend the fire](interactions.md#chairs-beds-candles-and-fireplaces). In the western cottage, sit beside the quilted bed, then select the table to put out the candle. Watch the smoke rise from the wick. Select the table again to see the flame flare and settle. The fire across the room keeps burning.
+Step inside any house to [sit at the table, lie down or tend the fire](interactions.md#chairs-beds-candles-and-fireplaces). In the western cottage at (−8, 1), sit beside the quilted bed, then select the table to put out the candle. Watch the smoke rise from the wick. Select the table again to see the flame flare and settle. The fire across the room keeps burning.
 
 The [three village themes](audio.md#ashwick) play in changing order with quiet stretches between them. Adjust **Music** and **Effects** separately in Settings.
+
+## Western cottage shortcut
+
+1. Enter the western cottage at (−8, 1). On the north wall, select the **Back door** at (−11, −1) between the hearth and the [cellar hatch](#storage-cellar). It says “Bolted from within.” For now the route to the churchyard goes around through the front door.
+2. Click or tap the [fireplace](interactions.md#western-cottage-fireplace) to **Extinguish** it. Right-click or hold the cold hearth and choose **Examine**. When you reach the grate, you see “An iron lever lies under the ash.” The door stays shut.
+3. Open the hearth menu again and choose **Pull lever**. Listen for the bolt and watch the door swing open. Walk north from (−11, 0) through the doorway to (−11, −5), then on through the gap in the churchyard fence.
+
+The shortcut stays open in both directions, even if you relight the fire or restart from a save made after the pull. The hatch beside it still leads to the storage cellar. On a narrow screen, if the roof or toolbar hides the way back, [orbit the camera](controls-and-camera.md#camera-behavior) to look south from the churchyard or zoom out.
+
+## Church key and letter
+
+1. Follow the north lane from the well through the church door at (0, −7). Walk up the aisle to (0, −14). Look west for the open **Prayer book** at (−2, −15) and east for the **Church chest** at (2, −15).
+2. Click or tap the book to **Examine** it. You approach the table and see “You take the church key from the torn binding.” The backpack flashes once. Examine the book again for “The burial prayers have been torn out.”
+3. With the **Church key** in Inventory, select the chest to **Unlock** it from (2, −14). You keep the key. Select the chest again to **Open** it and read the sexton’s letter above the eight storage slots.
+
+> Father, the bell is gone.\
+> It tolled under my feet.\
+> — The sexton
+
+The letter stays in the chest. If you walk away with the lid up, right-click or hold the chest and choose **Search** to reread it. After [Save and Exit](settings-and-debug.md#save-and-exit), the lid starts closed. **Open** the unlocked chest again. The missing bell quest is still planned.
+
+**Full bag or interrupted walk.** Choose another destination before reaching the book to cancel. With a full bag you see “Bag full. Free a slot for the church key.” Open Inventory, select a stack and choose [Drop](items-and-loot.md#ground-items-and-pickups). Close Inventory and examine the book again. The [discovery](interactions.md#prayer-book-and-church-chest) remains available until the key fits.
 
 ## Storage cellar
 
@@ -141,6 +163,8 @@ The [shrine](../art/blender/world/village/marian_shrine.blend) and [proving tree
 Set `align_to_ground` on a scenery placement to tilt the model to the slope at its centre. The [cart](../art/blender/world/village/abandoned_cart.blend) faces west and blocks the same 3 × 2 tiles whether tilted in the village or level on the Asset Map, just west of the fence sample.
 
 Use [placement kinds](../game/world/map_placement.gd) `CHAIR` (1 × 1), `BED` (1 × 2), `CANDLE_TABLE` (1, 2 or 3 tiles wide by 1 deep), `ALTAR` (3 × 1) and `HEARTH` (2 × 1) for working furnishings. These sizes face south. Swap the dimensions for east or west. Leave a reachable tile beside each chair, bed, table and altar and in front of each hearth. Keep light IDs such as `high_altar`, `cottage_table` and `cottage_hearth` stable so saved states survive layout edits.
+
+To offer **Examine** on one fixture, assign a [LightObservations](../game/world/light_observations.gd) Resource to its `light_observations` field. Supply both `lit` and `extinguished` text. In [Ashwick’s layout](../game/world/village/ashwick_layout.gd), `_furnish()` assigns [these observations](../game/world/village/cottage_hearth.tres) only to `cottage_hearth`. The [birch uses a scenery definition](entities.md#make-one-scenery-placement-examinable) instead.
 
 Ashwick references [Godot assets](../game/world/village/) exported from the [Blender sources](../art/blender/world/village/). Follow the [export and import workflow](graphics.md#blender-to-godot). A wall panel faces local +Z in Godot. Its edge lies half a tile outward from the row of interior tile centres. Use a matching `roof_id` for walls that cut away.
 

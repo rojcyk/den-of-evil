@@ -64,7 +64,15 @@ The project has no export preset yet. For selective exports, include every defin
 
 The main game builds the region index and groups placements and model paths by owner before [loading nearby content](#world-streaming). Each instance has independent doors, chests and inventories. Treat the shared definition as read-only. Standalone maps such as the [yard fixture scene](../tests/fixtures/test_yard.tscn) load all regions up front. Views appear in `_ready()`. A manager can use an existing `MapInstance` child named `Map` as its starting layout. A resumed checkpoint takes precedence.
 
-Pair `definition.map_id` with a local placement ID to identify authored content across edits. Use `placements[id]` for its definition, `entrances[id]` for an arrival tile, `targets_by_id[id]` for a live interactive placement and `ids_by_target[target]` for the reverse lookup. [Removing a target](#removing-objects) clears both live lookups and leaves the authored placement intact.
+Pair `definition.map_id` with a local placement ID to identify authored content across edits. Use `placements[id]` for its authored placement, `entrances[id]` for an arrival tile, `targets_by_id[id]` for a live interactive placement and `ids_by_target[target]` for the reverse lookup. [Removing a target](#removing-objects) clears both live lookups and leaves the authored placement intact.
+
+### Chest definitions and placements
+
+For a `MapPlacement.Kind.CHEST`, leave `chest_definition` empty to use the [standard chest](../game/world/iron_bound_chest.tres). To add a type, create a [ChestDefinition](../game/world/chest_definition.gd) Resource with a stable, nonblank `id` and optional `name` and `description`. Assign the same Resource to each copy. A map rejects distinct chest resources with the same ID. Treat shared resources as read-only during play.
+
+For example, give two chests the same definition named **Coffer**. On `vestry_box`, set `name_override` to **Bell Keeper's Chest** and `description_override` to “Initials mark the lid.” Leave both blank on `spare_box`. Each field uses the first nonblank value from the placement, the definition and finally the standard chest. Set [locks and starting stock](#keys-and-locks) separately on each placement.
+
+[World changes](#world-changes) still save locks and slots by map, dungeon instance where applicable and placement ID. The saved kind for chests remains **5**. Reloading reads the display text from authored data. Run `godot --headless --script res://tests/run.gd -- entity_identity` for [independence, validation and checkpoint compatibility](../tests/entity_identity_test.gd).
 
 ### Surface regions
 
@@ -105,6 +113,28 @@ On success the manager shuts down the old simulation, removes its map subtree an
 
 After attaching the new controller, the manager emits `map_changed`. [The game](../game/main.gd) keeps the HUD and camera, cancels held input and drags, clears the menu, notice and old route, reapplies preferences and resets player interpolation at the entrance. The new logical location is available immediately. Wait for physics to sync before picking the new terrain with a ray.
 
+### Character statistics
+
+Read `manager.session.stats` for the player's [CharacterStats](../game/characters/character_stats.gd). Each newly attached controller shares that instance through `actor.stats` and releases it on removal. Travel retains the instance. A successful checkpoint restore installs a validated replacement before `map_changed`. Rebind listeners there. Totals are [calculated on demand](attributes.md#statistics-in-the-current-build).
+
+Use `CharacterStats.create()` for an independent copy of the [traveller](../game/characters/traveller.tres). For NPCs, give a [CharacterDefinition](../game/characters/character_definition.gd) Resource a stable nonblank `id`, name, description and starting values. Leave `player` off. Call `CharacterStats.create(definition)` for each NPC and assign the result to that actor's `stats`. Creation returns `null` for invalid input. Treat the definition as read-only. NPCs need no inventory and reject equipment modifiers.
+
+To try a modifier on an isolated player, use a stable `StringName` source ID within each group. Equipment uses the individual item's instance ID.
+
+```gdscript
+func check_breastplate() -> void:
+    var stats := CharacterStats.create()
+    stats.set_base(&"strength", 40)
+    stats.set_modifier(CharacterStats.EQUIPMENT, &"ring_1", {&"strength": 10})
+    stats.set_modifier(CharacterStats.TEMPORARY, &"potion", {&"strength": 5})
+    print(stats.effective(&"strength"), " / ", stats.qualifying(&"strength")) # 55 / 50
+    print(stats.meets_requirements({&"strength": 50}, &"plate_1")) # true
+    stats.remove_modifier(CharacterStats.EQUIPMENT, &"ring_1")
+    print(stats.meets_requirements({&"strength": 50}, &"plate_1")) # false
+```
+
+`set_modifier()` replaces all values for that group and source. Use `CharacterStats.PERMANENT` for lasting changes such as training. Read a group's sum with `contribution(kind, stat)`. A change emits `changed` once. Repeating an identical assignment or submitting invalid data leaves listeners quiet. Run `godot --headless --script res://tests/run.gd -- character_stats world_manager world_snapshot save_exit` for [source and NPC checks](../tests/character_stats_test.gd), travel and recovery.
+
 ### Dungeon travel
 
 [Passage](../game/world/passage.gd) supplies the [stair action](interactions.md#vault-stairs) and its single approach tile. **Enter** uses the link key as the dungeon instance ID and the dungeon spawn as the destination. **Exit** uses the same link's surface map and named return entrance.
@@ -121,9 +151,19 @@ Run `godot --headless --script res://tests/run.gd -- dungeon_preparation dungeon
 
 Each world manager owns a [WorldChanges](../game/world/world_changes.gd) store in memory. It keeps one record per changed placement under `[map_id, instance_id]`. Surface changes use an empty instance ID across visits. A dungeon uses its permanent link key. The cellar chest uses `stores_chest` under `[&"ashwick_cellar", &"cellar_steps"]`. In the historical fixtures, `vault_chest` under `[&"watch_vault", &"west_vault"]` and the same placement under `[&"watch_vault", &"east_vault"]` keep independent slots and locks. Records contain values only, so unloading can release the scene, targets, inventories and assets.
 
+**Planned church dungeon.** The church entrance stays fixed across [generated instances](dungeon.md#one-active-dungeon). Give each new instance its own identity and scope floor layouts, placements, encounters and drops to that instance and floor. Keep [shortcut connections and waypoints](dungeon.md#permanent-shortcuts-and-waypoints), quest progress and the stash with the character's persistent world. Closing an instance retires its local records. Unloading a floor only releases its scenes and resources. See the [expedition checks](world-plan.md#planned-expedition-checks).
+
 The map listens for `state_changed` on authored objects and records [removals](#removing-objects) separately. A chest records its lock and exact inventory slots. Both ends of a transfer emit `committed` before either emits `changed`, so even a deposit followed by immediate travel retains the items. A door records its lock and whether it is open. Retired objects stop writing to the store before teardown.
 
-An extinguished [light fixture](../game/world/light_fixture.gd) stores `lit = false` under its placement ID, such as `cottage_table` or `cottage_hearth`. All six church candles share one `high_altar` record. Relighting a fixture removes its record. [Resting](../game/world/furniture.gd) lasts only while the actor occupies the chair or bed. The actor reserves the adjacent approach tile for standing up and resuming a checkpoint. Only the figure and camera move onto the furniture. See the [interaction and restart checks](../tests/furniture_hearth_test.gd).
+The [prayer book](ashwick.md#church-key-and-letter) records `discovery_id = &"torn_binding"` under `prayer_book` in `[&"ashwick", &""]`. After placing the key, `Inventory.add` calls the book’s callback before either inventory signal. The callback marks the find and emits `state_changed`. A failed add does neither. Restore checks the discovery ID against the [authored placement](entities.md#make-one-scenery-placement-examinable). The key can move independently. The `church_chest` placement supplies its fixed `letter` each time the panel opens, leaving all eight saved slots available.
+
+An extinguished [light fixture](../game/world/light_fixture.gd) stores `lit = false` under its placement ID, such as `cottage_table` or `cottage_hearth`. All six church candles share one `high_altar` record. Relighting removes the record unless the fixture holds a discovery.
+
+The [western cottage shortcut](ashwick.md#western-cottage-shortcut) uses the same [HearthLever](../game/world/village/ash_lever.tres) Resource in the `lever` field of both placements. Link an examinable hearth and an initially locked edge door by their stable IDs. Leave `required_key` empty. The first cold **Examine** adds `discovery_id = &"ash_lever"` to `cottage_hearth`. Relighting keeps that ID alongside `lit = true`. Earlier version 15 saves with only `lit = false` restore a cold, undiscovered hearth.
+
+**Pull lever** records `cottage_north_gate` as open and unlocked before notifying the route and menu listeners. That door record marks the lever as spent, even when the gate is unloaded. Restore validates the pair and rejects an open gate without its matching discovery. Loading the gate restores its final pose and two-way crossing without replaying the pull. See the [lever and restart checks](../tests/hearth_lever_test.gd).
+
+[Resting](../game/world/furniture.gd) lasts only while the actor occupies the chair or bed. The actor reserves the adjacent approach tile for standing up and resuming a checkpoint. Only the figure and camera move onto the furniture. See the [interaction and restart checks](../tests/furniture_hearth_test.gd).
 
 Taking an authored [ground item](#ground-items) records its removal by placement ID, such as `house_rope`. Dropping it again creates a separate entry under the current map and instance. Each entry stores a stable surface ID, tile and exact slots. Emptying a pile or bag deletes that entry. Region retirement releases the live target and picking view while retaining the entry for the next visit.
 
@@ -149,13 +189,17 @@ assert(arrivals.has(same_road.at(Vector2i(1, -4)).key()))
 
 ### Player and world snapshots
 
-The [version 14 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, exact `bag` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds an item ID and quantity. A restore keeps the same session and bag, replaces their gameplay state and leaves [preferences](settings-and-debug.md) alone. Loading twice restores the same quantities. Pending commands, container access and animation progress expire.
+The [version 17 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, player `stats`, exact `bag` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds a [stack or individual item](#individual-items). A restore keeps the same session and bag, replaces their gameplay state and leaves [preferences](settings-and-debug.md) alone. Loading twice restores the same quantities, IDs and resolved values. Pending commands, container access and animation progress expire.
+
+The `stats` record contains the five `base` attributes and three source dictionaries named `permanent`, `equipment` and `temporary`. Each maps a nonblank `StringName` ID to one or more known statistic IDs and signed integer amounts. Each group allows up to 4,096 sources. Base attributes and coefficients range from 0 to 1,000,000. Individual modifiers and authored resistances allow either sign up to the same magnitude. These limits prevent integer overflow. Invalid records fail before activation. Calculated totals and formulas stay out of the save, so restoring twice counts each source once.
+
+Each version 16 or 17 decode creates one temporary `Inventory.Ownership` set. The player bag, all recorded chests, loose drops and loot bags claim their individual IDs in that set, including records on unloaded maps and in other dungeon instances. A repeated ID rejects the checkpoint before any live state changes, even when the two records have different properties. Verification before publication uses the same decoder. The set expires after the check.
 
 On the surface, `return_point` is `[]`. Inside a dungeon it must match the instance's `[surface_map, return_id]`, for example `[&"ashwick", &"cellar_return"]`. Publication and restore check the [authored pair](world.md#link-a-dungeon) against the surface definition without loading its scenes. The game checks the actual surface terrain and models when preparing an exit.
 
 During [stair travel](#dungeon-travel), a snapshot captures the departure map even if the destination is ready and the player is waiting at the stairs. During activation the manager rejects nested replacements and snapshots. Read the new controller in `map_changed` and capture the arrival after the tick. Restarting discards any pending trip.
 
-Within each map's `changes`, placement IDs identify authored doors, chests, extinguished lights and removed collectibles. Array keys `[surface_id, tile]` identify loose drops and bags. Their values are slot arrays of length one or eight. Restore checks item IDs, positive quantities, nonempty contents and valid ground positions against map data before loading views. Older snapshots without these entries start with the authored collectibles, lit candles and lit fireplaces. There is one game per save directory, with no automatic dungeon reset, periodic autosave or player-selectable slots.
+Within each map's `changes`, placement IDs identify authored doors, chests, extinguished lights, discoveries and removed collectibles. Array keys `[surface_id, tile]` identify loose drops and bags. Their values are slot arrays of length one or eight. Restore checks item IDs, positive quantities, nonempty contents and valid ground positions against map data before loading views. Older snapshots without these entries start with the authored collectibles, lit candles and lit fireplaces. There is one game per save directory, with no automatic dungeon reset, periodic autosave or player-selectable slots.
 
 Call the [world manager](../game/world/world_manager.gd) between simulation ticks, outside map changes. During a step the snapshot uses the last committed tile center. The write and restore methods return an empty string on success or an error message on failure.
 
@@ -170,15 +214,19 @@ The file reader checks the header, payload size (up to 64 MiB) and SHA-256 diges
 
 #### Upgrading older saves
 
-The reader validates versions 1–13 on a copy. Version 1 gains an empty return point. Players with version 1–3 saves in the yard, Toll Fork or watch vaults resume at Ashwick’s square with every bag slot intact. Retired map records, including loose drops and items stored in chests, stay in the original file. The current game cannot retrieve those items.
+The reader validates versions 1–16 on a copy and supplies the traveller's starting attributes (10 each) with no modifiers. Versions 1–15 accept compact stacks only. Version 16 also preserves individual IDs, rolls and identification. Exact slot positions and quantities survive, including gaps and stacks above a reduced limit.
+
+Version 1 gains an empty return point. Players with version 1–3 saves in the yard, Toll Fork or watch vaults resume at Ashwick’s square with every bag slot intact. Retired map records, including loose drops and items stored in chests, stay in the original file. The current game cannot retrieve those items.
 
 [WorldChanges](../game/world/world_changes.gd) keeps Ashwick’s surviving placement records. For version 4, it also validates and retires the gallery’s old `house_door` and `door` records while keeping the surviving doors and chest. The new timber and stone doors use their authored defaults.
 
 The reader checks saved positions against the prior layout’s bounds. On a changed layout, a newly blocked player position sends the player to that map’s entrance. This is the square for Ashwick and the starting aisle for the Asset Map. A displaced stack or bag moves intact to the nearest free ground tile after other stacks have reserved their positions.
 
+For versions 5 through 14, the church reading table extends one tile beyond the former west pew at (−1, −15). This is the only relocation allowed for version 14. The book starts undiscovered and the church chest starts locked. Run `godot --headless --script res://tests/run.gd -- church_discovery` for [migration, key transfers and repeat restores](../tests/church_discovery_test.gd).
+
 Version 13 stored the Houses street and Forest displays beside other parts of those maps. The reader moves the player and loose items with the street (44 tiles north) and the Forest rows (28 tiles east and 68 north). Door and light IDs stay the same. If new woodland or the smithy row covers a position, or a trail no longer reaches it, the player returns to the preview entrance and displaced drops move to free ground.
 
-For versions 5 through 12, the extended [Asset Map](ashwick.md#asset-map) enemy row can displace a player or drop at X = −18, −14 or 18 on Z = −11. These are the only three exceptions for version 12.
+For versions 5 through 12, the extended [Asset Map](ashwick.md#asset-map) enemy row can displace a player or drop at X = −18, −14 or 18 on Z = −11. These are the only three Asset Map exceptions for version 12.
 
 Versions 5 through 11 also allow relocation under the previously moved allies at Z = −7, enemies at Z = −11, bushes at Z = −19 and trees at Z = −24. Together these changes cover 24 positions for versions 10 and 11. Grass and roofs leave the ground open.
 
@@ -186,9 +234,9 @@ For versions 5 through 9, the shrine can also displace a player or drop at (−2
 
 For versions 5 through 8, the abandoned cart can also displace a player or drop in Ashwick (X 4–6, Z 3–4) or on the Asset Map (X −17 to −15, Z 19–20).
 
-Versions 5 through 7 also allow formerly open tiles now covered by the smithy, furniture in the southern houses, the open grave or the corresponding Asset Map exhibits. Version 5 includes the church wall at (11, 34) through (13, 34). `WorldChanges.can_relocate` lists the affected tiles, including those on inactive maps. All other blocked tiles fail validation. Version 14 has no relocation allowance.
+Versions 5 through 7 also allow formerly open tiles now covered by the smithy, furniture in the southern houses, the open grave or the corresponding Asset Map exhibits. Version 5 includes the church wall at (11, 34) through (13, 34). `WorldChanges.can_relocate` lists the affected tiles, including those on inactive maps. All other blocked tiles fail validation. Versions 15 through 17 have no relocation allowance.
 
-Loading leaves the source file untouched. Before the next save in that folder, the [checkpoint store](#checkpoint-storage-and-recovery) protects the original with a `.keep` marker if it moved the player or a drop, or skipped retired map or door records. The new checkpoint uses version 14. The empty marker protects the source from cleanup. Keep it beside the original checkpoint.
+Loading leaves the source file untouched. Before the next save in that folder, the [checkpoint store](#checkpoint-storage-and-recovery) protects the original with a `.keep` marker if it moved the player or a drop, or skipped retired map or door records. The new checkpoint uses version 17. The empty marker protects the source from cleanup. Keep it beside the original checkpoint.
 
 **Yard fixture compatibility.** A test process that installs the historical catalog keeps its original locations and records. Versions 1 and 2 predate the yard keys, so that catalog upgrades locks before validating ground positions.
 
@@ -364,13 +412,55 @@ In the Windows 160 Hz VSync trial at 1280 × 720, loading took 89 frames and rel
 
 ## Item storage
 
-To add an item, create an [item definition](../game/items/item_definition.gd) resource like [coins.tres](../game/items/coins.tres) and register it in the [catalog](../game/items/catalog.gd) under its unique, stable ID. The resource holds the name, description, icon texture, stack limit and `ground_model` path. Keeping a path lets the region release the scene while the player carries the item. A limit of one gives each item its own slot.
+To add an item, create an [item definition](../game/items/item_definition.gd) resource like [coins.tres](../game/items/coins.tres), preload it in the [catalog](../game/items/catalog.gd) and add it once to `DEFINITIONS`. The catalog checks for blank and duplicate IDs before building its read-only lookup. An invalid catalog stops startup before checkpoint scanning and offers **Retry**. Existing saves stay untouched.
 
-The player bag and external containers share definitions. Each [Inventory](../game/items/inventory.gd) owns its capacity and stores item IDs and quantities per stack. Transfers report the quantity moved and notify observers after both sides agree.
+Keep the item ID stable across releases. The resource holds the name, description, icon texture, stack limit and `ground_model` path. Keeping a path lets the region release the scene while the player carries the item. A limit of one gives each item its own slot.
 
-**Take All** processes every stack in the active container and moves as much as fits in the bag before notifying listeners. Each affected inventory emits `changed` once before the command returns. If nothing moves, neither inventory emits a signal.
+The player bag and external containers share definitions. Each [Inventory](../game/items/inventory.gd) owns its capacity and slot contents. Transfers report the quantity moved and notify observers after both sides agree.
+
+**Take All** processes every occupied slot in the active container and moves as much as fits in the bag before notifying listeners. Each affected inventory emits `changed` once before the command returns. If nothing moves, neither inventory emits a signal.
 
 Lowering a stack limit preserves existing quantities. A stack at or above the new limit can still supply items but accepts no more. Automatic placement skips it and uses other available slots. Only chests without a saved record need to fit their starting stock. Saved slots, including an empty chest, and permanent removals take precedence.
+
+### Individual items
+
+`Inventory.snapshot()` preserves every slot. An empty slot is `null`. An ordinary stack uses `[item_id, quantity]` with a positive integer count, including legacy stacks above the current limit. Keys always have quantity one. A definition marked `individual` requires `[item_id, 1, details]`. Both forms use the definition’s `StringName` ID. The details dictionary contains only these fields.
+
+| Field | Accepted value |
+| --- | --- |
+| `instance_id` | A nonblank `StringName` reserved once by the source for this copy |
+| `level` | A positive integer |
+| `properties` | A dictionary mapping nonblank `StringName` IDs from the definition’s `property_ids` to resolved integers |
+| `identified` | A boolean recording whether the player knows the rolls |
+| `unique_id` | Optional nonblank `StringName` from the definition’s `unique_ids` |
+
+The [two fixed copies](../game/items/sword_samples.gd) share the catalog’s [iron sword definition](../game/items/iron_sword.tres). To inspect both in an isolated inventory, supply the resolved data once for each ID.
+
+```gdscript
+const Inventory := preload("res://game/items/inventory.gd")
+const Samples := preload("res://game/items/sword_samples.gd")
+
+func inspect_swords() -> void:
+    var bag := Inventory.new(3)
+    bag.add_instance(Samples.IRON_SWORD.id, Samples.KNOWN)
+    bag.add_instance(Samples.IRON_SWORD.id, Samples.UNIDENTIFIED)
+    bag.transfer_to(0, bag, 2)
+    print(bag.instance_at(2), bag.instance_at(1))
+```
+
+The owning inventory keeps the ID with the copy across moves and restores. `item_at()`, `quantity_at()` and `definition_at()` work for both forms. `instance_at()` returns detached simulation details, including hidden rolls, or `{}` for a stack, empty slot or invalid index. Editing input values, inspection results or snapshots leaves live items unchanged.
+
+`restore()` checks the whole array before replacing any slot. Wrong capacity, unknown or blank individual base IDs, malformed fields, invalid counts and repeated instance IDs fail without notifications. A destination refuses a second copy of an ID it holds, even if the rolls differ. Drags target one empty slot. Automatic transfers and **Take All** find the first empty slot for each individual. If none fits, the source retains that copy. [Checkpoint validation](#player-and-world-snapshots) checks ownership across inventories.
+
+Use `ItemDefinition.inventory_text()` for both panels and `display_name()` for ground titles. These methods apply [identification rules](item-generation.md#names-and-identification) before displaying a name or properties. The quantity-only `add()`, a placement’s `starting_items` and an authored ground `item_id` cannot supply an individual’s identity and refuse those definitions.
+
+The [sword preview](../game/items/sword_preview.tscn) inherits the main scene and uses `user://sword_preview.cfg` and `user://sword_preview.cfg.saves` by default. Only its [fresh start](../game/items/sword_preview.gd) creates the loot bag. Map changes, resume and recovery from an existing checkpoint use the saved owners. Normal startup creates neither sample. See [Try the two swords](items-and-loot.md#try-the-two-swords).
+
+Run the [slot and codec checks](../tests/item_instances_test.gd) and [transfer, presentation and restart checks](../tests/sword_persistence_test.gd) alongside the related suites.
+
+```sh
+godot --headless --script res://tests/run.gd -- item_instances sword_persistence inventory inventory_view keys chest ground_items ground_item_labels ground_item_view world_changes world_snapshot save_exit
+```
 
 ### Keys and locks
 
@@ -384,17 +474,21 @@ Run `godot --headless --script res://tests/run.gd -- keys` for [access checks, t
 
 ### Ground items
 
-For an authored single pickup, use `MapPlacement.Kind.GROUND_ITEM` with a catalog `item_id`, a tile and an optional within-tile `offset`. This kind retains the original rope's saved value **8**. The yard's `house_rope` and `courtyard_chest_key` use the same placement rules.
+For an authored stack pickup, use `MapPlacement.Kind.GROUND_ITEM` with a catalog `item_id`, a tile and an optional within-tile `offset`. This kind retains the original rope's saved value **8**. The yard's `house_rope` and `courtyard_chest_key` use the same placement rules.
 
 [GroundItem](../game/world/ground_item.gd) extends [ItemContainer](#external-containers). A single slot offers **Take** and **Examine**. A bag offers **Open** and **Examine** and retains eight slots even when only one stack remains. Each action requires the item's tile and layer at rest. The controller resolves **Take** against the actor's current inventory. A partial transfer updates the pile in place.
 
-Call `items.drop(index)` on the player's [ItemSession](../game/items/item_session.gd) for a whole stack. `Inventory.drop_stack` detaches the stack before publishing the ground item, restores it on failure and returns whether placement succeeded. The actor supplies the last committed location. To create a bag, pass the active world's location and up to eight inventory slots to [WorldSimulation](../game/world/world_simulation.gd).
+Call `items.drop(index)` on the player's [ItemSession](../game/items/item_session.gd) for a whole stack or individual item. `Inventory.drop_stack` detaches the source before publishing the ground item and restores the original slot on failure. The actor supplies the last committed location. The placement callback receives the complete slot. Legacy two-argument callbacks accept compact stacks only.
+
+To create a bag, pass the active world's location and up to eight inventory slots to [WorldSimulation](../game/world/world_simulation.gd).
 
 ```gdscript
 var loot := world.spawn_loot(actor.location, [[&"coins", 7], [&"rope", 1]])
 ```
 
-The call returns the registered bag or `null` on failure. The caller retains responsibility for the source items. Both paths try the origin first, then search open links in order of walking distance, counting diagonal lengths. The search stays on one loaded floor, skips stone thresholds and ignores actor occupancy. The map listens for `ground_spawned` to record the entry and add its view. Reloading a region rebuilds views from retained data without spawning a second copy.
+The call returns the registered bag or `null` on failure. The caller retains responsibility for the source items. Both paths try the origin first, then search open links in order of walking distance, counting diagonal lengths. The search stays on one loaded floor, skips stone thresholds and ignores actor occupancy.
+
+The map records a new, nonempty `ground_spawned` target once. It ignores repeated notifications and targets that have left the simulation. Reloading a region rebuilds views from retained slots. The definition supplies the model path and `ground_transform`. For long items, `ground_span` gives the two endpoints along the model’s local Y axis so the blade can follow uneven terrain. The saved slot holds no model or scene reference.
 
 Run `godot --headless --script res://tests/run.gd -- ground_items ground_item_view` for [placement, transfers and persistence](../tests/ground_items_test.gd) and [picking and input](../tests/ground_item_view_test.gd).
 
@@ -417,7 +511,7 @@ Use the smallest interface that preserves ownership. For example, a loot table c
 ### Internal UI plugins
 
 1. Create a scene with a `VBoxContainer` root whose script extends [UIPlugin](../game/ui/ui_plugin.gd). Give it a unique, readable name and add its `PackedScene` to `HUD.plugins` in [hud.tscn](../game/ui/hud.tscn). The [HUD](../game/ui/hud.gd) mounts scenes in array order and skips empty entries.
-2. Choose one `placement`. `Placement.SETTINGS` creates a scrollable tab named after the root, following **General** in the native `TabContainer`. The HUD owns the fixed title bar and Save and Exit button. `Placement.SIDEBAR` puts the plugin's own button and action in the scrolling left strip between Maps and Settings. The strip blocks world clicks, taps and wheel input even in gaps and hides while a modal is open.
+2. Choose one `placement`. `Placement.SETTINGS` creates a scrollable tab named after the root, following **General** in the native `TabContainer`. The HUD owns the fixed title bar and Save and Exit button. `Placement.SIDEBAR` puts the plugin's own button and action in the scrolling left strip between Character and Settings. The strip blocks world clicks, taps and wheel input even in gaps and hides while a modal is open.
 3. Use `configure(preferences)` after mounting to bind native controls with the [project Theme](platforms-and-ui.md#shared-ui-theme). [Preferences](../game/ui/preferences.gd) shares the HUD's settings file. Use `bind_switch()` for display switches and `bind_slider()` with [SettingsSlider](../game/ui/settings_slider.gd) for numeric values. The label defaults to `%`. Pass `" px"` for pixel widths. A touch swipe can cancel a preview before the value is saved.
 4. For map visuals, implement `map_displayed(ground, outdoors)`. The first regions are already in the scene tree. Configure their models once and listen to `ground.model_attached` for later arrivals. Parent map effects to the current ground and release references when the map changes. Follow [world streaming](#world-streaming) for region ownership.
 

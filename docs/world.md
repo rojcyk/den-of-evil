@@ -160,7 +160,7 @@ Each raised rectangle joins the base directly. It cannot span regions, contain h
 
 Each dungeon instance has its own live actors, objects and navigation. The same tile coordinates can refer to different places in two instances. Map authors define the entrances, access conditions and return points. On exit, the world system prepares the destination region and returns the player to the corresponding surface location.
 
-Unloading an area does not decide when its contents reset. For example, walking far enough away to unload a looted chest must not refill it. Dungeon reset rules are a separate gameplay decision.
+Unloading an area preserves its contents. For example, walking far enough away to unload a looted chest must not refill it. The [church dungeon](dungeon.md#one-active-dungeon) keeps the same generated floors across trips to Ashwick. [Death](dungeon.md#death-and-the-grave) closes the active instance. A new one must honor permanent shortcuts, waypoints and quest progress.
 
 **[Save and Exit](world-plan.md#save-and-exit)** preserves the player and the world together, including changes in regions already unloaded. Continuing a game should restore the correct map, instance, walkable surface and location, including the way back out of a dungeon.
 
@@ -176,7 +176,7 @@ The [grid](grid-and-occupancy.md) distinguishes walkable surfaces. [Navigation](
 
 ### Authoring and future generation
 
-Ashwick and its storage cellar are handcrafted. How to build and vary the [V1 dungeon floors](dungeon.md#design-todo) remains open. If procedural generation is used, its output should describe the same tiles, footprints, connections and gates that authored maps use. Combat, navigation and interactions should work unchanged with either source.
+Ashwick and its storage cellar are handcrafted. The planned [church dungeon](dungeon.md#generating-a-floor) assembles handcrafted rooms, corridors, encounters and landmarks procedurally. Generated maps use the same tiles, footprints, connections and gates that authored maps use. Combat, navigation and interactions should work unchanged with either source.
 
 For a route review, cross a region boundary, turn back and cross again. Follow a trip into a gated dungeon and back. Check the approach before access is granted, the transition after it is granted and the return to the correct surface even if the entrance region unloaded. Include a destination visible from another floor.
 

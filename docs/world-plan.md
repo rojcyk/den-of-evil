@@ -41,4 +41,15 @@ Use the authored map as the starting point and apply saved changes before object
 | 16.9 | [x] Connect walkable surfaces through authored stairs, ramps and other legal routes. | Save on a bridge and beneath it at the same coordinates. Restore each on the correct surface with correct picking and routing. |
 | 16.10 | [x] Add independent dungeon instances and entry and return transitions. | Save inside a changed dungeon, restart there and exit to the correct surface location after its region unloaded. A second instance retains its own contents. |
 
-Autosave timing, the number of save slots and dungeon reset rules remain separate decisions.
+## Planned expedition checks
+
+These extend the completed foundation. The [church dungeon](dungeon.md) and its [autosaves](dungeon.md#saving-a-descent) are planned. Each character has one active save timeline with recovery backups. The periodic save interval remains open.
+
+| Scenario | Expected result |
+| --- | --- |
+| Empty a chest and kill a monster on floor 4. Descend to floor 5, return upstairs, visit Ashwick and restart. | On each visit to floor 4 the layout is unchanged, the chest is empty and the monster remains dead. |
+| Discover a shortcut, unlock a waypoint and then generate a different layout. | Both routes still work in the new instance. Old enemies and container records cannot overwrite the new floor. |
+| Wound a boss, interrupt a portal cast with damage and save mid-fight. Resume, escape by portal and restart in town. | The interrupted cast spends nothing and the boss resumes wounded. The successful escape spends one scroll, restores the boss to full health and grants no victory or return portal. |
+| Equip one item, deposit another and carry a third with some gold. Die underground and restart after the death save. | The player returns at the Ashwick grave with all experience and equipped gear. The deposit remains safe. The closed instance, backpack item and carried gold cannot be recovered. Loading again must not repeat the loss. |
+| Lose the church bell on death before delivery. Defeat its boss in the next instance. Repeat with a bell in storage and after completing the quest. | Only the first case grants a replacement. Reloading never duplicates the bell or grants a second quest reward. |
+| Save midway through a descent and restart after a long break. | The floor, route out, encounters, rolled loot, light, madness and fear resume without offline changes. |

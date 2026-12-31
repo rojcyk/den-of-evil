@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/iron_sword.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"iron_sword"
+name = "Iron sword"
+description = "The edge bears old nicks."
+icon = ExtResource("2_icon")
+ground_model = "res://game/characters/weapons/iron_sword.glb"
+ground_transform = Transform3D(0.707107, 0.707107, 0, 0, 0, 1, 0.707107, -0.707107, 0, 0, 0.025, 0)
+ground_span = Vector2(-0.14632, 0.865)
+individual = true
+property_ids = Array[StringName]([&"strength", &"dexterity"])
+unique_ids = Array[StringName]([&"oathkeeper"])

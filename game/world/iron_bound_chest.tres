@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ChestDefinition" format=3]
+
+[ext_resource type="Script" path="res://game/world/chest_definition.gd" id="1_chest"]
+
+[resource]
+script = ExtResource("1_chest")
+id = &"iron_bound_chest"
+name = "Chest"
+description = "An iron-bound chest."

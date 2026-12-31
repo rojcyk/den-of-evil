@@ -4,6 +4,7 @@ extends Control
 
 const Session := preload("res://game/items/item_session.gd")
 const Inventory := preload("res://game/items/inventory.gd")
+const Chest := preload("res://game/world/chest.gd")
 const Slots := preload("res://game/ui/inventory_panel.gd")
 const InventoryLayout := preload("res://game/ui/inventory_layout.gd")
 const HOLD_TIME := 0.45
@@ -70,7 +71,8 @@ func _change_container() -> void:
 		# Drop GUI presses on the old window before reusing its buttons.
 		container.hide()
 	var target := _session.container
-	container.bind(target.contents if target else null, target.title if target else "")
+	container.bind(target.contents if target else null, target.title if target else "",
+		target.letter if target is Chest else "")
 	container_close.tooltip_text = "Close %s" % target.title if target else ""
 	container.visible = target != null
 	if target:
@@ -88,10 +90,24 @@ func _set_open(show_items: bool) -> void:
 	backpack.set_pressed_no_signal(show_items)
 	bag.visible = show_items
 	if show_items:
+		container.visible = _session.container != null
 		opened.emit()
 		_fit()
 	elif _session.container:
 		_session.close()
+
+
+## Switching to Character must not issue a container Close command.
+func hide_for_character() -> void:
+	cancel_gesture()
+	backpack.set_pressed_no_signal(false)
+	bag.hide()
+	container.hide()
+
+
+func resume_container() -> void:
+	if not bag.visible and _session and _session.container:
+		_set_open(true)
 
 
 func dismiss() -> void:
@@ -296,7 +312,7 @@ func _inspect() -> void:
 
 func _show_item(panel: Slots, index: int, inspect := false) -> void:
 	var item := panel.storage.definition_at(index)
-	_show_detail("%s  × %d\n%s" % [item.name, panel.storage.quantity_at(index), item.description],
+	_show_detail(item.inventory_text(panel.storage.quantity_at(index), panel.storage.instance_at(index)),
 		panel.slot_rect(index), index if inspect and panel == bag else -1)
 
 

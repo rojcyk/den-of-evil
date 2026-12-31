@@ -14,6 +14,11 @@ const AudioFixture := preload("res://tests/audio_fixture.gd")
 const STEP := 1.0 / 60.0
 const CELLAR := &"ashwick_cellar"
 const COTTAGE_FIRE := &"cottage_hearth"
+const COTTAGE_GATE := &"cottage_north_gate"
+const HEARTH_START := Vector2i(-11, 1)
+const LIT_OBSERVATION := "Red coals under the logs."
+const COLD_DISCOVERY := "An iron lever lies\nunder the ash."
+const COLD_OBSERVATION := "The lever is within reach."
 const VAULT_AMBIENCE := "res://game/audio/cellar/vault.ogg"
 const FIREPLACE_CRACKLE := "res://game/audio/ashwick/fireplace.ogg"
 
@@ -153,6 +158,9 @@ func _fireplace_feedback() -> void:
 	_check(await _crackle_is_quiet(), "Losing window focus silences the lit hearth")
 	root.focus_entered.emit()
 	_check(await _wait_for_crackle(), "Regaining window focus restores the hearth crackle")
+	await _examine_fireplace(hearth, view, LIT_OBSERVATION, false)
+	await _examine_fireplace(hearth, view, LIT_OBSERVATION, true)
+	root.size = Vector2i(1280, 720)
 	_heard.clear()
 	var snuffed := _use(hearth, &"Extinguish")
 	var plumes := view.find_children("*", "CPUParticles3D", true, false)
@@ -183,8 +191,139 @@ func _fireplace_feedback() -> void:
 	_check(hearth and not hearth.lit and view and await _crackle_is_quiet()
 		and view.find_children("*", "CPUParticles3D", true, false).is_empty() and _heard.is_empty(),
 		"Restoring an extinguished hearth leaves it quiet without replaying smoke or snuff")
+	if hearth and view:
+		await _examine_fireplace(hearth, view, COLD_DISCOVERY, false)
+		await _examine_fireplace(hearth, view, COLD_OBSERVATION, false)
 	_check(hearth and _use(hearth, &"Light") and await _wait_for_crackle(),
 		"The restored fireplace can be lit and crackles again")
+	if hearth:
+		await _examine_after_unload(hearth)
+
+
+func _examine_fireplace(hearth: LightFixture, view: LightView, expected: String, touch: bool) -> void:
+	var mode := "Portrait hold" if touch else "Mouse right-click"
+	var state := "lit" if hearth.lit else "extinguished"
+	var label := mode + " on the " + state + " hearth"
+	root.min_size = Vector2i.ZERO
+	root.size = Vector2i(320, 568) if touch else Vector2i(1280, 720)
+	_game._walk_to(HEARTH_START)
+	if not _check(_settle_at(HEARTH_START) and HEARTH_START not in hearth.action_cells(&"Examine"),
+			label + " starts out of reach"):
+		return
+	await physics_frame
+	await process_frame
+	var pick = null
+	var point := Vector2.INF
+	for height in [0.45, 0.75, 1.2]:
+		var center := hearth.center
+		var aim := Vector3(center.x, _game.ground.height_at(center) + height, center.y)
+		point = _game.camera.unproject_position(aim)
+		if root.get_visible_rect().has_point(point):
+			pick = _game._pick(point)
+			if pick and pick.primary == hearth:
+				break
+	if not _check(pick != null and pick.primary == hearth, label + " uses the real fireplace pick"):
+		return
+	var lit := hearth.lit
+	var discovered := hearth.discovered
+	var gate := _game.yard.targets_by_id.get(COTTAGE_GATE) as Door
+	var primary := &"Extinguish" if lit else &"Light"
+	var before := _game.manager.snapshot()
+	var resolved := _resolution_count
+	var voices := _crackle_players()
+	var crackle := voices[0].get_stream_playback() if voices.size() == 1 else null
+	var plumes := view.find_children("*", "CPUParticles3D", true, false)
+	_heard.clear()
+	if not touch:
+		Inputs.hover(root, point)
+		_game._update_hint(pick)
+		_check(_game.hud.action_hint.visible and _game.hud.action_hint.text == "%s fireplace" % primary
+			and _game._notice.is_empty() and resolved == _resolution_count and _game.manager.snapshot() == before,
+			label + " hover only shows the primary action hint")
+	if touch:
+		Inputs.touch(root, point, true)
+		for tick in 37:
+			await physics_frame
+		Inputs.touch(root, point, false)
+	else:
+		Inputs.click(root, point, MOUSE_BUTTON_RIGHT)
+	for frame in 4:
+		await process_frame
+	var menu := _game.hud.action_menu
+	var buttons := menu.find_children("*", "Button", true, false)
+	var expected_buttons := [String(primary), "Examine"]
+	if discovered and not lit:
+		expected_buttons.append("Pull lever")
+	if not _check(menu.visible and buttons.map(func(button: Button) -> String: return button.text) == expected_buttons
+			and not _game.walk.is_moving() and resolved == _resolution_count
+			and root.get_visible_rect().encloses(menu.get_global_rect())
+			and _game._notice.is_empty() and _game.manager.snapshot() == before,
+			label + " menu preserves the primary action and reveals no observation"):
+		menu.hide()
+		return
+	var button: Vector2 = buttons[1].get_global_rect().get_center()
+	if touch:
+		# Parse contacts so the menu receives Godot's emulated mouse events.
+		for down in [true, false]:
+			var tap := InputEventScreenTouch.new()
+			tap.position = button
+			tap.pressed = down
+			Input.parse_input_event(tap)
+			await process_frame
+	else:
+		Inputs.click(root, button)
+	_advance(2)
+	_check(_game.walk.is_moving() and resolved == _resolution_count and _game._notice.is_empty(),
+		label + " starts an approach before producing feedback")
+	for tick in 180:
+		if not _game.walk.is_moving():
+			break
+		_advance(1)
+	_advance(10)
+	var arrival := _game.walk.tile
+	var after := _game.manager.snapshot()
+	_check(not menu.visible and not _game.walk.is_moving() and arrival in [Vector2i(-13, 0), Vector2i(-12, 0)]
+		and _game.walk.direction == Vector2i.UP and _resolution_count == resolved + 1 and _last_target == hearth
+		and _last_action == &"Examine" and _last_success and _last_message == expected
+		and _game.hud.action_hint.visible and _game.hud.action_hint.text == expected,
+		label + " reports the observation once after approaching and facing the firebox")
+	await process_frame
+	var after_voices := _crackle_players()
+	var same_crackle := after_voices == voices and voices.size() == (1 if lit else 0)
+	if lit and same_crackle:
+		same_crackle = crackle != null and voices[0].get_stream_playback() == crackle
+	var expected_changes: Dictionary = before.changes.duplicate(true)
+	if not lit and not discovered:
+		expected_changes[[&"ashwick", &""]][COTTAGE_FIRE]["discovery_id"] = &"ash_lever"
+	_check(hearth.discovered == (discovered or not lit) and after.changes == expected_changes
+		and gate and not gate.is_open and gate.locked and after.bag == before.bag,
+		label + " records only a first cold discovery and leaves the gate bolted")
+	_check(hearth.lit == lit and _heard.is_empty()
+		and same_crackle and view.find_children("*", "CPUParticles3D", true, false) == plumes,
+		label + " leaves combustion, smoke and sound unchanged")
+	menu.hide()
+
+
+func _examine_after_unload(hearth: LightFixture) -> void:
+	_game._walk_to(HEARTH_START)
+	if not _check(_settle_at(HEARTH_START), "Return outside examination reach before replacing the map"):
+		return
+	var snapshot := _game.manager.snapshot()
+	var old_actor := _game.actor
+	var before := _resolution_count
+	var queued := old_actor.interact(hearth, &"Examine")
+	_advance(3)
+	var approaching := queued and _game.walk.is_moving() and _resolution_count == before and _game._notice.is_empty()
+	if not _check(approaching and _game.manager.restore(snapshot).is_empty(),
+			"Replace the live map while the hearth Examine is still pending"):
+		return
+	_advance(100)
+	var current := _game.yard.targets_by_id.get(COTTAGE_FIRE) as LightFixture
+	var obsolete := not old_actor.interact(hearth, &"Examine")
+	_check(current != null and current != hearth and obsolete and _resolution_count == before and _game._notice.is_empty(),
+		"Unloading cancels the queued observation and detaches the original actor")
+	_check(current and _use(current, &"Examine") and _last_message == LIT_OBSERVATION,
+		"The newly loaded hearth examines once after a fresh command")
 
 
 func _fixture_view(target: LightFixture) -> LightView:

@@ -27,6 +27,9 @@ func _ready() -> void:
 
 func _apply_state() -> void:
 	var door := target as Door
+	# A permanently released leaf must not intercept floor or item picks.
+	if door.primary_action().is_empty():
+		collision_layer = 0
 	var lock := model.get_node("Leaf/Lock") as Node3D
 	lock.visible = door.locked
 	if not door.locked and _rattle:

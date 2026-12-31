@@ -83,6 +83,9 @@ class CutawayWall:
 			if not interior and footprint.sections.size() > 1:
 				half_span = Vector2(sides).orthogonal() * (panel.size.x * panel.size.y * 0.5)
 		meshes = model.find_children("*", "MeshInstance3D", true, false)
+		var root_body := model as StaticBody3D
+		if root_body:
+			layers[root_body] = root_body.collision_layer
 		for body: StaticBody3D in model.find_children("*", "StaticBody3D", true, false):
 			layers[body] = body.collision_layer
 

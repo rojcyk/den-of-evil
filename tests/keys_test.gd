@@ -354,6 +354,7 @@ func _check_starting_stock() -> void:
 func _legacy(original: Dictionary, version: int) -> Dictionary:
 	var state := original.duplicate(true)
 	state.version = version
+	state.erase("stats")
 	if version == 1:
 		state.erase("return_point")
 	return state

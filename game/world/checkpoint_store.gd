@@ -3,6 +3,7 @@ extends RefCounted
 ## across a crash during publication. Pending files never resume silently.
 
 const WorldManager := preload("res://game/world/world_manager.gd")
+const Items := preload("res://game/items/catalog.gd")
 const PREFIX := "checkpoint-"
 const FORMAT := PREFIX + "%016d"
 const LAST_GENERATION := 9999999999999999
@@ -29,6 +30,10 @@ func resume(manager: WorldManager) -> String:
 	can_start_new = false
 	start_failed = false
 	_skipped.clear()
+	# An incomplete item index would make valid inventories fail recovery.
+	if not Items.load_error.is_empty():
+		push_warning(Items.load_error)
+		return "The item catalog is invalid. No save files were opened."
 	var found: Array[String] = []
 	var problem := _scan(found)
 	if not problem.is_empty():

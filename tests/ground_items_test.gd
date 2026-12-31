@@ -235,6 +235,7 @@ func _save_and_unload() -> void:
 	var door := _game.yard.targets_by_id.get(&"house_door") as Door
 	var legacy := _game.manager.snapshot()
 	legacy.version = 2
+	legacy.erase("stats")
 	_record(_game.manager.restore(legacy, true).is_empty() and _game.yard.targets_by_id.get(ROPE_ID) == rope,
 		"A version 2 checkpoint without ground changes still validates without applying it")
 	if not _record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 101

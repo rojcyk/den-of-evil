@@ -135,7 +135,7 @@ func _check_strip(populated: bool) -> void:
 	var zoom := _game.camera._zoom
 	var route_before := _game.walk.route_revision
 	var selection_count := _selections
-	for point in [Vector2(30, 200), Vector2(30, 360)]:
+	for point in [Vector2(30, 230), Vector2(30, 360)]:
 		Inputs.click(root, point)
 		Inputs.touch(root, point, true)
 		Inputs.touch(root, point, false)

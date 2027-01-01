@@ -6,7 +6,7 @@ Separate player-facing preferences from developer diagnostics. The core settings
 
 The player can switch between walking and running during play. The character collision override is a debug tool.
 
-Use the gear at the bottom of the left menu to open **Settings**. The window starts centered when space permits. It opens on **General**, with [display switches](#display-switches), audio, language and a collision override in debug builds. Select [Graphics](#graphics) to adjust lighting and surface detail.
+Open **Settings** with the gear at the bottom of the left menu or press **Escape** during desktop play when no other window or menu is open. The window starts centered when space permits. It opens on **General**, with [display switches](#display-switches), audio, language and a collision override in debug builds. Select [Graphics](#graphics) to adjust lighting and surface detail.
 
 Opening Settings pauses movement, attacks and gameplay timers. The scene stays at normal brightness for live previews. Drag the title bar to uncover the view. The transparent backdrop blocks clicks, taps and camera zoom. Use the gear, × or Escape to close Settings and resume the same route. Maps, saving and recovery still dim the scene.
 
@@ -66,11 +66,12 @@ On narrow portrait screens the standalone bag defaults to the bottom. A covered 
 
 ## Display switches
 
-These switches on **General** take effect while Settings is open. The game saves each change immediately in the current settings file, independently of game checkpoints. Changing the display leaves movement, collision and selection unchanged.
+These controls on **General** take effect while Settings is open. The game saves each change immediately in the current settings file, independently of game checkpoints. Changing the display leaves movement, collision and selection unchanged.
 
 | Control | Default | Effect |
 | --- | --- | --- |
-| Grid | On in debug builds, off in release builds | Show only the lines between tiles. |
+| Grid | On in debug builds, off in release builds | Show the lines between tiles and reveal the **Grid opacity** slider. Turning Grid off hides both and keeps the chosen opacity. |
+| Grid opacity | 100% | Drag from 0% to 100% in five-point steps to preview the lines. At 0% the lines disappear while Grid stays on and the slider remains available. |
 | FPS counter | On | Show frames per second beside the left strip. |
 | Route line | On | Trace the [remaining route](navigation.md) to the destination. Hiding the line leaves the destination marker visible. |
 | Player outline | On | Draw a [thin outline](graphics.md#player-outline) around the parts of the player hidden by scenery. Walls and bridges stay opaque either way. |

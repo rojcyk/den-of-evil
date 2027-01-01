@@ -11,6 +11,7 @@ uniform vec2 destination = vec2(0.0);
 uniform int hover_layer = 0;
 uniform vec2 hover_tile = vec2(1000000.0);
 uniform bool show_grid = true;
+uniform float grid_opacity : hint_range(0.0, 1.0) = 1.0;
 uniform bool show_road = false;
 uniform sampler2D contact_mask : hint_default_black, filter_linear, repeat_disable;
 uniform vec4 contact_bounds;
@@ -52,7 +53,7 @@ void fragment() {
 	if (show_grid) {
 		vec2 edge = (0.5 - local) / pixel;
 		float seam = 1.0 - smoothstep(0.0, 0.95, min(edge.x, edge.y));
-		slate += vec3(0.030, 0.038, 0.045) * seam;
+		slate += vec3(0.030, 0.038, 0.045) * seam * grid_opacity;
 	}
 
 	vec2 offset = world_xz - player_position;

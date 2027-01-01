@@ -1,6 +1,6 @@
 # Character attributes and progression
 
-**There is no class selection.** Players shape their character through attribute points, equipment, abilities and passives. A fighter can learn magic and a spellcaster can take up a heavy weapon if they meet its [requirements](#requirements).
+**There is no class selection.** Players shape their character through equipment, learned abilities and [one tree for attributes and passives](progression.md#127-one-connected-passive-tree). A fighter can learn magic and a spellcaster can take up a heavy weapon if they meet its [requirements](#requirements).
 
 The player and [NPCs](entities.md#npcs-and-relationships) use the same attribute and passive rules. NPCs have authored starting values, attacks and defenses. Only the player equips items.
 
@@ -12,42 +12,52 @@ The **gold number** beside each attribute is its current effective value. The li
 
 For example, with 40 base Strength, a permanent +4 from training, a ring worth +10 and a temporary +7, you would see **61** and **For gear 54**. If the ring itself required Strength, only 44 would count toward it.
 
-Scroll down for maximum health and mana, armor and the six [effective resistances](#statistics-in-the-current-build). Resistance percentages include penalties and the 75% cap. The panel has no controls for spending points or equipping gear.
+Use the mouse wheel or swipe up inside the panel to see maximum health and mana, armor and five [effective resistances](#statistics-in-the-current-build). **Resistances** lists Fire, Cold, Lightning, Poison and Corruption in that order. A negative percentage means you take extra damage of that type. The panel has no controls for spending points or equipping gear.
 
 ## Primary attributes
 
 | Attribute | What it influences |
 | --- | --- |
-| Strength (STR) | Physical power and requirements for heavy weapons and armor. |
+| Strength (STR) | Requirements for heavy weapons, armor and physical abilities only. No inherent stat bonus for now. |
 | Dexterity (DEX) | Precision, evasion, critical strikes and requirements for weapons such as bows and daggers. |
-| Vitality (VIT) | Maximum health, health regeneration and resilience to physical incapacitation. |
-| Intelligence (INT) | Magical power, maximum mana, **mana regeneration** and requirements for magical equipment. |
+| Vitality (VIT) | Maximum health, health regeneration and resilience to physical effects such as stun. |
+| Intelligence (INT) | Maximum mana, **mana regeneration** and requirements for magical equipment and spells. |
 | Willpower (WIL) | Mental resilience. Higher Willpower slows the buildup of [madness](#willpower-and-madness) in darkness. |
 
-Whether attributes increase weapon damage or change the power of an ability is a [separate decision](#design-todo).
+**Current design direction.** Attributes qualify the player to use equipment and abilities and supply the secondary benefits above. There is no automatic damage increase per attribute point or per-weapon attribute coefficient. A sword has the same base damage at 40 and 80 Strength. Dexterity can still affect how often attacks land or critically strike. Stronger [base items and rolled properties](item-generation.md#area-source-and-item-levels), ability ranks and passives provide paths to higher damage.
 
 Charisma, Luck and Perception are excluded from the primary attributes. **Exploration has no Perception check.** In the [fireplace example](interactions.md#examine-and-discoveries), anyone who examines the extinguished fireplace can find the lever. Luck may come up again when designing loot tables.
 
 ## Secondary statistics
 
-Secondary statistics describe what a character can do. Base values, attributes, equipment and [passives](combat.md#passives-and-effects) can contribute. The groups below set out the intended range of statistics. Exact formulas and the use of hit rolls remain open.
+Secondary statistics describe what a character can do. Base values, attributes, equipment and [passives](combat.md#passives-and-effects) can contribute. The groups below describe the intended statistics. See [evasion and blocking](combat.md#evasion-and-blocking) for hit rolls.
 
 | Group | Statistics |
 | --- | --- |
 | Resources | Maximum health and mana, health and mana regeneration |
 | Offense | Physical and spell damage, attack and cast speed, accuracy, critical strike chance and multiplier |
 | Penetration and recovery | Armor and resistance penetration, life steal and mana steal |
-| Defense | [Armor and the six resistances](combat.md#armor-and-resistances), evasion, block chance and block amount |
-| Movement and abilities | Movement speed, cooldown reduction, area of effect, effect duration, healing effectiveness and crowd control resistance |
-| Loot | **Magic Find** for the chance of magical loot, **Gold Find** for the amount of gold and hidden [Item Quantity](item-generation.md#drop-tables) for the number of drops |
+| Defense | [Armor](combat.md#armor-and-resistances), Fire, Cold, Lightning, Poison and Corruption resistances, evasion, block chance and block amount |
+| Movement and abilities | Walking speed, sight distance, light radius and duration, cooldown reduction, area of effect, effect duration and crowd control resistance |
+| Loot | **Magic Find** improves the odds of more properties or a Unique, **Gold Find** increases gold amounts and hidden [Item Quantity](item-generation.md#magic-find-and-quantity) affects the number of draws |
 
 Magic Find applies to loot. It has no bearing on whether **Examine** reveals an action or a hidden item.
 
 ## Requirements
 
-Equipment and abilities can require minimum attributes. Count permanent attributes and qualifying bonuses from other equipped items. Temporary effects never satisfy a requirement. An item cannot supply its own requirement.
+Equipment and abilities can require minimum attributes. Start with the base item's requirements and apply any properties that explicitly modify those requirements. Check the resulting thresholds against permanent attributes and qualifying bonuses from other **active** equipped items. Temporary effects never satisfy a requirement. An item's own attribute grants cannot qualify it. A group of items that can only qualify each other stays inactive.
 
 For example, a breastplate requires 50 Strength. A character with 40 Strength can meet the requirement by wearing a ring that grants 10 Strength. A temporary bonus of 10 Strength from a potion would leave the character ineligible.
+
+**If the player removes the ring**, the breastplate remains equipped and visible. It still occupies its slot but supplies no armor, modifiers, passives, granted skills or support for other items. Show the unmet requirement. Restore its effects once when the character qualifies again. This applies to equipment already worn. New equipment must meet its requirements to be equipped.
+
+Recheck the whole loadout after a change, redistribution or restore. If the inactive breastplate supplied the Dexterity needed for a bow, the bow becomes inactive too. Restoring the ring can reactivate both. Evaluate from independent qualifying sources so the result does not depend on slot order. Keep the original item identities throughout. [Learned abilities](progression.md#125-learning-abilities) can also become unavailable without losing their ranks or assignments.
+
+### Equipment swaps
+
+Treat a direct replacement as one action. Keep the current HP and mana amounts, reducing them only if they exceed the final limits. Calculate those limits after checking the whole loadout. A rejected swap leaves all state untouched.
+
+At 115 / 120 HP, replacing a +20 maximum HP ring with another +20 ring leaves 115 / 120. A +30 replacement leaves 115 / 130. A +10 replacement leaves 110 / 110. Removing the ring and later equipping it again are two actions, so the first clamps HP to 100 / 100 and the second leaves 100 / 120.
 
 ## Statistics in the current build
 
@@ -63,21 +73,27 @@ The [character definition](../game/characters/character_definition.gd) supplies 
 | Maximum health | 50 + 5 × effective Vitality, at least 1. The traveller starts at 100. |
 | Maximum mana | 20 + 3 × effective Intelligence, at least 1. The traveller starts at 50. |
 | Armor | Starts at zero and cannot fall below zero. |
-| Fire, Cold, Lightning, Poison, Corruption and Holy resistance | Each starts at 0%. Add signed percentage points, then cap at 75%. Negative totals remain negative. |
+| Fire, Cold, Lightning, Poison and Corruption resistance | Add signed percentage points, then cap at 75%. Negative totals remain negative. [Explicit damage immunity](combat.md#immunities) starts at 90% and counts only reductions. |
 
-These are simulation values. Equipment slots, potion use, effect timers, current health and mana, damage, regeneration and leveling come later. A temporary source currently stays in the [player session](architecture.md#character-statistics) across travel and restart until explicitly removed.
+Only the player can deal [Holy damage](combat.md#damage-types). NPCs and destructible objects can resist it. The player has no Holy resistance or immunity. When you [load an older save](architecture.md#upgrading-older-saves), you keep every other bonus from a source that granted Holy resistance.
+
+The [hit calculation](combat.md#supplied-hits-in-the-current-build) takes accuracy, critical chance and multiplier, damage increases and penetration from the supplied attack. Each target can supply evasion, block chance and block amount. Eligible actions start at 5% critical chance and 150% critical damage. Penetration applies to that hit alone and leaves the Character panel values unchanged. Primary attributes currently grant no automatic hit or damage bonuses.
+
+The [HP and Mana meters](platforms-and-ui.md#health-and-mana-meters) start full at **100 HP and 50 mana** for a new traveller. A source change recalculates both limits immediately. Losing a bonus can bring the current amount down to a lower limit. Raising that limit again leaves the current amount unchanged. For example, removing a +20 HP bonus at 115 / 120 leaves 100 / 100. Restoring the bonus gives 100 / 120.
+
+The [simulation](architecture.md#health-and-mana) can apply injury, healing and mana costs. [Repeating melee](combat.md#practice-in-ashwick) is playable. Equipment slots, potion use, effect timers, regeneration and leveling come later. A temporary source currently stays in the [player session](architecture.md#character-statistics) across travel and restart until explicitly removed.
 
 ## Allocation and redistribution
 
-Players can redistribute attribute and passive points **at a shrine for a fee**. The price and the number of points earned per level are undecided.
+Each new character gets [two free +5 attribute choices](progression.md#1212-character-creation-and-saves). Each [level gained](progression.md#122-level-rewards) grants one skill point to spend on a passive or a +5 attribute node in the same tree. Players can keep unspent points and allocate them in the dungeon.
 
-The working proposal is hybrid progression. Some base statistics could grow automatically, such as a gain in maximum HP on each level. The player would still decide where every attribute point goes. The leveling system remains open.
+At a shrine, players can refund individual allocations or reset the allocation. Charge gold per refunded point at a rate influenced by character level. Only attribute and passive tree allocations are refundable. Keep learned ranks, discovered passives and automatic level gains. Preview the fee, affected equipment and unavailable abilities before confirmation. Invalidated equipment stays in its slots, inactive. Spending unspent points is free.
 
 Keep character progress in the [player session](architecture.md#player-session-and-map-replacement) across map changes. [Save and Exit](world-plan.md#save-and-exit) must preserve progress, unspent points and allocations. After a paid redistribution, restore the new allocation and the deduction together. Rebuilding the character must never charge the fee again or apply a bonus twice.
 
 ## Willpower and madness
 
-Willpower gives the player more time to explore between light sources. Fear temporarily accelerates madness gain. See [the dungeon](dungeon.md#madness-and-fear) for the consequences and how light protects the player.
+Willpower gives the player more time to explore between light sources. Fear temporarily accelerates madness gain. A player with low Willpower can compensate through preparation, better light, supplies, passives and expensive protective equipment. Test that this remains viable at depth. See [the dungeon](dungeon.md#madness-and-fear) for the consequences and how light protects the player.
 
 ## Mana and movement
 
@@ -85,6 +101,5 @@ Willpower gives the player more time to explore between light sources. Fear temp
 
 ## Design TODO
 
-- [ ] Decide **whether weapons and abilities scale with attributes at all**. Consider weapons and abilities separately before choosing any formulas.
-- [ ] Decide how levels are earned, which values grow automatically and how attribute and passive points are awarded.
-- [ ] Decide how to handle equipped items when removing a bonus or redistributing points drops the character below a requirement.
+- [ ] Test early equipment requirements against the number of accessible attribute nodes.
+- [ ] Tune shrine costs against character level and available gold.

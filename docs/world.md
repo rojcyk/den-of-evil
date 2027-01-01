@@ -1,14 +1,28 @@
 # World and traversal
 
-The [V1 plan](dungeon.md) takes the player through Ashwick's church into a dungeon of increasing depth. The following walkthrough covers the current playable maps. The western cottage hatch leads to a separate storage cellar.
+Two fixed floors lie beneath Ashwick's church. The western cottage hatch leads to a separate [storage cellar](ashwick.md#storage-cellar). The [V1 plan](dungeon.md) extends the church route to greater depths.
 
 ## Playing Ashwick
 
 Run `godot --path .` to start or resume. New games begin in [Ashwick](ashwick.md) at the village square (0, 0). The village and woods cover five adjoining regions. The game [loads nearby regions and releases distant ones](architecture.md#world-streaming) as you walk. Coordinates give X and Z in that order. **Grid** controls the tile lines and **Elevation** follows the player.
 
+### Descend through the church
+
+1. Walk north through the church door at (0, −7). Once the roof cuts away, look east of the aisle for the hatch at (3, −13). Click or tap it to **Enter** from (2, −13). You can also right-click or hold the hatch and choose the action. Walking past leaves you in church. Choose another destination before arrival to cancel.
+2. In the **Church archive**, you arrive beside the west ladder at (−3, −3). Open the chest at (−4, 1) from the east. Try **Take All** for seven coins and a coil of rope, then [drop the rope](items-and-loot.md#ground-items-and-pickups) by the chest.
+3. Cross the divider through the oak door at (0, −1). If you lock it, the open arch at (0, 3) still works both ways. If the wall hides a tile, [tilt the camera](controls-and-camera.md#camera-behavior) toward overhead with the Down arrow or a vertical swipe. Select the east hatch at (3, −4) to **Descend**.
+4. In the **Burial vault**, you arrive at (3, −3). Walk around the tomb to the chest at (−4, 1). It holds thirteen coins even if you emptied the archive chest. This is the deepest playable floor.
+5. Select the ladder at (3, −4) to **Ascend** beside the archive hatch. Cross back to the west ladder at (−3, −4) and **Exit** to (2, −13) in church.
+
+Enter again to find the same door state, chest contents and dropped items. Chest lids close when the floor unloads. [Save and Exit](settings-and-debug.md#save-and-exit) underground or in town keeps the same run. During stair preparation the save still belongs to the departing map.
+
 ### Choose a map
 
 Press **M** or select the folded map below the backpack. Choose **Ashwick** for the square, **[Asset Map](ashwick.md#asset-map)** for the complete gallery or a [preview](#map-previews) for one theme. Close Maps without choosing to resume your route. Reach the [storage cellar](ashwick.md#storage-cellar) through the western cottage hatch.
+
+Choose [**Ashwick graveyard**](ashwick.md#graveyard-sword-practice) to arrive beside the zombie, even from elsewhere in Ashwick. This entrance shares the village's saved state. To travel again during practice, select open ground to stop attacking and let the swing cooldown expire.
+
+Use the stairs to enter and leave the church floors. Maps cannot take you into or out of them, and neither floor accepts a direct `--map` launch. **Church Basement** is a separate preview.
 
 Your bag travels with you. Each map remembers its drops, chest contents, doors and which candles and fireplaces are lit. Switching maps leaves the save folder unchanged. If a destination fails to load, the current map stays intact. [Save and Exit](settings-and-debug.md#save-and-exit) keeps your progress and location across restarts.
 
@@ -117,24 +131,37 @@ Run `godot --headless --script res://tests/run.gd -- world_changes` from the rep
 
 ## Author a map
 
-1. In the Godot Inspector, create a [MapDefinition](../game/world/map_definition.gd) resource. Set a stable `map_id` and choose surface or dungeon. Give the base floor a stable, nonblank `surface_id`. The current layouts use `ground`, including on slopes. For a dungeon, also [link its entrance and exit](#link-a-dungeon).
+1. In the Godot Inspector, create a [MapDefinition](../game/world/map_definition.gd) resource. Set a stable `map_id` and choose `SURFACE`, `DUNGEON` or `RUN_FLOOR`. Give the base floor a stable, nonblank `surface_id`. The current layouts use `ground`, including on slopes. For a dungeon or run floor, also [link its entrance and exit](#link-a-dungeon).
 2. Add one [MapRegion](../game/world/map_region.gd) per terrain piece to `regions`. Give each a unique, stable `id`, a `terrain_path` to the [imported mesh](graphics.md#terrain) and matching `bounds` in world tiles. For example, `east_wood` uses `Rect2i(33, -32, 16, 81)`. Keep rectangles disjoint and match heights at shared edges and corners.
 3. Add [MapPlacement](../game/world/map_placement.gd) resources to `placements`. Give every placement a nonblank ID unique within this map, including each entrance. Keep IDs when moving or reordering objects. Set `spawn_id` to the ID of an entrance and keep all arrival tiles clear.
 4. Author each object once, even across a boundary. Every tile of its footprint must have terrain. Wall and house sizes extend from their tile toward positive X and Z. A stone door replaces a wall tile. An edge door sits on an interior perimeter tile facing out of a house. Give each chest a facing and starting contents that fit. Place [required keys](architecture.md#keys-and-locks) where players can reach them before the corresponding lock.
-5. Save the definition as a `.tres`. In [maps.tres](../game/world/maps.tres), add a [MapFile](../game/world/map_file.gd) with the same `map_id` and the definition's path. Map IDs and dungeon link keys must be unique across the catalog. Set `default_id` to change the starting map for new games or launch with `-- --map=<map_id>` to preview it.
+5. Save the definition as a `.tres`. In [maps.tres](../game/world/maps.tres), add a [MapFile](../game/world/map_file.gd) with the same `map_id` and the definition's path. Map IDs and dungeon link keys must be unique across the catalog. Set `default_id` to change the starting surface for new games or launch with `-- --map=<map_id>` to preview a surface.
 6. To list a surface in [Maps](#choose-a-map), set its `MapFile.title`. Leave it blank to omit the surface. A linked dungeon appears under its `DungeonLink.title` when `listed` is enabled. Set `listed = false` for stair access only during play, as in Ashwick.
 
 Startup reports invalid IDs, blocked entrances and conflicting placements in Godot. The game offers **Retry** if the starting map cannot load. Distant terrain and model files are checked as their regions load. Walk from the spawn to each entrance, cross every seam in both directions, try each door from both sides and open each chest from the front. These checks catch asset errors and unreachable approaches that placement validation alone cannot detect.
 
 ### Link a dungeon
 
-These steps describe the current surface-to-dungeon link used by the cottage cellar. The [V1 descent](dungeon.md#what-changes-with-depth) will also need travel between dungeon floors.
+The cottage cellar uses a single link.
 
 1. On the surface, place a solid `STAIRS` facing a clear `ENTRANCE` marker one tile in front. For example, `cellar_steps` faces south toward `cellar_return`. This marker serves as both the action tile and the return point.
 2. In [maps.tres](../game/world/maps.tres), add a [DungeonLink](../game/world/dungeon_link.gd) to `dungeons`. Its key is the surface stair ID and the permanent dungeon instance ID. Set `surface_map`, `return_id`, `dungeon_map`, the displayed `title` and the [stair model](graphics.md#interactive-models) in `model_path`. Give each link a unique key and a distinct return marker on its surface. Keep these IDs stable across edits.
 3. On the dungeon map, place exactly one `STAIRS` exit. Face it toward the map's `spawn_id` entrance one tile away. In `ashwick_cellar`, `stairs` faces south toward `landing`. Set `preview_instance` to the link key for direct startup. A stair placement can override the link’s `model_path` to show a ladder below the hatch.
 
+For a [run floor](#dungeon-run-identity), `surface_map` names the parent map, which can itself be a floor. The link key identifies the downward stair on that parent. Set `run_exit` to the upward stair on the destination, `listed = false` and leave `preview_instance` empty. Both [church floors](../game/world/church_floor.gd) use `stairs_up` facing `landing`.
+
+| Parent map | Downward stair | Return marker | Destination |
+| --- | --- | --- | --- |
+| `ashwick` | `church_steps` | `church_return` | [`church_upper`](../game/world/church_upper.tres) |
+| `church_upper` | `stairs_down` | `lower_return` | [`church_lower`](../game/world/church_lower.tres) |
+
 Put each pair on covered base tiles with a clear edge between them. Keep blockers, bridge supports and other interactive objects off both tiles. A solid stair cannot occupy an entrance marker or the ground landing of a [raised surface join](#add-a-raised-surface). The clear approach marker can share a walkable landing. Check the return path after locking every door.
+
+### Dungeon run identity
+
+The church entrance has a permanent ID, `church_steps`. The [first successful descent](architecture.md#dungeon-travel) starts a run with its own ID. Both floors share that ID across visits to Ashwick and restarts. The cottage cellar and map previews keep their existing identities and saves.
+
+Give each fixed floor its own [MapDefinition](../game/world/map_definition.gd) with kind `RUN_FLOOR` and a stable `map_id`. Its [location](architecture.md#world-locations) is `[floor_map_id, run_id, surface_id, tile]`. The bridge and the path beneath it can share a tile on one floor. Their different surface IDs keep drops separate. Another floor can reuse the same tile and chest name without sharing contents. Keep the floor ID stable when changing its elevation or file path.
 
 ### Add a raised surface
 
@@ -154,13 +181,13 @@ Each raised rectangle joins the base directly. It cannot span regions, contain h
 
 ## Planned world
 
-**V1.** The surface is limited to the small village of Ashwick and its immediate surroundings. The church is the entrance to [the dungeon](dungeon.md). Most exploration takes place underground across a near-endless sequence of floors.
+**V1.** The surface is limited to the small village of Ashwick and its immediate surroundings. The church is the entrance to [the dungeon](dungeon.md). The [campaign ends at a final boss](dungeon.md#campaign-and-endless). Endless unlocks after victory, with every new attempt starting on its own first floor.
 
 **Later expansions.** Extend the surface into one large, continuous handcrafted world with entrances to separate dungeon instances. The game [streams regions](architecture.md#world-streaming) as the player travels, loading nearby terrain, objects and assets ahead of the player and releasing distant content from memory. Crossing a region boundary is ordinary travel. A route can cross it, a building can straddle it and the player can turn back without using a portal or seeing a loading screen.
 
 Each dungeon instance has its own live actors, objects and navigation. The same tile coordinates can refer to different places in two instances. Map authors define the entrances, access conditions and return points. On exit, the world system prepares the destination region and returns the player to the corresponding surface location.
 
-Unloading an area preserves its contents. For example, walking far enough away to unload a looted chest must not refill it. The [church dungeon](dungeon.md#one-active-dungeon) keeps the same generated floors across trips to Ashwick. [Death](dungeon.md#death-and-the-grave) closes the active instance. A new one must honor permanent shortcuts, waypoints and quest progress.
+Unloading an area preserves its contents. For example, walking far enough away to unload a looted chest must not refill it. The [church dungeon](dungeon.md#one-active-dungeon) keeps the same generated floors after walking home or using a waypoint. [Dungeon death](dungeon.md#death-and-the-grave) and a successful [Scroll of Escape](dungeon.md#getting-back-to-ashwick) close it. Death elsewhere preserves it. A new one must honor permanent shortcuts, waypoints and quest progress.
 
 **[Save and Exit](world-plan.md#save-and-exit)** preserves the player and the world together, including changes in regions already unloaded. Continuing a game should restore the correct map, instance, walkable surface and location, including the way back out of a dungeon.
 
@@ -176,7 +203,7 @@ The [grid](grid-and-occupancy.md) distinguishes walkable surfaces. [Navigation](
 
 ### Authoring and future generation
 
-Ashwick and its storage cellar are handcrafted. The planned [church dungeon](dungeon.md#generating-a-floor) assembles handcrafted rooms, corridors, encounters and landmarks procedurally. Generated maps use the same tiles, footprints, connections and gates that authored maps use. Combat, navigation and interactions should work unchanged with either source.
+Ashwick, its storage cellar and both church floors are handcrafted. The planned [floor generator](dungeon.md#generating-a-floor) assembles handcrafted rooms, corridors, encounters and landmarks procedurally. Generated maps use the same tiles, footprints, connections and gates that authored maps use. Combat, navigation and interactions should work unchanged with either source.
 
 For a route review, cross a region boundary, turn back and cross again. Follow a trip into a gated dungeon and back. Check the approach before access is granted, the transition after it is granted and the return to the correct surface even if the entrance region unloaded. Include a destination visible from another floor.
 

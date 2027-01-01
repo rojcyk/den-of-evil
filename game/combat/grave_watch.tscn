@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/combat/grave_watch.gd" id="1_watch"]
+[ext_resource type="PackedScene" path="res://game/main.tscn" id="2_game"]
+[ext_resource type="PackedScene" path="res://game/combat/melee_presentation.tscn" id="3_melee"]
+
+[node name="GraveWatch" type="Node"]
+process_priority = 1
+script = ExtResource("1_watch")
+
+[node name="Game" parent="." instance=ExtResource("2_game")]
+
+[node name="Retry" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -102.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 56.0
+focus_mode = 0
+theme_type_variation = &"ToolbarButton"
+text = "Retry"
+
+[node name="MeleePresentation" parent="." instance=ExtResource("3_melee")]

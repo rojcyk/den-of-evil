@@ -261,6 +261,11 @@ func _check_previous_layout() -> void:
 	var clear := Vector2i(0, -14)
 	legacy.version = 14
 	legacy.erase("stats")
+	legacy.erase("stash")
+	legacy.erase("run_id")
+	legacy.erase("routes")
+	legacy.erase("pools")
+	legacy.erase("combat")
 	legacy.location[3] = blocked
 	legacy.changes = {SCOPE: { [&"ground", blocked]: [[&"coins", 17]], [&"ground", clear]: [[&"rope", 1]] }}
 	var path := _folder.path_join("version-14.save")

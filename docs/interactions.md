@@ -4,6 +4,12 @@ An object can offer zero, one or multiple actions. The available actions depend 
 
 Use the [primary input](controls-and-camera.md) for the default action and the context menu for alternatives. A ground movement command remains possible on a walkable tile with an item on it. If an NPC stands over a drop, the player should be able to distinguish the two targets when choosing an action.
 
+## NPC services
+
+For a living villager, offer eligible services directly. **Trade** goes straight to the shop. **Talk** presents short topics, lessons, quest offers and hand-ins. Keep **Examine** brief. A deliberate [villager attack](controls-and-camera.md#planned-villager-controls) requires choosing the attack command before the target.
+
+Approach the moving NPC. Suspend their wandering while conversing or trading. The simulation keeps running. Recheck range, identity, life, relationship and availability before a lesson, transaction or hand-in. Close on departure, death, hostility or combat against either participant. Never convert an interrupted service into a different action. See [Section 14](npcs-and-quests.md#144-talking-to-a-moving-npc).
+
 ## From selection to execution
 
 1. Identify the target and chosen action. A new gameplay command replaces the pending command.
@@ -100,9 +106,11 @@ Walking toward a locked door never uses a key or attacks the door. To use the ke
 
 Ordinary doors and chests are generally destructible. Their definitions determine whether the player can attack them and supply their HP, [armor, resistances](combat.md#armor-and-resistances) and immunities. A lightly built Ashwick door might have little health or armor. A dungeon door might withstand many blows. Lockpicking is outside the design.
 
-The player can deliberately attack a destructible door or chest without its key. A destroyed door leaves its passage open. Breaking a chest risks destroying some of its contents. The surviving items become [ground loot](items-and-loot.md#ground-items-and-pickups). Unlocking and opening the chest avoids that risk.
+The player can deliberately attack a destructible door or chest without its key. A [projectile or area attack](combat.md#collateral-damage) can also damage it while aimed at another target. A destroyed door leaves its passage open. Breaking a chest risks destroying some of its contents. The surviving items become [ground loot](items-and-loot.md#ground-items-and-pickups). Unlocking and opening the chest avoids that risk. Taking damage does not interrupt opening a chest.
 
-Resolve the loss once. Record the chest's destruction, remaining ground loot and items taken by the player in the same [checkpoint](world-plan.md#save-and-exit). Returning to the area must never refill the chest or roll for losses again. The chance of loss and any protection for quest items remain open.
+Resolve [contents](item-generation.md#containers-and-discoveries) once on first opening or destruction. On destruction, roll once per individual item or whole stack **currently inside**. A stack either survives intact or is lost in full. Include player deposits and quest items. Anything already removed is safe. Opening the lid earlier supplies no protection. A chest with an 80-coin stack and a deposited sword has two loss rolls. Never regenerate the original stock before breaking a partially emptied chest.
+
+Record destruction, losses, surviving ground loot and ownership changes in the same [checkpoint](world-plan.md#save-and-exit). Returning to the area must never refill the chest or roll for losses again. Tune loss odds by chest type. A lost quest item may require a [fresh dungeon](dungeon.md#resets-and-farming).
 
 ### Test yard
 

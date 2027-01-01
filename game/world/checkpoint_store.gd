@@ -21,6 +21,8 @@ var _skipped: Array[String] = []
 var _ready := false
 var _saving := false
 var _verified_arrival: Array = []
+var _writer := Thread.new()
+var _published := ""
 
 
 func resume(manager: WorldManager) -> String:
@@ -119,6 +121,35 @@ func commit(manager: WorldManager) -> String:
 	return problem
 
 
+## One writer owns the file list and backup information until joined.
+## Only the main thread exposes the new path to the rest of the game.
+func start_autosave(checkpoint: WorldManager.Checkpoint) -> String:
+	if not _ready or _saving:
+		return "The game is not ready to save."
+	_saving = true
+	_published = ""
+	if _writer.start(_commit.bind(checkpoint), Thread.PRIORITY_LOW) != OK:
+		_saving = false
+		return "Could not start saving."
+	return ""
+
+
+func autosave_pending() -> bool:
+	return _writer.is_alive()
+
+
+func finish_autosave() -> String:
+	if not _writer.is_started():
+		return ""
+	var result: Variant = _writer.wait_to_finish()
+	_saving = false
+	if not result is String:
+		return "Could not finish saving."
+	if result.is_empty():
+		current_path = _published
+	return result
+
+
 func commit_elsewhere(manager: WorldManager, parent_folder: String) -> String:
 	if not _ready or _saving:
 		return "The game is not ready to save."
@@ -146,7 +177,8 @@ func commit_elsewhere(manager: WorldManager, parent_folder: String) -> String:
 	return ""
 
 
-func _commit(manager: WorldManager) -> String:
+# Manual saves use the paused manager. Autosaves supply its detached Checkpoint.
+func _commit(manager: Object) -> String:
 	var found: Array[String] = []
 	var problem := _scan(found)
 	if not problem.is_empty():
@@ -188,18 +220,21 @@ func _commit(manager: WorldManager) -> String:
 				continue
 			if manager.verify_checkpoint(path).is_empty() and DirAccess.remove_absolute(path) == OK:
 				_files.erase(name)
-	current_path = destination
+	if manager is WorldManager.Checkpoint:
+		_published = destination
+	else:
+		current_path = destination
 	_skipped.clear()
 	_verified_arrival = manager.verified_arrival()
 	return ""
 
 
-func _write_verified(manager: WorldManager, base: String) -> String:
+func _write_verified(manager: Object, base: String) -> String:
 	var pending := base + ".pending"
 	var destination := base + ".save"
 	if FileAccess.file_exists(pending) or FileAccess.file_exists(destination):
 		return "Another game is saving here. Try a different folder."
-	var problem := _write(manager, pending)
+	var problem: String = manager.write_snapshot(pending) if manager is WorldManager.Checkpoint else _write(manager, pending)
 	if problem.is_empty():
 		problem = manager.verify_checkpoint(pending, [], true)
 	if problem.is_empty() and _publish(pending, destination) != OK:

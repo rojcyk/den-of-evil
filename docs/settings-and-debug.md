@@ -18,6 +18,14 @@ Use the mouse wheel or swipe up to see the rest of a tab. The title bar, close b
 
 Opening [Character](platforms-and-ui.md#character-window), Inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
 
+## Autosaves
+
+The game saves in the background when you [enter the church archive, change floors or climb back to Ashwick](world.md#descend-through-the-church). It also saves every **120 seconds of play** in Ashwick, the storage cellar and both church floors. Settings and Maps pause the clock. Inventory and Character leave it running. Display maps and canceled trips do not trigger a save.
+
+If **Autosave failed** appears, play pauses and the last verified save stays intact. **Retry** saves your current progress and resumes play on success. **Return to game** keeps your progress in memory. For desktop recovery options, use **Save and Exit**.
+
+If **Game saved** warns that the game could not remember your chosen folder, the verified copy is already on disk. Use **Open save folder** to find it. On this autosave warning, **Retry** updates only the folder reference. **Return to game** lets you continue.
+
 ## Save and Exit
 
 Choose **Save and Exit** in Settings. Closing the desktop game window during play starts the same save. The game finishes any accepted transfer, cancels an unfinished drag and shows progress in the movable Settings window. Repeated close requests and Escape cannot skip the save.
@@ -26,9 +34,9 @@ Choose **Save and Exit** in Settings. Closing the desktop game window during pla
 - **Save failed.** The game stays paused and keeps the previous save intact. **Retry** checks the same folder again. If its files changed during play, restore the original files first or choose **Save elsewhere…** on desktop. **Return to game** keeps your current progress in memory. If nearby terrain is unavailable, you can walk back to a loaded area and save there.
 - **Save elsewhere…** On desktop, choose a folder. The game creates a new subfolder, verifies the save there and exits. On the next launch, it resumes from that subfolder. If the game cannot remember the location, it stays open and offers **Open save folder** so you can find the verified copy. Canceling the folder picker takes you back to the error.
 - **Quit without saving** on desktop asks you to confirm that you want to lose progress since the last successful save. **Cancel** returns to the error with the session still paused.
-- **Restart.** Even if a region was loading or unloading during the save, you resume at the last tile center reached with the surrounding area ready. Routes and open chest access end. The current build has no gameplay autosave. Forcing the app to stop can lose changes since the last successful save. [Expedition autosaves](dungeon.md#saving-a-descent) are planned.
+- **Restart.** Even if a region was loading or unloading during the save, you resume at the last tile center reached with the surrounding area ready. An interrupted walk does not resume, and any open chest window stays closed. **Save and Exit** waits for an active autosave and writes your latest progress. Forcing the app to stop can lose changes since the last successful save.
 
-Saving while approaching the [cellar hatch or ladder](ashwick.md#storage-cellar) keeps you on the departure map, even while waiting to travel. Select it again after restarting. Saving after the switch keeps you at the destination. Travel alone does not save the game.
+Saving while approaching a hatch or ladder keeps you on the departure map, even while waiting to travel. Select it again after restarting. Saving after the switch keeps you at the destination. The [storage cellar](ashwick.md#storage-cellar) stairs do not trigger an immediate autosave.
 
 **Older saves.** A valid version 1–3 save from the retired yard, Toll Fork or watch vaults resumes at Ashwick’s square with your bag. Items left on those maps remain in the original file and cannot be reached in the current game. Existing Ashwick changes carry over. Version 4 saves also retain the Asset Map’s surviving doors and chest. If a new obstacle covers your saved tile, you return to the square in Ashwick or the entrance aisle in the gallery. If your old Ashwick spot is blocked and the save also contains retired map records, one notice explains both the move and where the old items remain. Displaced drops move intact to nearby free tiles.
 

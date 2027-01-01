@@ -55,6 +55,17 @@ func busy() -> bool:
 	return phase != Phase.IDLE
 
 
+## Between two requests the stream can be idle for a frame. Wait for the
+## next visible piece, but let a known loading failure reach the save UI.
+func preparing_arrival(tile: Vector2i) -> bool:
+	if busy():
+		return true
+	for id in _map.ground.arrival_regions(tile):
+		if not _map.ground.regions.has(id) and not _retry_at.has(id):
+			return true
+	return false
+
+
 # Collect unique paths across the entire visible destination. This stream
 # is off-tree and never competes with the current world's residency rules.
 func request_arrival(ids: Array[StringName]) -> void:

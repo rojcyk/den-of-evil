@@ -6,10 +6,11 @@ extends Resource
 enum Kind {
 	ENTRANCE, WALL, HOUSE, STONE_DOOR, EDGE_DOOR, CHEST, PILLAR, ROCK, GROUND_ITEM, STAIRS,
 	SCENERY, DECORATION, ROOF, EDGE_WALL, CHAIR, BED, HEARTH, CANDLE_TABLE, ALTAR,
-	FITTING_STATION,
+	FITTING_STATION, STASH, STASH_PREVIEW, PRACTICE_TARGET,
 }
 enum Facing { NORTH, EAST, SOUTH, WEST }
 const Items := preload("res://game/items/catalog.gd")
+const Stats := preload("res://game/characters/character_stats.gd")
 const ChestType := preload("res://game/world/chest_definition.gd")
 const SceneryType := preload("res://game/world/scenery_definition.gd")
 const Discovery := preload("res://game/world/key_discovery.gd")
@@ -27,6 +28,8 @@ const LIGHT_KINDS := {
 @export var id: StringName
 @export var kind: Kind
 @export var tile: Vector2i
+## A stationary practice target draws its HP from this map-local NPC owner.
+@export var npc_id: StringName
 ## The model's local +Z faces this way. Edge doors swing into their anchor tile.
 @export var facing: Facing = Facing.SOUTH
 ## Extends toward positive world X and Z, independent of model rotation.
@@ -36,6 +39,8 @@ const LIGHT_KINDS := {
 ## Required for props and furnishings. Doors and stairs may override their usual model.
 ## An edge door with its own model can stand without a house.
 @export_file("*.glb", "*.tscn") var model_path: String
+## An interactive model can light nearby objects without lighting the entire terrain mesh.
+@export var light_terrain := true
 ## Only scenery with a definition offers Examine. The model and blocker stay the same.
 @export var scenery_definition: SceneryType
 ## Optional one-time find on this particular examinable placement.
@@ -58,6 +63,12 @@ const LIGHT_KINDS := {
 ## Lockable chests and doors. An empty key ID permits keyless operation.
 @export var required_key: StringName
 @export var starts_locked := false
+## Only destructible doors and chests opt into HP. Zero means no health pool.
+@export_range(0, 1000000) var max_health := 0
+## Use the same signed resistance statistic IDs as characters.
+@export_range(0, 1000000) var armor := 0
+@export var resistances: Dictionary[StringName, int] = {}
+@export var damage_immunities: Array[StringName] = []
 ## Chests without an explicit definition use the standard iron-bound chest.
 @export var chest_definition: ChestType
 ## Empty display overrides inherit the chest definition's text.
@@ -80,12 +91,17 @@ func chest_type() -> ChestType:
 	return chest_definition if chest_definition else DEFAULT_CHEST
 
 
+func destructible() -> bool:
+	return kind in [Kind.CHEST, Kind.EDGE_DOOR, Kind.STONE_DOOR] and max_health > 0
+
+
 func is_prop() -> bool:
 	return kind in [Kind.SCENERY, Kind.DECORATION, Kind.ROOF, Kind.EDGE_WALL]
 
 
 func is_furnishing() -> bool:
-	return kind in [Kind.CHAIR, Kind.BED, Kind.FITTING_STATION] or kind in LIGHT_KINDS
+	return kind in [Kind.CHAIR, Kind.BED, Kind.FITTING_STATION, Kind.STASH, Kind.STASH_PREVIEW] \
+		or kind in LIGHT_KINDS
 
 
 func footprint() -> Rect2i:
@@ -119,10 +135,12 @@ func validation_error(bounds: Rect2i) -> String:
 	for section in roof_sections:
 		if kind != Kind.ROOF or not section.has_area() or not Rect2i(Vector2i.ZERO, size).encloses(section):
 			return "Roof sections must fit inside the roof footprint."
-	if kind == Kind.EDGE_WALL:
+	if interior_wall and (kind not in [Kind.EDGE_WALL, Kind.SCENERY] or roof_id.is_empty()):
+		return "An interior wall needs a panel or scenery linked to a roof."
+	if kind == Kind.EDGE_WALL or interior_wall:
 		var axis := DIRECTIONS[facing]
 		if (axis.x != 0 and size.x != 1) or (axis.y != 0 and size.y != 1):
-			return "An edge wall must run across a single row perpendicular to its facing."
+			return "A wall panel must run across a single row perpendicular to its facing."
 	if is_furnishing():
 		var expected := Vector2i.ONE
 		if kind == Kind.BED:
@@ -164,10 +182,16 @@ func validation_error(bounds: Rect2i) -> String:
 			return "Unknown discovery key '%s'." % key_discovery.key_id
 		if key_discovery.found.strip_edges().is_empty() or key_discovery.no_room.strip_edges().is_empty():
 			return "A key discovery needs both a find and a full bag message."
-	if interior_wall and (kind != Kind.EDGE_WALL or roof_id.is_empty()):
-		return "An interior wall needs an edge panel linked to a roof."
 	if (starts_locked or not required_key.is_empty()) and kind not in [Kind.CHEST, Kind.EDGE_DOOR, Kind.STONE_DOOR]:
 		return "Only a door or chest can have a lock."
+	if max_health != 0 and not destructible():
+		return "Only a destructible door or chest can have positive HP."
+	if armor != 0 or not resistances.is_empty() or not damage_immunities.is_empty():
+		if not destructible() or armor < 0 or armor > Stats.MAX_VALUE or not Stats.valid_immunities(damage_immunities):
+			return "Supply valid defenses on a destructible door or chest."
+		for stat in resistances:
+			if stat not in Stats.RESISTANCES or resistances[stat] < -Stats.MAX_VALUE or resistances[stat] > Stats.MAX_VALUE:
+				return "Invalid object resistance '%s'." % stat
 	if not required_key.is_empty() and (not Items.items.has(required_key) or not Items.items[required_key].is_key):
 		return "Unknown key '%s'." % required_key
 	if kind == Kind.CHEST:

@@ -121,7 +121,7 @@ class WallGroup:
 	var active := false
 
 
-var grid := ShaderMaterial.new()
+var grid: ShaderMaterial
 var raised: Dictionary[int, Ground] = {}
 ## Only resident roofs. Cutaways follow the rendered player, including after a restore.
 var roofs: Dictionary[Node3D, CutawayRoof] = {}
@@ -136,13 +136,19 @@ var _region_bounds: Dictionary[StringName, AABB] = {}
 var _paint: Dictionary[Array, ShaderMaterial] = {}
 var _wind_materials: Array[ShaderMaterial] = []
 var _wind_phase := 0.0
-var _brushwork := load("res://game/world/brushwork.png") as Texture2D
+var _brushwork: Texture2D
 var _background: Color
 var regions: Dictionary[StringName, Ground] = {}
 var entries: Dictionary[StringName, Region] = {}
 var coverage := Region.Index.new()
 var bounds: Rect2i:
 	get: return coverage.bounds
+
+
+func _init(metadata_only := false) -> void:
+	if not metadata_only:
+		grid = ShaderMaterial.new()
+		_brushwork = load("res://game/world/brushwork.png") as Texture2D
 
 
 func _setup_material(material: ShaderMaterial) -> void:
@@ -154,9 +160,10 @@ func _setup_material(material: ShaderMaterial) -> void:
 func build(layout: Array[Region], show_road: bool, streamed := false) -> String:
 	if layout.is_empty():
 		return "A map needs at least one terrain region."
-	grid.shader = preload("res://game/world/grid.gdshader")
-	_setup_material(grid)
-	grid.set_shader_parameter("show_road", show_road)
+	if grid:
+		grid.shader = preload("res://game/world/grid.gdshader")
+		_setup_material(grid)
+		grid.set_shader_parameter("show_road", show_road)
 	for entry in layout:
 		if not entry or String(entry.id).strip_edges().is_empty():
 			return "Every region needs an ID."
@@ -173,7 +180,7 @@ func build(layout: Array[Region], show_road: bool, streamed := false) -> String:
 			var error := coverage.add_surface(entry.id, upper)
 			if not error.is_empty():
 				return error
-		if not streamed:
+		if not streamed and grid:
 			var error := load_region(entry.id)
 			if not error.is_empty():
 				return error

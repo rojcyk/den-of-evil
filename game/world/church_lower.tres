@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/world/church_floor.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/world/map_region.gd" id="2_region"]
+[ext_resource type="Resource" path="res://game/audio/undercroft/score.tres" id="3_music"]
+[ext_resource type="Resource" path="res://game/audio/ashwick/interaction_cues.tres" id="4_interactions"]
+
+[sub_resource type="Resource" id="Tomb"]
+script = ExtResource("2_region")
+id = &"tomb"
+bounds = Rect2i(-5, -5, 11, 11)
+terrain_path = "res://game/world/watch_vault.glb"
+
+[resource]
+script = ExtResource("1_map")
+map_id = &"church_lower"
+music = ExtResource("3_music")
+ambience_path = "res://game/audio/cellar/ambience.tscn"
+shared_cues = ExtResource("4_interactions")
+kind = 2
+regions = Array[ExtResource("2_region")]([SubResource("Tomb")])
+spawn_id = &"landing"
+chamber = 2

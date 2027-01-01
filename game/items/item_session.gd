@@ -5,6 +5,7 @@ extends RefCounted
 const Inventory := preload("res://game/items/inventory.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const ItemContainer := preload("res://game/world/item_container.gd")
+const Stash := preload("res://game/world/stash.gd")
 const ItemDefinition := preload("res://game/items/item_definition.gd")
 const Actor := preload("res://game/world/interaction_controller.gd")
 const STARTER_SLOTS := 20
@@ -14,14 +15,22 @@ signal container_changed
 signal withdrawn(item: ItemDefinition, quantity: int, slots: PackedInt32Array)
 
 var bag := Inventory.new(STARTER_SLOTS)
+var stash: Inventory
 var container: ItemContainer:
 	get: return _container
+## Resolve against this character. A retired locker never holds their inventory.
+var active_storage: Inventory:
+	get:
+		if _container is Stash and not _container.preview:
+			return stash
+		return _container.contents if _container else null
 
 var _container: ItemContainer
 var _actor: Actor
 
 
-func _init(actor: Actor = null) -> void:
+func _init(actor: Actor = null, stash_slots := Stash.SLOTS) -> void:
+	stash = Inventory.new(maxi(1, stash_slots))
 	if actor:
 		attach(actor)
 
@@ -96,8 +105,9 @@ func transfer(source: Inventory, index: int, destination: Inventory, slot := Inv
 
 
 func take_all() -> int:
-	var target := check_access()
-	return _withdraw(target.contents, Inventory.AUTO, Inventory.AUTO) if target and target.contents.used() else 0
+	if not check_access() or not active_storage.used():
+		return 0
+	return _withdraw(active_storage, Inventory.AUTO, Inventory.AUTO)
 
 
 func _withdraw(source: Inventory, index: int, slot: int) -> int:
@@ -127,4 +137,4 @@ func drop(index: int) -> bool:
 
 
 func _available(storage: Inventory) -> bool:
-	return storage == bag or (_container and storage == _container.contents)
+	return storage == bag or (storage and storage == active_storage)

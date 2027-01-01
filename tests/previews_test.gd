@@ -367,6 +367,11 @@ func _migrate_previews() -> void:
 	var stale := legacy.duplicate(true)
 	stale.version = Snapshot.VERSION
 	stale.stats = updated.stats
+	stale.stash = updated.stash
+	stale.run_id = updated.run_id
+	stale.routes = updated.routes
+	stale.pools = updated.pools
+	stale.combat = updated.combat
 	stale.changes = {}
 	_check(not manager.restore(stale).is_empty() and manager.snapshot() == updated,
 		"A current save rejects the retired Forest rows tile without replacing the live session")

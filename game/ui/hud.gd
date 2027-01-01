@@ -12,6 +12,7 @@ const Preferences := preload("res://game/ui/preferences.gd")
 const UIPlugin := preload("res://game/ui/ui_plugin.gd")
 const SettingsSlider := preload("res://game/ui/settings_slider.gd")
 const WindowHeader := preload("res://game/ui/window_header.gd")
+const Vitals := preload("res://game/ui/vitals.gd")
 
 signal preferences_changed
 signal modal_opened
@@ -54,6 +55,7 @@ const SAVE_HEIGHT := 340.0
 @onready var fitting_prompt: Button = $FittingPrompt
 @onready var ground_labels: GroundItemLabels = $GroundItemLabels
 @onready var items: InventoryView = $Items
+@onready var vitals: Vitals = $Vitals
 
 var _preferences: Preferences
 var _last_fps := -1
@@ -84,7 +86,11 @@ func _ready() -> void:
 	_bind_window(character_panel.header, "character_position")
 	items.layout.left_edge = _window_left
 	ground_labels.offset_left = _window_left
-	ground_labels.hud_labels = [$FPS, $Elevation, action_hint]
+	ground_labels.hud_labels = [$FPS, $Elevation, action_hint, vitals]
+	for overlay: Control in [action_menu, $Items/Detail]:
+		overlay.visibility_changed.connect(_refresh_vitals)
+		overlay.item_rect_changed.connect(_refresh_vitals)
+	vitals.item_rect_changed.connect(_refresh_vitals)
 	items.opened.connect(action_menu.hide)
 	items.opened.connect(_close_character)
 	settings_header.panel = panel
@@ -148,6 +154,18 @@ func _bind_volume(slider: SettingsSlider, key: String, label: Label) -> void:
 func refresh_status() -> void:
 	$FPS.visible = fps_counter.button_pressed and not covered_by_items($FPS)
 	$Elevation.visible = not covered_by_items($Elevation)
+	_refresh_vitals()
+
+
+func _refresh_vitals() -> void:
+	var rect := vitals.get_global_rect()
+	vitals.visible = not $Backdrop.visible and not covered_by_items(vitals) and not items.detail_overlaps(rect) \
+		and not (action_menu.visible and action_menu.get_global_rect().intersects(rect))
+
+
+func avoid_vitals(hint: Control) -> void:
+	if vitals.visible and vitals.get_global_rect().intersects(hint.get_global_rect()):
+		hint.position.y = maxf(6.0, vitals.position.y - hint.size.y - 6.0)
 
 
 func covered_by_items(label: Control) -> bool:
@@ -244,6 +262,7 @@ func _pause_world(open: bool) -> void:
 	var preview: bool = $Settings/Rows/Options.is_visible_in_tree()
 	$Backdrop.self_modulate.a = 0.0 if preview else 1.0
 	$Backdrop.visible = open
+	_refresh_vitals()
 	get_tree().paused = open
 
 

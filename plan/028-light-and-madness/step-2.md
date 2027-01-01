@@ -8,7 +8,7 @@
 
 Use the preferred inventory consumable approach for a candle, torch and lantern. Start a single timed light without occupying a hand slot. A candle slows buildup. A torch stops it with greater reach and shorter life than a lantern. Start with a configurable 15-minute torch example. Until switching is settled, explain and refuse overlapping uses without spending a second item.
 
-Show the actual light, remaining gameplay duration and madness in the HUD. Use simulation time for the protection boundary. Keep graphical lights, shadow count, flicker, graphics settings and camera independent of exposure. Restore the active effect without re-consuming the item.
+Apply active light bonuses when present. Sight distance is distinct from light radius, darkness protection and enemy detection. Show the actual light, remaining gameplay duration and madness in the HUD. Use simulation time for the protection boundary. Keep graphical lights, shadow count, flicker, graphics settings and camera independent of exposure. Restore the active effect without re-consuming the item.
 
 ## Acceptance checks
 

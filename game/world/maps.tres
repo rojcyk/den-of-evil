@@ -8,12 +8,23 @@
 script = ExtResource("2_file")
 map_id = &"ashwick"
 title = "Ashwick"
+destinations = Dictionary[StringName, String]({&"graveyard": "Ashwick graveyard"})
 path = "res://game/world/ashwick.tres"
 
 [sub_resource type="Resource" id="Map_cellar"]
 script = ExtResource("2_file")
 map_id = &"ashwick_cellar"
 path = "res://game/world/ashwick_cellar.tres"
+
+[sub_resource type="Resource" id="Map_archive"]
+script = ExtResource("2_file")
+map_id = &"church_upper"
+path = "res://game/world/church_upper.tres"
+
+[sub_resource type="Resource" id="Map_tomb"]
+script = ExtResource("2_file")
+map_id = &"church_lower"
+path = "res://game/world/church_lower.tres"
 
 [sub_resource type="Resource" id="Map_assets"]
 script = ExtResource("2_file")
@@ -89,8 +100,28 @@ title = "Storage cellar"
 listed = false
 model_path = "res://game/world/village/cellar_steps.glb"
 
+[sub_resource type="Resource" id="Archive"]
+script = ExtResource("3_link")
+surface_map = &"ashwick"
+return_id = &"church_return"
+dungeon_map = &"church_upper"
+run_exit = &"stairs_up"
+title = "Church archive"
+listed = false
+model_path = "res://game/world/village/cellar_steps.glb"
+
+[sub_resource type="Resource" id="Tomb"]
+script = ExtResource("3_link")
+surface_map = &"church_upper"
+return_id = &"lower_return"
+dungeon_map = &"church_lower"
+run_exit = &"stairs_up"
+title = "Burial vault"
+listed = false
+model_path = "res://game/world/village/cellar_steps.glb"
+
 [resource]
 script = ExtResource("1_catalog")
 default_id = &"ashwick"
-maps = Array[ExtResource("2_file")]([SubResource("Map_ashwick"), SubResource("Map_cellar"), SubResource("Map_assets"), SubResource("Map_undercroft"), SubResource("Map_abandoned_crypt"), SubResource("Map_dirty_cave"), SubResource("Map_forest"), SubResource("Map_houses"), SubResource("Map_npcs"), SubResource("Map_loot"), SubResource("Map_equipment")])
-dungeons = Dictionary[StringName, ExtResource("3_link")]({&"cellar_steps": SubResource("Cellar")})
+maps = Array[ExtResource("2_file")]([SubResource("Map_ashwick"), SubResource("Map_cellar"), SubResource("Map_archive"), SubResource("Map_tomb"), SubResource("Map_assets"), SubResource("Map_undercroft"), SubResource("Map_abandoned_crypt"), SubResource("Map_dirty_cave"), SubResource("Map_forest"), SubResource("Map_houses"), SubResource("Map_npcs"), SubResource("Map_loot"), SubResource("Map_equipment")])
+dungeons = Dictionary[StringName, ExtResource("3_link")]({&"cellar_steps": SubResource("Cellar"), &"church_steps": SubResource("Archive"), &"stairs_down": SubResource("Tomb")})

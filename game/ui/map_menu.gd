@@ -44,6 +44,8 @@ func populate(catalog: Catalog) -> void:
 				_preview(file)
 			else:
 				_choice(id, file.title)
+				for entrance in file.destinations:
+					_choice(id, file.destinations[entrance], entrance)
 	var first_dungeon := true
 	for id in catalog.dungeons:
 		var link := catalog.dungeons[id]
@@ -65,17 +67,18 @@ func _section(title: String) -> void:
 	_choices.add_child(label)
 
 
-func _choice(id: StringName, title: String) -> void:
+func _choice(id: StringName, title: String, entrance: StringName = &"") -> void:
 	var button := Button.new()
-	button.name = id
+	var key := entrance if not entrance.is_empty() else id
+	button.name = key
 	button.mouse_filter = MOUSE_FILTER_PASS
 	button.theme_type_variation = &"MapChoice"
 	button.text = title
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size.y = 44
-	button.pressed.connect(chosen.emit.bind(id, &""))
+	button.pressed.connect(chosen.emit.bind(id, entrance))
 	_choices.add_child(button)
-	_buttons[id] = button
+	_buttons[key] = button
 	var status := Label.new()
 	status.name = "Status"
 	status.mouse_filter = MOUSE_FILTER_IGNORE

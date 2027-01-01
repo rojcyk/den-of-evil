@@ -26,9 +26,14 @@ const SEAM_OFFSETS := [Vector2(0.1, 0.0), Vector2(0.0, 0.4), Vector2(0.3, 0.3)]
 
 enum Phase {
 	STARTING, PLAYING, LOAD_FAILED, CONFIRM_ORIGINAL, LOADED,
-	SAVING, SAVE_FAILED, SELECTING_FOLDER, CONFIRM_QUIT, QUITTING, SAVED,
+	SAVING, SAVE_FAILED, AUTOSAVE_FAILED, AUTOSAVE_LOCATION, SELECTING_FOLDER, CONFIRM_QUIT, QUITTING, SAVED,
 }
 
+## Gameplay seconds. Zero leaves only expedition and manual saves.
+@export_range(0, 3600, 1, "or_greater", "suffix:s") var autosave_interval := 120.0
+var autosaving := false
+var _autosave_elapsed := 0.0
+var _queued_save: WorldManager.Checkpoint
 var saves := CheckpointStore.new()
 var save_location := SaveLocation.new()
 var phase := Phase.STARTING
@@ -48,6 +53,7 @@ var yard: MapInstance:
 	get: return manager.active_map
 
 var walk: GridWalk
+var practice: Control
 var _audio_region: Rect2i
 var ground: Ground
 var grid: ShaderMaterial
@@ -77,6 +83,7 @@ func _ready() -> void:
 	hud.map_menu.chosen.connect(_visit_map)
 	hud.fitting_prompt.pressed.connect(_use_fitting_station)
 	manager.map_changed.connect(_on_map_changed)
+	manager.expedition_committed.connect(_request_autosave)
 	# Resume straight into the saved region. The default map may be far
 	# from the checkpoint and must never be materialized as a placeholder.
 	if saves.directory.is_empty():
@@ -132,6 +139,13 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	# Manual exits already drained the writer. A scene removed directly
+	# must also join its worker before releasing the store.
+	if autosaving:
+		saves.finish_autosave()
+		if _queued_save and _start_autosave().is_empty():
+			saves.finish_autosave()
+		autosaving = false
 	if phase != Phase.STARTING:
 		get_tree().auto_accept_quit = _auto_quit
 		get_tree().quit_on_go_back = _back_quit
@@ -204,39 +218,105 @@ func _ask_to_use_original() -> void:
 
 
 func request_save_and_exit() -> void:
-	if phase == Phase.PLAYING:
+	if phase in [Phase.PLAYING, Phase.AUTOSAVE_FAILED, Phase.AUTOSAVE_LOCATION]:
 		_save_and_exit()
 
 
-func _save_and_exit(parent_folder := "") -> void:
+func _request_autosave() -> void:
+	if phase != Phase.PLAYING:
+		return
+	_autosave_elapsed = 0.0
+	# Keep only the newest complete state behind the current writer.
+	_queued_save = manager.capture_checkpoint()
+	if not _queued_save:
+		_show_autosave_failure("Saving requires a safe standing tile.")
+	elif not autosaving:
+		_write_autosaves()
+
+
+func _start_autosave() -> String:
+	var capture := _queued_save
+	_queued_save = null
+	var problem := _check_folder()
+	return problem if not problem.is_empty() else saves.start_autosave(capture)
+
+
+func _write_autosaves() -> void:
+	autosaving = true
+	var problem := ""
+	# A newer capture can resolve an earlier failure. Drain it before
+	# reporting the outcome or retrying the alternate folder reference.
+	while _queued_save and phase == Phase.PLAYING:
+		problem = _start_autosave()
+		if problem.is_empty():
+			while saves.autosave_pending():
+				await get_tree().process_frame
+				if not is_inside_tree():
+					return
+			problem = saves.finish_autosave()
+	autosaving = false
+	# A manual save accepted during the write supersedes its result.
+	if phase != Phase.PLAYING:
+		return
+	if not problem.is_empty():
+		_show_autosave_failure(problem)
+	elif _remember_folder:
+		_remember_copy(false)
+
+
+func _show_autosave_failure(problem: String) -> void:
+	_autosave_elapsed = 0.0
+	phase = Phase.AUTOSAVE_FAILED
+	hud.show_save_status("Autosave failed", problem, "Retry", "Return to game")
+
+
+func _check_folder() -> String:
+	return "" if _remember_folder else save_location.check_current()
+
+
+func _remember_copy(exit_after: bool) -> bool:
+	var problem := save_location.remember(saves.directory)
+	_remember_folder = not problem.is_empty()
+	if _remember_folder:
+		phase = Phase.SAVED if exit_after else Phase.AUTOSAVE_LOCATION
+		hud.show_save_status("Game saved", problem, "Quit" if exit_after else "Retry",
+			"Return to game", HUD.SaveOptions.SAVED_COPY)
+	return not _remember_folder
+
+
+func _save_and_exit(parent_folder := "", exit_after := true) -> void:
 	phase = Phase.SAVING
-	hud.show_save_status("Save and Exit", "Saving your game…")
+	_queued_save = null
+	hud.show_save_status("Save and Exit" if exit_after else "Autosave", "Saving your game…")
 	# Finish any synchronous transfer or simulation tick and present the
 	# progress page for a frame before starting file I/O on the main thread.
 	var tree := get_tree()
 	await tree.process_frame
 	await tree.process_frame
+	while autosaving:
+		await tree.process_frame
 	if not is_inside_tree():
 		return
 	var problem := ""
 	if parent_folder.is_empty():
-		if not _remember_folder:
-			problem = save_location.check_current()
+		problem = _check_folder()
 		if problem.is_empty():
 			problem = saves.commit(manager)
 	else:
 		problem = saves.commit_elsewhere(manager, parent_folder)
 	if not problem.is_empty():
-		_show_save_failure(problem)
+		if exit_after:
+			_show_save_failure(problem)
+		else:
+			_show_autosave_failure(problem)
 		return
-	if not parent_folder.is_empty() or _remember_folder:
-		problem = save_location.remember(saves.directory)
-		_remember_folder = not problem.is_empty()
-		if _remember_folder:
-			phase = Phase.SAVED
-			hud.show_save_status("Game saved", problem, "Quit", "Return to game", HUD.SaveOptions.SAVED_COPY)
-			return
-	if can_quit:
+	_autosave_elapsed = 0.0
+	if (not parent_folder.is_empty() or _remember_folder) and not _remember_copy(exit_after):
+		return
+	if not exit_after:
+		hud.resume_game()
+		phase = Phase.PLAYING
+	elif can_quit:
 		_quit()
 	else:
 		# iOS leaves closing the app to the player.
@@ -252,7 +332,7 @@ func _show_save_failure(problem: String) -> void:
 
 
 func _open_save_folder() -> void:
-	if phase != Phase.SAVED or not _remember_folder:
+	if phase not in [Phase.SAVED, Phase.AUTOSAVE_LOCATION] or not _remember_folder:
 		return
 	if OS.shell_show_in_file_manager(ProjectSettings.globalize_path(saves.current_path)) != OK:
 		hud.save_message.text = "Find your copy in the folder you chose, under " + saves.directory.get_file()
@@ -294,7 +374,12 @@ func _ask_to_quit() -> void:
 
 
 func _on_save_primary() -> void:
-	if phase == Phase.SAVE_FAILED:
+	if phase == Phase.AUTOSAVE_LOCATION:
+		if _remember_copy(false):
+			_on_save_secondary()
+	elif phase == Phase.AUTOSAVE_FAILED:
+		_save_and_exit("", false)
+	elif phase == Phase.SAVE_FAILED:
 		_save_and_exit()
 	elif phase == Phase.CONFIRM_QUIT:
 		_show_save_failure(_save_problem)
@@ -309,7 +394,7 @@ func _on_save_primary() -> void:
 func _on_save_secondary() -> void:
 	if phase == Phase.LOADED:
 		_finish_load()
-	elif phase in [Phase.SAVE_FAILED, Phase.SAVED]:
+	elif phase in [Phase.SAVE_FAILED, Phase.AUTOSAVE_FAILED, Phase.AUTOSAVE_LOCATION, Phase.SAVED]:
 		hud.resume_game()
 		phase = Phase.PLAYING
 	elif phase == Phase.CONFIRM_ORIGINAL and can_quit:
@@ -338,10 +423,12 @@ func _visit_map(id: StringName, entrance: StringName) -> void:
 
 
 func _on_map_changed() -> void:
+	_end_practice()
 	$Cues.stop_swings()
 	hud.close_equipment_preview()
 	hud.character_panel.header.cancel()
 	hud.character_panel.bind(manager.session.stats)
+	hud.vitals.bind(manager.session.pools)
 	hud.fitting_prompt.hide()
 	hud.map_menu.set_current(yard.destination_id())
 	camera.set_grid_alignment(yard.definition.align_camera_to_grid)
@@ -398,6 +485,8 @@ func _clear_hover() -> void:
 
 
 func _place_player(pos: Vector2) -> void:
+	if yard.definition.practice_hit:
+		_show_practice_weapon()
 	# Keep the approach tile reserved for standing up. Only the rendered
 	# traveller and camera move onto the occupied furniture.
 	var center := actor.resting.center if actor.resting else Vector2.INF
@@ -414,6 +503,23 @@ func _place_player(pos: Vector2) -> void:
 	ground.follow(player.position, layer)
 	$Ambience.follow(point, camera.basis, ground.sheltered)
 	elevation.text = "Elevation %+.2f" % player.position.y
+
+
+func _show_practice_weapon() -> void:
+	if not yard.definition.practice_area.has_point(walk.tile) and not actor.melee.target:
+		_end_practice()
+	elif not practice:
+		var scene := load("res://game/combat/melee_presentation.tscn") as PackedScene
+		practice = scene.instantiate()
+		hud.add_child(practice)
+		hud.move_child(practice, 0)
+		practice.bind(self)
+
+
+func _end_practice() -> void:
+	if practice:
+		practice.free()
+		practice = null
 
 
 func _update_outline_floor(pos: Vector2, layer: int) -> void:
@@ -629,15 +735,25 @@ func _ray_target(screen: Vector2) -> WorldPick:
 # Roofs have no physics. Test the selection after both mesh and floor hits,
 # and again if a touch or menu choice outlives the room's cutaway.
 func _covered(target: Interactable) -> bool:
-	return (target is Furnishing or target is MapInstance.Chest) and ground.under_visible_roof(target.center)
+	return (target is Furnishing or target is MapInstance.Chest or target is MapInstance.Passage) \
+		and ground.under_visible_roof(target.center)
 
 
 func _physics_process(delta: float) -> void:
-	if not walk:
+	if not walk or not actor or get_tree().paused:
 		return
+	var periodic := phase == Phase.PLAYING and autosave_interval > 0.0 \
+		and (yard.definition.map_id in [&"ashwick", &"ashwick_cellar"] \
+		or (yard.definition.kind == MapDefinition.Kind.RUN_FLOOR and yard.dungeon_link != null))
+	if periodic:
+		_autosave_elapsed += delta
 	_previous_position = walk.position
 	manager.advance(delta)
 	_follow_region()
+	# A committed expedition crossing already reset the clock this tick.
+	if periodic and not autosaving and _autosave_elapsed >= autosave_interval and actor and not actor.passage \
+			and not get_tree().paused and (not yard.streamer or not yard.streamer.preparing_arrival(walk.tile)):
+		_request_autosave()
 
 
 func _process(_delta: float) -> void:
@@ -688,6 +804,7 @@ func _show_fitting_prompt(station: MapInstance.FittingStation) -> bool:
 	var bounds := get_viewport().get_visible_rect().grow(-6).grow_side(SIDE_LEFT, -hud.items.layout.left_edge)
 	button.position = (anchor - Vector2(button.size.x / 2.0, button.size.y + 4)).clamp(
 		bounds.position, bounds.end - button.size)
+	hud.avoid_vitals(button)
 	button.visible = not hud.covered_by_items(button) and not hud.items.detail_overlaps(button.get_global_rect())
 	return button.visible
 
@@ -728,6 +845,7 @@ func _update_hint(selection: WorldPick) -> void:
 			anchor.y = floor_y + gap + label.size.y
 	label.position = (anchor - Vector2(label.size.x / 2.0, label.size.y)).clamp(
 		bounds.position, bounds.end - label.size)
+	hud.avoid_vitals(label)
 	# A result can overlay inventory panels, but never an active choice or description.
 	var rect := label.get_global_rect()
 	label.visible = not camera.is_position_behind(point) and not hud.items.detail_overlaps(rect) \

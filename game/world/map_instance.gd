@@ -3,6 +3,7 @@ extends Node3D
 
 const Definition := preload("res://game/world/map_definition.gd")
 const WorldChanges := preload("res://game/world/world_changes.gd")
+const Pools := preload("res://game/characters/resource_pools.gd")
 const Location := preload("res://game/world/world_location.gd")
 const Placement := preload("res://game/world/map_placement.gd")
 const Kind := Placement.Kind
@@ -14,9 +15,11 @@ const WorldSimulation := preload("res://game/world/world_simulation.gd")
 const GridGraph := preload("res://game/world/grid_graph.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractableView := preload("res://game/world/interactable_view.gd")
+const PracticeTarget := preload("res://game/combat/practice_target.gd")
 const Passage := preload("res://game/world/passage.gd")
 const Link := preload("res://game/world/dungeon_link.gd")
 const Chest := preload("res://game/world/chest.gd")
+const Stash := preload("res://game/world/stash.gd")
 const ChestView := preload("res://game/world/chest_view.gd")
 const Furniture := preload("res://game/world/furniture.gd")
 const ExaminableScenery := preload("res://game/world/examinable_scenery.gd")
@@ -81,6 +84,7 @@ var _surface: Location.Surface
 var surfaces: Location.Surfaces
 var _scope: Array
 var _changes: WorldChanges
+var _pools: Dictionary[StringName, Pools] = {}
 var load_error := ""
 var ground: MapGround
 var spawn: Vector2i
@@ -97,6 +101,7 @@ var doors: Dictionary[Vector2i, Door] = {}
 var targets: Array[Interactable] = []
 # Available for layouts with exactly one authored chest.
 var chest: Chest
+var practice_target: PracticeTarget
 var streamed := false
 var streamer: RefCounted
 var content: Dictionary[StringName, Content] = {}
@@ -107,7 +112,7 @@ var _staged := false
 
 
 func _init(source: Definition = null, instance_id := Location.fresh_instance_id(),
-		map_id: StringName = &"", changes: WorldChanges = null, stream := false) -> void:
+		map_id: StringName = &"", changes: WorldChanges = null, stream := false, metadata_only := false) -> void:
 	if String(instance_id).strip_edges().is_empty():
 		load_error = "A map instance needs an ID."
 		return
@@ -119,7 +124,21 @@ func _init(source: Definition = null, instance_id := Location.fresh_instance_id(
 		if map_id.is_empty() and definition.kind == Definition.Kind.DUNGEON:
 			# Direct startup (--map) has no departing actor to identify the stairs.
 			instance_id = definition.preview_instance
-	if definition.kind == Definition.Kind.DUNGEON:
+	if definition.kind == Definition.Kind.RUN_FLOOR:
+		# Only the registered layout and the world's active run own this floor.
+		# In particular, a fresh visit ID from --map or replace_map cannot enter.
+		if not changes or changes.run_id != instance_id \
+				or (source and MAPS.definition_for(definition.map_id) != source):
+			load_error = "Unknown dungeon run for floor '%s'." % definition.map_id
+			return
+		dungeon_link = MAPS.floor_entry(definition.map_id)
+		if dungeon_link and not MAPS.has_floor_return(dungeon_link):
+			load_error = "Missing return route from '%s'." % definition.map_id
+			return
+	elif WorldChanges.is_run_id(instance_id):
+		load_error = "A dungeon run cannot own map '%s'." % definition.map_id
+		return
+	elif definition.kind == Definition.Kind.DUNGEON:
 		dungeon_link = MAPS.dungeons.get(instance_id)
 		# A catalog map loaded in the background still needs the same return link.
 		if (not source or not map_id.is_empty()) and (not dungeon_link or dungeon_link.dungeon_map != definition.map_id \
@@ -129,7 +148,7 @@ func _init(source: Definition = null, instance_id := Location.fresh_instance_id(
 	_scope = WorldChanges.scope(definition, instance_id)
 	_changes = changes
 	streamed = stream
-	load_error = _build()
+	load_error = _build(metadata_only)
 	if not load_error.is_empty():
 		load_error = "%s: %s" % [definition.map_id, load_error]
 		if ground:
@@ -206,8 +225,8 @@ func _select_map(id: StringName) -> String:
 	return ""
 
 
-func _build() -> String:
-	ground = MapGround.new()
+func _build(metadata_only: bool) -> String:
+	ground = MapGround.new(metadata_only)
 	var error := ground.build(definition.regions, definition.show_road, streamed)
 	if not error.is_empty():
 		return error
@@ -217,6 +236,7 @@ func _build() -> String:
 
 	# Build the static footprint before cutting doors, regardless of authoring order.
 	var items: Dictionary[Vector2i, bool] = {}
+	var posted: Dictionary[StringName, bool] = {}
 	var roofs: Dictionary[StringName, MapGround.RoofArea] = {}
 	for id in ground.entries:
 		content[id] = Content.new()
@@ -225,16 +245,26 @@ func _build() -> String:
 				if cells.has(tile):
 					return "Overlapping supports at %s." % tile
 				cells[tile] = &"support"
+	# Standalone layouts also need a journal for persistent simulation owners.
+	if not _changes and not definition.npcs.is_empty():
+		_changes = WorldChanges.new()
 	for p in definition.placements:
 		placements[p.id] = p
-		if p.lever and not _changes:
-			# Standalone layouts also need to remember a remote opening.
+		if not _changes and (p.lever or p.destructible()):
 			_changes = WorldChanges.new()
 		match p.kind:
 			Kind.ROOF:
 				roofs[p.id] = MapGround.RoofArea.new(p)
 			Kind.ENTRANCE:
 				entrances[p.id] = p.tile
+			Kind.PRACTICE_TARGET:
+				if not definition.npcs.has(p.npc_id) or posted.has(p.npc_id) or not definition.practice_hit \
+						or not ResourceLoader.exists(p.model_path, "PackedScene"):
+					return "Missing practice target data for '%s'." % p.id
+				posted[p.npc_id] = true
+				var owner := content[ground.coverage.at(p.tile)]
+				owner.objects.append(p)
+				owner.models[p.model_path] = 1
 			Kind.CHEST:
 				_authored_chests += 1
 				# Saved slots (including explicit empties) and removal records
@@ -276,13 +306,13 @@ func _build() -> String:
 						return "'%s' is blocked at %s." % [p.id, tile]
 			if p.kind == Kind.STAIRS:
 				var link := _stair_link(p)
-				if definition.kind == Definition.Kind.DUNGEON:
+				if definition.kind == Definition.Kind.DUNGEON or (link and link == dungeon_link):
 					if not link or link.dungeon_map != definition.map_id or has_exit:
 						return "A dungeon needs one exit to a known surface entrance."
 					has_exit = true
 				elif not link or link.surface_map != definition.map_id:
 					return "Unknown dungeon link for '%s'." % p.id
-				var marker := definition.spawn_id if dungeon_link else link.return_id
+				var marker := definition.spawn_id if link == dungeon_link else link.return_id
 				if entrances.get(marker) != p.tile + Placement.DIRECTIONS[p.facing]:
 					return "Stairs '%s' need entrance '%s' directly in front." % [p.id, marker]
 			var owner := content[ground.coverage.at(p.tile)]
@@ -388,13 +418,15 @@ func _add_prop(p: Placement, roofs: Dictionary[StringName, MapGround.RoofArea]) 
 				var tile := Vector2(x, z)
 				if not prop.roof_area or not prop.roof_area.has_point(tile):
 					return "Wall '%s' needs a roof covering its entire footprint." % p.id
-				if p.kind == Kind.EDGE_WALL:
-					var covered := prop.roof_area.has_point(tile + Vector2(prop.axis))
-					if p.interior_wall and not covered:
+				if p.interior_wall:
+					# An edge panel stands between its tile and the facing tile.
+					# A solid partition occupies its tile and has two neighbors.
+					if not prop.roof_area.has_point(tile + Vector2(prop.axis)) \
+							or (p.kind == Kind.SCENERY and not prop.roof_area.has_point(tile - Vector2(prop.axis))):
 						return "Partition '%s' needs roof coverage on both sides." % p.id
-					if not p.interior_wall and covered:
-						return "Panel '%s' must face outward from the roof perimeter." % p.id
-		if p.kind == Kind.EDGE_WALL:
+				elif p.kind == Kind.EDGE_WALL and prop.roof_area.has_point(tile + Vector2(prop.axis)):
+					return "Panel '%s' must face outward from the roof perimeter." % p.id
+		if p.kind == Kind.EDGE_WALL or p.interior_wall:
 			prop.wall_sides = prop.axis
 			prop.edge_panel = p
 		else:
@@ -442,11 +474,13 @@ func _structure(placement: Placement) -> bool:
 
 
 func _stair_link(p: Placement) -> Link:
-	return dungeon_link if definition.kind == Definition.Kind.DUNGEON else MAPS.dungeons.get(p.id)
+	if definition.kind == Definition.Kind.DUNGEON or (dungeon_link and p.id == dungeon_link.run_exit):
+		return dungeon_link
+	return MAPS.dungeons.get(p.id)
 
 
 func _model_path(p: Placement) -> String:
-	if p.is_furnishing() or (p.kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.STAIRS] \
+	if p.kind == Kind.PRACTICE_TARGET or p.is_furnishing() or (p.kind in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.STAIRS] \
 			and not p.model_path.is_empty()):
 		return p.model_path
 	if p.kind == Kind.GROUND_ITEM:
@@ -472,7 +506,9 @@ static func _stock_fits(p: Placement) -> bool:
 	# Preflight covers distant regions too. Only mixed stock needs the
 	# inventory's full stacking rules before the chest becomes resident.
 	if p.starting_items.is_empty():
-		return p.starting_coins >= 0 and p.starting_coins <= Chest.SLOTS * Items.COINS.stack_limit
+		# Reading through the preload constant would fold in the old limit.
+		var coins := Items.COINS
+		return p.starting_coins >= 0 and p.starting_coins <= Chest.SLOTS * coins.stack_limit
 	return _fill_chest(Inventory.new(Chest.SLOTS), p)
 
 
@@ -491,13 +527,22 @@ func _add_target(p: Placement) -> String:
 	if state and state.removed:
 		return ""
 	var target: Interactable
-	if p.kind == Kind.GROUND_ITEM:
+	if p.kind == Kind.PRACTICE_TARGET:
+		var owner := pools_for(p.npc_id)
+		if not owner:
+			return "Cannot bind practice target '%s'." % p.id
+		practice_target = PracticeTarget.new(p.id, p.tile, axis, owner)
+		target = practice_target
+		targets.append(target)
+	elif p.kind == Kind.GROUND_ITEM:
 		var data := GroundItem.Entry.new(definition.surface_id, p.tile, [[p.item_id, 1]])
 		target = GroundItem.new(data, 0, p.offset)
 		targets.append(target)
 	elif p.kind == Kind.STAIRS:
+		var link := _stair_link(p)
 		var instance: StringName = _scope[1] if dungeon_link else p.id
-		target = Passage.new(p.tile, axis, _stair_link(p), instance, dungeon_link != null)
+		target = Passage.new(p.tile, axis, link, instance, link == dungeon_link,
+			MAPS.floor_entry(link.surface_map) != null)
 		targets.append(target)
 	elif p.scenery_definition:
 		target = ExaminableScenery.new(p, walls, state != null and p.key_discovery != null
@@ -513,6 +558,11 @@ func _add_target(p: Placement) -> String:
 			target = fixture
 		elif p.kind == Kind.FITTING_STATION:
 			target = FittingStation.new(p, walls)
+		elif p.kind in [Kind.STASH, Kind.STASH_PREVIEW]:
+			var locker := Stash.new(p)
+			if state and (not locker.preview or not locker.contents.restore(state.slots)):
+				return "Invalid display locker contents."
+			target = locker
 		else:
 			target = Furniture.new(p, walls)
 		targets.append(target)
@@ -524,6 +574,8 @@ func _add_target(p: Placement) -> String:
 				return "Invalid chest contents."
 		elif not _fill_chest(box.contents, p):
 			return "The chest cannot hold its starting contents."
+		elif definition.kind == Definition.Kind.RUN_FLOOR:
+			box.record_first_open = true
 		target = box
 		targets.append(box)
 		if _authored_chests == 1:
@@ -540,6 +592,8 @@ func _add_target(p: Placement) -> String:
 		doors[p.tile] = door
 		target = door
 	target.placement_id = p.id
+	if definition.encounter and p.destructible():
+		target.damage_owner = pools_for(p.id)
 	targets_by_id[p.id] = target
 	ids_by_target[target] = p.id
 	_watch_removal(target)
@@ -602,9 +656,8 @@ func load_arrival(tile: Vector2i, layer := 0) -> String:
 	return ""
 
 
-func arrival_signature(location: Location, require_ready := false) -> Array:
-	# Remember only the identity and revision of assets proven usable at
-	# this arrival. A later commit can recheck them without reloading them.
+## Copy the live arrival's geometry and paths without touching the filesystem.
+func arrival_manifest(location: Location, require_ready := false) -> Array:
 	var signature := [location.key()]
 	for id in ground.arrival_regions(location.tile):
 		var entry := ground.entries[id]
@@ -615,11 +668,26 @@ func arrival_signature(location: Location, require_ready := false) -> Array:
 			signature.append([upper.id, upper.bounds, upper.joins.duplicate(), upper.supports.duplicate()])
 		var paths := content[id].models.keys()
 		paths.append_array(ground.terrain_paths(id))
-		for path: String in paths:
-			if not ResourceLoader.exists(path, "PackedScene"):
-				return []
-			signature.append([path, FileAccess.get_modified_time(path)])
+		paths.sort()
+		signature.append_array(paths)
 	return signature
+
+
+static func asset_signature(manifest: Array) -> Array:
+	# Check the revision of each asset without loading terrain or models.
+	var signature := []
+	for item in manifest:
+		if item is String:
+			if not ResourceLoader.exists(item, "PackedScene"):
+				return []
+			signature.append([item, FileAccess.get_modified_time(item)])
+		else:
+			signature.append(item)
+	return signature
+
+
+func arrival_signature(location: Location, require_ready := false) -> Array:
+	return asset_signature(arrival_manifest(location, require_ready))
 
 
 func startup_error(grid: GridGraph) -> String:
@@ -634,19 +702,67 @@ func startup_error(grid: GridGraph) -> String:
 	return ""
 
 
+func can_track_changes(changes: WorldChanges) -> bool:
+	# Only a staged first descent can exchange its private journal for the
+	# live one. A retired floor must stay detached even after a later visit.
+	return definition.kind != Definition.Kind.RUN_FLOOR \
+		or (changes and (changes == _changes or (_staged and not _changes)) and changes.run_id == surface.instance_id)
+
+
 func track_changes(changes: WorldChanges) -> void:
+	if changes and not can_track_changes(changes):
+		return
 	if _changes and _changes.placement_removed.is_connected(_on_removed):
 		_changes.placement_removed.disconnect(_on_removed)
+	if changes != _changes:
+		for id in _pools.keys():
+			_release_pools(id)
 	_changes = changes
 	if _changes and _world:
 		_changes.placement_removed.connect(_on_removed)
 
 
+## A region can lose its view without losing the simulation owner. A new
+## map instance, on the other hand, must reconstruct it from the journal.
+func pools_for(id: StringName) -> Pools:
+	if not _changes or not load_error.is_empty() or not _changes._accepts_write(_scope):
+		return null
+	var state := _changes.lookup(_scope, id)
+	if state and state.removed:
+		_release_pools(id)
+		return null
+	if _pools.has(id):
+		return _pools[id]
+	var owner := _changes._load_pools(_scope, id, definition, placements.get(id))
+	if owner:
+		owner._owner_id = id
+		_pools[id] = owner
+		owner.changed.connect(_record_pools.bind(id))
+	return owner
+
+
+## Check the live instance without creating another owner for a stale request.
+func owns_pools(owner: Pools) -> bool:
+	return owner and _pools.get(owner.owner_id) == owner and pools_for(owner.owner_id) == owner
+
+
+func _record_pools(id: StringName) -> void:
+	_changes._record_pools(_scope, id, _pools[id])
+
+
+func _release_pools(id: StringName) -> void:
+	if _pools.has(id):
+		_pools[id].changed.disconnect(_record_pools)
+		_pools.erase(id)
+
+
 func _on_removed(key: Array, id: StringName) -> void:
 	# A removal by ID may arrive after the target was staged but before
 	# navigation was published. Never let a late load restore it.
-	if key == _scope and targets_by_id.has(id):
-		_world.remove_target(targets_by_id[id])
+	if key == _scope:
+		_release_pools(id)
+		if targets_by_id.has(id):
+			_world.remove_target(targets_by_id[id])
 
 
 func _record(target: Interactable) -> void:
@@ -686,6 +802,8 @@ func _forget(target: Interactable) -> void:
 
 
 func _drop(target: Interactable) -> void:
+	if target == practice_target:
+		practice_target = null
 	if target is LightFixture:
 		target.request_pull = Callable()
 	if target is GroundItem:
@@ -767,7 +885,12 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 		_show_ground(id, target, model)
 		return
 	var view: InteractableView
-	if target is LightFixture:
+	if target is PracticeTarget:
+		var shape := CylinderShape3D.new()
+		shape.radius = 0.4
+		shape.height = 1.82
+		view = InteractableView.new(target, model, shape)
+	elif target is LightFixture:
 		view = LightFixtureView.new(target, model)
 	elif target is Chest:
 		view = ChestView.new(target, model)
@@ -775,6 +898,9 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 		view = DoorView.new(target, model)
 	else:
 		view = InteractableView.new(target, model)
+	if not p.light_terrain:
+		for light: Light3D in view.model.find_children("*", "Light3D", true, false):
+			light.light_cull_mask &= ~Ground.TERRAIN_MASK
 	_place(id, view, target.center)
 
 

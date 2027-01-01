@@ -5,9 +5,12 @@ extends RefCounted
 const WorldChanges := preload("res://game/world/world_changes.gd")
 const Location := preload("res://game/world/world_location.gd")
 const Inventory := preload("res://game/items/inventory.gd")
+const Stash := preload("res://game/world/stash.gd")
 const Catalog := preload("res://game/world/map_catalog.gd")
 const Stats := preload("res://game/characters/character_stats.gd")
-const VERSION := 17
+const Pools := preload("res://game/characters/resource_pools.gd")
+const CombatRolls := preload("res://game/combat/combat_rolls.gd")
+const VERSION := 25
 const VAULT_RETURNS := {&"west_vault": &"west_return", &"east_vault": &"east_return"}
 const MAGIC := 0x53454f44 # DOES in little-endian order.
 const DIGEST_BYTES := 32
@@ -16,13 +19,18 @@ const MAX_BYTES := 64 * 1024 * 1024
 
 var location: Location
 var bag: Array
+var stash: Array
 var stats: Stats
+var pools: Pools
+var combat := CombatRolls.new()
+var melee := {}
+var attack := {}
 var changes := WorldChanges.new()
 var old_layout := false
 var relocated := false
 
 
-func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
+func decode(data: Dictionary, capacity: int, catalog: Catalog, stash_capacity := Stash.SLOTS) -> String:
 	if not data.get("version") is int:
 		return "Unsupported save version."
 	if data.version == 1 and data.size() == 4:
@@ -33,18 +41,65 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 		data.return_point = []
 	if data.version < 2 or data.version > VERSION:
 		return "Unsupported save version."
-	var fields := 6 if data.version >= 17 else 5
+	var fields := 5 + int(data.version >= 17) + int(data.version >= 18) \
+		+ int(data.version >= 19) + int(data.version >= 20) + int(data.version >= 21) + int(data.version >= 23)
 	if data.size() != fields or not data.get("changes") is Dictionary or not data.get("return_point") is Array:
 		return "Invalid snapshot format."
-	# Earlier versions start with the authored traveller and no modifiers.
+	if data.version < 23:
+		# Old saves had no combat rolls. Loading one twice starts the same sequence.
+		combat.rng.seed = CombatRolls.LEGACY_SEED
+		combat.origin = 0
+	else:
+		var sequence: Variant = data.get("combat")
+		if data.version >= 25 and sequence is Dictionary and sequence.has("attack"):
+			if not sequence.attack is Dictionary or sequence.attack.is_empty() or sequence.attack.is_typed():
+				return "Invalid practice attack."
+			attack = sequence.attack.duplicate(true)
+			sequence = sequence.duplicate()
+			sequence.erase("attack")
+		if data.version >= 24 and sequence is Dictionary and sequence.has("melee"):
+			if not sequence.melee is Dictionary or sequence.melee.is_empty() or sequence.melee.is_typed():
+				return "Invalid melee state."
+			melee = sequence.melee.duplicate(true)
+			sequence = sequence.duplicate()
+			sequence.erase("melee")
+		if not combat.restore(sequence):
+			return "Invalid combat sequence."
+	var run_id: StringName
+	if data.version >= 19:
+		if not data.get("run_id") is StringName:
+			return "Missing or invalid dungeon run ID."
+		run_id = data.run_id
+	var routes: Array = []
+	if data.version >= 20:
+		if not data.get("routes") is Array:
+			return "Missing or invalid permanent routes."
+		routes = data.routes
+	# Pre-17 saves have no modifiers. Only versions 17–21 could grant the player Holy resistance.
 	stats = Stats.create()
-	if not stats or (data.version >= 17 and not stats.restore(data.get("stats"))):
+	if not stats or (data.version >= 17 and not stats._load_sources(data.get("stats"), data.version < 22)):
 		return "Invalid character statistics."
+	# Pre-21 saves start once, using the restored effective limits.
+	pools = Pools.character(stats)
+	var world_pools := {}
+	if data.version >= 21:
+		if not data.get("pools") is Dictionary or data.pools.is_typed() or data.pools.size() != 2 \
+				or not data.pools.get("world") is Dictionary or not pools._load_amounts(data.pools.get("player")):
+			return "Invalid saved health or mana."
+		world_pools = data.pools.world
 	var address: Variant = data.get("location")
 	if not address is Array or address.size() != 4 or not address[0] is StringName \
 			or not address[1] is StringName or not address[2] is StringName or not address[3] is Vector2i:
 		return "Invalid saved location."
 	var surface := Location.Surface.new(address[0], address[1], address[2])
+	if not attack.is_empty():
+		var layout := catalog.definition_for(surface.map_id)
+		if not layout or not layout.practice_hit or not melee.is_empty():
+			return "Unexpected practice attack."
+	if not melee.is_empty():
+		var layout := catalog.definition_for(surface.map_id)
+		if not layout or not layout.encounter:
+			return "Unexpected melee state."
 	if not surface.is_valid():
 		return "Invalid saved location IDs."
 	var origin: Array = data.return_point
@@ -53,7 +108,7 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 	var prior: int = data.version if data.version < VERSION and catalog.path_for(&"test_yard").is_empty() else 0
 	relocated = prior in [2, 3] and surface.map_id in [&"test_yard", &"toll_fork", &"watch_vault"]
 	var bounds := WorldChanges.previous_bounds(prior, surface.map_id)
-	old_layout = WorldChanges.can_relocate(prior, surface.map_id, address[3])
+	old_layout = surface.surface_id == &"ground" and WorldChanges.can_relocate(prior, surface.map_id, address[3])
 	if relocated:
 		if not _retired_address(surface, address[3], origin):
 			return "Invalid location on a retired map."
@@ -61,7 +116,9 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 		origin = []
 	elif bounds.has_area() and (surface.surface_id != &"ground" or not bounds.has_point(address[3])):
 		return "Invalid location on the previous map."
-	var link := catalog.dungeons.get(surface.instance_id) as DungeonLink
+	var link := catalog.floor_entry(surface.map_id)
+	if not link:
+		link = catalog.dungeons.get(surface.instance_id) as DungeonLink
 	if link and link.dungeon_map == surface.map_id:
 		if origin.size() != 2 or not origin[0] is StringName or not origin[1] is StringName \
 				or origin != link.return_point():
@@ -73,10 +130,18 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog) -> String:
 	var ownership := Inventory.Ownership.new() if data.version >= 16 else null
 	if not Inventory.valid_slots(data.get("bag"), capacity, Inventory.Catalog.items, ownership):
 		return "Invalid saved inventory."
+	if data.version >= 18:
+		if not Inventory.valid_slots(data.get("stash"), stash_capacity, Inventory.Catalog.items, ownership):
+			return "Invalid saved stash."
+		stash = data.stash.duplicate(true)
+	else:
+		stash = []
+		stash.resize(stash_capacity)
 	var tile := WorldChanges.updated_tile(prior, surface.map_id, address[3])
 	location = surface.at(Vector2i.ZERO if relocated else tile)
 	bag = data.bag.duplicate(true)
-	var error := changes.restore(data.changes, catalog, location if data.version == 2 else null, prior, ownership)
+	var error := changes.restore(data.changes, catalog, location if data.version == 2 else null,
+		prior, ownership, run_id, routes, world_pools)
 	if tile != address[3]:
 		changes.migrated_on_load = true
 	return error

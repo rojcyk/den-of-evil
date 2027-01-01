@@ -13,7 +13,7 @@ static func install() -> void:
 		return
 	var layouts := Fixtures.maps.duplicate()
 	for entry in catalog.maps:
-		if entry.map_id == &"ashwick_cellar":
+		if entry.map_id == &"ashwick_cellar" or catalog.floor_entry(entry.map_id):
 			layouts.append(entry)
 	# Keep the original collections because preloaded properties share them.
 	catalog.maps.assign(layouts)

@@ -440,6 +440,11 @@ func _check_history() -> void:
 	var old_file := _folder.path_join("v1.doe")
 	old.version = 1
 	old.erase("stats")
+	old.erase("stash")
+	old.erase("run_id")
+	old.erase("routes")
+	old.erase("pools")
+	old.erase("combat")
 	old.erase("return_point")
 	old.location[3] = WEST_WAY
 	var previous := old.duplicate(true)
@@ -472,6 +477,11 @@ func _check_history() -> void:
 	var old_dungeon := valid.duplicate(true)
 	old_dungeon.version = 1
 	old_dungeon.erase("stats")
+	old_dungeon.erase("stash")
+	old_dungeon.erase("run_id")
+	old_dungeon.erase("routes")
+	old_dungeon.erase("pools")
+	old_dungeon.erase("combat")
 	old_dungeon.erase("return_point")
 	var invalid_saves := [bad_version, wrong_link, wrong_instance, no_return, old_dungeon]
 	for tile in [Vector2i(40, 7), Vector2i(71, 7)]:

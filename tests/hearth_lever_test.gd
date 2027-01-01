@@ -304,6 +304,11 @@ func _check_legacy_cold() -> void:
 	var legacy := _game.manager.snapshot()
 	legacy.version = 15
 	legacy.erase("stats")
+	legacy.erase("stash")
+	legacy.erase("run_id")
+	legacy.erase("routes")
+	legacy.erase("pools")
+	legacy.erase("combat")
 	legacy.location[3] = START
 	legacy.changes = {SCOPE: {HEARTH: {"kind": 16, "lit": false}}}
 	var path := _folder.path_join("legacy-cold.save")

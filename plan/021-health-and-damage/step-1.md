@@ -8,13 +8,16 @@
 
 Give characters current and maximum HP and mana. Give a destructible object HP only. Use simulation-owned state, validate costs before spending and constrain healing and restoration to current maxima. Give the player readable health and mana indicators. Use configurable starting values and test inputs for injury and spending.
 
-Save current pools separately from recomputed maxima, keyed by owner. Resolve depletion once and expose that result for later lifecycle work. Keep player death, AI, regeneration balance, rage and stamina outside this step.
+Use [CharacterStats](../../game/characters/character_stats.gd) for maxima. Keep fractional pools on the [player session](../../game/world/player_session.gd) or the owning NPC or placement record. Recompute maxima when a source changes, clamp to a lower maximum and avoid a free refill when it rises. Round living HP up for display only. Return actual pool changes and report the transition to zero exactly once. Leave final death to the [Section 11 lifecycle steps](../section-11.md).
+
+Save current pools separately from maxima, keyed by stable owner and world location where applicable. Initialize a legacy owner missing the new fields at its authored starting values once. Validate finite values and ownership on restore. Keep AI, regeneration balance, rage and stamina outside this step.
 
 ## Acceptance checks
 
 - Healing near full HP stops at maximum. A refused mana spend changes nothing. A zero-HP transition is reported only once.
+- Four ticks of 0.25 remove exactly 1 HP. At 0.2 HP the HUD shows 1. Only actual depletion shows 0. Losing and restoring a maximum bonus never heals the actor.
 - Player, NPC example and object take changes independently. Scenery with no HP cannot be damaged.
-- Change maps and resume a wounded character with partially spent mana. A second restore gives no free recovery. The HUD follows the restored state.
+- Change maps and resume a wounded character with partially spent mana. A second restore gives no free recovery. The HUD follows the restored state. Load a legacy snapshot and reject a malformed new one without altering live pools.
 
 ## Verification
 

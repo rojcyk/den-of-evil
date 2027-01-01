@@ -29,6 +29,7 @@ var _cell: Vector3i
 var _destination: Vector3i
 var position: Vector2
 var direction := Vector2i.ZERO
+var speed := SPEED
 # A plan changes on replacement or truncation. Taking a step only advances its cursor.
 var route_revision := 0
 # The route already ends before the lock. Only arrival feedback needs its identity.
@@ -71,6 +72,10 @@ func _init(topology: GridGraph, start := Vector2i.ZERO, occupancy: ActorOccupanc
 
 func is_moving() -> bool:
 	return _next < _path.size()
+
+
+func step_distance() -> float:
+	return _traveled
 
 
 func steps_left() -> int:
@@ -350,9 +355,27 @@ func _length(route: Array[Vector3i]) -> float:
 
 
 func advance(delta: float) -> bool:
+	return _advance_distance(speed * delta)
+
+
+# Rebuild a paid step from its exact distance. Converting to elapsed time
+# and back loses precision. Both ends were already reserved at save time,
+# even if another actor used the debug collision override to overlap them.
+func resume_step(end: Vector2i, distance: float) -> bool:
+	if not grid or is_moving() or not is_finite(distance) or distance <= 0.0 \
+			or distance >= tile.distance_to(end) or not grid.linked(_cell, Cell.at(end, layer)):
+		return false
+	var collision := block_actors
+	block_actors = false
+	var resumed := follow([end], null, false, Search.NORMAL, layer) and steps_left() == 1 \
+		and _advance_distance(distance) and _traveled == distance
+	block_actors = collision
+	return resumed
+
+
+func _advance_distance(distance: float) -> bool:
 	if not grid:
 		return false
-	var distance := SPEED * delta
 	while distance > 0.0 and is_moving():
 		if _traveled == 0.0:
 			# Earlier actors may have claimed this step. Only a conflict on

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/combat/grave_watch_map.gd" id="1_layout"]
+
+[resource]
+script = ExtResource("1_layout")

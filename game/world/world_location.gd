@@ -11,8 +11,8 @@ class Surface:
 	var surface_id: StringName:
 		get: return _ids[2]
 
-	func _init(map: StringName, instance: StringName, floor_id: StringName) -> void:
-		_ids = [map, instance, floor_id]
+	func _init(map: StringName, instance: StringName, walkable_surface: StringName) -> void:
+		_ids = [map, instance, walkable_surface]
 		_ids.make_read_only()
 
 	func is_valid() -> bool:
@@ -83,7 +83,8 @@ static func fresh_instance_id() -> StringName:
 	return StringName(Crypto.new().generate_random_bytes(16).hex_encode())
 
 
-# Godot compares Array keys by value, even after rebuilding a location.
+# On a run floor the first two fields are its authored floor ID and the
+# active run ID. The third still distinguishes e.g. a bridge from the ground.
 func key() -> Array:
 	var result := [surface.map_id, surface.instance_id, surface.surface_id, tile]
 	result.make_read_only()

@@ -11,6 +11,10 @@ The working bindings follow the Old School RuneScape interaction model. The same
 | Move to a tile | Left click the visible floor | Tap the visible floor |
 | Perform a target's default action | Left click the target | Tap the target |
 | Show contextual actions | Right click | Long press |
+| Attack [Ashwick's zombie](ashwick.md#graveyard-sword-practice) or the [Grave Watch skeleton](combat.md#play-grave-watch) | Left click the target | Tap the target |
+| Restore the zombie at zero HP | Right click and choose **Reset** | Long press and choose **Reset** |
+| Deliberately attack a damageable object | Right click and choose **Attack** | Long press and choose **Attack** |
+| Stop repeating an attack | Click open ground or choose a different action | Tap open ground or choose a different action |
 | Show [ground item names](items-and-loot.md#ground-items-and-pickups) | Hold either Alt key | — |
 | Open or close [Inventory](items-and-loot.md#inventory-and-chest-contents) | Click the backpack | Tap the backpack |
 | Open or close [Maps](world.md#choose-a-map) | Press M or click the folded map below the backpack | Tap the folded map below the backpack |
@@ -29,6 +33,18 @@ Release Alt to hide ground item names. If both Alt keys are down, the names stay
 Edit the four `camera_orbit_*` and `camera_tilt_*` actions in **Project Settings → Input Map** to change the arrow bindings. A press starts camera motion only if the UI passes it through. Releasing the key stops the input even over a control.
 
 World actions and item inspection use a 450 ms hold. Keep [TouchFilter](../game/touch_filter.gd) after the HUD in the main scene so it receives input first, including during pause. It consumes the extra long-press notification that iOS can send for an existing contact. The original gesture keeps its target and release.
+
+### Planned villager controls
+
+For an ally or neutral villager, right click or long press to see available social actions, including **Talk**, **Trade** and **Examine**. Leave **Attack** out of that list. To initiate a direct attack, first select **Attack** in the interaction menu, then click or tap the intended villager. Cancel targeting before choosing a victim to leave the relationship untouched.
+
+Clicking or tapping a hostile NPC starts the ordinary repeating attack. A conversation or trade command selected before the NPC turned hostile cancels safely. It cannot turn into an attack on arrival. [Collateral damage](combat.md#collateral-damage) still applies without explicit selection.
+
+### Grave Watch controls
+
+As in [Ashwick's graveyard](ashwick.md#graveyard-sword-practice), one selection starts the repeat command. There is no need to hold the button or finger down. The watchman's menu also offers **Examine**. Doors and chests keep their normal primary action. After HP reaches zero, **Attack** disappears.
+
+The marker shows the target's remaining HP and the outcome of each swing. It shifts away from the head and controls when space is tight. This ground-only scene hides the elevation readout. **Retry** starts the encounter over. **Save and Exit** keeps the current swing for the next launch of this scene.
 
 ## Camera behavior
 

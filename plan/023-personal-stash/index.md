@@ -1,12 +1,15 @@
 # 23 · Personal storage in Ashwick
 
-[Implementation plan](../index.md) · Status: planned
+[Implementation plan](../index.md) · Status: in progress
 
-Give the player a safe place to deposit and retrieve gold, supplies and individual equipment.
+Give the player a safe place to deposit and retrieve gold, supplies and individual equipment. Extend capacity through separate bag slots and stash upgrades.
 
 ## Steps
 
-- [ ] [23.1 · Deposit and withdraw valuables in Ashwick](step-1.md) — after [19.2](../019-item-instances/step-2.md)
+- [x] [23.1 · Deposit and withdraw valuables in Ashwick](step-1.md) — after [19.2](../019-item-instances/step-2.md)
+
+- [ ] [23.2 · Restore larger backpacks and stashes safely](step-2.md) — after [19.4](../019-item-instances/step-4.md), [23.1](step-1.md), [26.5](../026-dungeon-lifecycle/step-5.md)
+- [ ] [23.3 · Equip bags and expand personal storage](step-3.md) — after [22.1](../022-equipment/step-1.md), [23.2](step-2.md)
 
 ## Scope
 

@@ -16,6 +16,8 @@ Use continuous, responsive movement with a fixed simulation step independent of 
 
 Commands do not wait for an OSRS-style 600 ms action cycle. Movement speed, attack speed and ability cooldowns can be tuned independently. The simulation frequency and travel speeds are tuning choices.
 
+In [Grave Watch](combat.md#play-grave-watch), each physics tick advances the walkers before checking mobile interactions and melee contact. A target that just stepped out of reach can avoid a strike. Both figures interpolate between simulation positions for display. Settings pauses the walkers and the attack clock together.
+
 ## Destinations and actions
 
 Walk to the selected tile on the selected floor if reachable. If an actor, solid object or wall blocks it, choose the closest reachable tile on that floor by straight-line X/Z distance. Only consider other floors if the requested floor is unreachable. Break ties with the shortest legal walk. When redirecting between centers, include the distance to finish or retrace the current step. Stay put if already at the closest tile.
@@ -33,6 +35,14 @@ For an [interaction](interactions.md), route to a position from which the action
 If the route changes while the player is moving, use a legal alternative or stop safely. Never execute an action from an invalid position.
 
 Routes avoid other actors' occupied and reserved tiles, including the two corners beside a diagonal step. If another actor claims the next step, the walker checks for a detour at the tile center. An interaction still requires a valid approach. For example, if someone blocks the space needed to open an inward-swinging door, the walker can use a second exit to reach the chest.
+
+The [Ashwick zombie](ashwick.md#graveyard-sword-practice) holds its tile even at zero HP. Walkers route around it. A character loading an older save on that tile can walk out normally. The debug collision switch works as it does for other NPCs.
+
+### Following a melee target
+
+**Attack** routes to a legal striking position on the target's layer. Test all eight neighbors of occupied footprint cells, including the edges of a large object. A solid target can occupy the far end of a strike. Both flanks of a diagonal must still be clear. A closed gate blocks contact through it even when unlocked. A damageable door itself can be struck from either operating side.
+
+The route follows the original target when it changes tiles. **Examine** also updates its approach to a moving actor. If no valid striking position is reachable, the attack stops. It never substitutes a nearby ground tile, moves up to a lock for feedback or chooses another victim. A replacement command can redirect the walk between centers while preserving the [next legal attack time](combat.md#attack-timing).
 
 ### Doorways
 

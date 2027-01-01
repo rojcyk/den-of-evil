@@ -10,6 +10,9 @@ const Items := preload("res://game/items/catalog.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
 const YardFixture := preload("res://tests/yard_fixture.gd")
 const Stats := preload("res://game/characters/character_stats.gd")
+const Snapshot := preload("res://game/world/world_snapshot.gd")
+const Hit := preload("res://game/combat/damage_hit.gd")
+const YardLayout := preload("res://tests/fixtures/test_yard_layout.tres")
 const YARD := &"test_yard"
 const FORK := &"toll_fork"
 const COINS := &"coins"
@@ -21,6 +24,9 @@ const EXTRA_SLOT := 6
 const CHILD_TIMEOUT_MS := 20000
 const STR := &"strength"
 const RING := &"snapshot_ring"
+const HOLY := &"holy_resistance"
+const HUMAN := &"human_guard"
+const LEGACY := "holy-v21.doe"
 
 var _game: Game
 var _folder: String
@@ -30,6 +36,16 @@ var _failing := 0
 
 func _initialize() -> void:
 	YardCatalog.install()
+	var layout := YardLayout as Game.MapInstance.Definition
+	var human := Stats.Definition.new()
+	human.id = HUMAN
+	human.name = "Human Guard"
+	human.holy_resistance = 50
+	layout.npcs[HUMAN] = human
+	for placement in layout.placements:
+		if placement.id == STONE:
+			placement.max_health = 100
+			placement.resistances[HOLY] = 50
 	_run.call_deferred()
 
 
@@ -80,7 +96,7 @@ func _run_child(role: String) -> bool:
 
 
 func _clean() -> void:
-	for file in ["checkpoint.doe", "expected.bin", "truncated.doe", "damaged.doe",
+	for file in ["checkpoint.doe", LEGACY, "expected.bin", "truncated.doe", "damaged.doe",
 			"write/run.log", "read/run.log", "write/settings.cfg", "read/settings.cfg"]:
 		var path := _folder.path_join(file)
 		if FileAccess.file_exists(path):
@@ -108,17 +124,16 @@ func _run_workload(role: String) -> void:
 
 
 func _write_checkpoint() -> void:
+	if not _check_holy_migration():
+		return
 	var manager := _game.manager
 	var bag := _game.items.bag
 	var chest := _game.yard.chest
 	var stone := _game.yard.targets_by_id[STONE] as Door
 	var stats := manager.session.stats
 	var departing_actor := _game.actor
-	if not _record(_game.actor.stats == stats and stats.set_base(STR, 40)
-			and stats.set_modifier(Stats.PERMANENT, &"training", {STR: 4})
-			and stats.set_modifier(Stats.EQUIPMENT, RING, {STR: 10})
-			and stats.set_modifier(Stats.TEMPORARY, &"effect", {STR: 7})
-			and _saved_strength(stats), "The starting player uses the session's single set of stat sources"):
+	if not _record(_game.actor.stats == stats and _saved_strength(stats),
+			"The player uses the migrated session's single set of stat sources"):
 		return
 	if not _record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 101
 			and bag.quantity_at(0) == 100 and bag.has_item(YardFixture.HOUSE_KEY),
@@ -134,7 +149,8 @@ func _write_checkpoint() -> void:
 			and manager.replace_map(FORK).is_empty(), "Leave a locked empty chest, a locked door and a removed door in the unloaded yard"):
 		return
 	_record(manager.session.stats == stats and _game.actor.stats == stats and departing_actor.stats == null
-		and _game.actor != departing_actor and _saved_strength(_game.actor.stats),
+		and _game.actor != departing_actor and _saved_strength(_game.actor.stats)
+		and manager.session.pools.health == 73.75 and manager.session.pools.mana == 42.5,
 		"Map replacement rebinds the player without accumulating sources or leaving them on the retired actor")
 	var roadside := _game.yard.targets_by_id[ROAD_BOX] as Chest
 	if not _record(_open(roadside), "Open the roadside chest at Toll Fork"):
@@ -179,6 +195,113 @@ func _write_checkpoint() -> void:
 	file.close()
 
 
+func _check_holy_migration() -> bool:
+	var manager := _game.manager
+	var fresh := manager.snapshot()
+	var expected := fresh.stats.duplicate(true) as Dictionary
+	expected.base[STR] = 40
+	expected.permanent[&"training"] = {STR: 4}
+	expected.equipment[RING] = {STR: 10}
+	expected.temporary[&"effect"] = {STR: 7}
+	var old_sources := expected.duplicate(true)
+	var sources := {Stats.PERMANENT: &"training", Stats.EQUIPMENT: RING, Stats.TEMPORARY: &"effect"}
+	for kind: StringName in Stats.KINDS:
+		old_sources[kind][sources[kind]][HOLY] = 20
+		old_sources[kind][&"holy_only"] = {HOLY: 3}
+	for version in range(17, 21):
+		var legacy := fresh.duplicate(true)
+		legacy.version = version
+		legacy.stats = old_sources.duplicate(true)
+		legacy.erase("pools")
+		legacy.erase("combat")
+		if version < 20:
+			legacy.erase("routes")
+		if version < 19:
+			legacy.erase("run_id")
+		if version < 18:
+			legacy.erase("stash")
+		var original := legacy.duplicate(true)
+		if not _record(manager.restore(legacy).is_empty() and manager.session.stats.snapshot() == expected
+				and manager.session.pools.health == 100.0 and legacy == original,
+				"Version %d keeps mixed source IDs, discards empty bundles and applies authored pools" % version):
+			return false
+	var human := _game.yard.pools_for(HUMAN)
+	var stone := _game.yard.pools_for(STONE)
+	var player := manager.session.pools
+	if not _record(human and stone and human.stats.effective(HOLY) == 50,
+			"Human NPCs and destructible objects retain Holy defenses"):
+		return false
+	var holy := Hit.new().add(Hit.Type.HOLY, 20)
+	var against_human := manager.resolve_hit(player, human, holy)
+	var against_stone := manager.resolve_hit(player, stone, holy)
+	_record(against_human and against_human.removed == 10.0 and against_stone and against_stone.removed == 10.0
+		and manager.resolve_hit(human, player, holy) == null, "Player Holy damage uses both target defenses")
+	_record(human.stats.set_modifier(Stats.TEMPORARY, &"ward", {HOLY: 5}) and human.stats.effective(HOLY) == 55,
+		"NPCs can retain a separate Holy resistance source")
+	player.damage(26.25)
+	player.spend_mana(7.5)
+	var current := manager.snapshot()
+	var legacy := current.duplicate(true)
+	legacy.version = 21
+	legacy.erase("combat")
+	legacy.stats = old_sources.duplicate(true)
+	_reject_invalid_legacy_sources(legacy, sources)
+	var combat := Hit.Rolls.new()
+	combat.rng.seed = Hit.Rolls.LEGACY_SEED
+	current.combat = combat.snapshot()
+	var path := _folder.path_join(LEGACY)
+	if not _record(Snapshot.write_new(path, legacy).is_empty(), "Write a version 21 checkpoint with player and NPC Holy sources"):
+		return false
+	var bytes := FileAccess.get_file_as_bytes(path)
+	return _record(manager.load_snapshot(path).is_empty() and manager.snapshot() == current
+		and FileAccess.get_file_as_bytes(path) == bytes and _game.yard.pools_for(HUMAN).stats.effective(HOLY) == 55,
+		"Version 21 removes only player Holy and preserves the original file, NPC wards and fractional pools")
+
+
+func _reject_invalid_legacy_sources(legacy: Dictionary, sources: Dictionary) -> void:
+	var manager := _game.manager
+	var before := manager.snapshot()
+	var stats := manager.session.stats
+	var pools := manager.session.pools
+	var actor := _game.actor
+	var world := _game.world
+	var notices: Array[bool] = []
+	var watch := func() -> void: notices.append(true)
+	manager.map_changed.connect(watch)
+	pools.changed.connect(watch)
+	stats.changed.connect(watch)
+	for kind: StringName in Stats.KINDS:
+		var malformed := legacy.duplicate(true)
+		malformed.stats[kind][sources[kind]][HOLY] = 20.5
+		_reject(malformed, "Reject an invalid legacy Holy value in %s before stripping it" % kind)
+		var current := before.duplicate(true)
+		current.stats[kind] = legacy.stats[kind].duplicate(true)
+		_reject(current, "Reject a Holy bundle in a current %s group" % kind)
+	var bad := legacy.duplicate(true)
+	bad.stats.permanent[&"holy_only"] = {HOLY: Stats.MAX_VALUE + 1}
+	_reject(bad, "Reject an out-of-range Holy-only legacy bonus")
+	bad = legacy.duplicate(true)
+	bad.stats.permanent[&"holy_only"] = {String(HOLY): 3}
+	_reject(bad, "Reject a plain String key for a legacy Holy-only stat")
+	bad = legacy.duplicate(true)
+	bad.stats.permanent[String(&"invalid_id")] = {HOLY: 3}
+	_reject(bad, "Reject a plain String ID for a legacy Holy-only source")
+	bad = legacy.duplicate(true)
+	bad.stats.permanent[&"holy_only"][&"unknown"] = 3
+	_reject(bad, "Reject an unknown stat accompanying a legacy Holy bonus")
+	bad = legacy.duplicate(true)
+	bad.stats.permanent = {}
+	var oversized: Dictionary = bad.stats.permanent
+	for index in Stats.MAX_SOURCES_PER_KIND + 1:
+		oversized[StringName("source_%d" % index)] = {HOLY: 1}
+	_reject(bad, "Reject an oversized legacy group even if every bundle only grants Holy")
+	_record(manager.snapshot() == before and manager.session.stats == stats and _game.actor == actor
+		and _game.world == world and notices.is_empty(), "Rejected legacy and current sources leave the live world and notifications intact")
+	manager.map_changed.disconnect(watch)
+	pools.changed.disconnect(watch)
+	stats.changed.disconnect(watch)
+
+
 func _read_checkpoint() -> void:
 	var file := FileAccess.open(_folder.path_join("expected.bin"), FileAccess.READ)
 	if not _record(file != null, "The read process can read the writer's expectation"):
@@ -211,6 +334,8 @@ func _read_checkpoint() -> void:
 		and _game.actor == previous_actor and _game.world == previous_world
 		and _game.items.container == previous_chest and notifications.is_empty(),
 		"Validation alone preserves the live session and emits no changes")
+	_record(manager.load_snapshot(_folder.path_join(LEGACY), true).is_empty() and manager.snapshot() == before
+		and notifications.is_empty(), "A fresh process can validate a legacy Holy save without touching the live session")
 	_record(manager.session.stats == previous_stats and previous_actor.stats == previous_stats
 		and previous_stats.effective(STR) == 17, "Check-only validation leaves the live statistics object and value intact")
 	manager.map_changed.disconnect(watch)
@@ -260,6 +385,12 @@ func _read_checkpoint() -> void:
 	_record(_game.yard.chest.contents.used() == 0 and _game.yard.chest.locked and stone.locked
 		and not _game.yard.targets_by_id.has(EDGE) and _game.world.grid.connected(Vector2i(-3, 4), Vector2i(-2, 4)),
 		"The unloaded yard restores the empty locked chest, locked stone door and permanently removed edge door")
+	var human := _game.yard.pools_for(HUMAN)
+	_record(human != null and human.health == 90.0 and human.stats.effective(HOLY) == 55
+		and human.stats.snapshot().temporary == {&"ward": {HOLY: 5}}
+		and _game.yard.pools_for(STONE).health == 90.0 and manager.session.pools.health == 73.75
+		and manager.session.pools.mana == 42.5 and _saved_strength(manager.session.stats),
+		"After resave and two fresh-process restores, exact wounds, NPC Holy and retained player sources survive")
 	var saved_yard := manager.snapshot()
 	stone.locked = false
 	if _record(YardFixture.open_yard_chest(_game), "Have open chest access before testing failed restores"):
@@ -323,11 +454,11 @@ func _check_rejections(path: String, good: Dictionary) -> void:
 	_reject(bad, "Reject a missing inventory")
 	bad = good.duplicate(true)
 	bad.erase("stats")
-	_reject(bad, "Reject a version 17 save missing its required statistics field")
+	_reject(bad, "Reject a current save missing its required statistics field")
 	bad = good.duplicate(true)
 	bad.stats.base[STR] = 99
 	bad.stats.equipment[RING][STR] = "not a stat value"
-	_reject(bad, "Reject a version 17 save with a malformed modifier and a different base")
+	_reject(bad, "Reject a current save with a malformed modifier and a different base")
 	_record(not manager.restore(bad, true).is_empty() and manager.session.stats == stats
 		and actor.stats == stats and _saved_strength(stats), "Malformed stats fail preflight and preserve the live statistics")
 	bad = good.duplicate(true)

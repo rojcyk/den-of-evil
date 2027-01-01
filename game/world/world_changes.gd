@@ -3,9 +3,11 @@ extends RefCounted
 ## a live target, its inventory, a scene or a shared map resource.
 
 const Definition := preload("res://game/world/map_definition.gd")
+const Pools := preload("res://game/characters/resource_pools.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const Door := preload("res://game/world/door.gd")
 const Chest := preload("res://game/world/chest.gd")
+const Stash := preload("res://game/world/stash.gd")
 const ExaminableScenery := preload("res://game/world/examinable_scenery.gd")
 const LightFixture := preload("res://game/world/light_fixture.gd")
 const Inventory := preload("res://game/items/inventory.gd")
@@ -53,33 +55,146 @@ class Record:
 ## The original checkpoint is the only copy of retired records or old drop positions.
 var migrated_on_load := false
 var retired_maps_on_load := false
+## One active church descent per world, including while visiting the surface.
+var run_id: StringName:
+	get: return _run_id
+var _run_id: StringName
+var _routes: Dictionary[StringName, bool] = {}
 var _maps: Dictionary[Array, Dictionary] = {}
 var _drops: Dictionary[Array, Dictionary] = {}
+## Pool changes are independent of locks and contents, which can return to
+## authored defaults even while the placement is still wounded.
+var _pools: Dictionary[Array, Dictionary] = {}
+
+
+func has_route(id: StringName) -> bool:
+	return _routes.has(id)
+
+
+func unlocked_routes() -> Array:
+	return _routes.keys()
+
+
+func _unlock_route(id: StringName) -> void:
+	_routes[id] = true
+
+
+static func _fresh_run_id() -> StringName:
+	return StringName("run_" + String(Location.fresh_instance_id()))
+
+
+func _ensure_run() -> StringName:
+	if _run_id.is_empty():
+		_run_id = _fresh_run_id()
+	return _run_id
+
+
+## The manager has ruled out live or staged floors. Commit without callbacks
+## so existing village targets can keep tracking this journal throughout.
+func _replace_run(expected: StringName, catalog: Catalog) -> bool:
+	var next := _fresh_run_id()
+	if expected.is_empty() or expected != _run_id or next == expected or not _valid_run(next, catalog):
+		return false
+	for records in [_maps, _drops, _pools]:
+		for key in records.keys():
+			if key[1] == expected:
+				records.erase(key)
+	_run_id = next
+	return true
+
+
+static func _valid_run(id: StringName, catalog: Catalog) -> bool:
+	return is_run_id(id) and not catalog.dungeons.has(id) and catalog.path_for(id).is_empty()
+
+
+## The first descent stages its own empty world. Leave all town changes
+## made during the approach in place when adopting the new floor.
+func _commit_first_run(staged: RefCounted) -> void:
+	_run_id = staged.run_id
+	_maps.merge(staged._maps)
+	_drops.merge(staged._drops)
+	_pools.merge(staged._pools)
+
+
+## Reserve run tokens separately from permanent links and surface visit IDs.
+static func is_run_id(id: StringName) -> bool:
+	var name := String(id)
+	return name.begins_with("run_") and name.length() == 36 and name.is_valid_identifier() \
+		and name.substr(4).is_valid_hex_number() and name == name.to_lower()
 
 
 func drops_for(key: Array) -> Array:
 	return _drops[key].values() if _drops.has(key) else []
 
 
+## A late placement or drop notification must never recreate a retired scope.
+func _accepts_write(key: Array) -> bool:
+	return _valid_scope(key) and (key[1] == _run_id or not is_run_id(key[1]))
+
+
 func add_drop(key: Array, entry: GroundItem.Entry) -> void:
-	_drops.get_or_add(key, {})[entry.address] = entry
+	if _accepts_write(key):
+		_drops.get_or_add(key, {})[entry.address] = entry
 
 
 func remove_drop(key: Array, entry: GroundItem.Entry) -> void:
-	if _drops.has(key) and _drops[key].erase(entry.address) and _drops[key].is_empty():
+	if not _drops.has(key) or _drops[key].get(entry.address) != entry:
+		return
+	if _drops[key].erase(entry.address) and _drops[key].is_empty():
 		_drops.erase(key)
 
 
 static func scope(definition: Definition, instance_id: StringName) -> Array:
 	# Surface visits share changes but each live visit keeps its own pick ID.
 	# A placement ID is already unique across its entire map.
-	var key := [definition.map_id, instance_id if definition.kind == Definition.Kind.DUNGEON else &""]
+	var key := [definition.map_id, &"" if definition.kind == Definition.Kind.SURFACE else instance_id]
 	key.make_read_only()
 	return key
 
 
 func lookup(key: Array, id: StringName) -> Record:
 	return _maps[key].get(id) if _maps.has(key) else null
+
+
+func pool_snapshot() -> Dictionary:
+	return _pools.duplicate(true)
+
+
+func _load_pools(key: Array, id: StringName, definition: Definition, placement: Placement) -> Pools:
+	return _make_pools(definition, id, placement, _pools.get(key, {}).get(id))
+
+
+static func _make_pools(definition: Definition, id: StringName, placement: Placement, data: Variant) -> Pools:
+	var owner: Pools
+	if definition.npcs.has(id):
+		var npc := definition.npcs[id]
+		if placement or not npc or npc.player or String(id).strip_edges().is_empty():
+			return null
+		var stats := Pools.Stats.create(npc)
+		if not stats:
+			return null
+		if data != null:
+			if not data is Dictionary or data.is_typed() or data.size() != 4 or not data.get("definition") is StringName \
+					or data.definition != npc.id or not stats.restore(data.get("stats")):
+				return null
+			data = {"health": data.get("health"), "mana": data.get("mana")}
+		owner = Pools.character(stats)
+	elif placement and placement.destructible():
+		owner = Pools.object(placement.max_health)
+	if owner and data != null and not owner._load_amounts(data):
+		return null
+	return owner
+
+
+func _record_pools(key: Array, id: StringName, owner: Pools) -> void:
+	var state := lookup(key, id)
+	if not _accepts_write(key) or (state and state.removed):
+		return
+	var data := owner.snapshot()
+	if owner.stats:
+		data.definition = owner.stats.definition.id
+		data.stats = owner.stats.snapshot()
+	_pools.get_or_add(key, {})[id] = data
 
 
 ## The open edge is the operation record. No resident door is required.
@@ -96,6 +211,8 @@ func _release_gate(key: Array, link: Placement.Lever) -> bool:
 
 
 func record(key: Array, id: StringName, target: Interactable, starts_locked := false) -> void:
+	if not _accepts_write(key):
+		return
 	# Relighting a fixture restores its default unless a discovery remains.
 	if (target is LightFixture and target.lit and not target.discovered) \
 			or (target is Door and target.locked == starts_locked and not target.is_open):
@@ -119,6 +236,9 @@ func record(key: Array, id: StringName, target: Interactable, starts_locked := f
 		state.kind = Kind.CHEST
 		state.locked = target.locked
 		state.slots = target.contents.snapshot()
+	elif target is Stash and target.preview:
+		state.kind = Kind.STASH_PREVIEW
+		state.slots = target.contents.snapshot()
 	else:
 		return
 	_maps.get_or_add(key, {})[id] = state
@@ -131,7 +251,7 @@ func remove(key: Array, id: StringName, kind := -1) -> void:
 	# It cannot override the authored kind of a fixed feature such as stairs.
 	var catalog := preload("res://game/world/maps.tres") as Catalog
 	var definition := catalog.definition_for(key[0])
-	if not definition or not _matches(key, definition, catalog):
+	if not definition or not _matches(key, definition, catalog, _run_id):
 		return
 	for placement in definition.placements:
 		if placement and placement.id == id:
@@ -144,12 +264,14 @@ func remove(key: Array, id: StringName, kind := -1) -> void:
 
 # Live maps already know the authored kind and can skip the catalog scan.
 func _remove(key: Array, id: StringName, kind: int) -> void:
-	if kind not in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.GROUND_ITEM]:
+	if not _accepts_write(key) or kind not in [Kind.STONE_DOOR, Kind.EDGE_DOOR, Kind.CHEST, Kind.GROUND_ITEM]:
 		return
 	var state := Record.new()
 	state.kind = kind
 	state.removed = true
 	_maps.get_or_add(key, {})[id] = state
+	if _pools.has(key) and _pools[key].erase(id) and _pools[key].is_empty():
+		_pools.erase(key)
 	placement_removed.emit(key, id)
 
 
@@ -159,8 +281,10 @@ static func _valid_scope(key: Variant) -> bool:
 		and (key[1] == &"" or not String(key[1]).strip_edges().is_empty())
 
 
-static func _matches(key: Array, definition: Definition, catalog: Catalog) -> bool:
-	if definition.kind != Definition.Kind.DUNGEON:
+static func _matches(key: Array, definition: Definition, catalog: Catalog, active_run: StringName) -> bool:
+	if definition.kind == Definition.Kind.RUN_FLOOR:
+		return not active_run.is_empty() and key[1] == active_run
+	if definition.kind == Definition.Kind.SURFACE:
 		return key[1] == &""
 	var link := catalog.dungeons.get(key[1]) as DungeonLink
 	return link and link.dungeon_map == definition.map_id
@@ -174,6 +298,9 @@ func snapshot() -> Dictionary:
 			var state: Record = _maps[key][id]
 			if state.kind == Kind.SCENERY:
 				records[id] = {"kind": state.kind, "discovery_id": state.discovery_id}
+				continue
+			if state.kind == Kind.STASH_PREVIEW:
+				records[id] = {"kind": state.kind, "slots": state.slots.duplicate(true)}
 				continue
 			if state.kind in Placement.LIGHT_KINDS:
 				records[id] = {"kind": state.kind, "lit": state.lit}
@@ -227,6 +354,11 @@ static func updated_tile(version: int, map_id: StringName, tile: Vector2i) -> Ve
 # Exclude the old briar and fence under the smithy, the thorn beneath the
 # grave's spoil pile and the byre table tiles that used to hold the hearth.
 static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bool:
+	# Both previews gained the locker on open ground. The one in Ashwick
+	# replaced an existing solid tree, so the village needs no exception.
+	if tile == Vector2i(8, 12) and version <= 17:
+		if (map_id == &"asset_map" and version >= 4) or (map_id == &"houses" and version >= 13):
+			return true
 	# The reading table extends one tile beyond the former west pew.
 	if version >= 5 and version <= 14 and map_id == &"ashwick":
 		if tile == Vector2i(-1, -15):
@@ -295,16 +427,34 @@ static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bo
 # Validate all saved IDs against catalog resources, without instantiating
 # terrain, navigation or objects for any inactive area.
 func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = null,
-		prior_version := 0, ownership: Inventory.Ownership = Inventory.Ownership.new()) -> String:
+		prior_version := 0, ownership: Inventory.Ownership = Inventory.Ownership.new(),
+		active_run: StringName = &"", routes: Array = [], world_pools: Dictionary = {}) -> String:
+	if not active_run.is_empty() and not _valid_run(active_run, catalog):
+		return "Invalid active dungeon run."
+	var earned: Dictionary[StringName, bool] = {}
+	for id in routes:
+		if not id is StringName or not catalog.defines_route(id) or earned.has(id):
+			return "Invalid or duplicate permanent route."
+		earned[id] = true
 	var migrated := false
 	var retired := false
 	var restored: Dictionary[Array, Dictionary] = {}
 	var drops: Dictionary[Array, Dictionary] = {}
+	var pools: Dictionary[Array, Dictionary] = {}
 	# All instances of the same layout share its authored placement IDs.
 	var layouts: Dictionary[StringName, Definition] = {}
 	var placements_by_map: Dictionary[StringName, Dictionary] = {}
-	for key in maps:
-		if not _valid_scope(key) or not maps[key] is Dictionary or maps[key].is_empty():
+	if maps.get_typed_key_builtin() not in [TYPE_NIL, TYPE_ARRAY] \
+			or world_pools.get_typed_key_builtin() not in [TYPE_NIL, TYPE_ARRAY]:
+		return "Invalid saved map keys."
+	var scopes := {}
+	scopes.merge(maps)
+	for key in world_pools:
+		if not _valid_scope(key) or not world_pools[key] is Dictionary or world_pools[key].is_empty():
+			return "Invalid saved pool owner."
+		scopes.get_or_add(key, {})
+	for key in scopes:
+		if not _valid_scope(key) or not scopes[key] is Dictionary or (maps.has(key) and maps[key].is_empty()):
 			return "Invalid saved map changes."
 		if prior_version in [2, 3] and key in RETIRED_SCOPES:
 			retired = true
@@ -312,7 +462,7 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 		var definition := layouts.get(key[0]) as Definition
 		if not definition:
 			definition = catalog.definition_for(key[0])
-		if not definition or not _matches(key, definition, catalog):
+		if not definition or not _matches(key, definition, catalog, active_run):
 			return "Unknown or incompatible map '%s'." % key[0]
 		if not layouts.has(key[0]):
 			layouts[key[0]] = definition
@@ -327,7 +477,7 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 		var gates: Array[Placement] = []
 		var loose := {}
 		var bounds := previous_bounds(prior_version, definition.map_id)
-		for id in maps[key]:
+		for id in scopes[key]:
 			if id is Array:
 				var slots: Variant = maps[key][id]
 				if id.size() != 2 or not id[0] is StringName or not id[1] is Vector2i \
@@ -350,6 +500,8 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 			if not id is StringName or not placements.has(id):
 				return "Unknown placement on '%s'." % key[0]
 			var placement: Placement = placements[id]
+			if placement.kind == Kind.STASH_PREVIEW and prior_version > 0 and prior_version < 18:
+				return "Display lockers did not exist in this save version."
 			if placement.lever:
 				if not placement.lever_error(placements).is_empty():
 					return "Invalid lever link for '%s' on '%s'." % [id, key[0]]
@@ -365,6 +517,15 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 			if not records[gate.id].is_open or not hearth or hearth.discovery_id != gate.lever.id:
 				return "Invalid saved lever gate '%s' on '%s'." % [gate.id, key[0]]
 		var address := scope(definition, key[1])
+		if world_pools.has(key):
+			for id in world_pools[key]:
+				var amounts: Variant = world_pools[key][id]
+				if not id is StringName or not amounts is Dictionary or (records.has(id) and records[id].removed) \
+						or not _make_pools(definition, id, placements.get(id), amounts):
+					return "Invalid saved health or mana on '%s'." % key[0]
+			var owners := {}
+			owners.merge(world_pools[key].duplicate(true))
+			pools[address] = owners
 		if legacy_location and definition.map_id == &"test_yard":
 			_upgrade_yard(records, loose)
 		if not records.is_empty():
@@ -372,7 +533,7 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 		if not loose.is_empty():
 			if not _valid_drops(definition, records, loose, prior_version):
 				return "A saved ground item has no free floor on '%s'." % key[0]
-			if bounds.has_area() and not maps[key].has_all(loose.keys()):
+			if prior_version > 0 and not maps[key].has_all(loose.keys()):
 				migrated = true
 			drops[address] = loose
 	# A player could previously save inside after locking the only exit.
@@ -383,8 +544,11 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 		_unlock_house(restored.get_or_add([&"test_yard", &""], {}))
 	retired_maps_on_load = retired
 	migrated_on_load = migrated or retired
+	_run_id = active_run
+	_routes = earned
 	_maps = restored
 	_drops = drops
+	_pools = pools
 	return ""
 
 
@@ -502,6 +666,14 @@ static func _decode(data: Variant, kind: int, placement: Placement = null,
 		ownership: Inventory.Ownership = null) -> Record:
 	if not data is Dictionary or not data.get("kind") is int or data.kind != kind:
 		return null
+	if kind == Kind.STASH_PREVIEW:
+		if data.size() != 2 or not Inventory.valid_slots(data.get("slots"), Stash.SLOTS,
+				Inventory.Catalog.items, ownership):
+			return null
+		var locker := Record.new()
+		locker.kind = kind
+		locker.slots = data.slots.duplicate(true)
+		return locker
 	if kind == Kind.SCENERY:
 		var discovery := placement.key_discovery
 		if not discovery or String(discovery.id).strip_edges().is_empty() or data.size() != 2 \

@@ -8,6 +8,8 @@ const STR := &"strength"
 const DEX := &"dexterity"
 const RING := &"ring"
 const CANDIDATE := &"breastplate"
+const HOLY := &"holy_resistance"
+const FIRE := &"fire_resistance"
 
 var _passing := 0
 var _failing := 0
@@ -17,6 +19,8 @@ func _initialize() -> void:
 	_requirements()
 	_source_ownership()
 	_npc_and_secondary_values()
+	_player_defenses()
+	_target_defenses()
 	print("Character statistics tests: %d passed, %d failed" % [_passing, _failing])
 	quit(1 if _failing else 0)
 
@@ -131,6 +135,55 @@ func _npc_and_secondary_values() -> void:
 		and one.effective(&"fire_resistance") == -62 and one.effective(&"max_health") == 63,
 		"Signed resistances sum before the 75 percent cap and removing a boon restores derived values")
 	world.shutdown()
+
+
+func _player_defenses() -> void:
+	var authored := Stats.PLAYER.duplicate() as Definition
+	authored.holy_resistance = 20
+	_record(Stats.create(authored) == null, "Reject authored player Holy resistance")
+	authored.holy_resistance = 0
+	authored.damage_immunities.append(HOLY)
+	_record(Stats.create(authored) == null, "Reject authored player Holy immunity")
+	authored.damage_immunities.assign([FIRE])
+	var stats := Stats.create(authored)
+	if not _record(stats != null and stats.effective(FIRE) == 90,
+			"An explicit player immunity to a supported element still grants 90%"):
+		return
+	var revisions: Array[bool] = []
+	stats.changed.connect(func() -> void: revisions.append(true))
+	for kind: StringName in Stats.KINDS:
+		var before := stats.snapshot()
+		var events := revisions.size()
+		var invalid := before.duplicate(true)
+		invalid[kind][RING] = {STR: 4, HOLY: 20}
+		var rejected := not stats.restore(invalid) and not stats.set_modifier(kind, RING, {HOLY: 20}) \
+			and not stats.set_modifier(kind, RING, {STR: 4, HOLY: 20})
+		_record(rejected and stats.snapshot() == before and revisions.size() == events
+			and stats.base(HOLY) == 0 and stats.effective(HOLY) == 0 and stats.contribution(kind, HOLY) == 0,
+			"Player %s rejects Holy-only and mixed bonuses without storing a total or emitting changes" % kind)
+		_record(stats.set_modifier(kind, RING, {STR: 4}) and stats.contribution(kind, STR) == 4
+			and revisions.size() == events + 1, "The same player %s source can supply Strength" % kind)
+
+
+func _target_defenses() -> void:
+	var human := Definition.new()
+	human.id = &"human_guard"
+	human.holy_resistance = 50
+	var stats := Stats.create(human)
+	_record(stats != null and stats.base(HOLY) == 50 and stats.effective(HOLY) == 50,
+		"An authored Human NPC has 50% Holy resistance")
+	if stats == null:
+		return
+	_record(stats.set_modifier(Stats.PERMANENT, &"ward", {HOLY: 100}) and stats.effective(HOLY) == 75
+		and stats.set_modifier(Stats.TEMPORARY, &"curse", {HOLY: -90}) and stats.effective(HOLY) == 60,
+		"Ordinary overcap bonuses never grant immunity and signed totals apply before the cap")
+	var exceptional := human.duplicate() as Definition
+	exceptional.damage_immunities.append(HOLY)
+	var immune := Stats.create(exceptional)
+	_record(immune != null and immune.effective(HOLY) == 90
+		and immune.set_modifier(Stats.PERMANENT, &"ward", {HOLY: 100}) and immune.effective(HOLY) == 90
+		and immune.set_modifier(Stats.TEMPORARY, &"curse", {HOLY: -20}) and immune.effective(HOLY) == 70,
+		"Explicit Holy immunity on a target starts at 90% and remains reducible without counting extra bonuses")
 
 
 func _record(passed: bool, label: String) -> bool:

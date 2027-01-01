@@ -2,12 +2,15 @@
 
 [Implementation plan](../index.md) · Status: planned
 
-Bring the blacksmith, merchant and priest into the playable village as persistent, examinable characters who can walk locally.
+Start with the blacksmith, provisioner and priest as wandering villagers. Add reputation, deeds, direct actions and dialogue. [35](../035-trade/index.md) covers the four merchant assortments.
 
 ## Steps
 
 - [ ] [25.1 · Give a villager a persistent identity](step-1.md) — after [18.1](../018-discoveries/step-1.md), [21.1](../021-health-and-damage/step-1.md)
 - [ ] [25.2 · Let villagers wander and return to work](step-2.md) — after [25.1](../025-villagers/step-1.md)
+
+- [ ] [25.3 · Gate NPC services by hidden reputation or deeds](step-3.md) — after [25.1](step-1.md)
+- [ ] [25.4 · Approach a villager and open a service directly](step-4.md) — after [25.2](step-2.md), [25.3](step-3.md)
 
 ## Scope
 

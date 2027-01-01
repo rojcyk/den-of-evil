@@ -6,7 +6,9 @@
 
 **World streaming.** Design world features for [one continuous surface world and smaller dungeon instances](docs/world.md#planned-world). Regions and their assets must be able to load and unload as the player travels. Keep gameplay state independent of loaded scenes and check [resource ownership and cleanup](docs/architecture.md#world-streaming) when adding world content or systems.
 
-**Save and Exit.** For gameplay changes, identify what must survive unloading and restarting, how it is identified and how to restore it exactly once. Follow the [world and save plan](docs/world-plan.md#save-and-exit) when introducing persistent state.
+**Save and Exit.** For gameplay changes, identify what must survive unloading and restarting, how it is identified and how to restore it exactly once. Follow the [world and save plan](docs/world-plan.md#save-and-exit) when introducing persistent state. During development, breaking changes may require a fresh character. There is no requirement to migrate saves from previous builds. Test unloading, saving, recovery and restart within the current build.
+
+**Prevent infinite combat triggers.** Follow the [effect chain rules](docs/combat.md#preventing-infinite-effect-chains) when adding attacks, conditions, passives or item effects. Allow finite reactions between distinct sources, including two Volatile monsters exploding once each. Check direct and indirect loops, including delayed effects. Periodic damage cannot trigger ordinary on-hit effects or add elemental buildup. Test that a chain terminates, that later independent hits still work and that saving or reloading cannot replay an effect or reward.
 
 **UI styling.** Use the [project Theme](game/ui/theme/default_theme.tres) for shared styles, colors and typography. Reuse its type variations in scenes and read theme values in custom drawing code. Add new reusable styles to the Theme instead of copying overrides between controls.
 
@@ -40,6 +42,11 @@ Delegate gameplay and integration to [implementer](.codex/agents/implementer.tom
 Start with the [game overview](docs/README.md) and read the areas relevant to the task. The documents distinguish agreed behavior from examples and future options.
 
 - [Architecture](docs/architecture.md) covers core rules, extensions and optional internal modules.
+- [Implementation plan](plan/index.md) tracks completed work, revisions to built systems and dependencies between upcoming steps.
+- [Entities](docs/entities.md), [monsters](docs/monsters.md) and [the dungeon](docs/dungeon.md) cover relationships, encounters and expedition rules.
+- [Attributes](docs/attributes.md) and [progression](docs/progression.md) cover eligibility, character creation, XP, abilities and tree choices.
+- [Item generation](docs/item-generation.md) and [the economy](docs/economy.md) cover rolls, identification, storage, supplies and merchants.
+- [NPCs and quests](docs/npcs-and-quests.md) covers private reputation, provocation, merchant death, restocking and permanent quest outcomes.
 - [World and traversal](docs/world.md) covers the open surface world, streaming, dungeon instances and elevation.
 - [Grid and occupancy](docs/grid-and-occupancy.md) covers tile positions, irregular footprints, rotation and collision.
 - [Navigation and movement](docs/navigation.md) covers pathfinding, walking, running and interruption.

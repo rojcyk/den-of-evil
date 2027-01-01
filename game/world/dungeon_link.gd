@@ -1,15 +1,18 @@
 class_name DungeonLink
 extends Resource
-## The catalog key is both the stair's surface placement ID and the
-## persistent instance ID inside the destination dungeon.
+## The catalog key identifies the downward stairs. Only a fixed dungeon
+## also uses that key as its instance ID.
 
 const Definition := preload("res://game/world/map_definition.gd")
 const Placement := preload("res://game/world/map_placement.gd")
 const Kind := Placement.Kind
 
+## The parent map can be the surface or the previous floor of a run.
 @export var surface_map: StringName
 @export var return_id: StringName
 @export var dungeon_map: StringName
+## A run floor has a named exit so it can also contain stairs going down.
+@export var run_exit: StringName
 @export var title: String
 ## Unlisted dungeons require the player to use their entrance in the world.
 @export var listed := true
@@ -23,19 +26,24 @@ func return_point() -> Array:
 # A dungeon can be restored while its surface is entirely unloaded. Verify
 # the named pair using authored values only. Actual exit also stages the
 # full destination before replacing the active map.
-func has_return(origin: Definition, instance: StringName) -> bool:
-	if not origin or origin.kind != Definition.Kind.SURFACE or origin.map_id != surface_map:
+func has_return(origin: Definition, stair_id: StringName, parent_floor := false) -> bool:
+	var expected := Definition.Kind.RUN_FLOOR if parent_floor else Definition.Kind.SURFACE
+	if not origin or origin.kind != expected or origin.map_id != surface_map:
 		return false
+	return has_landing(origin, stair_id, return_id)
+
+
+static func has_landing(origin: Definition, stair_id: StringName, marker_id: StringName) -> bool:
 	var stairs: Placement
 	var marker: Placement
 	for placement in origin.placements:
 		if not placement:
 			return false
-		if placement.id == instance:
+		if placement.id == stair_id:
 			if stairs or placement.kind != Kind.STAIRS:
 				return false
 			stairs = placement
-		if placement.id == return_id:
+		if placement.id == marker_id:
 			if marker or placement.kind != Kind.ENTRANCE:
 				return false
 			marker = placement

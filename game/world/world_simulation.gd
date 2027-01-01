@@ -13,6 +13,8 @@ const WorldPick := preload("res://game/world/world_pick.gd")
 const GroundItem := preload("res://game/world/ground_item.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Cell := preload("res://game/world/nav_cell.gd")
+const Mobile := preload("res://game/combat/melee_target.gd")
+const PracticeTarget := preload("res://game/combat/practice_target.gd")
 const NO_ACTORS: Array[InteractionController] = []
 
 signal region_detached(rect: Rect2i)
@@ -25,9 +27,11 @@ var _surface: Location.Surface
 var surfaces: Location.Surfaces
 var placement_error := ""
 var _actors: Dictionary[InteractionController, bool] = {}
+var _mobiles: Dictionary[InteractionController, Mobile] = {}
 var _closed := false
 var _busy := false
 var _occupancy := ActorOccupancy.new()
+var _stationary: Dictionary[Interactable, ActorOccupancy.Footprint] = {}
 var _tick_order: Array[InteractionController] = NO_ACTORS
 # Retain the exact context tiles and blockers indexed at registration.
 var _targets: Dictionary[Interactable, Dictionary] = {}
@@ -90,6 +94,10 @@ func _register(target: Interactable, coverage: Region.Index) -> bool:
 			cells[tile] = false
 	cells.make_read_only()
 	_targets[target] = cells
+	if target is PracticeTarget:
+		# A stationary NPC occupies its cell only while its region is
+		# resident. It does not own a route that would pin the region.
+		_stationary[target] = _occupancy.place(target.tile, target.layer)
 	if target is GroundItem:
 		if not coverage.on_layer(target.tile, target.layer) or _ground.has(target.cell):
 			_targets.erase(target)
@@ -271,6 +279,9 @@ func _unregister(target: Interactable) -> void:
 		return
 	var cells := _targets[target]
 	_targets.erase(target)
+	if _stationary.has(target):
+		_stationary[target].detach()
+		_stationary.erase(target)
 	if target is GroundItem:
 		_ground.erase(target.cell)
 		target.state_changed.disconnect(_check_ground)
@@ -314,9 +325,39 @@ func _place_actor(start: Vector2i, allow_overlap: bool, layer: int) -> Interacti
 	return actor
 
 
+func bind_mobile(actor: InteractionController, proxy: Mobile) -> bool:
+	if not has_actor(actor) or _mobiles.has(actor) or not proxy or proxy.damage_owner != actor.pools:
+		return false
+	proxy.relocate(actor.walk.tile, actor.walk.layer)
+	if not _register(proxy, _coverage):
+		return false
+	_mobiles[actor] = proxy
+	return true
+
+
+func _sync_mobile(actor: InteractionController) -> void:
+	var proxy := _mobiles[actor]
+	var walk := actor.walk
+	proxy.center = walk.position
+	if not has_target(proxy) or (proxy.tile == walk.tile and proxy.layer == walk.layer):
+		return
+	_at[proxy.tile].erase(proxy)
+	if _at[proxy.tile].is_empty():
+		_at.erase(proxy.tile)
+	proxy.relocate(walk.tile, walk.layer)
+	proxy.center = walk.position
+	var cells := proxy.footprint_cells()
+	cells.make_read_only()
+	_targets[proxy as Interactable] = cells
+	_at.get_or_add(proxy.tile, []).append(proxy)
+
+
 func remove_actor(actor: InteractionController) -> void:
 	if not _actors.erase(actor):
 		return
+	if _mobiles.has(actor):
+		_unregister(_mobiles[actor])
+		_mobiles.erase(actor)
 	_tick_order = NO_ACTORS
 	actor._detach()
 
@@ -325,6 +366,9 @@ func shutdown() -> void:
 	_closed = true
 	for actor in _actor_snapshot():
 		remove_actor(actor)
+	for body in _stationary.values():
+		body.detach()
+	_stationary.clear()
 	# Release the whole grid together instead of repairing it per removed target.
 	for target in _targets:
 		if target is GroundItem:
@@ -410,4 +454,13 @@ func advance(delta: float) -> void:
 				_active.erase(target)
 	for actor in actors:
 		actor.advance(delta)
+	for actor in _mobiles:
+		_sync_mobile(actor)
+	for actor in actors:
+		if has_actor(actor):
+			actor.finish_mobile_action()
+	# Contact sees every actor's committed cell, independent of turn order.
+	for actor in actors:
+		if has_actor(actor):
+			actor.melee.advance(delta, actor.pools)
 	_busy = false

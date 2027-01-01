@@ -7,7 +7,7 @@ const GroundItem := preload("res://game/world/ground_item.gd")
 const View := preload("res://game/world/interactable_view.gd")
 const GAP := 4.0
 
-var hud_labels: Array[Label] = []
+var hud_labels: Array[Control] = []
 var _held: Dictionary[KeyLocation, bool] = {}
 var _anchors := PackedVector2Array()
 var _rows: Dictionary[int, Array] = {}

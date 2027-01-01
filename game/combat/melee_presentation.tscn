@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/combat/melee_presentation.gd" id="1_melee"]
+
+[node name="MeleePresentation" type="Control"]
+process_mode = 1
+process_priority = 2
+mouse_filter = 2
+script = ExtResource("1_melee")
+
+[node name="Health" type="ProgressBar" parent="."]
+offset_right = 162.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_type_variation = &"HealthBar"
+step = 0.0
+show_percentage = false
+
+[node name="Text" type="Label" parent="Health"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"MeterLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Outcome" type="Label" parent="."]
+visible = false
+custom_minimum_size = Vector2(80, 30)
+mouse_filter = 2
+theme_type_variation = &"ActionHint"
+horizontal_alignment = 1
+vertical_alignment = 1

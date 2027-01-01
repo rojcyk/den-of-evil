@@ -12,5 +12,9 @@ Your first visit starts by the well in Ashwick.
     Scroll to zoom. Click the backpack for inventory.
     Press C for your character or M for maps.
 
+For sword practice, press M and choose Ashwick graveyard. A practice sword
+appears in your hand. Click the zombie once to keep attacking. Click the
+ground to stop. At zero HP, right-click the zombie and choose Reset.
+
 Use the gear button and choose Save and Exit to keep your progress.
 The game resumes your local save the next time you play.

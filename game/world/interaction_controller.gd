@@ -9,17 +9,31 @@ const Furniture := preload("res://game/world/furniture.gd")
 const Passage := preload("res://game/world/passage.gd")
 const Inventory := preload("res://game/items/inventory.gd")
 const Stats := preload("res://game/characters/character_stats.gd")
+const Pools := preload("res://game/characters/resource_pools.gd")
+const Melee := preload("res://game/combat/melee.gd")
 
 signal resolved(target: Interactable, action: StringName, result: Interactable.Result)
 signal removed
 
 var walk: GridWalk
+var melee: Melee
 # The actor keeps the approach tile reserved for standing up and resuming a save.
 var resting: Furniture
 # A session can keep using a target after the action itself resolves.
 var active_access: Callable
 var inventory: Inventory
-var stats: Stats
+var pools: Pools:
+	set(value):
+		if pools:
+			pools.depleted.disconnect(melee.cancel)
+		pools = value
+		if pools:
+			pools.depleted.connect(melee.cancel)
+var stats: Stats:
+	get: return pools.stats if pools else null
+	set(source):
+		if source != stats:
+			pools = Pools.character(source)
 var place_drop: Callable
 # Only the player has a world manager to accept a trip.
 var request_travel: Callable
@@ -33,6 +47,7 @@ var _surface: Location.Surface
 var _surfaces: Location.Surfaces
 var _targets: Dictionary[Interactable, Dictionary]
 var _action: StringName
+var _approach_tile: Vector2i
 var _invalidated := false
 var _at_stairs := false
 var _target: Interactable:
@@ -49,17 +64,19 @@ var _target: Interactable:
 func _init(movement: GridWalk, registry: Dictionary[Interactable, Dictionary], scope: Location.Surface,
 		floors: Location.Surfaces = null) -> void:
 	walk = movement
+	melee = Melee.new(walk, registry)
 	_targets = registry
 	_surface = scope
 	_surfaces = floors if floors else Location.Surfaces.new(scope)
 
 
 func _detach() -> void:
+	melee._detach()
 	_target = null
 	_stand_up()
 	active_access = Callable()
 	inventory = null
-	stats = null
+	pools = null
 	place_drop = Callable()
 	request_travel = Callable()
 	_targets = {}
@@ -68,6 +85,8 @@ func _detach() -> void:
 
 
 func uses_region(rect: Rect2i) -> bool:
+	if melee.target and melee.target.uses_region(rect):
+		return true
 	if walk.uses_region(rect) or (_target and _target.uses_region(rect)):
 		return true
 	if resting and resting.uses_region(rect):
@@ -82,6 +101,7 @@ func move_to_location(goal: Location) -> bool:
 	var layer := _surfaces.layer_for(goal)
 	if layer < 0 or not walk.grid or not walk.grid.is_loaded(goal.tile, layer):
 		return false
+	melee.cancel()
 	_target = null
 	_stand_up()
 	return walk.move_to(goal.tile, layer)
@@ -121,10 +141,20 @@ func interact(target: Interactable, action: StringName, source: Location = null)
 		_stand_up()
 	_action = action
 	_target = target
+	if action == Interactable.ATTACK and _valid() and melee.begin(target, pools):
+		_target = null
+		return true
+	melee.cancel()
+	if action == Interactable.ATTACK:
+		return _refuse("Can't attack")
 	if not _valid():
 		return _refuse("Action unavailable")
-	var door := target as Door
-	if not walk.follow(target.action_cells(action), door, true, GridWalk.Search.NORMAL, target.layer):
+	return _approach()
+
+
+func _approach() -> bool:
+	_approach_tile = _target.tile
+	if not walk.follow(_target.action_cells(_action), _target as Door, true, GridWalk.Search.NORMAL, _target.layer):
 		return _refuse("Can't reach it")
 	if walk.barrier:
 		_target = null
@@ -155,7 +185,7 @@ func _valid() -> bool:
 # Continued access (for example to an open container) cannot outlive the
 # interaction's target, allowed positions or a replacement command.
 func in_reach(target: Interactable, action: StringName) -> bool:
-	return not _target and not walk.is_moving() and _targets.has(target) and walk.layer == target.layer \
+	return not _target and not melee.target and not walk.is_moving() and _targets.has(target) and walk.layer == target.layer \
 		and walk.grid.is_loaded(walk.tile, walk.layer) and walk.grid.is_target_loaded(target) \
 		and target.allows(action) and walk.tile in target.action_cells(action)
 
@@ -174,6 +204,7 @@ func advance(delta: float) -> void:
 	if _at_stairs:
 		return
 	if not walk.advance(delta):
+		melee.cancel()
 		# A blocked walk stops silently. Only a pending interaction needs
 		# a refusal, and detaching an actor already cleared its command.
 		if _target:
@@ -190,24 +221,42 @@ func advance(delta: float) -> void:
 			return  # The original command ended at this stop even if the lock changed.
 		walk.direction = lock.face_from(walk.tile)
 		resolved.emit(lock, &"Open", lock.locked_result())
-	elif _target:
-		if not _valid() or walk.layer != _target.layer or walk.tile not in _target.action_cells(_action):
-			_refuse("Action unavailable")
+	elif _target and not _target is Melee.Mobile:
+		_resolve_pending()
+
+
+# The simulation has published all mobile positions for this tick. Replan
+# on a changed anchor only, including when we just reached the old approach.
+func finish_mobile_action() -> void:
+	if not _target is Melee.Mobile:
+		return
+	if not _valid():
+		_refuse("Action unavailable")
+		return
+	if _target.tile != _approach_tile and not _approach():
+		return
+	if _target and not walk.is_moving():
+		_resolve_pending()
+
+
+func _resolve_pending() -> void:
+	if not _valid() or walk.layer != _target.layer or walk.tile not in _target.action_cells(_action):
+		_refuse("Action unavailable")
+		return
+	var target := _target
+	var action := _action
+	_target = null
+	walk.direction = target.face_from(walk.tile)
+	if target is Furniture:
+		# Publish the actor and furniture together before notifying observers.
+		resting = null if action == Furniture.STAND else target
+	var result := target.perform_for(action, inventory)
+	if target is Passage and result.success:
+		if request_travel.is_valid() and request_travel.call(target):
+			# Keep the command and its region pinned through the wait.
+			_target = target
+			_at_stairs = true
 			return
-		var target := _target
-		var action := _action
-		_target = null
-		walk.direction = target.face_from(walk.tile)
-		if target is Furniture:
-			# Publish the actor and furniture together before notifying observers.
-			resting = null if action == Furniture.STAND else target
-		var result := target.perform_for(action, inventory)
-		if target is Passage and result.success:
-			if request_travel.is_valid() and request_travel.call(target):
-				# Keep the command and its region pinned through the wait.
-				_target = target
-				_at_stairs = true
-				return
-			result = Interactable.Result.new(false, "Travel unavailable")
-		if walk.grid:
-			resolved.emit(target, action, result)
+		result = Interactable.Result.new(false, "Travel unavailable")
+	if walk.grid:
+		resolved.emit(target, action, result)

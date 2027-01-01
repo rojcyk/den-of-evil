@@ -8,7 +8,7 @@
 
 Place a live blacksmith near the Ashwick forge. Attach the existing model to a simulation actor, provide name, examination, authored statistics, HP, one armor value and an ally, neutral or enemy relationship. Make the actor independently targetable without double-counting it as a static obstacle. Keep the display model independent.
 
-Bind the actor to a stable world ID. Restore position, relationship and changed HP after unloading. Exercise a relationship change through a test. Keep services, hostility, combat AI, equipment and NPC inventories outside this step. No essential or invulnerable flag.
+Bind the actor to a stable world ID. Restore position, relationship and changed HP after unloading. Exercise a relationship change through a test. Use independent capability checks for the later [lesson](../034-abilities/step-1.md) and [trade](../035-trade/step-2.md) actions. Keep the actual services and permanent social consequences outside this step. Give NPCs no equipment inventory. No essential or invulnerable flag.
 
 ## Acceptance checks
 

@@ -49,6 +49,7 @@ func _check_catalogs_and_kinds() -> void:
 		"ENTRANCE", "WALL", "HOUSE", "STONE_DOOR", "EDGE_DOOR", "CHEST", "PILLAR", "ROCK",
 		"GROUND_ITEM", "STAIRS", "SCENERY", "DECORATION", "ROOF", "EDGE_WALL", "CHAIR", "BED",
 		"HEARTH", "CANDLE_TABLE", "ALTAR", "FITTING_STATION",
+		"STASH", "STASH_PREVIEW",
 	]
 	var preserves_kinds := true
 	for number in saved_kinds.size():

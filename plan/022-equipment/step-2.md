@@ -12,7 +12,12 @@ Use the current character rig, fitted body visibility and shared Theme. Keep the
 
 ## Acceptance checks
 
+- Offer a direct replacement in both input modes. Selecting a slot or beginning a drag never unequips the current copy. Cancel before committing and verify unchanged HP, mana and bonuses. Check the [equal-ring swap](step-1.md) against separate removal and equipping.
+
 - Equip and remove using mouse and touch. Slot, appearance, attribute panel and item ownership agree before and after a cellar trip and restart.
+- Check that the [practice encounter](../section-13-review.md) does not overwrite equipped ownership, displayed gear or its ordinary attack values across travel and restart.
+- Show the need to identify an unknown item before equipping it. Keep internal item level out of player-facing item details for identified and unidentified copies.
+- Remove a supporting ring. Show the retained breastplate as inactive with required and available Strength. Keep it visible on the traveller. Restore eligibility and verify the warning disappears and the bonus returns once.
 - Inspect idle, movement, sitting and sleeping with representative gear. Check hand grips, clipping, hidden body parts and restoration of the base outfit.
 - Preview a different outfit at the anvil. Closing it leaves the player and inventory unchanged. A failed equip never changes the model.
 
@@ -21,7 +26,7 @@ Use the current character rig, fitted body visibility and shared Theme. Keep the
 Add regression coverage for these cases. Run the new or extended tests alongside the following existing suites.
 
 ```sh
-godot --headless --script res://tests/run.gd -- inventory_view previews ashwick ashwick_journey furniture_hearth ui_theme save_exit
+godot --headless --script res://tests/run.gd -- inventory_view sword_persistence previews ashwick ashwick_journey furniture_hearth ui_theme save_exit
 ```
 
 ## Documentation

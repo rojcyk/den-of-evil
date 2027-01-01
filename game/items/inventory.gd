@@ -158,6 +158,20 @@ static func valid_slots(slots: Variant, size: int, items := Catalog.items,
 func restore(slots: Array, before_changed := Callable()) -> bool:
 	if not valid_slots(slots, capacity, _items):
 		return false
+	_replace_slots(slots)
+	_notify_changes(self, before_changed)
+	return true
+
+
+# WorldSnapshot has already checked capacity, slot data and ownership across
+# all inventories. Installation after map teardown must be indivisible.
+func _restore_validated_pair(slots: Array, other, other_slots: Array, before_changed: Callable) -> void:
+	_replace_slots(slots)
+	other._replace_slots(other_slots)
+	_notify_changes(other, before_changed)
+
+
+func _replace_slots(slots: Array) -> void:
 	# Preserve exact slots and previously legal quantities after a limit change.
 	for i in capacity:
 		var slot: Variant = slots[i]
@@ -167,11 +181,6 @@ func restore(slots: Array, before_changed := Callable()) -> bool:
 			_slots[i] = Individual.new(slot[0], slot[2])
 		else:
 			_slots[i] = Stack.new(slot[0], slot[1])
-	committed.emit()
-	if before_changed.is_valid():
-		before_changed.call()
-	changed.emit()
-	return true
 
 
 # Initial contents and later rewards use the same stacking rules as a transfer.
@@ -199,7 +208,7 @@ func transfer_to(index: int, destination, slot := AUTO) -> int:
 		return 0
 	var moved := _move_stack(index, destination, slot)
 	if moved > 0:
-		_notify_transfer(destination)
+		_notify_changes(destination)
 	return moved
 
 
@@ -230,7 +239,7 @@ func transfer_all_to(destination) -> int:
 	for index in capacity:
 		moved += _move_stack(index, destination, AUTO)
 	if moved > 0:
-		_notify_transfer(destination)
+		_notify_changes(destination)
 	return moved
 
 
@@ -255,10 +264,12 @@ func _move_stack(index: int, destination, slot: int) -> int:
 	return moved
 
 
-func _notify_transfer(destination) -> void:
+func _notify_changes(destination, before_changed := Callable()) -> void:
 	committed.emit()
 	if destination != self:
 		destination.committed.emit()
+	if before_changed.is_valid():
+		before_changed.call()
 	changed.emit()
 	if destination != self:
 		destination.changed.emit()

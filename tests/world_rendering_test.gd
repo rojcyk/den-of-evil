@@ -15,11 +15,22 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check_metadata_ground()
 	_check_horizon()
 	_check_staged_prop()
 	_check_wall_groups()
 	print("World rendering tests: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _check_metadata_ground() -> void:
+	var rendered := Ground.new()
+	var metadata := Ground.new(true)
+	_record(rendered.grid != null and rendered._brushwork != null
+		and metadata.grid == null and metadata._brushwork == null,
+		"Ordinary terrain owns its grid and brushwork while checkpoint metadata allocates neither")
+	rendered.free()
+	metadata.free()
 
 
 func _check_horizon() -> void:

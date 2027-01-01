@@ -8,12 +8,12 @@
 
 Connect the Ashwick stash, fixed supplies, generated floors, darkness, a recovery location and a valuable optional find into one playable trip. Use a deeper side room with a visible warning, an opportunity to turn back and a choice between walking home and spending a portal scroll. Keep this route playable before combat and trading exist.
 
-Preserve active fuel, exposure, earned routes, storage and floor changes on both return paths. Resolve integration defects and record light use, time spent retracing cleared ground and supply choices. Do not infer final economy or combat balance from this test.
+Preserve active fuel, exposure, earned routes and storage on both paths. Only walking home keeps the floor changes. Successful escape by scroll closes the run. Resolve integration defects and record light use, time spent retracing cleared ground and supply choices. Do not infer final economy or combat balance from this test.
 
 ## Acceptance checks
 
 - Prepare in Ashwick, descend, find loot, take a detour, use a fireplace and save partway through a light. Restart in the same room and finish the return trip.
-- Repeat once on foot and once using the scroll. Deposit the find, re-enter and confirm the same emptied source and shortcut. The reward exists once, with its original identity.
+- Repeat once on foot and once using the scroll. Deposit the find and re-enter. Walking preserves the empty source. Escape retires it and the new run has independent sources. Both retain the deposited ID exactly once and the earned shortcut.
 - Play a fresh seed and a previously explored one. Verify escape with no remaining supplies, crossing a floor boundary at expiry, and equivalent behavior on mouse and touch. Record the seed and reproducible sequence.
 
 ## Verification

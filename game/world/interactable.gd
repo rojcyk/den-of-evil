@@ -11,6 +11,8 @@ signal removed
 
 const Inventory := preload("res://game/items/inventory.gd")
 const EXAMINE := &"Examine"
+const ATTACK := &"Attack"
+const Health := preload("res://game/characters/resource_pools.gd")
 const SINGLE_CELL: Dictionary[Vector2i, bool] = {}
 const NO_CONTEXT: Array[Vector2i] = []
 
@@ -35,6 +37,13 @@ var layer := 0
 var facing: Vector2i
 var center: Vector2
 var title: String
+var damage_owner: Health:
+	set(value):
+		if damage_owner:
+			damage_owner.depleted.disconnect(actions_changed.emit)
+		damage_owner = value
+		if damage_owner:
+			damage_owner.depleted.connect(actions_changed.emit)
 ## Fixed map features can retire with their region but cannot be destroyed.
 var removable := true
 # Only the default one-tile placement uses this flag.
@@ -95,6 +104,12 @@ func primary_action() -> StringName:
 
 func allows(action: StringName) -> bool:
 	return action in actions()
+
+
+func with_attack(options: Array[StringName]) -> Array[StringName]:
+	if damage_owner and damage_owner.health > 0.0:
+		options.append(ATTACK)
+	return options
 
 
 func hint() -> String:

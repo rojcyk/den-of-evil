@@ -6,11 +6,10 @@ extends RefCounted
 const Definition := preload("res://game/characters/character_definition.gd")
 const PLAYER := preload("res://game/characters/traveller.tres")
 const ATTRIBUTES := [&"strength", &"dexterity", &"vitality", &"intelligence", &"willpower"]
-const RESISTANCES := [
-	&"fire_resistance", &"cold_resistance", &"lightning_resistance",
-	&"poison_resistance", &"corruption_resistance", &"holy_resistance",
-]
-const SECONDARY := [&"max_health", &"max_mana", &"armor"] + RESISTANCES
+const PLAYER_RESISTANCES := Definition.PLAYER_RESISTANCES
+const PLAYER_SECONDARY := [&"max_health", &"max_mana", &"armor"] + PLAYER_RESISTANCES
+const RESISTANCES := PLAYER_RESISTANCES + [Definition.HOLY]
+const SECONDARY := PLAYER_SECONDARY + [Definition.HOLY]
 const PERMANENT := &"permanent"
 const EQUIPMENT := &"equipment"
 const TEMPORARY := &"temporary"
@@ -33,9 +32,16 @@ var _sources := {PERMANENT: {}, EQUIPMENT: {}, TEMPORARY: {}}
 static func create(authored: Definition = PLAYER) -> CharacterStats:
 	if not authored or String(authored.id).strip_edges().is_empty() or (authored == PLAYER and not authored.player):
 		return null
+	if not valid_immunities(authored.damage_immunities):
+		return null
+	if authored.player and (authored.holy_resistance != 0 or Definition.HOLY in authored.damage_immunities):
+		return null
+	for start: float in [authored.starting_health, authored.starting_mana]:
+		if not is_finite(start) or (start < 0.0 and start != -1.0):
+			return null
 	var stats := CharacterStats.new()
 	stats._definition = authored
-	for stat: StringName in ATTRIBUTES + SECONDARY + [&"health_per_vitality", &"mana_per_intelligence"]:
+	for stat: StringName in ATTRIBUTES + stats._secondary() + [&"health_per_vitality", &"mana_per_intelligence"]:
 		var value: int = authored.get(stat)
 		var minimum := -MAX_VALUE if stat in RESISTANCES else 0
 		if value < minimum or value > MAX_VALUE:
@@ -45,8 +51,27 @@ static func create(authored: Definition = PLAYER) -> CharacterStats:
 	return stats
 
 
+static func valid_immunities(ids: Array[StringName]) -> bool:
+	for id in ids:
+		if id not in RESISTANCES or ids.count(id) != 1:
+			return false
+	return true
+
+
+## Exceptional protection replaces ordinary positive points. Negative points
+## still reduce it, including a weakness authored on the target itself.
+static func resistance(authored: int, immune: bool, modifiers := 0) -> int:
+	if immune:
+		return 90 + mini(0, authored) + mini(0, modifiers)
+	return mini(75, authored + modifiers)
+
+
+func _secondary() -> Array:
+	return PLAYER_SECONDARY if _definition.player else SECONDARY
+
+
 func base(stat: StringName) -> int:
-	if stat in SECONDARY:
+	if stat in _secondary():
 		return _definition.get(stat)
 	return _base.get(stat, 0)
 
@@ -81,11 +106,12 @@ func remove_modifier(kind: StringName, id: StringName) -> bool:
 	return true
 
 
-func contribution(kind: StringName, stat: StringName) -> int:
+func contribution(kind: StringName, stat: StringName, reductions_only := false) -> int:
 	var total := 0
 	if kind in KINDS:
 		for id in _sources[kind]:
-			total += _sources[kind][id].get(stat, 0)
+			var amount: int = _sources[kind][id].get(stat, 0)
+			total += mini(0, amount) if reductions_only else amount
 	return total
 
 
@@ -109,9 +135,15 @@ func meets_requirements(minimums: Dictionary, candidate_id: StringName = &"") ->
 func effective(stat: StringName) -> int:
 	if stat in ATTRIBUTES:
 		return qualifying(stat) + contribution(TEMPORARY, stat)
-	var total := base(stat)
+	if stat not in _secondary():
+		return 0
+	var immune := stat in definition.damage_immunities
+	var modifiers := 0
 	for kind: StringName in KINDS:
-		total += contribution(kind, stat)
+		modifiers += contribution(kind, stat, immune)
+	if stat in RESISTANCES:
+		return resistance(base(stat), immune, modifiers)
+	var total := base(stat) + modifiers
 	match stat:
 		&"max_health":
 			return maxi(1, total + effective(&"vitality") * _definition.health_per_vitality)
@@ -119,7 +151,7 @@ func effective(stat: StringName) -> int:
 			return maxi(1, total + effective(&"intelligence") * _definition.mana_per_intelligence)
 		&"armor":
 			return maxi(0, total)
-	return mini(75, total) if stat in RESISTANCES else 0
+	return 0
 
 
 func snapshot() -> Dictionary:
@@ -130,8 +162,18 @@ func snapshot() -> Dictionary:
 
 
 func restore(data: Variant) -> bool:
+	return _load_sources(data, false)
+
+
+## Only the versioned checkpoint reader may retire a legacy player defense.
+func _load_sources(data: Variant, retire_holy: bool) -> bool:
+	if retire_holy and not _definition.player:
+		return false
 	if not data is Dictionary or data.size() != KINDS.size() + 1 or not data.get(&"base") is Dictionary:
 		return false
+	for key in data:
+		if not key is StringName:
+			return false
 	if data.base.size() != ATTRIBUTES.size():
 		return false
 	for key in data.base:
@@ -145,9 +187,14 @@ func restore(data: Variant) -> bool:
 			return false
 		groups[kind] = {}
 		for id in group:
-			if not _valid_modifier(kind, id, group[id]):
+			if not _valid_modifier(kind, id, group[id], retire_holy):
 				return false
-			groups[kind][id] = group[id].duplicate()
+			var values: Dictionary = group[id].duplicate()
+			if retire_holy:
+				values.erase(Definition.HOLY)
+				if values.is_empty():
+					continue
+			groups[kind][id] = values
 	if _base != data.base or _sources != groups:
 		_base.assign(data.base)
 		_sources = groups
@@ -155,13 +202,14 @@ func restore(data: Variant) -> bool:
 	return true
 
 
-func _valid_modifier(kind: StringName, id: Variant, values: Variant) -> bool:
+func _valid_modifier(kind: StringName, id: Variant, values: Variant, retire_holy := false) -> bool:
 	if kind == EQUIPMENT and not _definition.player:
 		return false
 	if not id is StringName or String(id).strip_edges().is_empty() or not values is Dictionary or values.is_empty():
 		return false
+	var allowed := SECONDARY if retire_holy else _secondary()
 	for key in values:
-		if not key is StringName or (key not in ATTRIBUTES and key not in SECONDARY) \
+		if not key is StringName or (key not in ATTRIBUTES and key not in allowed) \
 				or not values[key] is int or values[key] < -MAX_VALUE or values[key] > MAX_VALUE:
 			return false
 	return true

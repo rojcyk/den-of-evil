@@ -1,6 +1,6 @@
 @abstract
 extends "res://game/world/interactable.gd"
-## An interactable with its own inventory. The access action must stay
+## An interactable granting inventory access. The access action must stay
 ## available and in reach for as long as the actor uses the contents.
 
 var contents: Inventory
@@ -11,7 +11,9 @@ var close_action: StringName
 func _init(cell: Vector2i, axis: Vector2i, label: String, slots: int,
 		access: StringName, close := &"", footprint: Dictionary[Vector2i, bool] = SINGLE_CELL) -> void:
 	super(cell, axis, label, footprint)
-	contents = Inventory.new(slots)
+	# A personal access point has no local slots. Its user supplies the storage.
+	if slots > 0:
+		contents = Inventory.new(slots)
 	access_action = access
 	close_action = close
 

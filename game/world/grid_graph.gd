@@ -554,6 +554,38 @@ func linked(a: Vector3i, b: Vector3i) -> bool:
 	return are_points_connected(from_id, to_id) and not _blocked(_link(from_id, to_id), false)
 
 
+# The leaf itself is a target from either operating side. A lock blocks
+# traversal through the doorway, never an attack against that same door.
+func reaches_door(cell: Vector2i, door: Door) -> bool:
+	if doors.get(door.tile) != door or cell not in door.approaches or not has_floor(cell):
+		return false
+	if cell == door.tile:
+		return door.is_edge
+	return has_floor(door.tile) and _gates.has(cell + door.tile) \
+		and not _panels.has(_link(_ids[cell], _ids[door.tile]))
+
+
+# Contact uses the same sides, gates and leaf masks as a step, but a solid
+# target may occupy its own endpoint. Neither diagonal flank gets that waiver.
+func melee_link(a: Vector2i, b: Vector2i, layer: int, solid: bool) -> bool:
+	var offset := b - a
+	if offset.length_squared() not in [1, 2] or not has_floor(a, layer) or not is_loaded(b, layer):
+		return false
+	var start := Cell.at(a, layer)
+	var end := Cell.at(b, layer)
+	if not solid or layer != 0 or has_floor(b):
+		var door := gate_between(start, end)
+		return (not door or (door.is_open and not door.swinging())) and linked(start, end)
+	if not _ids.has(b) or _blocked(_link(_ids[a], _ids[b]), false):
+		return false
+	if offset.length_squared() == 1:
+		return _plain_side(a, b)
+	var left := Vector2i(a.x, b.y)
+	var right := Vector2i(b.x, a.y)
+	return has_floor(left) and has_floor(right) and _plain_side(a, left) and _plain_side(a, right) \
+		and _plain_side(left, b) and _plain_side(right, b)
+
+
 # A drop may spread over open links, without operating doors or changing floors.
 func open_neighbors(cell: Vector3i) -> Array[Vector3i]:
 	var result: Array[Vector3i] = []

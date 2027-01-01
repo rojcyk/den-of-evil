@@ -2,32 +2,38 @@
 
 Monsters follow the same [NPC rules](entities.md#npcs-and-relationships) as villagers. The model shows what the player faces. Define the attributes, one armor value, attacks, damage and abilities separately to match that appearance. Changing a model cannot change combat or [what drops](item-generation.md).
 
+Each monster definition sets its [elemental buildup threshold](combat.md#elemental-buildup) as a percentage of maximum HP. This lets two monsters with the same health require different amounts of damage to inflict a condition. A boss with a large health pool can use a smaller percentage.
+
 ## Families
 
 Use family for target selection and damage rules. An attack can deal extra damage to Undead, or an effect can reduce damage received from Demons. A family can suggest starting defenses. Leave movement, skills, behavior and elite modifiers to the individual monster.
 
 ### Proposed starting defenses
 
-These are examples at one early area level, open for tuning. Use a family as a starting point when authoring a monster. A variant can replace any suggested value. Store one resulting defense profile on the definition so the family bonus cannot be applied twice.
+Use a family as a starting point when authoring a monster. The agreed Holy resistance defaults are 50% for Humans and 90% for Constructs and Spirits. Other numbers below are tuning examples at one early area level. A variant can replace a starting value. Store one resulting defense profile on the definition so the family bonus cannot be applied twice.
 
 | Family | Suggested defenses and weaknesses |
 | --- | --- |
-| Human | Zero armor and resistances by default. |
-| Beast | −15% Fire resistance. |
-| Undead | Immune to Poison damage, Poisoned and Bleeding. −25% Holy resistance. |
+| Human | +50% Holy resistance. |
+| Beast | −15% Fire resistance and +25% Holy resistance. |
+| Undead | 90% Poison resistance, 90% chance to resist Poisoned and Bleeding where applicable, −25% Holy resistance. |
 | Demon | +25% Fire resistance and −25% Holy resistance. |
-| Construct | 12 armor. |
-| Spirit | 8 armor to represent a weapon passing through it. −25% Holy resistance. |
+| Construct | 12 armor and 90% Holy resistance. |
+| Spirit | 8 armor to represent a weapon passing through it and 90% Holy resistance. |
 
 Unlisted values start at zero. A 20 Physical hit deals 20 to a Human, 12 to a Spirit and 8 to a Construct. The same 8 armor stops an 8 Physical hit entirely but leaves 72 from an 80 Physical hit. This uses the existing [flat armor rule](combat.md#armor-and-resistances) without a seventh resistance. True damage bypasses both defenses.
 
-[Damage and condition immunity](combat.md#immunities) are separate. A skeleton cannot bleed in the first place. Bleeding immunity also protects an Undead creature whose body could otherwise bleed. A variant that should take Poison damage can omit that immunity. Elite resistance bonuses still add to the variant's signed values before the 75% cap.
+Only the player deals Holy damage. Before penetration, a 100 Holy hit deals 125 to Undead and Demons, 75 to Beasts, 50 to Humans and 10 to Constructs and Spirits. The last two use the [90% exception](combat.md#immunities) to the ordinary 75% cap. With 20 points of Holy penetration, that same hit deals 30 to either one.
+
+[Damage and conditions](combat.md#immunities) are separate. Against the example Undead, 100 Poison damage deals 10 before penetration. If Poisoned would apply, it has a 10% chance to get through the separate condition defense. A bare skeleton cannot bleed in the first place.
 
 ## Variants, levels and ranks
 
 - **Variant** describes the recognizable opponent and its normal attacks. A Skeleton Archer and a Skeleton Priest are both Undead.
 - **Level** places it in progression and supplies the level for its drops. The [area](item-generation.md#area-source-and-item-levels) influences this independently of rank.
 - **Rank** indicates whether this is an ordinary opponent, a combination of modifiers or an individually designed encounter.
+
+Each definition supplies base [kill XP](progression.md#121-experience-and-levels). The defeated NPC's level and rank modify the award. These XP multipliers are separate from combat statistics. Unique and Boss combat values remain individually authored.
 
 | Rank | Color | Name and creation |
 | --- | --- | --- |
@@ -60,19 +66,30 @@ Mix independent labels on Magic and Rare monsters. A modifier supplies effects t
 | Group | Examples |
 | --- | --- |
 | Offensive | **Brutal** increases Physical damage. **Frenzied** increases attack speed. **Precise** improves accuracy. **Deadly** increases critical chance. **Vampiric** steals life. **Mana Burn** drains mana on hit. **Crushing** penetrates armor. |
-| Defensive | **Armored** increases armor. **Resilient** increases maximum HP. **Regenerating** restores HP over time. **Thorned** returns part of the damage from melee hits. |
+| Defensive | **Armored** increases armor. **Resilient** increases maximum HP. **Regenerating** restores HP over time. |
 | Resistance | **Fire Resistant**, **Cold Resistant**, **Lightning Resistant**, **Poison Resistant**, **Corruption Resistant** and **Holy Resistant** each raise only the named resistance. |
-| Added damage | **Fire Enchanted**, **Frost Enchanted**, **Lightning Enchanted**, **Venomous**, **Corrupted** and **Consecrated** add Fire, Cold, Lightning, Poison, Corruption and Holy damage respectively. An effect such as Shock can accompany the damage if specified. |
-| Special | **Volatile** explodes on death. **Reanimating** rises once. **Summoning** calls allies. **Cursed** inflicts a curse. **Splitting** divides on death. **Enraged** grows stronger when wounded. **Soul Bound** shares damage with linked allies. |
+| Added damage | **Fire Enchanted**, **Frost Enchanted**, **Lightning Enchanted**, **Venomous** and **Corrupted** add Fire, Cold, Lightning, Poison and Corruption damage respectively. |
+| Special | **Volatile** explodes on death. **Reanimating** rises once. **Cursed** applies a specified harmful passive. |
 
 **Terrifying** is the single modifier for [madness](dungeon.md#madness-and-fear). Nearby players accumulate madness faster while exposed to darkness. A working torch still prevents buildup. The modifier needs no separate attack that inflicts Fear or drains light.
 
+## Detection and pursuit
+
+For V1, a hostile monster can engage the player directly. No threat ranking, summons or pets are needed. Check detection radius and clear line of sight. A carried light increases visibility to enemies. Test the trade-off between a torch's reach, a lantern's duration, a candle's limited protection and moving in darkness. Use the [gameplay light state](dungeon.md#simulation-and-presentation) so graphics settings cannot change detection. Hearing and automatic alerts to nearby allies are outside V1.
+
+1. **Idle, wander or patrol.** Follow the behavior assigned to the individual monster until it detects a target.
+2. **Pursue, reposition or attack.** Move into a valid attack position. An archer can move to clear a blocked shot. Refresh the last known position while the target remains perceptible.
+3. **Lose contact.** Pursue the last known position for the monster's memory duration. Reacquiring the target resumes pursuit. There is no separate pursuit distance limit. Once memory expires, return to the original area. [Permanent hostility](npcs-and-quests.md#142-provocation-and-hostility) survives loss of contact. Omit investigation and fleeing.
+4. **Return wounded.** Retain remaining HP. Only actual regeneration restores health. Killed companions remain dead. After a player dies outside the dungeon, surviving attackers return to their positions and leave the grave clear. Hostility persists.
+
+Stun can temporarily interrupt behavior. [Final death](combat.md#death-and-destruction) ends it. Save the actual pursuit state, last known position, remaining memory and home location with a surviving monster.
+
 ## Individual encounters
 
-Each dungeon floor has its own Unique. A Boss appears at an interval still to be decided. Both have a dedicated model, personal name and authored combat values. Assign the encounter's level directly and omit automatic rank multipliers. A [boss fight](dungeon.md#boss-encounters) gates first passage and can have a guaranteed [quest outcome](dungeon.md#quest-todo) alongside random loot. A successful portal escape ends the attempt and restores the undefeated boss to full health.
+Each campaign floor has its own Unique. The final Boss grants the [ending and Endless access](dungeon.md#campaign-and-endless) on confirmed victory. A Boss appears at an interval still to be decided. Both have a dedicated model, personal name and authored combat values. Assign the encounter's level directly and omit automatic rank multipliers. A [boss fight](dungeon.md#boss-encounters) gates first passage and can have a guaranteed [quest outcome](dungeon.md#quest-todo) alongside random loot. Escaping by scroll retires the run. In a fresh instance the boss starts at full health in its first phase and must be defeated again on foot. An earned waypoint beyond the gate can bypass the fight.
 
-**Open production question.** A near-endless dungeon and a dedicated new character on every floor require a plan for what happens beyond the last authored encounter. Decide how much content a first release covers and whether encounters can return on later descents.
+**Open production question.** Decide how many floors lead to the final boss and how Endless draws from authored encounters as danger rises. Keep dedicated names and models for individual encounters. No fixed boss interval or rotation is assumed.
 
 ## Saving encounters
 
-Keep the monster's identity within its map or dungeon instance and floor. Preserve its definition, level, rank, rolled modifiers and values, remaining HP, spent one-time effects, death and [loot outcome](item-generation.md#saving-generated-items) across unloading and [Save and Exit](world-plan.md#save-and-exit). A Rare monster that already rose once stays spent. Loading a defeated Boss cannot issue a second quest reward.
+Keep the monster's identity within its map or dungeon instance and floor. Preserve its definition, level, rank, rolled modifiers and values, remaining HP, elemental buildup and decay timers, spent one-time effects, death and [loot outcome](item-generation.md#saving-generated-items) across unloading and [Save and Exit](world-plan.md#save-and-exit). A Rare monster that already rose once stays spent. Loading a defeated Boss cannot issue a second quest reward.

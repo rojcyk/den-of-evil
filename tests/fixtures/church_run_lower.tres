@@ -1,0 +1,50 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/world/map_definition.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/world/map_placement.gd" id="2_placement"]
+[ext_resource type="Script" path="res://game/world/map_region.gd" id="3_region"]
+[ext_resource type="Script" path="res://game/world/map_surface.gd" id="4_surface"]
+
+[sub_resource type="Resource" id="Bridge"]
+script = ExtResource("4_surface")
+id = &"bridge"
+bounds = Rect2i(58, 4, 1, 13)
+terrain_path = "res://game/world/bridge.glb"
+joins = Dictionary[Vector2i, Vector2i]({Vector2i(58, 4): Vector2i(58, 3), Vector2i(58, 16): Vector2i(58, 17)})
+supports = Array[Vector2i]([Vector2i(58, 4), Vector2i(58, 5), Vector2i(58, 6), Vector2i(58, 7), Vector2i(58, 13), Vector2i(58, 14), Vector2i(58, 15), Vector2i(58, 16)])
+
+[sub_resource type="Resource" id="Region"]
+script = ExtResource("3_region")
+id = &"floor_fixture"
+bounds = Rect2i(49, 2, 16, 17)
+terrain_path = "res://game/world/toll_road.glb"
+surfaces = Array[ExtResource("4_surface")]([SubResource("Bridge")])
+
+[sub_resource type="Resource" id="Spawn"]
+script = ExtResource("2_placement")
+id = &"landing"
+kind = 0
+tile = Vector2i(55, 11)
+
+[sub_resource type="Resource" id="Chest"]
+script = ExtResource("2_placement")
+id = &"shared_chest"
+kind = 5
+tile = Vector2i(55, 10)
+facing = 2
+starting_coins = 23
+
+[sub_resource type="Resource" id="ViewProbe"]
+script = ExtResource("2_placement")
+id = &"view_probe"
+kind = 11
+tile = Vector2i(56, 10)
+model_path = "res://tests/fixtures/run_floor_view_probe.tscn"
+
+[resource]
+script = ExtResource("1_map")
+map_id = &"identity_lower"
+kind = 2
+regions = Array[ExtResource("3_region")]([SubResource("Region")])
+spawn_id = &"landing"
+placements = Array[ExtResource("2_placement")]([SubResource("Spawn"), SubResource("Chest"), SubResource("ViewProbe")])

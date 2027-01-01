@@ -45,7 +45,7 @@ const CRYPT_DOORS := [&"crypt_door_toll", &"crypt_door_thorns", &"crypt_door_oss
 const CAVE := &"dirty_cave"
 const SCENE_PREVIEWS := [BASEMENT, CRYPT, CAVE, &"forest", &"houses", &"equipment"]
 const THEMED_PREVIEWS := SCENE_PREVIEWS + [&"npcs", &"loot"]
-const MAP_CHOICES := [ASHWICK, GALLERY] + SCENE_PREVIEWS
+const MAP_CHOICES := [ASHWICK, &"graveyard", GALLERY] + SCENE_PREVIEWS
 const CELLAR := &"ashwick_cellar"
 const CELLAR_LINK := &"cellar_steps"
 const TREES := [&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar"]
@@ -520,7 +520,7 @@ func _check_gallery() -> void:
 	_check(_dedicated_row(DOORS, [&"chapel_door_sill"]),
 		"The five door exhibits have an entire row to themselves")
 	_check(_row(FURNITURE) != null
-		and _row([&"provisions", &"grain_sacks", &"cask", &"chest"]) != null,
+		and _row([&"provisions", &"grain_sacks", &"cask", &"chest", &"personal_stash"]) != null,
 		"Furniture and storage items each share one grouped row")
 	var grave_samples := GRAVES + [&"fresh_grave"]
 	_check(_row(grave_samples, true) != null and _space_between_models(grave_samples),
@@ -1360,6 +1360,11 @@ func _check_legacy_saves() -> void:
 	invalid = data.duplicate(true)
 	invalid.version = Snapshot.VERSION
 	invalid.stats = before.stats
+	invalid.stash = before.stash
+	invalid.run_id = before.run_id
+	invalid.routes = before.routes
+	invalid.pools = before.pools
+	invalid.combat = before.combat
 	_check(not manager.restore(invalid).is_empty() and manager.snapshot() == before,
 		"An obsolete destination in a new checkpoint does not invoke legacy migration")
 	_check_first_expansion_checkpoints(data.bag)
@@ -1404,6 +1409,11 @@ func _check_first_expansion_checkpoints(bag: Array) -> void:
 	var latest := old_gallery.duplicate(true)
 	latest.version = Snapshot.VERSION
 	latest.stats = moved.stats
+	latest.stash = moved.stash
+	latest.run_id = moved.run_id
+	latest.routes = moved.routes
+	latest.pools = moved.pools
+	latest.combat = moved.combat
 	_check(not manager.restore(latest).is_empty() and manager.snapshot() == moved,
 		"The retired door records are rejected when presented as a current checkpoint")
 	_check(moved.version == Snapshot.VERSION and manager.restore(moved).is_empty() and manager.snapshot() == moved,
@@ -1433,6 +1443,11 @@ func _check_first_expansion_checkpoints(bag: Array) -> void:
 	var current := old_village.duplicate(true)
 	current.version = Snapshot.VERSION
 	current.stats = now.stats
+	current.stash = now.stash
+	current.run_id = now.run_id
+	current.routes = now.routes
+	current.pools = now.pools
+	current.combat = now.combat
 	_check(not manager.restore(current).is_empty() and manager.snapshot() == now,
 		"A blocked current checkpoint is rejected without migrating or replacing the live session")
 
@@ -1511,12 +1526,22 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 		var stale_position := old.duplicate(true)
 		stale_position.version = Snapshot.VERSION
 		stale_position.stats = current.stats
+		stale_position.stash = current.stash
+		stale_position.run_id = current.run_id
+		stale_position.routes = current.routes
+		stale_position.pools = current.pools
+		stale_position.combat = current.combat
 		stale_position.changes = {}
 		_check(not manager.restore(stale_position).is_empty() and manager.snapshot() == current,
 			"A current save rejects a player on the blocked %s tile without replacing the live session" % label)
 		var stale_drop := old.duplicate(true)
 		stale_drop.version = Snapshot.VERSION
 		stale_drop.stats = current.stats
+		stale_drop.stash = current.stash
+		stale_drop.run_id = current.run_id
+		stale_drop.routes = current.routes
+		stale_drop.pools = current.pools
+		stale_drop.combat = current.combat
 		stale_drop.location[3] = _game.yard.spawn
 		_check(not manager.restore(stale_drop).is_empty() and manager.snapshot() == current,
 			"A current save rejects a drop on the blocked %s tile without replacing the live session" % label)
@@ -1649,6 +1674,11 @@ func _check_strict_gallery_checkpoints(data: Dictionary, carries_drop: bool) -> 
 	var current := data.duplicate(true)
 	current.version = Snapshot.VERSION
 	current.stats = before.stats
+	current.stash = before.stash
+	current.run_id = before.run_id
+	current.routes = before.routes
+	current.pools = before.pools
+	current.combat = before.combat
 	_check(not _game.manager.restore(current).is_empty() and _game.manager.snapshot() == before,
 		"A current save rejects the blocked exhibit position without changing the live session")
 	var old_tile := Vector2i(-6, 3)

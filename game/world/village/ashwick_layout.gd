@@ -10,6 +10,7 @@ const ASH_LEVER := preload("res://game/world/village/ash_lever.tres")
 func _init() -> void:
 	_place(&"square", Placement.Kind.ENTRANCE, 0, 0)
 	_place(&"village_well", Placement.Kind.SCENERY, 2, -1, SOUTH, "well")
+	_place(&"personal_stash", Placement.Kind.STASH, -4, -4, SOUTH, "personal_stash")
 	_church()
 	_churchyard()
 	_cottage("cottage", Vector2i(-11, 1), EAST)
@@ -72,11 +73,30 @@ func _church() -> void:
 	chest.letter = "Father, the bell is gone.\nIt tolled under my feet.\n— The sexton"
 	for z in [-13, -11, -9]:
 		_prop("pew", -3, z, NORTH, 2)
-		_prop("pew", 2, z, NORTH, 2)
+		if z != -13:
+			_prop("pew", 2, z, NORTH, 2)
+	# Keep the hatch glow on the furnishings. The commons terrain already
+	# receives eight omni lights, including the western cottage hatch.
+	_place(&"church_steps", Placement.Kind.STAIRS, 3, -13, WEST).light_terrain = false
+	_place(&"church_return", Placement.Kind.ENTRANCE, 2, -13)
 	_prop("runner", 0, -12).kind = Placement.Kind.DECORATION
 
 
 func _churchyard() -> void:
+	_place(&"graveyard", Placement.Kind.ENTRANCE, -11, -12, NORTH)
+	practice_area = Rect2i(-20, -20, 14, 16)
+	practice_hit = Encounter.Hit.new(&"practice_sword", Encounter.Hit.Action.MELEE)
+	practice_hit.add_range(Encounter.Hit.Type.PHYSICAL, 9.0, 15.0)
+	var zombie := Stats.Definition.new()
+	zombie.id = &"graveyard_dead"
+	zombie.name = "Zombie"
+	zombie.description = "Wet earth clings to its fingers. A nearby grave is empty."
+	zombie.armor = 2
+	npcs[zombie.id] = zombie
+	var post := _place(&"graveyard_zombie", Placement.Kind.PRACTICE_TARGET, -13, -13, EAST)
+	post.npc_id = zombie.id
+	post.model_path = "res://game/characters/zombie_fresh.glb"
+
 	# Leave the southeast entrance wide. Broken palings on the north side
 	# lead to the ash path behind the chancel.
 	for x in [-19, -16, -10]:

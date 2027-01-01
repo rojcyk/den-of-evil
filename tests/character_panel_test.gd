@@ -10,6 +10,7 @@ const Yard := preload("res://tests/yard_fixture.gd")
 const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
 const Passage := preload("res://game/world/passage.gd")
 const STR := &"strength"
+const CORRUPTION := &"corruption_resistance"
 const ASHWICK := &"ashwick"
 const DESKTOP := Vector2i(1280, 720)
 
@@ -67,11 +68,12 @@ func _live_values() -> void:
 	_check(_strength("61", "54") and _sources() == "Base 40 Permanent +4 Gear +10 Temporary +7"
 		and revisions.size() == 1 and _listener_count(stats) == 1 and _rows() == rows,
 		"One added source updates Strength once and keeps the existing rows")
-	var expected := ["61", "10", "13", "12", "10", "115", "56", "9", "+75%", "-20%", "0%", "0%", "0%", "0%"]
+	var expected := ["61", "10", "13", "12", "10", "115", "56", "9", "+75%", "-20%", "0%", "0%", "0%"]
 	var names := ["Strength", "Dexterity", "Vitality", "Intelligence", "Willpower", "Max Health", "Max Mana",
-		"Armor", "Fire", "Cold", "Lightning", "Poison", "Corruption", "Holy"]
-	_check(rows.size() == 14 and _row_names() == names and _values() == expected,
-		"The five attributes and all nine secondary values match the simulation")
+		"Armor", "Fire", "Cold", "Lightning", "Poison", "Corruption"]
+	_check(rows.size() == 13 and _row_names() == names and _values() == expected
+		and _panel.get_node_or_null("%Resistances/holy_resistance") == null and _visible_row(CORRUPTION),
+		"The expanded panel shows five attributes, three vitals and five defenses through Corruption")
 	_check(stats.remove_modifier(Stats.TEMPORARY, &"potion") and _strength("54", "54")
 		and _sources() == "Base 40 Permanent +4 Gear +10 Temporary 0"
 		and revisions.size() == 2 and _listener_count(stats) == 1 and _rows() == rows and stats.snapshot() == before,
@@ -94,11 +96,14 @@ func _layouts_and_drag() -> void:
 	var point := scroll.get_global_rect().get_center()
 	_check(_fits(_value(STR)) and _fits(_panel.close), "Strength and Close fit at narrow desktop size")
 	Inputs.click(root, point)
-	for step in 4:
+	for step in 30:
+		if _visible_row(CORRUPTION):
+			break
 		Inputs.mouse_button(root, point, MOUSE_BUTTON_WHEEL_DOWN, true)
 		Inputs.mouse_button(root, point, MOUSE_BUTTON_WHEEL_DOWN, false)
 		await _ticks()
-	_check(scroll.scroll_vertical > 0 and _world_stamp() == world, "Mouse clicks and wheel scroll leave route and zoom unchanged")
+	_check(scroll.scroll_vertical > 0 and _visible_row(CORRUPTION) and _fits(_panel.close) and _world_stamp() == world,
+		"The mouse wheel reaches Corruption with Close available and leaves route and zoom unchanged")
 	_click(_panel.close)
 	await _resize(Vector2i(320, 568))
 	await _tap(_game.hud.character)
@@ -118,12 +123,12 @@ func _layouts_and_drag() -> void:
 	await _resize(Vector2i(568, 320))
 	_check(_panel.visible and _fits(_panel.close), "The open panel and Close stay reachable after rotation")
 	for attempt in 6:
-		if _fits(_value(&"holy_resistance")) and scroll.get_global_rect().encloses(_value(&"holy_resistance").get_global_rect()):
+		if _visible_row(CORRUPTION):
 			break
 		var area := scroll.get_global_rect()
 		await _swipe(area.position + area.size * Vector2(0.55, 0.83), -11)
-	_check(scroll.get_global_rect().encloses(_value(&"holy_resistance").get_global_rect())
-		and _fits(_panel.close), "Landscape touch scrolling reaches the final resistance with Close in view")
+	_check(_visible_row(CORRUPTION) and _fits(_panel.close) and _world_stamp() == world,
+		"Landscape touch scrolling reaches Corruption with Close in view and no world input")
 	await _tap(_panel.close)
 	_check(not _panel.visible and _world_stamp() == world, "Touch Close returns to the same tile, route and zoom")
 	await _resize(Vector2i(320, 568))
@@ -189,6 +194,11 @@ func _travel_and_restore() -> void:
 	var legacy := restored.duplicate(true)
 	legacy.version = 16
 	legacy.erase("stats")
+	legacy.erase("stash")
+	legacy.erase("run_id")
+	legacy.erase("routes")
+	legacy.erase("pools")
+	legacy.erase("combat")
 	_check(manager.restore(legacy).is_empty() and _strength("10", "10") and _rows() == rows,
 		"A compatible version 16 checkpoint shows documented default attributes")
 
@@ -317,8 +327,13 @@ func _strength(effective: String, qualifying: String) -> bool:
 
 
 func _value(stat: StringName) -> Label:
-	var group := "%Attributes" if stat in Stats.ATTRIBUTES else "%Resistances" if stat in Stats.RESISTANCES else "%Vitals"
+	var group := "%Attributes" if stat in Stats.ATTRIBUTES else "%Resistances" if stat in Stats.PLAYER_RESISTANCES else "%Vitals"
 	return _panel.get_node("%s/%s/Value" % [group, stat]) as Label
+
+
+func _visible_row(stat: StringName) -> bool:
+	var row := _value(stat).get_parent() as Control
+	return row.is_visible_in_tree() and _fits(row) and _panel.scroll.get_global_rect().encloses(row.get_global_rect())
 
 
 func _sources() -> String:

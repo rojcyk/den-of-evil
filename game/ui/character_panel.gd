@@ -30,8 +30,8 @@ func _ready() -> void:
 		divider.mouse_filter = MOUSE_FILTER_IGNORE
 		divider.theme_type_variation = &"RowDivider"
 		%Attributes.add_child(divider)
-	for stat: StringName in Stats.SECONDARY:
-		var resistance := stat in Stats.RESISTANCES
+	for stat: StringName in Stats.PLAYER_SECONDARY:
+		var resistance := stat in Stats.PLAYER_RESISTANCES
 		_line(%Resistances if resistance else %Vitals, stat, String(stat).trim_suffix("_resistance").capitalize())
 	_content.minimum_size_changed.connect(_fit)
 	get_viewport().size_changed.connect(_fit)
@@ -89,9 +89,9 @@ func _refresh() -> void:
 		_details[stat].text = "Base\u00a0%d    Permanent\u00a0%s    Gear\u00a0%s    Temporary\u00a0%s" % [
 			_stats.base(stat), _signed(_stats.contribution(Stats.PERMANENT, stat)),
 			_signed(_stats.contribution(Stats.EQUIPMENT, stat)), _signed(_stats.contribution(Stats.TEMPORARY, stat))]
-	for stat: StringName in Stats.SECONDARY:
+	for stat: StringName in Stats.PLAYER_SECONDARY:
 		var value := _stats.effective(stat)
-		_values[stat].text = _signed(value) + "%" if stat in Stats.RESISTANCES else str(value)
+		_values[stat].text = _signed(value) + "%" if stat in Stats.PLAYER_RESISTANCES else str(value)
 
 
 static func _signed(value: int) -> String:

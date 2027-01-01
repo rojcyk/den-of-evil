@@ -7,15 +7,21 @@ const Link := preload("res://game/world/dungeon_link.gd")
 var link: Link
 var instance_id: StringName
 var action: StringName
+var ascending: bool
 
 
-func _init(cell: Vector2i, axis: Vector2i, route: Link, instance: StringName, leaving: bool) -> void:
+func _init(cell: Vector2i, axis: Vector2i, route: Link, instance: StringName, leaving: bool,
+		between_floors := false) -> void:
 	super(cell, axis, route.title)
 	solid = true
 	removable = false
 	link = route
 	instance_id = instance
-	action = &"Exit" if leaving else &"Enter"
+	ascending = leaving
+	if between_floors:
+		action = &"Ascend" if leaving else &"Descend"
+	else:
+		action = &"Exit" if leaving else &"Enter"
 
 
 func actions() -> Array[StringName]:

@@ -39,8 +39,8 @@ Automation uses `--fixed-fps 60`. Elapsed times measure the test run only. For r
 | [Equipment](items-and-loot.md) | Equipping, validation, stat application | Weapons, armor, modifiers | — |
 | [Loot](items-and-loot.md) | Dropping, spawning, placement | [Source tables, property weights and ranges](item-generation.md) | — |
 | [Characters](entities.md#npcs-and-relationships) | Lifecycle, attributes, movement, relationships | Creature families, ranks, NPC behavior | — |
-| [World](world.md) | Region streaming, instance lifetime, transitions, persistence | Surface regions, dungeons, locations | Procedural generation |
-| [Game saves](world-plan.md#save-and-exit) | Consistent player and world snapshots, storage and recovery | State owned by each gameplay system | — |
+| [World](world.md) | Region streaming, instance lifetime, transitions, persistence, [V1 dungeon generation](dungeon.md#generating-a-floor) | Surface regions, dungeon pieces, encounters, locations | — |
+| [Game saves](world-plan.md#save-and-exit) | Consistent player and world snapshots, storage and recovery | State owned by each gameplay system, [shared Endless access and personal records](progression.md#1211-endgame-records) | — |
 | [Rendering](graphics.md) | Base rendering and visual representation | Materials, shaders, visual effects | Enhanced graphics |
 | [Camera](controls-and-camera.md) | Following, rotation, zoom | Camera behaviors | Camera shake |
 | [Audio](audio.md) | Playback infrastructure | Sounds, music, ambience | Advanced audio effects |
@@ -101,7 +101,7 @@ The [grid](../game/world/grid_graph.gd) assigns separate Godot `AStar2D` point I
 
 ### Player session and map replacement
 
-The [world manager](../game/world/world_manager.gd) owns one active map and its `WorldSimulation`. Its [PlayerSession](../game/world/player_session.gd) keeps the same `ItemSession` and bag across [map replacements](world.md#choose-a-map). Subscribe to `manager.session.resolved` once for player action results. Read `manager.session.actor` for the current controller.
+The [world manager](../game/world/world_manager.gd) owns one active map and its `WorldSimulation`. Its [PlayerSession](../game/world/player_session.gd) keeps the same `ItemSession`, bag and [personal stash](#personal-stash) across [map replacements](world.md#choose-a-map). Subscribe to `manager.session.resolved` once for player action results. Read `manager.session.actor` for the current controller.
 
 The [main scene](../game/main.tscn) owns the [traveller](../game/characters/player_figure.tscn) under `Player`. Its model and material survive map changes. On restart the scene creates the traveller once and positions it at the restored location. Map definitions and checkpoints carry no player model path.
 
@@ -119,6 +119,8 @@ Read `manager.session.stats` for the player's [CharacterStats](../game/character
 
 Use `CharacterStats.create()` for an independent copy of the [traveller](../game/characters/traveller.tres). For NPCs, give a [CharacterDefinition](../game/characters/character_definition.gd) Resource a stable nonblank `id`, name, description and starting values. Leave `player` off. Call `CharacterStats.create(definition)` for each NPC and assign the result to that actor's `stats`. Creation returns `null` for invalid input. Treat the definition as read-only. NPCs need no inventory and reject equipment modifiers.
 
+Use `CharacterStats.PLAYER_SECONDARY` and `PLAYER_RESISTANCES` for the [Character panel](attributes.md#read-the-character-panel). Player definitions reject nonzero `holy_resistance` and Holy in `damage_immunities`. A player modifier containing that key fails as a whole, even at zero. NPCs use `SECONDARY` and `RESISTANCES`, which include Holy. Destructible objects use the same resistance IDs as NPCs.
+
 To try a modifier on an isolated player, use a stable `StringName` source ID within each group. Equipment uses the individual item's instance ID.
 
 ```gdscript
@@ -133,25 +135,112 @@ func check_breastplate() -> void:
     print(stats.meets_requirements({&"strength": 50}, &"plate_1")) # false
 ```
 
-`set_modifier()` replaces all values for that group and source. Use `CharacterStats.PERMANENT` for lasting changes such as training. Read a group's sum with `contribution(kind, stat)`. A change emits `changed` once. Repeating an identical assignment or submitting invalid data leaves listeners quiet. Run `godot --headless --script res://tests/run.gd -- character_stats world_manager world_snapshot save_exit` for [source and NPC checks](../tests/character_stats_test.gd), travel and recovery.
+`set_modifier()` replaces all values for that group and source. Use `CharacterStats.PERMANENT` for lasting changes such as training. Read a group's sum with `contribution(kind, stat)`. A change emits `changed` once. Repeating an identical assignment or submitting invalid data leaves listeners quiet. Run `godot --headless --script res://tests/run.gd -- character_stats character_panel ui_theme world_manager world_snapshot save_exit` for [source and NPC checks](../tests/character_stats_test.gd), panel layout, travel and recovery.
+
+### Health and mana
+
+Read `manager.session.pools` for the player's [ResourcePools](../game/characters/resource_pools.gd). The current `actor.pools` shares it. Travel replaces the controller and keeps the pools. Restore installs fresh pools and statistics together before `map_changed`. The [meters](../game/ui/vitals.gd) bind there and listen for `changed`.
+
+On a [character definition](../game/characters/character_definition.gd), `starting_health` and `starting_mana` default to `-1` for full. A finite nonnegative start, including zero, is limited to the effective maximum. Other values fail validation. An invalid traveller stops startup before the world mounts. Live [statistic changes](attributes.md#statistics-in-the-current-build) can clamp an amount but never refill it.
+
+Use `ResourcePools.character(stats)` for a standalone character. For persistent map owners, call `manager.active_map.pools_for(id)` with a stable local ID. An NPC entry in `MapDefinition.npcs` supplies a non-player definition. Its ID must be distinct from placement IDs. A door or chest with positive `MapPlacement.max_health` starts with that much HP and has no mana. Scenery and other ineligible owners return `null`. The [church test](../tests/vitals_checkpoint_test.gd) supplies these examples only in its isolated process.
+
+For example, try these inputs on a fresh traveller in an isolated test.
+
+```gdscript
+var pools := manager.session.pools
+pools.damage(99.8)       # About 0.2 HP remains. The HUD shows 1.
+pools.spend_mana(22.75)  # 27.25 mana remains.
+pools.spend_mana(30.0)   # Refused. Returns 0 and leaves 27.25.
+```
+
+`damage`, `heal`, `spend_mana` and `restore_mana` return the actual amount removed or added. Invalid or ineffective changes return zero. Use `can_spend_mana(cost)` to distinguish a free action from a refusal. A positive-to-zero HP crossing emits `changed` then `depleted` once. [Final death](combat.md#health-and-mana-in-the-current-build) remains separate.
+
+The map creates pools on first access. Region unloading leaves them intact. [WorldChanges](#world-changes) records changes by map, instance and owner independently of locks and contents. Leaving the map disconnects those owners. Returning rebuilds them from saved values. Removing a placement clears its amounts. [Run replacement](#replacing-a-dungeon-run) clears all retired floor amounts and preserves the player and surface owners.
+
+Run `godot --headless --script res://tests/run.gd -- resource_pools vitals_checkpoint world_manager world_changes world_snapshot save_exit ui_theme` for [pool rules](../tests/resource_pools_test.gd), display, ownership, travel and restart checks.
+
+### Resolving a supplied hit
+
+Use [DamageHit](../game/combat/damage_hit.gd) between simulation ticks. The [combat fixture](../tests/combat_hit_test.gd) gives `a_guard` 20 armor and 45% Fire resistance. To try the [mixed hit example](combat.md#resolving-a-hit) with normal rolls, supply an attack and the guard's contact details.
+
+```gdscript
+var guard := manager.active_map.pools_for(&"a_guard")
+var hit := DamageHit.new(&"swing", DamageHit.Action.MELEE)
+hit.add(DamageHit.Type.PHYSICAL, 40).add(DamageHit.Type.FIRE, 20)
+hit.armor_penetration = 10
+hit.penetration[DamageHit.Type.FIRE] = 5
+var contact := DamageHit.Contact.new()
+contact.block_chance = 50
+contact.block_amount = 50
+assert(hit.valid_for(true))
+var result := manager.resolve_hit(manager.session.pools, guard, hit, contact)
+```
+
+Check `hit.valid_for(player_source)` when accepting a definition. The [world manager](../game/world/world_manager.gd) checks again using the live source. Only the session player can supply Holy. `DamageHit.new()` retains the fixed `CONNECTED` behavior of [21.2](../plan/021-health-and-damage/step-2.md) with no evasion, critical or block rolls by default.
+
+1. Supply `contact.connected` for each victim. A failed contact skips all rolls. [Weapon attacks](combat.md#evasion-and-blocking) can be evaded and blocked unless `evadable` or `blockable` disables the check. Spells skip evasion and require `contact.block_spells` to allow a block. Facing never enters the calculation. Objects, ticks and hazards skip both checks.
+2. Use `add()` for a fixed amount or `add_range()` for a uniformly rolled base or flat addition. Roll in definition order, group by type, then sum `increase_percent` and the matching `increase(type, points)` bonuses. Roll one critical per eligible target. Set `can_crit` to override the action default. Hazards and ticks default to off.
+3. With `contact.smited`, merge the player's Physical into Holy before defenses. Subtract armor once after flat penetration. Apply elemental penetration after the target's [ordinary or exceptional resistance](combat.md#immunities). Use character stats or the destructible placement's `armor`, `resistances` and `damage_immunities`.
+4. Roll block once for eligible damage left after defenses. Apply the sum of the attack and contact `incoming_percent` values, with a floor of zero damage. True requires a fixed amount and bypasses increases, critical, defenses, block and incoming changes. Deduct the sum once.
+
+For multiple targets call `manager.resolve_hits(source, hit, contacts)` with a dictionary mapping each live pool to its contact. Filter stale, unloaded or depleted owners before submitting the batch. The manager validates the batch and calculates every outcome in owner ID order before the first HP change. An invalid action, owner or contact, pause, a busy manager or a calculation error rejects the whole request without changing HP or the next draw. A rejected single hit returns `null` and a rejected batch returns an empty array.
+
+Read the committed result for each victim. Reuse it for feedback and follow-up effects.
+
+| Fields | Meaning |
+| --- | --- |
+| `map_id`, `instance_id`, `source_id`, `target_id` | Owner scope. An empty owner ID identifies the player. |
+| `attack_id`, `action`, `origin` | Supplied definition ID, action kind and the shared sequence number for this use. A later use gets a new origin. |
+| `miss`, `critical`, `blocked` | `NO_CONTACT`, `EVADED` or `NONE` and the two roll outcomes. A hit can connect for zero damage. |
+| `amounts`, `total`, `removed`, `depleted` | Read-only amounts by final type, their sum, actual HP lost and whether HP crossed to zero. |
+
+To preview a rolled hit, pass the session stream to `hit.calculate(player_source, stats, null, contact, manager.session.combat)`. For an object pass `null` for stats and its placement in the third argument. A preview preserves HP and the native RNG state. It does not check live ownership. For an area, use the committed results since each target advances the stream independently.
+
+Run `godot --headless --script res://tests/run.gd -- combat_hit damage_hit character_stats world_snapshot world_manager save_exit door` for boundary rolls, mitigation, owner checks and [restart](#player-and-world-snapshots).
+
+### Repeating melee
+
+The [Ashwick layout](../game/world/village/ashwick_layout.gd) places one [practice target](../game/combat/practice_target.gd) at `graveyard_zombie`. Its HP belongs to the NPC owner `graveyard_dead`. While the commons are resident, the target holds one [actor footprint](#actor-occupancy) without a route or a terrain blocker. Unloading releases the model and footprint. A player saved on that exact cell may overlap the zombie on arrival and walk away.
+
+The [Maps shortcut](world.md#choose-a-map) comes from `MapFile.destinations`. It calls `manager.visit_map(&"ashwick", &"graveyard")` with the same village journal. The manager refuses Maps travel while a practice swing is on cooldown. [Melee presentation](../game/combat/melee_presentation.gd) attaches the sword in the practice area or during the attack and displays committed results. It pauses with gameplay.
+
+The [Grave Watch scene](combat.md#play-grave-watch) runs the normal Game with its own map catalog and save profile. Its [map definition](../game/combat/grave_watch_map.gd) supplies one patrol, the player's attack and the destructible placements. The [encounter](../game/combat/melee_encounter.gd) binds an NPC pool to a walking actor and a selectable [mobile target](../game/combat/melee_target.gd). Only the actor reserves tiles. The target supplies a stable ID, actions and defenses.
+
+[WorldPointer](../game/world/world_pointer.gd) routes both input methods through the same pick and `actor.interact(target, &"Attack", pick.location)`. The controller hands the command to [Melee](../game/combat/melee.gd). A hostile mobile defaults to Attack. Other damageable targets require an explicit choice. The command keeps one target and asks `GridWalk.follow` for [reachable attack positions](navigation.md#following-a-melee-target).
+
+On each unpaused physics tick the [world manager](../game/world/world_manager.gd) runs these steps in order.
+
+1. Prepare the patrol's next move if present. [WorldSimulation](../game/world/world_simulation.gd) advances active objects and each actor's movement and ordinary interactions.
+2. Update the mobile target's tile and picking index. Finish pending mobile interactions such as Examine against the updated positions.
+3. Advance melee. Face a reachable part of the footprint and emit `started` at wind-up. At contact, check reach again, enter recovery and commit one [hit](#resolving-a-supplied-hit) from the session player. `melee.resolved(target, result)` supplies the outcome to the view. Seeking either animation never commits a hit.
+4. Check item access and finish any ready [travel](#dungeon-travel).
+
+The next start is gated from the previous start. Continuous swings carry fractional tick overrun forward. Movement, replacement or an action restriction can cancel the animation without shortening the gate. Ordinary damage leaves preparation intact. Depletion or removal drops the repeat target immediately. A lethal strike can finish recovery without a target. Detaching a controller releases its listeners and references to the registry and walk.
+
+Run `godot --headless --script res://tests/run.gd -- graveyard_practice melee_attack interaction_sim footprint navigation_search layered_world door region_stream save_exit`. The [graveyard checks](../tests/graveyard_practice_test.gd) exercise normal Ashwick. The [melee suite](../tests/melee_attack_test.gd) includes viewport input, reach, cadence, interruptions, moving targets and checkpoint replay.
 
 ### Dungeon travel
 
-[Passage](../game/world/passage.gd) supplies the [stair action](interactions.md#vault-stairs) and its single approach tile. **Enter** uses the link key as the dungeon instance ID and the dungeon spawn as the destination. **Exit** uses the same link's surface map and named return entrance.
+[Passage](../game/world/passage.gd) supplies the [stair action](interactions.md#vault-stairs) and its single approach tile. A roof that still covers a hatch prevents picking it. **Enter** and **Descend** lead to the destination spawn. **Ascend** and **Exit** lead to the [parent map's return marker](world.md#link-a-dungeon). The cellar uses its link key as the instance ID. Both church floors use the active run ID. The manager refuses direct map changes from either church floor.
 
 1. **Prepare.** Once the controller accepts a stair action, `manager.stream()` starts [loading the destination](#world-streaming) outside the scene tree. The current map remains playable. Walking past a stair loads no dungeon. Repeating the same action reuses the pending trip.
 2. **Wait for both sides.** At the approach tile, the player's `request_travel` callback checks that the active map owns the stairs. The controller keeps its target and pins its region until the destination is ready. A different local command cancels the trip even if it fails or leaves the player in place. Stale and foreign picks have no effect.
 3. **Activate.** After all actors advance on an unpaused fixed tick, `manager.advance()` checks the pending action, reach, visible regions, navigation and arrival tile. The departing controller emits one successful `resolved` result. The manager then installs the prepared map, graph and views together and emits `map_changed`. Rendering alone cannot switch maps.
 
+On the first church descent, the pending arrival holds a separate `WorldChanges` with a provisional run ID. The manager adopts it only on successful activation. Canceling, failing or saving before that point leaves the departing world and its run ID intact.
+
 If preparation fails, the current world stays active. At the stairs the manager logs the destination ID and reason and reports **Travel unavailable** once. Selecting the stairs again starts a fresh attempt. Cancellation, player removal, successful direct replacement or shutdown releases the pending destination. Outstanding reads drain without installing their results.
 
-Run `godot --headless --script res://tests/run.gd -- dungeon_preparation dungeon_travel` for [cancellation, pause, staged removals and route parity](../tests/dungeon_preparation_test.gd) and [round trips, restart and recovery](../tests/dungeon_travel_test.gd). In a manual simulation fixture, call both `manager.stream()` and `manager.advance(delta)` until the action resolves.
+Run `godot --headless --script res://tests/run.gd -- church_descent dungeon_preparation dungeon_travel` for the [church route](../tests/church_descent_test.gd), [cancellation, pause, staged removals and route parity](../tests/dungeon_preparation_test.gd) and [round trips, restart and recovery](../tests/dungeon_travel_test.gd). In a manual simulation fixture, call both `manager.stream()` and `manager.advance(delta)` until the action resolves.
 
 ### World changes
 
-Each world manager owns a [WorldChanges](../game/world/world_changes.gd) store in memory. It keeps one record per changed placement under `[map_id, instance_id]`. Surface changes use an empty instance ID across visits. A dungeon uses its permanent link key. The cellar chest uses `stores_chest` under `[&"ashwick_cellar", &"cellar_steps"]`. In the historical fixtures, `vault_chest` under `[&"watch_vault", &"west_vault"]` and the same placement under `[&"watch_vault", &"east_vault"]` keep independent slots and locks. Records contain values only, so unloading can release the scene, targets, inventories and assets.
+Each world manager owns a [WorldChanges](../game/world/world_changes.gd) store in memory. It keeps one record per changed placement under `[map_id, instance_id]`. Surface changes use an empty instance ID across visits. A fixed dungeon uses its permanent link key. The cellar chest uses `stores_chest` under `[&"ashwick_cellar", &"cellar_steps"]`. In the historical fixtures, `vault_chest` under `[&"watch_vault", &"west_vault"]` and the same placement under `[&"watch_vault", &"east_vault"]` keep independent slots and locks. Records contain values only, so unloading can release the scene, targets, inventories and assets.
 
-**Planned church dungeon.** The church entrance stays fixed across [generated instances](dungeon.md#one-active-dungeon). Give each new instance its own identity and scope floor layouts, placements, encounters and drops to that instance and floor. Keep [shortcut connections and waypoints](dungeon.md#permanent-shortcuts-and-waypoints), quest progress and the stash with the character's persistent world. Closing an instance retires its local records. Unloading a floor only releases its scenes and resources. See the [expedition checks](world-plan.md#planned-expedition-checks).
+For a [run floor](world.md#dungeon-run-identity), the same key holds `[floor_map_id, run_id]`. The first successful **Open** of a fresh chest records its contents and lock. Later transfers update that record, including the empty slots after **Take All**. The lid pose and access expire on unload. Loose drops use `[surface_id, tile]` within the floor's records.
+
+In Ashwick between ticks, `manager.ensure_run(&"church_steps")` creates or returns the same `manager.changes.run_id` without loading a floor. A different entrance, a call outside Ashwick or a pending first descent returns `&""`. Use `manager.changes.lookup([floor_map_id, run_id], placement_id)` to read an unloaded placement. For example, the archive and burial vault both use `stores_chest` under different floor IDs.
 
 The map listens for `state_changed` on authored objects and records [removals](#removing-objects) separately. A chest records its lock and exact inventory slots. Both ends of a transfer emit `committed` before either emits `changed`, so even a deposit followed by immediate travel retains the items. A door records its lock and whether it is open. Retired objects stop writing to the store before teardown.
 
@@ -169,9 +258,18 @@ Taking an authored [ground item](#ground-items) records its removal by placement
 
 The manager passes `manager.changes` to each replacement. To rebuild an instance directly, use `MapInstance.new(definition, instance_id, &"", manager.changes)`. Construction applies changes before creating navigation and views. A removed door leaves its original opening. A surviving door starts in its final pose, even if it was moving on departure. Chest lids start closed and the player must reopen the chest to transfer items. See the [round-trip checks](../tests/world_changes_test.gd).
 
+### Replacing a dungeon run
+
+The [world manager](../game/world/world_manager.gd) accepts both operations between simulation ticks with a live player, a matching nonempty `expected_run` and no pending stair action or destination. Capture `manager.changes.run_id` when issuing the request. An old request must keep its original ID.
+
+- `manager.unlock_route(expected_run, route_id)` returns `true` once for a known shortcut or waypoint in Ashwick or on an active run floor. [MapCatalog.routes](../game/world/map_catalog.gd) maps stable `StringName` identifiers to `Route.SHORTCUT` or `Route.WAYPOINT`. Query `manager.changes.has_route(route_id)` independently of a gate, floor or tile. Only the [isolated suite](../tests/run_replacement_test.gd) registers routes today.
+- `manager.replace_run(expected_run)` requires Ashwick. It checks the catalog, earned route IDs, church entrance and each linked floor's landing and fresh chest stock without creating floor views. Even a removed or empty chest needs valid starting contents for the next run. Failure returns an error string and leaves the old run intact.
+
+On success the manager discards every placement and drop under the retired run ID and installs a fresh ID in one operation. The live village, actor, bag, stash, statistics, cellar and earned routes stay intact. The manager emits `run_replaced(new_run_id)` once after committing, while still busy, then returns an empty string. Wait until the call returns to take a snapshot or request another change. The map stays loaded, so there is no `map_changed` signal.
+
 ### World locations
 
-A [WorldLocation](../game/world/world_location.gd) identifies a tile by map ID, instance ID, walkable surface ID and integer X/Z coordinates. Each simulation owns all floors of one instance. Use `world.surface` for the base or `world.surfaces.get_surface(&"bridge")` for the yard bridge fixture. Call `.at(Vector2i(58, 9))` on either to get a location for `world.pick_at(location)`, `world.add_actor_at(location)` or `actor.move_to_location(location)`. Read `actor.location` for the logical tile and `actor.destination` for the planned stop.
+A [WorldLocation](../game/world/world_location.gd) identifies a tile by map ID, instance ID, walkable surface ID and integer X/Z coordinates. Each simulation owns the walkable surfaces of one map, which can be one floor of a longer run. Use `world.surface` for the base or `world.surfaces.get_surface(&"bridge")` for the yard bridge fixture. Call `.at(Vector2i(58, 9))` on either to get a location for `world.pick_at(location)`, `world.add_actor_at(location)` or `actor.move_to_location(location)`. Read `actor.location` for the logical tile and `actor.destination` for the planned stop.
 
 Within the simulation, [navigation cells](../game/world/nav_cell.gd) store `Vector3i(x, z, layer)`. Layer zero is the base. Higher indices are local to the loaded definition and can change with authoring order. Persist the surface ID. Use `grid.path_cells()` and `walk.remaining_cells()` when floor identity matters. Their planar counterparts project routes onto X/Z.
 
@@ -189,17 +287,31 @@ assert(arrivals.has(same_road.at(Vector2i(1, -4)).key()))
 
 ### Player and world snapshots
 
-The [version 17 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, player `stats`, exact `bag` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds a [stack or individual item](#individual-items). A restore keeps the same session and bag, replaces their gameplay state and leaves [preferences](settings-and-debug.md) alone. Loading twice restores the same quantities, IDs and resolved values. Pending commands, container access and animation progress expire.
+The [version 25 snapshot](../game/world/world_snapshot.gd) contains `version`, the full `location`, `run_id`, permanent `routes`, player `stats`, the `combat` sequence, [health and mana](#health-and-mana) in `pools`, exact `bag` and `stash` slots, [changes](#world-changes) for loaded and unloaded maps and a `return_point`. Each slot is empty or holds a [stack or individual item](#individual-items). Restore keeps the session and both inventory objects. It replaces both slot arrays before either inventory emits `committed`, then emits `map_changed` before the two `changed` signals. Loading twice restores the same quantities, IDs and resolved values. Ordinary walk and interaction commands, container access and animation playback expire. [Preferences](settings-and-debug.md) stay separate.
+
+The [player session](../game/world/player_session.gd) owns one [combat stream](../game/combat/combat_rolls.gd) for all attackers. New characters use Godot's randomized `RandomNumberGenerator`. Travel keeps the stream separate from floor generation and loot. Since version 23 the `combat` dictionary requires integer `seed`, `state` and `origin`. Restore the seed before the state, then resume from the last origin. It starts at zero and advances once per accepted action, even on a miss. Out-of-range origins fail validation and the counter cannot wrap. Restoring a pre-hit save reproduces the same outcome and next roll for the same inputs. A post-hit save keeps the wound without replaying the action.
+
+Version 25 stores `combat.attack` in Ashwick when there is a practice target selected, a remaining attack cooldown or an action restriction. An idle player with no restriction or cooldown needs only the combat stream. The zombie's HP persists independently in `pools.world`.
+
+Since version 24, [Grave Watch](#repeating-melee) requires `combat.melee`, including `combat.melee.attack`. Other maps reject the patrol record. Store the patrol ID, tile, goal, pause time, exact distance into the current step and facing. Restore both reserved endpoints even if the player used the debug collision override to overlap one. Resume normal collision checks after rebuilding the paid step.
+
+The nested `attack` record keeps the command number, local target ID, phase, seconds remaining, cooldown until the next legal start, facing and restriction flag. Rebuild an approach from the player's last committed tile. Rebind a wind-up to its live target before resuming the clock. Recovery has already spent contact, including when a lethal hit cleared the target. Restore the pose from the phase without replaying feedback. A canceled command can still carry a cooldown.
+
+`pools.player` holds current `health` and `mana` as floats. `pools.world` groups changed owners by `[map_id, instance_id]` and local ID. Objects store only `health`. NPCs also store `mana`, their `definition` ID and `stats` sources. Maxima come from those sources and authored data. Restore and checkpoint publication validate even unloaded owners, rejecting unknown, removed or mismatched owners and any missing, nonfinite, negative or over-maximum amount before installation or publication. Loading never repeats a cost, heal or depletion.
+
+`routes` is a required array of distinct `StringName` IDs registered in the [route catalog](#replacing-a-dungeon-run). Restore and publication reject missing, malformed, unknown or duplicate entries before changing live state.
+
+`run_id` is a required `StringName`, either `&""` for no run or `run_` followed by 32 lowercase hexadecimal digits. It stays in the save while the player is in town. Restore and publication reject a missing or malformed ID, a run token used for a surface visit, or a run floor location or record that lacks the matching active run. Validation checks inactive changes against catalog definitions without creating their views.
 
 The `stats` record contains the five `base` attributes and three source dictionaries named `permanent`, `equipment` and `temporary`. Each maps a nonblank `StringName` ID to one or more known statistic IDs and signed integer amounts. Each group allows up to 4,096 sources. Base attributes and coefficients range from 0 to 1,000,000. Individual modifiers and authored resistances allow either sign up to the same magnitude. These limits prevent integer overflow. Invalid records fail before activation. Calculated totals and formulas stay out of the save, so restoring twice counts each source once.
 
-Each version 16 or 17 decode creates one temporary `Inventory.Ownership` set. The player bag, all recorded chests, loose drops and loot bags claim their individual IDs in that set, including records on unloaded maps and in other dungeon instances. A repeated ID rejects the checkpoint before any live state changes, even when the two records have different properties. Verification before publication uses the same decoder. The set expires after the check.
+From version 16 onward, each decode creates one temporary `Inventory.Ownership` set. The bag, stash, recorded chests and display lockers, loose drops and loot bags claim their individual IDs in that set, including records on unloaded maps and in other dungeon instances. A repeated ID rejects the checkpoint before any live state changes, even when the two records have different properties. Verification before publication uses the same decoder. The set expires after the check.
 
-On the surface, `return_point` is `[]`. Inside a dungeon it must match the instance's `[surface_map, return_id]`, for example `[&"ashwick", &"cellar_return"]`. Publication and restore check the [authored pair](world.md#link-a-dungeon) against the surface definition without loading its scenes. The game checks the actual surface terrain and models when preparing an exit.
+On the surface and in unlinked floor fixtures, `return_point` is `[]`. Inside a linked dungeon it must match the immediate parent's `[surface_map, return_id]`. The burial vault saves `[&"church_upper", &"lower_return"]` and the archive saves `[&"ashwick", &"church_return"]`. Publication and restore check the [route back](world.md#link-a-dungeon) against the parent definitions without loading their scenes. The game checks terrain and models when preparing each exit.
 
 During [stair travel](#dungeon-travel), a snapshot captures the departure map even if the destination is ready and the player is waiting at the stairs. During activation the manager rejects nested replacements and snapshots. Read the new controller in `map_changed` and capture the arrival after the tick. Restarting discards any pending trip.
 
-Within each map's `changes`, placement IDs identify authored doors, chests, extinguished lights, discoveries and removed collectibles. Array keys `[surface_id, tile]` identify loose drops and bags. Their values are slot arrays of length one or eight. Restore checks item IDs, positive quantities, nonempty contents and valid ground positions against map data before loading views. Older snapshots without these entries start with the authored collectibles, lit candles and lit fireplaces. There is one game per save directory, with no automatic dungeon reset, periodic autosave or player-selectable slots.
+Within each map's `changes`, placement IDs identify authored doors, chests, display lockers, extinguished lights, discoveries and removed collectibles. Array keys `[surface_id, tile]` identify loose drops and bags. Their values are slot arrays of length one or eight. Restore checks item IDs, positive quantities, nonempty contents and valid ground positions against map data before loading views. Older snapshots without these entries start with the authored collectibles, lit candles and lit fireplaces. Each save directory holds one game with [automatic and manual checkpoints](#checkpoint-storage-and-recovery).
 
 Call the [world manager](../game/world/world_manager.gd) between simulation ticks, outside map changes. During a step the snapshot uses the last committed tile center. The write and restore methods return an empty string on success or an error message on failure.
 
@@ -214,7 +326,17 @@ The file reader checks the header, payload size (up to 64 MiB) and SHA-256 diges
 
 #### Upgrading older saves
 
-The reader validates versions 1–16 on a copy and supplies the traveller's starting attributes (10 each) with no modifiers. Versions 1–15 accept compact stacks only. Version 16 also preserves individual IDs, rolls and identification. Exact slot positions and quantities survive, including gaps and stacks above a reduced limit.
+**Existing behavior.** The following conversions document what the reader already does. New work follows the [development save policy](world-plan.md#save-and-exit). Update fixtures for the current format. A breaking change can require a fresh character.
+
+The reader accepts versions 1–25. Version 24 Ashwick saves gain the zombie at full HP with no pending attack. Version 24 Grave Watch saves retain the existing patrol and attack. Versions 1–23 have no melee command. Version 23 keeps its existing combat sequence. Versions 1–22 start the combat stream at `CombatRolls.LEGACY_SEED` with origin zero. The next save records its exact position. From version 22 onward, the reader rejects player sources containing `holy_resistance`. Direct `CharacterStats.restore()` calls do the same. NPC sources can still include it.
+
+**Versions 17–21** can contain older player modifiers. The snapshot reader checks each original group size, source ID, statistic key and amount before removing `holy_resistance` from a copy of each permanent, equipment or temporary source. It keeps all other entries under the same ID and omits only sources left empty by the removal. For example, a source with +4 Strength and +20 Holy resistance still grants +4 Strength after travel, resaving and repeated restores. Invalid data leaves the input and live game unchanged. Versions 1–16 start with the traveller's default attributes (10 each) and no modifiers.
+
+Version 21 and later preserve saved health and mana, including changes to unloaded owners. Versions 1–20 initialize pools from authored starts after restoring any saved statistics. Version 20 retains its routes and run. The next save records actual amounts, so later restores preserve wounds and spending.
+
+When changing authored limits, keep current-build pool values valid, including unloaded owners. The reader rejects amounts above their restored limits. During development a balance change can invalidate a prior build’s checkpoint.
+
+The reader validates versions 1–19 on a copy and gives them an empty `routes` array. Version 19 preserves the saved run ID and its floor changes. Versions 1–18 start with no active run. Version 18 and later keep the saved stash. Versions 1–17 receive an empty stash. Versions 1–15 accept compact stacks only. Version 16 and later also preserve individual IDs, rolls and identification. Exact slot positions and quantities survive, including gaps and stacks above a reduced limit.
 
 Version 1 gains an empty return point. Players with version 1–3 saves in the yard, Toll Fork or watch vaults resume at Ashwick’s square with every bag slot intact. Retired map records, including loose drops and items stored in chests, stay in the original file. The current game cannot retrieve those items.
 
@@ -222,11 +344,13 @@ Version 1 gains an empty return point. Players with version 1–3 saves in the y
 
 The reader checks saved positions against the prior layout’s bounds. On a changed layout, a newly blocked player position sends the player to that map’s entrance. This is the square for Ashwick and the starting aisle for the Asset Map. A displaced stack or bag moves intact to the nearest free ground tile after other stacks have reserved their positions.
 
-For versions 5 through 14, the church reading table extends one tile beyond the former west pew at (−1, −15). This is the only relocation allowed for version 14. The book starts undiscovered and the church chest starts locked. Run `godot --headless --script res://tests/run.gd -- church_discovery` for [migration, key transfers and repeat restores](../tests/church_discovery_test.gd).
+The [display locker](ashwick.md#asset-map) covers formerly open ground at (8, 12) on the Asset Map in versions 4–17 and Houses in versions 13–17. A player there resumes at the Asset Map aisle or the Houses street entrance. Drops move even on an unloaded map. These are the only relocation cases for versions 15–17. The Ashwick locker replaced a birch on an already blocked tile.
+
+For versions 5 through 14, the church reading table extends one tile beyond the former west pew at (−1, −15). This is the only relocation in Ashwick for version 14. The book starts undiscovered and the church chest starts locked. Run `godot --headless --script res://tests/run.gd -- church_discovery` for [migration, key transfers and repeat restores](../tests/church_discovery_test.gd).
 
 Version 13 stored the Houses street and Forest displays beside other parts of those maps. The reader moves the player and loose items with the street (44 tiles north) and the Forest rows (28 tiles east and 68 north). Door and light IDs stay the same. If new woodland or the smithy row covers a position, or a trail no longer reaches it, the player returns to the preview entrance and displaced drops move to free ground.
 
-For versions 5 through 12, the extended [Asset Map](ashwick.md#asset-map) enemy row can displace a player or drop at X = −18, −14 or 18 on Z = −11. These are the only three Asset Map exceptions for version 12.
+For versions 5 through 12, the extended [Asset Map](ashwick.md#asset-map) enemy row can also displace a player or drop at X = −18, −14 or 18 on Z = −11.
 
 Versions 5 through 11 also allow relocation under the previously moved allies at Z = −7, enemies at Z = −11, bushes at Z = −19 and trees at Z = −24. Together these changes cover 24 positions for versions 10 and 11. Grass and roofs leave the ground open.
 
@@ -234,9 +358,9 @@ For versions 5 through 9, the shrine can also displace a player or drop at (−2
 
 For versions 5 through 8, the abandoned cart can also displace a player or drop in Ashwick (X 4–6, Z 3–4) or on the Asset Map (X −17 to −15, Z 19–20).
 
-Versions 5 through 7 also allow formerly open tiles now covered by the smithy, furniture in the southern houses, the open grave or the corresponding Asset Map exhibits. Version 5 includes the church wall at (11, 34) through (13, 34). `WorldChanges.can_relocate` lists the affected tiles, including those on inactive maps. All other blocked tiles fail validation. Versions 15 through 17 have no relocation allowance.
+Versions 5 through 7 also allow formerly open tiles now covered by the smithy, furniture in the southern houses, the open grave or the corresponding Asset Map exhibits. Version 5 includes the church wall at (11, 34) through (13, 34). `WorldChanges.can_relocate` lists the affected tiles, including those on inactive maps. All other blocked tiles fail validation.
 
-Loading leaves the source file untouched. Before the next save in that folder, the [checkpoint store](#checkpoint-storage-and-recovery) protects the original with a `.keep` marker if it moved the player or a drop, or skipped retired map or door records. The new checkpoint uses version 17. The empty marker protects the source from cleanup. Keep it beside the original checkpoint.
+Loading leaves the source file untouched. Before the next save in that folder, the [checkpoint store](#checkpoint-storage-and-recovery) protects the original with a `.keep` marker if it moved the player or a drop, or skipped retired map or door records. Removing player Holy resistance alone creates no marker. The new checkpoint uses version 25. The empty marker protects the source from cleanup. Keep it beside the original checkpoint.
 
 **Yard fixture compatibility.** A test process that installs the historical catalog keeps its original locations and records. Versions 1 and 2 predate the yard keys, so that catalog upgrades locks before validating ground positions.
 
@@ -250,11 +374,11 @@ Run `godot --headless --script res://tests/run.gd -- ashwick_journey world_snaps
 
 ### Checkpoint storage and recovery
 
-The [main scene](../game/main.gd) calls `game.request_save_and_exit()` from [Settings or desktop window close](settings-and-debug.md#save-and-exit). It accepts one request, pauses input and simulation and lets the current callback finish. The progress panel appears before synchronous file I/O. There is no periodic autosave. A failed write keeps the session open for retry or continued play.
+The [main scene](../game/main.gd) calls `game.request_save_and_exit()` from [Settings or desktop window close](settings-and-debug.md#save-and-exit). It accepts one request, pauses input and simulation and lets the current callback finish. The progress panel appears before synchronous file I/O. A failed write keeps the session open for retry or continued play.
 
 The [checkpoint store](../game/world/checkpoint_store.gd) keeps one game in `user://saves`. A [map preview](world.md#map-previews) uses `user://previews/<SHA-256 of map ID>`. Display preferences use `user://settings.cfg`. For tests, set `game.saves.directory` and the HUD's `settings_path` to isolated paths before adding the scene to the tree. A custom settings path defaults to a separate directory with `.saves` appended.
 
-1. **Write.** `game.saves.commit(manager)` writes a new numbered `.pending` file. It verifies the bytes, gameplay data and standing tile before renaming it to `.save` in the same directory. If visible terrain is still loading or unavailable, it checks that arrival's terrain and models synchronously. An unusable arrival prevents publication. Saving during a region change still captures the last committed player tile.
+1. **Write.** Manual saves through `game.saves.commit(manager)` and [autosaves](#expedition-autosaves) share the same writer. It verifies the bytes, gameplay data and standing tile in a new numbered `.pending` file before renaming it to `.save` in the same directory. A manual save can check unavailable terrain and models synchronously. An unusable arrival prevents publication. Saving during a region change still captures the last committed player tile.
 2. **Retain.** Normally two verified generations remain. Cleanup rechecks the backup's data, location, region bounds, asset paths and modification times against the last successful load or save. It keeps older files when that check fails. It checks older snapshots without loading distant scenes. Before publishing after [migration](#upgrading-older-saves), recovery or a fresh start, the store marks skipped files with empty `.save.keep` or `.pending.keep` files. These markers protect the originals from future cleanup and never count as saves. Keep each marker beside its checkpoint.
 3. **Resume.** `game.saves.resume(manager)` restores the newest file automatically if it is a usable published save. An interrupted or unusable file pauses play. Recovery tries published saves before pending files. Each candidate must pass a `check_only` restore with actual nearby terrain, collision, objects, navigation and player placement. On confirmation, `game.saves.recover(manager)` checks again. A failed recheck requires another scan. With no usable file, starting fresh requires explicit consent. Folder and read failures offer a retry.
 
@@ -263,6 +387,16 @@ The store detects changes to the list of checkpoint names between loading and sa
 [SaveLocation](../game/world/save_location.gd) remembers the new absolute path in a sibling file beside the default folder (`user://saves.location` or `user://previews/<hash>.location`). The main scene checks for changes to this reference before saving. If writing the reference fails, the game shows a warning and can reveal the verified copy. If the remembered folder is disconnected or empty on startup, reconnect it and choose **Retry**. Confirming **Use original folder…** instead follows the default folder's normal recovery flow. The game archives the reference as a `.previous` file only after the original session loads successfully.
 
 Run `godot --headless --script res://tests/run.gd -- save_exit` for [restart, interrupted writes, storage failure, recovery and responsive UI checks](../tests/save_exit_test.gd). The suite simulates storage exhaustion and the iOS restriction on quitting. Physical device checks remain separate.
+
+#### Expedition autosaves
+
+After a successful church stair crossing or [run replacement](#replacing-a-dungeon-run), the manager clears its busy flag and emits `expedition_committed`. The main scene captures the arrival immediately. Starting, restoring, switching maps through the menu and canceling a trip never emit this signal.
+
+Set `game.autosave_interval` on the main scene in gameplay seconds. The default is 120 and zero disables only periodic saves. Unpaused physics ticks count in Ashwick, its storage cellar and the linked run floors. A due save waits for any pending stair action, current write and nearby region preparation. A failed region load can still raise a [save warning](settings-and-debug.md#autosaves). An expedition capture resets the clock before the periodic check on the same tick.
+
+`manager.capture_checkpoint()` copies the snapshot and the ready arrival's bounds, surfaces and asset paths on the main thread. A low-priority Godot `Thread` checks files and validates the detached data against map definitions off the scene tree. It builds no materials or views. The main thread joins the writer before exposing the new path or reporting a failure.
+
+While `game.autosaving` is true, only the newest waiting capture is retained. It gets an attempt even if the previous write failed. **Save and Exit** supersedes the waiting capture, waits for the active write, then saves the paused session. Direct scene removal joins the writer and drains the last queued capture before releasing the store. See the [isolated checks](world-plan.md#checking-expedition-autosaves).
 
 ### World streaming
 
@@ -424,6 +558,8 @@ Lowering a stack limit preserves existing quantities. A stack at or above the ne
 
 ### Individual items
 
+**Current format.** [19.3](../plan/019-item-instances/step-3.md) changes the public display. [19.4](../plan/019-item-instances/step-4.md) will separate inherent rolls and magical properties. [23.2](../plan/023-personal-stash/step-2.md) will derive inventory capacities before validating slot ownership. The following describes the existing build.
+
 `Inventory.snapshot()` preserves every slot. An empty slot is `null`. An ordinary stack uses `[item_id, quantity]` with a positive integer count, including legacy stacks above the current limit. Keys always have quantity one. A definition marked `individual` requires `[item_id, 1, details]`. Both forms use the definition’s `StringName` ID. The details dictionary contains only these fields.
 
 | Field | Accepted value |
@@ -494,13 +630,23 @@ Run `godot --headless --script res://tests/run.gd -- ground_items ground_item_vi
 
 ### External containers
 
-Extend [ItemContainer](../game/world/item_container.gd) and pass the tile, facing, title, slot count and access action to `super()`. Each instance owns its `contents` inventory. Supply an optional close action if dismissing the window should also operate the object. An optional [footprint](#object-footprints) follows the close action. Pass `&""` for a container without a close action.
+Extend [ItemContainer](../game/world/item_container.gd) and pass the tile, facing, title, slot count and access action to `super()`. A positive slot count creates a local `contents` inventory. Supply an optional close action if dismissing the window should also operate the object. An optional [footprint](#object-footprints) follows the close action. Pass `&""` for a container without a close action.
 
 By default, a successful access action starts a session. Override `grants_access(action)` to accept additional actions. The [chest](../game/world/chest.gd) uses **Search** for continued access, also accepts **Open** and shuts its lid on **Close**. The [yard layout](../tests/fixtures/test_yard_layout.tres) sets the starting coin count.
 
 [ItemSession](../game/items/item_session.gd) checks that the container is registered and its access action is available and in reach before granting access and before each transfer. Emit `actions_changed` to trigger an immediate recheck. Removing the actor or container ends access.
 
-When the active container changes, the session emits `container_changed`. The [inventory UI](../game/ui/inventory_view.gd) reuses one panel for the current container's `title` and `contents`, cancels unfinished gestures and submits transfers through the session. All containers share one [saved window position](settings-and-debug.md#window-positions).
+When the active container changes, the session emits `container_changed`. The [inventory UI](../game/ui/inventory_view.gd) reuses one panel for the container's `title` and the session's `active_storage`, cancels unfinished gestures and submits transfers through the session. All containers share one [saved window position](settings-and-debug.md#window-positions).
+
+### Personal stash
+
+`manager.session.items.stash` belongs to the character. Set its starting capacity with the `stash_slots` argument to `ItemSession.new(actor, stash_slots)`. The default is [`Stash.SLOTS`](../game/world/stash.gd), currently 16. Version 18 and later require an array matching the session’s capacity. Changing this default can require a fresh development profile. [23.2](../plan/023-personal-stash/step-2.md) will support different earned capacities within the same build.
+
+Ashwick’s [`personal_stash`](ashwick.md#personal-stash) placement uses `MapPlacement.Kind.STASH`. It owns no slots and writes no world record. A successful **Open** from the front resolves `items.active_storage` to `items.stash`. Use `items.transfer(items.bag, index, items.stash)` to deposit, reverse the inventories to withdraw, or call `items.take_all()`. Each command rechecks access. The character keeps both inventories when the locker unloads.
+
+The Asset Map and Houses use `STASH_PREVIEW`. Each display owns local slots saved by map and placement ID in `WorldChanges`. Only the active display’s slots and the backpack are available there.
+
+Run `godot --headless --script res://tests/run.gd -- personal_stash inventory inventory_view chest ground_items ashwick_journey world_snapshot save_exit` for [access, transfers, preview isolation, migration and restart checks](../tests/personal_stash_test.gd).
 
 ## Integrating an internal module
 

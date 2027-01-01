@@ -11,6 +11,8 @@ var display_name: String
 var description: String
 var letter: String
 var required_key: ItemDefinition
+## Commit the starting contents when first revealed. Lid pose stays temporary.
+var record_first_open := false
 var is_open := false
 var progress := 0.0
 var _locked := false
@@ -54,6 +56,10 @@ func grants_access(action: StringName) -> bool:
 
 
 func actions() -> Array[StringName]:
+	return with_attack(_ordinary_actions())
+
+
+func _ordinary_actions() -> Array[StringName]:
 	if locked:
 		if required_key:
 			return [&"Unlock", EXAMINE]
@@ -94,7 +100,7 @@ func perform(action: StringName) -> Result:
 func perform_for(action: StringName, bag: Inventory) -> Result:
 	if action == EXAMINE:
 		return super.perform(action)
-	if not allows(action):
+	if action == ATTACK or not allows(action):
 		return Result.new(false, "Action unavailable")
 	if action in [&"Lock", &"Unlock"]:
 		if required_key and (not bag or not bag.has_item(required_key.id)):
@@ -109,6 +115,9 @@ func perform_for(action: StringName, bag: Inventory) -> Result:
 	if action == &"Search":
 		return Result.new(true)
 	is_open = action == &"Open"
+	if is_open and record_first_open:
+		record_first_open = false
+		state_changed.emit()
 	actions_changed.emit()
 	changed.emit()
 	return Result.new(true)

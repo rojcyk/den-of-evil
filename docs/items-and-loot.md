@@ -1,5 +1,7 @@
 # Items, equipment and loot
 
+See the [follow-up steps for existing items and storage](../plan/index.md#changes-to-built-systems) and the [loot and economy handoff](../plan/sections-12-13.md) for upcoming work.
+
 ## Item functions
 
 An [item](entities.md#five-entity-categories) can serve several purposes. A ring can grant fire resistance while worn and also be the object of a quest. Picking it up or dropping it preserves those properties.
@@ -8,7 +10,7 @@ An [item](entities.md#five-entity-categories) can serve several purposes. A ring
 | --- | --- |
 | Equippable | Wear or wield the item. Equipment can change attributes or resistances and grant [passives](combat.md#passives-and-effects). |
 | Consumable | Use the item for an immediate effect or a temporary or permanent passive. |
-| Quest item | Carry or hand over the item as a quest requires. |
+| Quest item | Occupies ordinary space. Drop or store it, then carry it for hand-in. [Story objects](npcs-and-quests.md#1410-quest-items-and-loss) are unsellable by default. |
 | Key | Operate a matching [lock](interactions.md#keys-and-access). |
 | Currency | Spend coins in a trade. |
 | Container | Store other items in a bag or pouch. |
@@ -18,19 +20,27 @@ An [item](entities.md#five-entity-categories) can serve several purposes. A ring
 
 In the world, [Examine](interactions.md#examine-and-discoveries) gives a short description or a discovery. In Inventory, the player can read an item's known details without approaching a world target. [Identification scrolls](item-generation.md#names-and-identification) are planned.
 
-Check [attribute requirements](attributes.md#requirements) when equipping an item. A temporary bonus can improve a character's statistics during play without qualifying them to wear new gear.
+Unidentified equipment can be sold, but must be identified before equipping it. [Gambling offers](npcs-and-quests.md#146-buyback-and-gambling) hide even rarity until payment. Check [attribute requirements](attributes.md#requirements) when equipping an item. A temporary bonus can improve a character's statistics during play without qualifying them to wear new gear. If a previously equipped item loses eligibility, keep it in its slot and suppress its benefits until eligibility returns.
 
 ## Supplies for the descent
 
 In the [V1 dungeon](dungeon.md), the player weighs the value of loot against the supplies needed to go deeper. A [torch](dungeon.md#light-sources) reveals more ground but burns out sooner than a lantern. Preserve the remaining burn time of a partly used light through floor changes and [Save and Exit](dungeon.md#saving-a-descent).
 
+Plan for [scarce potions and recurring expenses](economy.md#1313-supplies-and-prices). Drinking consumes a potion immediately. Recovery is gradual and multiple doses stack. [Bag slots](economy.md#1312-carrying-capacity) let the player equip smaller bags to add backpack space. Personal storage expands separately. No item weight applies.
+
 ## Personal storage
 
-The player has a personal stash in Ashwick. Store items and gold there between trips. The stash belongs to the character and survives dungeon regeneration, [death](dungeon.md#death-and-the-grave) and restarts. Its size, location and possible upgrades are open.
+Open the [wooden locker northwest of Ashwick’s well](ashwick.md#personal-stash) to see **Stash** beside **Inventory**. The stash belongs to your character and starts with **16 empty slots** in four rows of four. Storage is free. The [cellar chest](ashwick.md#storage-cellar) and [display lockers](ashwick.md#asset-map) each keep separate contents.
 
-On [death underground](dungeon.md#death-and-the-grave), a sword in the backpack is lost with the rest of the backpack contents and all carried gold. A sword in an [equipment slot](#equipment-slots) stays equipped. A sword left in the stash stays in Ashwick. The same rules apply to items brought from town and items found on the current trip.
+- Click or tap an item in Inventory to deposit it, or in Stash to withdraw it. **Take All** withdraws as much as your backpack can hold.
+- Drag to choose a slot. Coins stack to **9,999**. Dragging 37 coins onto a stack of 9,996 moves three and leaves 34 in place. There is no quantity picker. If nothing fits or you release outside the slots, the item stays where it was.
+- Walk away or change maps to end access. Choosing another destination on the way cancels the approach. Return to the locker to open Stash again.
 
-Preserve the exact item, quantity, [rolled properties and identification state](item-generation.md#saving-generated-items) across deposits and withdrawals. Save both sides of a transfer together. After a restart a transferred item must exist in exactly one place.
+Your deposits survive leaving Ashwick and [Save and Exit](settings-and-debug.md#save-and-exit). Even if two swords have the same name, each keeps its own [rolled properties and identification state](item-generation.md#saving-generated-items). Store one and the other stays in your backpack. A stored key must be withdrawn before you can use it.
+
+**Planned dungeon rules.** A new dungeon instance will leave the stash intact. On [death anywhere](dungeon.md#death-and-the-grave), lose backpack contents including carried gold. Keep [equipped items](#equipment-slots), equipped bags and stored belongings. A [Scroll of Escape](dungeon.md#getting-back-to-ashwick) closes the run while preserving carried loot.
+
+In the planned [merchant system](economy.md#1315-stored-gold-and-recovery), purchases in Ashwick can use stored gold directly. Dungeon purchases require carried gold.
 
 ## Equipment preview
 
@@ -45,6 +55,8 @@ Drag across the figure with the left or middle mouse button, swipe, or use **Tur
 The planned equipment layout has **ten slots** separate from bag storage. Headgear, body armor, pants, gloves, shoes and an amulet each occupy one slot. Two more slots each hold a ring.
 
 The main hand and off hand can hold separate items. A two-handed weapon occupies both hand slots at once. Equipping, removing or restoring that weapon operates on one item, with both hands reserved or released together.
+
+For V1, use one [weapon set](progression.md#124-weapons-and-off-hands). A wand can pair with a book or talisman. Reserve dual wielding and quick switching between sets for future design. Ordinary weapons can supply [inherent properties](item-generation.md#inherent-weapon-properties). A Unique weapon can [grant access to an ability](progression.md#125-learning-abilities) while active.
 
 The preview uses the traveller’s existing `Belt` node for belts. The [weapons and shields](ashwick.md#weapons-and-shields) show one-handed, off-hand and two-handed grips.
 
@@ -64,7 +76,7 @@ Select the backpack at the top of the left menu to open **Inventory**. The start
 
 Coins stack to **9,999 per slot**. Each coil of rope takes one slot. Stacks of two or more show their quantity in the slot. Automatic transfers fill matching stacks before empty slots. A drag targets only the chosen slot. Anything that cannot fit stays at the source. Releasing a drag outside the slots cancels it and leaves the stack in place.
 
-Taking items from [Ashwick's cellar chest](ashwick.md#storage-cellar) or a loot bag briefly highlights the receiving slots. If taking the last item closes a loot bag, watch the backpack instead. **Take All** plays one sound for the whole transfer. If only part fits, the message reports how much moved and the remaining items stay visible in the container. If nothing fits, you hear a soft sound and see a message instead of the pickup highlight.
+Taking items from your [stash](#personal-storage), [Ashwick's cellar chest](ashwick.md#storage-cellar) or a loot bag briefly highlights the receiving slots. If taking the last item closes a loot bag, watch the backpack instead. **Take All** plays one sound for the whole transfer. If only part fits, the message reports how much moved and the remaining items stay visible in the container. If nothing fits, you hear a soft sound and see a message instead of the pickup highlight.
 
 Only the finger that pressed an item can drag or drop it. Moving another finger already on the screen leaves the gesture intact. Putting another finger down during the gesture cancels it without moving any items.
 
@@ -78,7 +90,7 @@ The [west and east vaults](world.md#visit-the-watch-vaults) each start with 61 c
 
 Coins, rope and keys need only an item ID and a count. Each key still occupies a slot of its own. An individual item also carries an ID for that copy, its level, the resolved properties, whether the player knows them and an optional Unique ID. It occupies one slot and never merges.
 
-Inspect a stack to see its name, quantity and description. Inspect an identified sword to see its name, level and properties. An unidentified sword shows **Iron sword** and **Unidentified**. Its level, properties and any Unique name stay hidden. The same rules apply inside a chest or loot bag.
+Inspect a stack to see its name, quantity and description. The current sword preview still displays the identified sword's level alongside its properties. An unidentified sword shows **Iron sword** and **Unidentified**. The [V1 identification rule](item-generation.md#names-and-identification) keeps item level internal everywhere, including after identification.
 
 #### Try the two swords
 
@@ -119,7 +131,7 @@ If that slot is taken or reserved for a stone doorway, the game tries the neares
 
 Stacks and individual items can share a single eight-slot bag on the floor. Select **Open** to walk onto its tile and use the same transfers and **Take All** as a chest. Walking away ends access. Taking the last item removes the bag and frees the ground slot.
 
-The [bag creation API](architecture.md#ground-items) is available to game systems. [Item generation](item-generation.md), equipment and purchasing extra inventory capacity are future work.
+The [bag creation API](architecture.md#ground-items) is available to game systems. [Item generation](item-generation.md), equipment and expanding the backpack through equipped bags are future work.
 
 ## Responsibilities
 

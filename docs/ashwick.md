@@ -8,19 +8,37 @@ Coordinates give X then Z. North is decreasing Z. Click or tap the ground to wal
 
 - **North** — Follow the paving from the nearly level square to the church door at (0, −7). Watch **Elevation** as the path rises about 85 cm and levels out at the threshold. The old stone church spans 11 × 13 tiles. A square belfry and steep, flared spire rise above the gabled porch. A tall, narrow window stands on each side of the porch, and two lanterns flank the plain timber door. Walk up the aisle and select the altar to extinguish or relight all six candles flanking the cross. Wax runs down the shorter candles into worn bronze cups.
 - **Right of the church door** — An empty hangman’s rope sways gently in the breeze beneath the bare ash at (6, −4). You can walk under the branch on the way from the well.
-- **Northwest** — Take the gap in the palings west of the church. The cemetery shares the church’s rise. Look for thirteen upright, leaning, sunken and ivy-covered markers. A spade and a pile of fresh earth stand beside the empty grave at (−13, −10).
+- **Northwest** — Pass your [personal stash](#personal-stash) on the way to the gap in the palings west of the church. The cemetery shares the church’s rise. Look for thirteen upright, leaning, sunken and ivy-covered markers. A spade and a pile of fresh earth stand beside the empty grave at (−13, −10).
 - **Southeast of the well** — Look for the abandoned cart at (5, 4), just north of the palings. The wheel nearest the fence has collapsed. Walk along the north side to see the surviving wheel and the empty bed.
 - **Around the square** — Five houses have beds, lit hearths, plain wooden shutters and different roofs and chimney positions. Look for repairs on the western cottage and a slate roof to the northeast. Follow the short lane east past the well, then round the weaver’s house to the south. The blacksmith’s pergola shelters a forge, an anvil, crates and two barrels. Step between the posts to see the slats disappear above the anvil. They return when you step out.
 - **Smithy yard** — Walk southeast from the anvil toward the woods. At the eastern edge of the yard (14, 8), a tree stands cut down to half its height. The crossed blade marks face north toward the workshop. The smith used it to test new weapons.
 - **South** — Two side paths lead off the main trail to the L-shaped houses. Turn west to the east-facing timber door at (−8, 14). A plank partition separates the long table from a bedroom with two beds in the north wing. The eastern path leads to the stone house at (8, 11). Its east wing holds a single bed, a table and a chair behind a stone partition. The plain wooden bedroom doors open from either side. Both rooms share the roof cutaway, and the recessed yard stays outdoors.
 - **Southern entrance** — Follow the trail south between the two houses. At (−2, 19) a small shrine stands on the west verge. Approach from the woods to see a small carving of Mary beneath a simple plank roof. Stones brace the single post, which bears a wooden cross.
-- **Beyond the lanes** — Continue south past the shrine. Click or tap the lower trunk of the [Trailside birch](interactions.md#trailside-birch) at (−1, 27). When you reach it, you see “Two low branches cut to stubs.” The trail bends west past the birches and fades into the woodland track near (0, 37). The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 823 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. The ground rises and falls gently between the level house floors and through the surrounding woods.
+- **Beyond the lanes** — Continue south past the shrine. Click or tap the lower trunk of the [Trailside birch](interactions.md#trailside-birch) at (−1, 27). When you reach it, you see “Two low branches cut to stubs.” The trail bends west past the birches and fades into the woodland track near (0, 37). The 97 × 97 map spans the central commons and four [streamed woodland regions](architecture.md#world-streaming). The woods contain 822 trees, including bare ash, birch, cedar and two kinds of pine. Low briars and tall junipers line the woodland margins. The ground rises and falls gently between the level house floors and through the surrounding woods.
 
 At the church, listen for the latch and watch the lanterns dip as the door opens. Close it, then right-click or hold and choose **Lock**. Select the door again. The lock shakes and rattles while the door stays shut. Choose **Unlock** from the menu, then walk into the church to open the door automatically.
 
 Step inside any house to [sit at the table, lie down or tend the fire](interactions.md#chairs-beds-candles-and-fireplaces). In the western cottage at (−8, 1), sit beside the quilted bed, then select the table to put out the candle. Watch the smoke rise from the wick. Select the table again to see the flame flare and settle. The fire across the room keeps burning.
 
 The [three village themes](audio.md#ashwick) play in changing order with quiet stretches between them. Adjust **Music** and **Effects** separately in Settings.
+
+## Graveyard sword practice
+
+Choose **M → Ashwick graveyard** or open the folded map and select **Ashwick graveyard**. You arrive at (−11, −12) facing the zombie. On foot, head northwest from the well, pass the stash and enter the gap in the fence west of the church. Look just north of the open grave for a single zombie at (−13, −13).
+
+An iron practice sword appears in your hand in the graveyard. It disappears when you leave and takes no inventory or equipment slot.
+
+- Click or tap the zombie once. You approach and [swing repeatedly](combat.md#practice-in-ashwick). The bar shows its remaining HP. It stays in place, never attacks back and drops no loot.
+- Click or tap open ground to stop. Wait for the swing cooldown to finish before travelling through Maps.
+- Right-click or long-press the zombie to **Examine** it. At zero HP the same menu offers **Reset**. This restores the zombie to full health. Select it again to attack.
+
+The zombie keeps its HP when you leave and return. **Save and Exit** also preserves a swing in progress.
+
+## Personal stash
+
+From the square, look northwest for the wooden locker at **(−4, −4)** with a rolled blue-green cover and a pale diamond. Click or tap it to **Open**. You walk to the south side at (−4, −3) and face the brass pull. Right-click or hold and choose **Examine** to see whose mark is on it.
+
+Try bringing the coins and rope up from the [storage cellar](#storage-cellar). Open the locker and tap the coins in Inventory to deposit them. Drag the rope to any empty slot in **Stash**. Walk away, then reopen the locker and choose **Take All** to [withdraw what fits](items-and-loot.md#personal-storage).
 
 ## Western cottage shortcut
 
@@ -44,13 +62,19 @@ The letter stays in the chest. If you walk away with the lid up, right-click or 
 
 **Full bag or interrupted walk.** Choose another destination before reaching the book to cancel. With a full bag you see “Bag full. Free a slot for the church key.” Open Inventory, select a stack and choose [Drop](items-and-loot.md#ground-items-and-pickups). Close Inventory and examine the book again. The [discovery](interactions.md#prayer-book-and-church-chest) remains available until the key fits.
 
+## Church hatch
+
+Walk through the church door at (0, −7) until the roof cuts away. Look east of the aisle for the hatch at (3, −13), one tile east and two south of the church chest. Select it to **Enter** from (2, −13). You can go down without the key or the letter.
+
+The [church route](world.md#descend-through-the-church) leads through the archive to a burial vault. Take the west ladder in the archive to **Exit** beside the hatch. You can leave valuables in your [stash](#personal-stash) and return to the same run. The western cottage has its own cellar and chest.
+
 ## Storage cellar
 
 From the well, follow the paving west to the east-facing cottage door at (−8, 1). Inside, look beside the cask on the north wall. Click or tap the hatch at (−10, −1) to **Enter**. You approach from (−10, 0) and arrive at (0, −1) in the 9 × 7 storeroom. The chest is west of the ladder, among shelves, sacks and barrels.
 
 Select the chest to **Open** it. A little dust lifts from the rim as the lid rises. Walk away to leave the lid up, then right-click or hold the chest and choose **Search**. The panels reopen without moving the lid or raising more dust.
 
-The previously empty chest (`stores_chest`) starts with **three coins and one coil of rope** if it has no saved record. A saved empty chest stays empty, and any items you stored keep their slots. A removed chest stays removed.
+The cellar chest (`stores_chest`) keeps its own eight slots separate from your [stash](#personal-stash). It starts with **three coins and one coil of rope** if it has no saved record. A saved empty chest stays empty, and any items you stored keep their slots. A removed chest stays removed.
 
 Click or tap the coins, then drag the rope into Inventory. Watch the receiving slots and listen for the different sounds. You can also use **Take All**. Close the chest and [drop the rope](items-and-loot.md#ground-items-and-pickups), then select the coil on the floor to **Take** it again.
 
@@ -58,7 +82,7 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. All 445 display placements also appear in the [eight themed previews](world.md#map-previews). The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. All 446 display placements also appear in the [eight themed previews](world.md#map-previews). The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
@@ -72,6 +96,8 @@ Choose **M → Asset Map** to compare the complete collection under the same lig
 | Farther south | The [cave](#dirty-cave) display starts at Z = 48. Walk past wall faces, corners, outcrops, iron bars, arches and lamps. The last three rows show the muddy crossings, hoist and mining gear, camp furniture and larger rock formations. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
+
+At the east end of the storage row, open the locker at **(8, 12)**. The panel says **Display**. The matching locker in **M → Previews → Houses → Rows** has its own contents. Deposits move real items out of your backpack, so return to the same map to retrieve them. Only the [locker in Ashwick](#personal-stash) opens your personal stash.
 
 ### Equipment rows
 

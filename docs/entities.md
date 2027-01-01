@@ -49,28 +49,32 @@ For a one-time find, assign a [KeyDiscovery](../game/world/key_discovery.gd) to 
 
 ## NPCs and relationships
 
+See [Section 14](npcs-and-quests.md) for relationships, service eligibility and the consequences of provocation and death.
+
 Villagers and enemies use the same rules for movement, [attributes](attributes.md), health, defenses, active abilities and [passives](combat.md#passives-and-effects). A villager can walk around from time to time and fight if attacked. **Every NPC is killable**, including merchants and quest givers.
 
 **NPCs have no inventory or equipment slots.** An artist can give a guard a shield. The guard's definition supplies one armor value and any ability to block. Author trade offers and [loot](item-generation.md) separately. A merchant can sell a sword without carrying or wielding one.
 
 An NPC's relationship to the player can change between **ally**, **neutral** and **enemy**. A neutral creature can leave the player alone until provoked. An ally can become hostile without changing its identity, appearance or family.
 
-Any NPC can trade or offer quests. The current relationship, quest progress and the NPC's circumstances determine whether those actions are available. Recheck availability when the [interaction resolves](interactions.md#from-selection-to-execution). For example, cancel a pending trade if the trader becomes hostile during the approach.
+For a deliberate direct attack, [select Attack first](controls-and-camera.md#planned-villager-controls) and then target the non-hostile villager. Choosing an enemy normally starts a repeating attack. Allies and bystanders caught in an attack's path or area can also be hurt. A change of relationship never grants protection from [collateral damage](combat.md#collateral-damage).
+
+Any NPC can trade or offer quests. The current relationship, quest progress and the NPC's circumstances determine whether those actions are available. A good relationship can unlock a quest or lesson. Keep exact reputation private. Recheck availability when the [interaction resolves](interactions.md#from-selection-to-execution). For example, cancel a pending trade if the trader becomes hostile during the approach.
 
 ## Health and lifecycle
 
-Check separately whether an ability can select a target, whether the attacker can attack it, whether it can take damage and what happens at zero health. An examinable object need not accept attacks. A temporary immunity can prevent damage to an otherwise killable enemy.
+Check separately whether an ability can select a target, whether the attacker can attack it, whether it can take damage and what happens at zero health. An examinable object need not accept attacks. [Damage immunity](combat.md#immunities) grants 90% resistance to a type. Whether a target can be damaged at all is a separate rule.
 
 Characters and destructible objects have hit points (HP). An entity that never takes damage needs no HP. Use the states that apply to the individual entity.
 
 | Entity | Possible states |
 | --- | --- |
-| Character | Alive, wounded, incapacitated, dead, corpse, removed |
+| Character | Alive, wounded, dead, corpse, removed |
 | World object | Intact, damaged, destroyed, remains, removed |
 
 Death or destruction can leave a body, debris or [surviving loot](interactions.md#breaking-doors-and-chests). Removing the entity is a separate step. Unloading its region does none of these things.
 
-[Player death underground](dungeon.md#death-and-the-grave) closes the active dungeon. The player returns to Ashwick with equipped gear intact. [Regenerating the dungeon](dungeon.md#resets-and-farming) leaves village NPCs and their relationships unchanged.
+[Player death](dungeon.md#death-and-the-grave) closes a run only when it occurs in that dungeon. The player returns to Ashwick with equipped gear intact. [Regenerating the dungeon](dungeon.md#resets-and-farming) leaves village NPCs and their relationships unchanged.
 
 ## What survives a return
 
@@ -78,4 +82,4 @@ Follow the [world changes](architecture.md#world-changes) and [Save and Exit](wo
 
 Restore the player and affected entities together, including changed health, relationships, player equipment, lasting passives, discoveries, deaths and destruction. Restore the outcome of an action exactly once. Reloading must never grant a discovered key again, apply an equipment bonus twice or reroll what survived a broken chest.
 
-**Open decisions.** How a quest continues after an NPC dies, whether any quest items survive destruction automatically, and the rules for village NPC respawning and temporary passive timers remain open.
+Quest items can be lost when a [chest breaks](interactions.md#breaking-doors-and-chests). Named villagers stay dead for that character. An unfinished [quest that requires the dead NPC](npcs-and-quests.md#149-death-of-a-quest-npc) fails permanently. A clue from an optional informant does not make that NPC required. See [passive lifetimes](combat.md#passives-and-effects) for timed effects.

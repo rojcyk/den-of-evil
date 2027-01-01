@@ -8,12 +8,12 @@
 
 Implement a permanent passage with a visible near end and an unlock reached by a longer route. Record the route's stable endpoints once. Enforce those connections during generation and validation, even if the gate or lever moves. Include a test spanning earlier floors and a pre-earned waypoint destination. Keep actual waypoint presentation and boss encounters for their own builds.
 
-Connect the generator to the church descent. Exercise ten successive floors as a test depth, with generation on demand. Retain the fixed floors as fixtures or compatible saved layouts. Never discard an earned passage on fallback or inadvertently bypass a required first encounter.
+Connect the generator to the church descent. Exercise ten successive floors as a test depth, with generation on demand. Retain the fixed floors as test fixtures. Never discard an earned passage on fallback or inadvertently bypass a required first encounter.
 
 ## Acceptance checks
 
 - Walk the long route, open the far side and take the shortcut back. Visit town, save, then replace the run. The earned connection is immediately usable in the new layout.
-- Compare characters with no unlocks, one shortcut and a later waypoint across seeds. Check both directions and valid arrival cells. Use a gated test map to show that a new character must still pass the first boss.
+- Compare characters with no unlocks, one shortcut and a later waypoint across seeds. Check both directions and valid arrival cells. Use a gated test map to require the boss on foot in every new run and allow an earned later waypoint to bypass it. A shortcut must respect that gate.
 - Descend ten floors, revisit an earlier one and restart on it. Track active scenes and resource counts after warm-up. Old floors keep data while inactive render and collision resources release.
 
 ## Verification

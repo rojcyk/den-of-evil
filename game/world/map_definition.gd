@@ -3,12 +3,16 @@ extends Resource
 ## Shared, authored data. Mutable objects belong to an individual MapInstance.
 
 const Placement := preload("res://game/world/map_placement.gd")
+const Stats := preload("res://game/characters/character_stats.gd")
 const Items := preload("res://game/items/catalog.gd")
 const Region := preload("res://game/world/map_region.gd")
 const Score := preload("res://game/audio/music_score.gd")
 const Cue := preload("res://game/audio/sound_cue.gd")
 const CueLibrary := preload("res://game/audio/cue_library.gd")
-enum Kind { SURFACE, DUNGEON }
+const Encounter := preload("res://game/combat/melee_encounter.gd")
+## A fixed dungeon uses its permanent link as the instance. For a run floor
+## map_id is the stable floor ID, shared by every run of the church dungeon.
+enum Kind { SURFACE, DUNGEON, RUN_FLOOR }
 
 @export var map_id: StringName
 @export var music: Score
@@ -28,6 +32,11 @@ enum Kind { SURFACE, DUNGEON }
 ## A direct dungeon preview needs an authored link to get back out.
 @export var preview_instance: StringName
 @export var placements: Array[Placement] = []
+## Stable local owner IDs, independent of the region an NPC occupies.
+@export var npcs: Dictionary[StringName, Stats.Definition] = {}
+var encounter: Encounter
+var practice_hit: Encounter.Hit
+var practice_area: Rect2i
 
 
 func validation_error(coverage: Region.Index) -> String:
@@ -79,6 +88,10 @@ func validation_error(coverage: Region.Index) -> String:
 			has_spawn = true
 	if not has_spawn:
 		return "Missing spawn entrance '%s'." % spawn_id
+	for id in npcs:
+		var npc := npcs[id]
+		if String(id).strip_edges().is_empty() or ids.has(id) or not npc or npc.player or not Stats.create(npc):
+			return "Invalid or ambiguous NPC owner '%s'." % id
 	for placement in linked:
 		var error := placement.lever_error(ids)
 		if not error.is_empty():

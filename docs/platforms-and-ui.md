@@ -25,8 +25,15 @@ Edit [default_theme.tres](../game/ui/theme/default_theme.tres) in Godot's Theme 
 | Graphics rows | `SettingSection` for headings, `GraphicSwitch` and `GraphicLabel` for main rows, `SettingDetail` for indented controls and `GraphicScroll` for space beside the scrollbar. |
 | Inventory slots, highlights and stack counts | The custom styles, colors and font sizes on `InventoryPanel`. |
 | Character statistics | `CompactWindowTitle` for current attributes, `StatDetail` for the breakdown and qualifying values, and `StatFlow` for spacing between values. |
+| Health and mana | `VitalsFrame` around `HealthBar` and `ManaBar`. `MeterInset`, `MeterText` and `MeterLabel` control padding, spacing and text. |
 
 Set the Theme's default font to change the typeface across the UI. Keep placement and responsive layout in the scenes and scripts. Custom drawing reads its styles from the same Theme through the control's `get_theme_*` methods.
+
+## Health and mana meters
+
+Look beside the bottom of the left toolbar for red **HP** and blue **Mana**. Each [meter](../game/ui/vitals.tscn) shows current / maximum. Positive HP rounds up, so 0.2 reads as 1 and only depletion reads as 0. Mana rounds down to at most two decimal places. A balance of 9.996 reads as 9.99 and a positive balance below 0.01 reads as `<0.01`. The [simulation](combat.md#health-and-mana-in-the-current-build) uses the full amounts.
+
+Clicks and taps pass through to the world. The meters widen for long values and can split current and maximum across lines on narrow screens. They hide while a modal is open or a window or menu covers them.
 
 ## Layout follows the available space
 

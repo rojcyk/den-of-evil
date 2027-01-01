@@ -6,7 +6,7 @@
 
 ## Implementation
 
-Give the blacksmith, merchant and priest a home area, a few reachable local destinations and intermittent idle and walk behavior. Use existing grid walking, fixed-step simulation, occupancy and normal collision. Integrate the rigs with actual idle and movement states. Keep entrances, the church aisle, stash and narrow routes usable.
+Give the blacksmith, provisioner and priest a home area, a few reachable local destinations and intermittent idle and walk behavior. Use existing grid walking, fixed-step simulation, occupancy and normal collision. Integrate the rigs with actual idle and movement states. Keep entrances, the church aisle, stash and narrow routes usable.
 
 Track each actor once even across region boundaries. Release reservations and registrations when retired. Save a valid position and enough local behavior state for a safe resume. A moving target must never trigger a stale action at its old tile.
 

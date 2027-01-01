@@ -6,14 +6,15 @@
 
 ## Implementation
 
-Use a test consumable that grants a timed attribute contribution. Keep its source, affected owner, effect data and remaining duration with the simulation. Advance once per unpaused gameplay step. Opening inventory leaves the clock running. Saving or pausing freezes it. Restore the remaining duration with the consumed stack.
+Use a test consumable that grants a timed attribute contribution. Extend the gameplay clock from [24.1](step-1.md). Keep its source, affected owner, effect data and remaining duration with the simulation. Advance once per unpaused gameplay step. Opening inventory leaves the clock running. Saving or pausing freezes it. Restore the remaining duration with the consumed stack.
 
-Prove one active effect at a time for the test item and safely reject a duplicate. This is a limited test policy. Do not prescribe global stacking rules, potion balance or a second light activation rule.
+Prove one active effect at a time for this attribute test item and safely reject a duplicate. Confirm that health and mana potion doses still stack independently. Leave broader passive and light reapplication rules separate.
 
 ## Acceptance checks
 
 - Observe a temporary bonus in the stat calculation. It cannot satisfy a permanent equipment requirement. Expiry removes only that contribution.
 - Switch floors with part of the duration left. Pause, resume, save and restart after a real-world delay. No time passes offline, and there is no second application.
+- Distinguish a view unloading from the player leaving a floor. Use the [inactive floor rules](../../docs/dungeon.md#one-active-dungeon). A departed floor freezes while a released view on the active floor changes no timers. Restore the travelling player’s remaining time independently of scene construction.
 - After repeated transitions there is one expiry, no stranded timer on a freed scene and no late effect on a replacement actor.
 
 ## Verification

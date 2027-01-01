@@ -2,7 +2,7 @@
 
 Den of Evil is an offline, single-player 3D action RPG built in Godot 4. As corruption spreads through a gothic medieval world, the player fights demons, the undead and corrupted animals.
 
-**V1 centers on Ashwick and the dungeon beneath its church.** Players prepare in the village and [descend as far as they can](dungeon.md). Deeper floors bring more dangerous monsters and better loot. Light runs out, madness builds and every extra room searched costs time. The larger [open surface world](world.md#planned-world) is planned for expansions.
+**V1 centers on Ashwick and the dungeon beneath its church.** Players prepare in the village and [descend through the campaign](dungeon.md#campaign-and-endless). Defeating the final boss completes the story and unlocks Endless for all characters. In Endless, each character competes to reach a greater depth as the dungeon grows more dangerous. Light runs out, madness builds and every extra room searched costs time. The larger [open surface world](world.md#planned-world) is planned for expansions.
 
 Players [shape their character](attributes.md) through their choices in play. Everyone has access to mana. Willpower slows the buildup of madness, giving the player longer to explore in darkness.
 
@@ -12,6 +12,8 @@ Old School RuneScape (OSRS) informs how the player points at a destination, insp
 
 These pages describe the agreed design. They do not imply that a feature is implemented. Examples illustrate the rules. Features marked as future options are outside the initial scope.
 
+See the [architecture review across Sections 1–14](../plan/architecture-review.md), [implementation roadmap](../plan/index.md), [changes to built systems](../plan/index.md#changes-to-built-systems) and [progression and loot handoff](../plan/sections-12-13.md). [Section 14](npcs-and-quests.md) records NPC, merchant and quest rules with open choices marked.
+
 ## Design areas
 
 | Area | Decisions |
@@ -19,17 +21,20 @@ These pages describe the agreed design. They do not imply that a feature is impl
 | [Architecture](architecture.md) | Core rules, extensible content, internal modules and optional features |
 | [The dungeon beneath Ashwick](dungeon.md) | Generation, permanent shortcuts, trips to town, death, bosses, madness, light, saving and [quest ideas](dungeon.md#quest-todo) |
 | [Entities and capabilities](entities.md) | Player, NPCs, world objects, scenery, items, relationships and lifecycle |
-| [Character attributes and progression](attributes.md) | Classless development, five attributes, mana, requirements and [open design decisions](attributes.md#design-todo) |
+| [Character attributes](attributes.md) | Five attributes, mana, equipment requirements, inactive gear and redistribution |
+| [Character progression and builds](progression.md) | Section 12 covers XP, level rewards, manuscripts, teachers, the passive tree, controls and separate characters |
 | [Ashwick](ashwick.md) | Village tour, storage cellar, Asset Map and editable world kit |
 | [World](world.md) | Playable maps, V1 and expansion plans, streaming, dungeon instances and elevation |
 | [World implementation plan](world-plan.md) | Steps for streaming, Save and Exit, recovery, multiple surfaces and dungeons |
 | [Grid and occupancy](grid-and-occupancy.md) | Logical positions, irregular footprints, rotation and collision |
 | [Navigation](navigation.md) | Continuous movement, eight directions, running and interruption |
 | [Interactions](interactions.md) | Approaches, examination, discoveries, locks and destruction |
-| [Combat](combat.md) | Attacks, abilities, damage types, defenses, immunities and passives |
-| [Monsters](monsters.md) | Creature families, skeleton variants, level, rank, elite modifiers and individual encounters |
+| [Combat](combat.md) | Attack timing, projectiles, defenses, damage, conditions, [effect chains](combat.md#preventing-infinite-effect-chains) and death |
+| [Monsters](monsters.md) | Creature families, skeleton variants, level, rank, elite modifiers, [detection and pursuit](monsters.md#detection-and-pursuit) and individual encounters |
 | [Items and loot](items-and-loot.md) | Item functions, inventory, [personal storage](items-and-loot.md#personal-storage), equipment, loot bags and drop placement |
-| [Item generation](item-generation.md) | Source levels, drop tables, rolled properties, names, identification and proposed drop rates |
+| [Item generation](item-generation.md) | Section 13 covers base item ranges, hidden levels, properties, drop frequency, Uniques and identification |
+| [Supplies and the economy](economy.md) | Manuscripts, bags, potion recovery, prices, merchant stock, buyback, gambling and stored gold |
+| [NPCs and quests](npcs-and-quests.md) | Hidden relationships, hostility, permanent deaths, trade, the journal and the missing bell |
 | [Controls and camera](controls-and-camera.md) | Mouse, touch, orbit, tilt and zoom |
 | [Platforms and UI](platforms-and-ui.md) | Desktop resizing, mobile orientation and responsive layouts |
 | [Settings and debug tools](settings-and-debug.md) | Player preferences, pause behavior, grid and character collision |

@@ -355,6 +355,11 @@ func _legacy(original: Dictionary, version: int) -> Dictionary:
 	var state := original.duplicate(true)
 	state.version = version
 	state.erase("stats")
+	state.erase("stash")
+	state.erase("run_id")
+	state.erase("routes")
+	state.erase("pools")
+	state.erase("combat")
 	if version == 1:
 		state.erase("return_point")
 	return state

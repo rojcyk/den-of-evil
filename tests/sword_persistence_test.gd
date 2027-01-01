@@ -201,10 +201,22 @@ func _check_version_16(saved: Dictionary) -> void:
 	var legacy := saved.duplicate(true)
 	legacy.version = 16
 	legacy.erase("stats")
+	legacy.erase("stash")
+	legacy.erase("run_id")
+	legacy.erase("routes")
+	legacy.erase("pools")
+	legacy.erase("combat")
 	var original := legacy.duplicate(true)
 	var expected := legacy.duplicate(true)
 	expected.version = Snapshot.VERSION
 	expected.stats = _default_stats()
+	expected.stash = _empty_stash()
+	expected.run_id = &""
+	expected.routes = []
+	expected.pools = {"player": {"health": 100.0, "mana": 50.0}, "world": {}}
+	var combat := Snapshot.CombatRolls.new()
+	combat.rng.seed = Snapshot.CombatRolls.LEGACY_SEED
+	expected.combat = combat.snapshot()
 	if not _check(manager.session.stats.set_base(&"strength", 43) and manager.restore(legacy).is_empty()
 			and manager.snapshot() == expected and not manager.relocated_on_load and legacy == original
 			and _ownership(manager.snapshot()) and _game.actor.stats.effective(&"strength") == 10,
@@ -242,6 +254,13 @@ func _check_legacy_file() -> void:
 	var expected := legacy.duplicate(true)
 	expected.version = Snapshot.VERSION
 	expected.stats = _default_stats()
+	expected.stash = _empty_stash()
+	expected.run_id = &""
+	expected.routes = []
+	expected.pools = {"player": {"health": 100.0, "mana": 50.0}, "world": {}}
+	var combat := Snapshot.CombatRolls.new()
+	combat.rng.seed = Snapshot.CombatRolls.LEGACY_SEED
+	expected.combat = combat.snapshot()
 	_check(_game.manager.load_snapshot(path).is_empty() and _game.manager.snapshot() == expected
 		and not _game.manager.relocated_on_load and _game.yard.targets_by_id[&"prayer_book"].discovered
 		and _game.world.pick(START).primary.contents.item_at(0) == &"rope" and FileAccess.get_file_as_bytes(path) == bytes,
@@ -260,6 +279,12 @@ func _check_legacy_file() -> void:
 				corrupt.changes[ASHWICK][ground_slot] = [_slot(Samples.KNOWN)]
 		_check(not _game.manager.restore(corrupt).is_empty() and _game.manager.snapshot() == expected,
 			"Version 15 rejects an individual record in the %s" % owner)
+
+
+func _empty_stash() -> Array:
+	var slots := []
+	slots.resize(_game.items.stash.capacity)
+	return slots
 
 
 func _default_stats() -> Dictionary:

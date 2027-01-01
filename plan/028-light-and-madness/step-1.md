@@ -8,13 +8,13 @@
 
 Track a character's madness from 0 to 100 and calculate exposure from area darkness, Willpower, temporary Fear and active protection. Use the existing fixture state for a fireplace and altar and support daylight recovery. Treat a fixture on another disconnected surface or behind an opaque barrier as outside the protected area.
 
-Keep rates, range, overlap policy and damage amplification replaceable. Start with the strongest applicable protection as a test setting. Apply the agreed increase to incoming damage once using a configurable sample curve. Leave final percentages and interactions with the remaining combat rules open.
+Keep rates, range, overlap policy and damage amplification replaceable. Start with the strongest applicable protection as a test setting. Supply the increase once to the [incoming damage stage](../021-health-and-damage/step-2.md), after any block and before HP loss and elemental buildup. Exclude True. Leave the final curve open.
 
 ## Acceptance checks
 
 - Compare equal simulated time in darkness at two depths and two Willpower values. Greater Willpower delays buildup even at depth. Fear accelerates exposure. Values stay within bounds.
 - Approach, extinguish and relight a fireplace. Verify gradual recovery, faster recovery at a consecrated altar and recovery in daylight. A light across a ceiling gives no protection.
-- Use the same supplied hit at low and high madness. Compare results with rendering disabled. Restore a partially mad character without a free tick.
+- Use the same supplied hit at low and high madness. At +50% incoming damage, 20 remaining Physical and 40 True deal 70. Compare results with rendering disabled. Restore a partially mad character without a free tick.
 
 ## Verification
 

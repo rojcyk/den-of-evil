@@ -58,6 +58,10 @@ func swinging() -> bool:
 
 
 func actions() -> Array[StringName]:
+	return with_attack(_ordinary_actions())
+
+
+func _ordinary_actions() -> Array[StringName]:
 	if locked:
 		return [&"Unlock"]
 	if is_open:
@@ -97,7 +101,7 @@ func perform(action: StringName) -> Result:
 func perform_for(action: StringName, bag: Inventory) -> Result:
 	if locked and action == &"Open":
 		return locked_result()
-	if not allows(action):
+	if action == ATTACK or not allows(action):
 		return Result.new(false, "Action unavailable")
 	if required_key and action in [&"Lock", &"Unlock"] and (not bag or not bag.has_item(required_key.id)):
 		var missing := "You need the %s." % required_key.name.to_lower()

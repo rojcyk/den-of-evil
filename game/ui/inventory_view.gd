@@ -71,13 +71,13 @@ func _change_container() -> void:
 		# Drop GUI presses on the old window before reusing its buttons.
 		container.hide()
 	var target := _session.container
-	container.bind(target.contents if target else null, target.title if target else "",
+	container.bind(_session.active_storage, target.title if target else "",
 		target.letter if target is Chest else "")
 	container_close.tooltip_text = "Close %s" % target.title if target else ""
 	container.visible = target != null
 	if target:
 		_raise_panel(container)
-		target.contents.changed.connect(_refresh)
+		container.storage.changed.connect(_refresh)
 	elif _closing_container_only:
 		_refresh()
 		_fit()

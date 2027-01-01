@@ -81,10 +81,10 @@ func _perimeter() -> void:
 	var west := "wall_seep.glb" if chamber == Chamber.TOMB else "wall_ashlar.glb"
 	_outer(west, -5, -4, EAST, 3)
 	_outer(west, -5, -1, EAST, 3)
-	_outer("wall_ashlar.glb", -5, 2, EAST, 3)
+	_outer("wall_scoured.glb" if chamber == Chamber.TOMB else "wall_split.glb", -5, 2, EAST, 3)
 	_outer("wall_ashlar.glb", 5, -4, WEST, 3)
 	_outer("wall_grille.glb", 5, -1, WEST, 3)
-	_outer("wall_ashlar.glb", 5, 2, WEST, 3)
+	_outer("wall_slump.glb" if chamber == Chamber.TOMB else "wall_ashlar.glb", 5, 2, WEST, 3)
 
 
 func _outer(model: String, x: int, z: int, facing: Placement.Facing, width := 1) -> void:

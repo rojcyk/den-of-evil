@@ -559,6 +559,9 @@ func _check_east_wing() -> void:
 	if not await _cross_gallery_boundary(&"east_wing", Vector2i(36, 0), Vector2i(46, 0)):
 		return
 	_check_gallery_inventory(&"east_wing", ["undercroft"])
+	var damaged_walls := [&"wall_split", &"wall_scoured", &"wall_slump", &"wall_breach"]
+	_check(_dedicated_row(damaged_walls) and _space_between_models(damaged_walls),
+		"The damaged church walls share a row with two clear tiles between samples")
 	_check(LightFixture.local_lights(_game, _game.yard, 14, 6),
 		"The east wing adds the wall torches and candles from the basement")
 	_check(_row(BASEMENT_DOORS + [&"arch_lancet"]) != null

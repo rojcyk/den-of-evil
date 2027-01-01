@@ -22,17 +22,18 @@ Press **M** or select the folded map below the backpack. Choose **Ashwick** for 
 
 Choose [**Ashwick graveyard**](ashwick.md#graveyard-sword-practice) to arrive beside the zombie, even from elsewhere in Ashwick. This entrance shares the village's saved state. To travel again during practice, select open ground to stop attacking and let the swing cooldown expire.
 
-Use the stairs to enter and leave the church floors. Maps cannot take you into or out of them, and neither floor accepts a direct `--map` launch. **Church Basement** is a separate preview.
+Use the stairs to enter and leave the church floors. Maps cannot take you into or out of them, and neither floor accepts a direct `--map` launch. **Church Basement** and **Basement Massacre** are separate previews.
 
 Your bag travels with you. Each map remembers its drops, chest contents, doors and which candles and fireplaces are lit. Switching maps leaves the save folder unchanged. If a destination fails to load, the current map stays intact. [Save and Exit](settings-and-debug.md#save-and-exit) keeps your progress and location across restarts.
 
 ### Map previews
 
-In **M → Previews**, choose **Rows** to compare individual pieces by type. The three underground maps, Forest and Houses also have a **Scene** button. Use Maps to switch between the assembled scene and its separate display floor. NPCs and Loot open directly on their rows. Equipment has an **Anvil** shortcut for trying on gear. You can use these buttons again after walking away or loading a save.
+In **M → Previews**, choose **Rows** to compare individual pieces by type. The four underground maps, Forest and Houses also have a **Scene** button. Use Maps to switch between the assembled scene and its separate display floor. NPCs and Loot open directly on their rows. Equipment has an **Anvil** shortcut for trying on gear. You can use these buttons again after walking away or loading a save.
 
 | Theme | What to look for | Launch ID |
 | --- | --- | --- |
 | [Church Basement](ashwick.md#church-basement-kit) | Archive and stores, masonry, doors, lights and furnishings | `undercroft` |
+| [Basement Massacre](ashwick.md#basement-massacre) | The same rooms after a monster attack, with damaged fittings, fallen workers and a new score | `massacre` |
 | [Abandoned Crypt](ashwick.md#abandoned-crypt) | Processional hall, burial vaults, tombs and fittings | `abandoned_crypt` |
 | [Dirty Cave](ashwick.md#dirty-cave) | Mine camp, rock faces, crossings and mining gear | `dirty_cave` |
 | Forest | Two trails fork around a bare ash in dense woodland. The separate rows show seven tree variants, four bushes, a rock and eight grasses and rushes. | `forest` |

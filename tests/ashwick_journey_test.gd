@@ -48,7 +48,9 @@ const RETIRED_CRYPT_MODELS := [
 ]
 const CRYPT_DOORS := [&"crypt_door_toll", &"crypt_door_thorns", &"crypt_door_ossuary"]
 const CAVE := &"dirty_cave"
-const SCENE_PREVIEWS := [BASEMENT, CRYPT, CAVE, &"forest", &"houses", &"equipment"]
+const MASSACRE := &"massacre"
+const MASSACRE_WING := &"massacre_wing"
+const SCENE_PREVIEWS := [BASEMENT, MASSACRE, CRYPT, CAVE, &"forest", &"houses", &"equipment"]
 const THEMED_PREVIEWS := SCENE_PREVIEWS + [&"npcs", &"loot"]
 const MAP_CHOICES := [ASHWICK, &"graveyard", GALLERY] + SCENE_PREVIEWS
 const CELLAR := &"ashwick_cellar"
@@ -691,7 +693,52 @@ func _check_east_wing() -> void:
 	_check(centered and _row(shelves) != null and _space_between_models(shelves),
 		"The three basement shelf samples remain centred and spaced in their gallery row")
 	await _check_display_doors(BASEMENT_DOORS)
+	var massacre_sample := await _check_massacre_wing()
 	await _cross_gallery_boundary(&"gallery", Vector2i(46, 0), Vector2i(36, 0))
+	if massacre_sample != null:
+		for frame in 240:
+			if massacre_sample.get_ref() == null:
+				break
+			_game.manager.stream()
+			await process_frame
+		_check(massacre_sample.get_ref() == null and not _game.world.grid.is_region_loaded(MASSACRE_WING),
+			"Returning west streams out the Massacre wing and frees its scenery")
+
+
+func _check_massacre_wing() -> WeakRef:
+	if not await _cross_gallery_boundary(MASSACRE_WING, Vector2i(80, 0), Vector2i(90, 0)):
+		return null
+	_check_gallery_inventory(MASSACRE_WING, ["massacre"])
+	var models := _scenery_models()
+	for fixture in ["torch_basket", "torch_pitch", "votive_stand", "tallow_dip"]:
+		var intact := models.get("res://game/world/undercroft/%s.tscn" % fixture) as Node3D
+		var damaged := models.get("res://game/world/massacre/%s.tscn" % fixture) as Node3D
+		var bright := intact.get_node_or_null("Firelight") as OmniLight3D if intact else null
+		var dim := damaged.get_node_or_null("Firelight") as OmniLight3D if damaged else null
+		_check(bright and dim and dim.light_energy > 0.0 and dim.light_energy < bright.light_energy
+			and dim.omni_range < bright.omni_range,
+			"The Massacre %s still burns with less light and a shorter reach" % fixture)
+	var doors := [&"massacre_door_oak", &"massacre_door_oak_dry", &"massacre_door_grille",
+		&"massacre_door_grille_dry", &"massacre_door_wicket"]
+	var shelves := [&"massacre_shelf_archive", &"massacre_shelf_archive_dry",
+		&"massacre_shelf_stripped", &"massacre_shelf_provisions"]
+	var blood := [&"massacre_drag_trail", &"massacre_blood_pool", &"massacre_bloody_prints"]
+	_check(_row(doors + [&"massacre_arch_lancet"]) != null
+		and _dedicated_row(shelves) and _space_between_models(shelves),
+		"The Massacre wing gives the damaged doors and shelves clear display rows")
+	var casualties := [&"massacre_fallen_clerk", &"massacre_fallen_binder", &"massacre_fallen_cellarer"]
+	var reached := _game.world.grid.reachable(_game.walk.tile)
+	for row: Array in [blood, casualties]:
+		_check(_dedicated_row(row, [], true) and _space_between_models(row)
+			and row.all(func(id: StringName) -> bool:
+				var p: Placement = _game.yard.placements[id]
+				return p.kind == Placement.Kind.DECORATION and reached.has(p.footprint().get_center())),
+			"The %s exhibits share a spaced and walkable row" % row[0])
+	await _check_display_doors(doors)
+	var trail := models.get("res://game/world/massacre/drag_trail.glb") as Node3D
+	var sample: WeakRef = weakref(trail) if _check(trail != null, "The Massacre gallery loads the drag trail scenery") else null
+	await _cross_gallery_boundary(&"east_wing", Vector2i(90, 0), Vector2i(80, 0))
+	return sample
 
 
 func _check_crypt_wing() -> void:

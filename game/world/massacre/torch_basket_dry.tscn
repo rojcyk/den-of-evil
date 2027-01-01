@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/massacre/torch_basket_dry.glb" id="1_sconce"]
+[ext_resource type="Script" path="res://game/world/village/firelight.gd" id="2_fire"]
+
+[node name="BasketTorch" instance=ExtResource("1_sconce")]
+script = ExtResource("2_fire")
+flame_height = 0.43
+flame_strength = 0.56
+
+[node name="Firelight" type="OmniLight3D" parent="."]
+position = Vector3(0, 1.99, 0.672)
+light_color = Color(1, 0.475, 0.187, 1)
+light_energy = 1.04
+light_specular = 0.0
+omni_range = 2.21
+omni_attenuation = 0.7

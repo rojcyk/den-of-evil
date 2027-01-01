@@ -12,8 +12,15 @@ const Station := preload("res://game/world/previews/fitting_station.gd")
 const Snapshot := preload("res://game/world/world_snapshot.gd")
 const Gear := preload("res://game/world/previews/equipment_catalog.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
-const WINGS := {&"undercroft": &"east_wing", &"abandoned_crypt": &"crypt_wing", &"dirty_cave": &"cave_wing"}
-const SCENE_THEMES := [&"undercroft", &"abandoned_crypt", &"dirty_cave", &"forest", &"houses", &"equipment"]
+const MassacreKit := preload("res://game/world/massacre/kit.gd")
+const MASSACRE := &"massacre"
+const WINGS := {
+	&"undercroft": &"east_wing",
+	MASSACRE: &"massacre_wing",
+	&"abandoned_crypt": &"crypt_wing",
+	&"dirty_cave": &"cave_wing",
+}
+const SCENE_THEMES := [&"undercroft", MASSACRE, &"abandoned_crypt", &"dirty_cave", &"forest", &"houses", &"equipment"]
 const ROWS_ONLY := [&"npcs", &"loot"]
 const DETACHED_OUTDOORS := [&"forest", &"houses"]
 const HOMES := [&"spinney", &"weaver", &"cottage", &"croft", &"byre", &"croft_repaired"]
@@ -50,16 +57,14 @@ func _run() -> void:
 	_folder = ProjectSettings.globalize_path("user://preview-suite-%s-%s" % [OS.get_process_id(), Time.get_ticks_usec()])
 	if _check(DirAccess.make_dir_absolute(_folder) == OK, "Isolate preview profiles"):
 		root.size = Vector2i(1280, 720)
-		_game = Main.instantiate() as Game
-		_game.saves.directory = _folder
-		_game.get_node("HUD").settings_path = _folder.path_join("settings.cfg")
-		root.add_child(_game)
-		_game.set_physics_process(false)
+		_mount()
 		await _frames()
 		if _check(_playing(&"ashwick"), "Begin with a clean live world"):
 			await _maps()
 			_inventory()
+			_massacre_kit()
 			await _houses()
+			await _resume_massacre()
 			await _resume_rows()
 			_migrate_previews()
 			await _equipment()
@@ -71,6 +76,14 @@ func _run() -> void:
 		_check(DirAccess.remove_absolute(_folder) == OK, "Remove the isolated preview profile")
 	print("Preview tests: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _mount() -> void:
+	_game = Main.instantiate() as Game
+	_game.saves.directory = _folder
+	_game.get_node("HUD").settings_path = _folder.path_join("settings.cfg")
+	root.add_child(_game)
+	_game.set_physics_process(false)
 
 
 func _maps() -> void:
@@ -151,6 +164,9 @@ func _inventory() -> void:
 	for id: StringName in WINGS:
 		var wing: StringName = WINGS[id]
 		var preview := Catalog.definition_for(id)
+		if not preview:
+			_check(false, "Load the %s preview definition" % id)
+			continue
 		var models: Dictionary[StringName, Placement] = _index(preview.placements)
 		var bounds := Rect2i()
 		for region in gallery.regions:
@@ -234,6 +250,53 @@ func _inventory() -> void:
 		and not FileAccess.file_exists("res://art/blender/characters/mannequin.blend")
 		and exhibits.values().all(func(p: Placement) -> bool: return not p.model_path.ends_with("/mannequin.glb")),
 		"The placeholder character is removed from the Asset Map, model assets and Blender sources")
+
+
+func _massacre_kit() -> void:
+	var original := Catalog.definition_for(&"undercroft")
+	var massacre := Catalog.definition_for(MASSACRE)
+	if not _check(original and massacre and massacre.spawn_id == original.spawn_id,
+			"The Massacre and Church Basement scenes start at the same archive entrance"):
+		return
+	var counterparts := _index(massacre.placements)
+	var missing := PackedStringArray()
+	for source: Placement in original.placements:
+		if source.id == &"rows" or String(source.id).begins_with("row_"):
+			continue
+		var copy: Placement = counterparts.get(source.id)
+		var model := source.model_path.replace("/undercroft/", "/massacre/")
+		var dry := MassacreKit.model_path(source.model_path)
+		if (not copy or copy.footprint() != source.footprint() or copy.facing != source.facing
+				or copy.kind != source.kind or copy.roof_id != source.roof_id or copy.model_path not in [model, dry]
+				or (not model.is_empty() and not ResourceLoader.exists(copy.model_path, "PackedScene"))):
+			missing.append(String(source.id))
+	_check(missing.is_empty(), "Every scene placement keeps its footprint and uses its own variant (mismatches %s)"
+		% str(missing))
+
+	var gallery := Catalog.definition_for(&"asset_map")
+	var samples := _index(gallery.placements)
+	var pairs := 0
+	missing.clear()
+	for source: Placement in gallery.placements:
+		if source.model_path.get_base_dir().get_file() != "undercroft":
+			continue
+		var model := source.model_path.replace("/undercroft/", "/massacre/")
+		var sample: Placement = samples.get(StringName("massacre_" + source.id))
+		if not sample or sample.kind != source.kind or sample.model_path != model:
+			missing.append(String(source.id))
+			continue
+		var dry := MassacreKit.model_path(source.model_path)
+		if dry != model:
+			pairs += 1
+			var other: Placement = samples.get(StringName("massacre_" + source.id + "_dry"))
+			if (not other or other.model_path != dry or other.kind != sample.kind or other.size != sample.size
+					or other.facing != sample.facing or other.tile.y != sample.tile.y):
+				missing.append(String(source.id) + "_dry")
+	_check(pairs == 23 and counterparts[&"east_pall"].model_path.ends_with("pall_banner_dry.glb")
+		and counterparts[&"west_pall"].model_path.ends_with("pall_banner.glb"),
+		"The 23 interchangeable pairs include both single models and lit compositions")
+	_check(missing.is_empty(), "Every Church Basement exhibit has a Massacre variant (mismatches %s)"
+		% str(missing))
 
 
 func _equipment_row_family(path: String) -> String:
@@ -320,6 +383,45 @@ func _houses() -> void:
 		_check(await _move(door.tile) and door.is_open and await _move(outside), "Enter and leave %s through its front door" % site)
 	_check(await _select_map(&"houses", true) and _game.yard.targets_by_id.has(&"cottage_door")
 			and _game.yard.targets_by_id.has(&"chair"), "House comparisons retain working doors and furnishings")
+
+
+func _resume_massacre() -> void:
+	if not _check(await _select_map(MASSACRE), "Start in the Massacre archive"):
+		return
+	var route := [Vector2i(-5, -3), Vector2i(5, -3), Vector2i(5, 3)]
+	var doors := [&"chantry", &"screen", &"stores"]
+	for i in doors.size():
+		var door := _game.yard.targets_by_id.get(doors[i]) as Door
+		if not _check(door and not door.is_open and await _move(route[i]) and door.is_open,
+				"The Massacre %s door opens as the player walks through" % doors[i]):
+			return
+	_check(await _move(_game.yard.spawn), "The Massacre route returns to the archive through the open arch")
+	if _check(await _select_map(MASSACRE, true), "Leave the Massacre scene for its display rows"):
+		var sample := _game.yard.targets_by_id.get(&"row_massacre_door_oak") as Door
+		_check(sample and not sample.is_open and not _game.yard.targets_by_id.has(&"chantry"),
+			"The detached rows keep their own closed door and unload the scene")
+	if _check(await _select_map(&"undercroft"), "Visit the original Church Basement after the Massacre"):
+		var original := _game.yard.targets_by_id.get(&"chantry") as Door
+		_check(original and not original.is_open, "The original chantry does not inherit the Massacre door state")
+
+	if not _check(await _select_map(MASSACRE) and await _move(route[0]),
+			"Return to the Massacre and reach the chantry"):
+		return
+	var resume_door := _game.yard.targets_by_id.get(&"chantry") as Door
+	if not _check(resume_door and resume_door.is_open, "The Massacre chantry stays open on re-entry"):
+		return
+	var snapshot := _game.manager.snapshot()
+	if not _check(_game.saves.commit(_game.manager).is_empty(), "Save at the open Massacre chantry door"):
+		return
+	_game.queue_free()
+	await _frames()
+	_mount()
+	await _frames()
+	if _check(_playing(MASSACRE), "Restart in the saved Massacre preview"):
+		var restored := _game.yard.targets_by_id.get(&"chantry") as Door
+		_check(restored and restored.is_open and is_equal_approx(restored.progress, 1.0)
+			and _game.manager.snapshot() == snapshot and _game.get_node("Cues").get_child_count() == 0,
+			"Restart restores the open door and inventory without replaying the latch")
 
 
 func _resume_rows() -> void:

@@ -409,7 +409,17 @@ func _on_save_secondary() -> void:
 
 func _quit() -> void:
 	phase = Phase.QUITTING
-	get_tree().quit()
+	var tree := get_tree()
+	if $Music.is_processing() or $Ambience.get_child_count() > 0:
+		$Music.set_music_volume(0.0)
+		$Ambience.set_enabled(false)
+		# The mixer needs one buffer to retire playing streams. Use real time:
+		# the frame that wrote the save can already be longer than a buffer.
+		var buffer := AudioServer.get_time_since_last_mix() + AudioServer.get_time_to_next_mix()
+		var deadline := Time.get_ticks_usec() + mini(120000, ceili(buffer * 1000000.0))
+		while Time.get_ticks_usec() < deadline:
+			await tree.process_frame
+	tree.quit()
 
 
 func _visit_map(id: StringName, entrance: StringName) -> void:

@@ -425,7 +425,8 @@ func _check_dungeon_scores() -> void:
 	var game := _mount()
 	var music := game.get_node("Music")
 	var heard: Array[String] = []
-	for id in [&"undercroft", &"abandoned_crypt", &"dirty_cave"]:
+	var previews := [&"undercroft", &"massacre", &"abandoned_crypt", &"dirty_cave"]
+	for id in previews:
 		if not _check(game.manager.visit_map(id).is_empty(), "Enter %s for its score" % id):
 			break
 		var score := game.yard.definition.music
@@ -452,8 +453,8 @@ func _check_dungeon_scores() -> void:
 		await _frames(ENTRY_LIMIT)
 		_check(_released(music), "Both %s voices release after travel" % id)
 	await _unmount(game)
-	_check(heard.size() == 6 and await AudioFixture.wait_for_release(self, heard),
-		"All six dungeon streams are released after leaving the previews")
+	_check(heard.size() == previews.size() * 2 and await AudioFixture.wait_for_release(self, heard),
+		"All dungeon streams are released after leaving the previews")
 
 
 func _check_game() -> void:

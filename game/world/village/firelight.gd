@@ -2,6 +2,8 @@ extends Node3D
 ## SceneTree pause stops both flame motion and the light on nearby surfaces.
 
 @export_storage var flame_height := 0.175
+## Shorten and cool a dying flame's bright core independently of the lamp's reach.
+@export_range(0.1, 1.0, 0.01) var flame_strength := 1.0
 
 var _mesh: MeshInstance3D
 var _lights: Array[OmniLight3D] = []
@@ -50,4 +52,4 @@ func _process(delta: float) -> void:
 	pulse *= _flare
 	for light in _lights:
 		light.light_energy = _energy * pulse
-	_mesh.set_instance_shader_parameter(&"flame", Vector3(_time, flame_height, pulse))
+	_mesh.set_instance_shader_parameter(&"flame", Vector3(_time, flame_height, pulse * flame_strength))

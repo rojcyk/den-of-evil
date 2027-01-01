@@ -1,13 +1,13 @@
 ---
 name: build-feature
-description: Build or prototype a Den of Evil feature in Godot 4 from a description or optional plan step. Select designers, verify visible changes with game captures and run independent Codex and Claude Opus reviews for full builds.
+description: Build or prototype a Den of Evil feature in Godot 4 from a description or optional plan step. Select designers, verify visible changes with game captures and run independent reviews by Codex, Claude Opus and Claude Fable for full builds.
 ---
 
 # Build Feature
 
 Start from the player's goal. For example, `$build-feature Let me redirect a walk to a chest without opening it` is a complete request. Do not require, search for or create a plan for ordinary requests.
 
-Act as the coordinator. Spawn the project agents named below. Keep one writer active at a time, freeze edits throughout both reviews, and verify claims against actual changes and test output. The `implementer` owns gameplay and integration. Designers own their assigned deliverables. The `test_writer` owns tests. You own triage and any plan checkbox. Nobody stages, commits, stashes, switches branches or discards existing work.
+Act as the coordinator. Spawn the project agents named below. Keep one writer active at a time, freeze edits throughout all three reviews, and verify claims against actual changes and test output. The `implementer` owns gameplay and integration. Designers own their assigned deliverables. The `test_writer` owns tests. You own triage and any plan checkbox. Nobody stages, commits, stashes, switches branches or discards existing work.
 
 Use the named roles in `.codex/agents/`. If an open session has not picked up a role, give a fresh general-purpose subagent the same assignment and have it read the matching TOML file and follow its `developer_instructions`. Keep the same ownership and read-only limits. Report any fallback and the actual model if known. If delegation is disabled, say which roles are unavailable and keep any local verification distinct from independent review.
 
@@ -53,13 +53,15 @@ For a visible change, have `test_writer` run a capture-only pass following [visu
 
 After the shared design, implementation and capture steps, have the implementer smoke-test the core interaction and retry. Inspect the capture yourself. Send blocking issues back to their owners. After fixes, repeat the affected checks and inspect new captures. Report how to launch, try and reset the prototype, link the evidence, name shortcuts and missing checks, and ask the one playtest question. Leave subjective judgment to the user. If it cannot run, say so explicitly.
 
-End here unless the user requested further checks. Skip routine dual review, the full regression cycle, production docs and plan completion. Do not silently ship the experiment. When asked to turn the prototype into a full feature, treat it as work in progress. Revisit assumptions, remove or replace temporary shortcuts, integrate the result into normal play and run the full workflow.
+End here unless the user requested further checks. Skip the three independent reviews, the full regression cycle, production docs and plan completion. Do not silently ship the experiment. When asked to turn the prototype into a full feature, treat it as work in progress. Revisit assumptions, remove or replace temporary shortcuts, integrate the result into normal play and run the full workflow.
 
 ## 4. Review the full build
 
-Include the project's Godot version and the reasons for any custom implementation in both review briefs. Verify that Codex and Opus each report their own check for duplicated Godot functionality. If either omits it, ask that reviewer to complete the check.
+Follow [the shared review brief](references/review-brief.md). Launch three independent read-only reviews in parallel for every full build. Use a fresh Codex `reviewer` and two separate calls to the `claude_code` MCP server’s `Agent` tool, one for Opus and one for Fable. Verify each Claude model separately.
 
-Follow [the shared review brief](references/review-brief.md). Launch a fresh Codex `reviewer` and call the `claude_code` MCP server's `Agent` tool in parallel for a read-only Opus review. Use `codex-opus-reviewer` with `model` set to `opus` and `effort` set to `high`. Verify the resolved model and report missing reviewers explicitly. Give both the same scope, including relevant staged, unstaged and untracked work. Wait for actual reports or resolve failures as described there. Keep reviewers independent of each other's conclusions. Give the local reviewer access to the actual visual evidence. Treat confirmed visual defects like other findings. If the reviewed changes move underneath them, recheck the affected scope before triage.
+Give all three the same frozen revision, scope, Godot version and reasons for custom code. Include relevant staged, unstaged and untracked changes. Keep each reviewer’s conclusions private until all three have reported or missing reviews have been accounted for. Give only the local reviewer access to the actual visual evidence. Treat confirmed visual defects like other findings.
+
+Check that each reviewer independently assessed duplication of built-in Godot functionality. Ask any reviewer who omitted it to complete the check. Report each missing review and its reason. If the revision changed during review, recheck the affected scope before triage.
 
 ## 5. Triage and fix
 

@@ -35,7 +35,7 @@ Use [Build Feature](.agents/skills/build-feature/SKILL.md) when the user request
 
 The coordinator automatically delegates design work to the relevant roles above. Choose by what changes for the player. A feature can need several designers or none. The user decides how the game feels in play.
 
-Delegate gameplay and integration to [implementer](.codex/agents/implementer.toml) and tests to [test_writer](.codex/agents/test_writer.toml). For visible changes, [capture and inspect screenshots or a clip](.agents/skills/build-feature/references/visual-review.md) in both modes. Full builds include independent review by [reviewer](.codex/agents/reviewer.toml). Use only official tooling for a second read-only Opus review, following the [review instructions](.agents/skills/build-feature/references/review-brief.md). Report any missing review.
+Delegate gameplay and integration to [implementer](.codex/agents/implementer.toml) and tests to [test_writer](.codex/agents/test_writer.toml). For visible changes, [capture and inspect screenshots or a clip](.agents/skills/build-feature/references/visual-review.md) in both modes. Full builds include three independent read-only reviews in parallel by the [Codex reviewer](.codex/agents/reviewer.toml), Claude Opus and Claude Fable. Use only official Claude Code tooling for the two Claude reviews. Follow the [review instructions](.agents/skills/build-feature/references/review-brief.md), verify each resolved model and report any missing review.
 
 ## Game design
 

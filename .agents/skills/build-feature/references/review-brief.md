@@ -2,34 +2,49 @@
 
 ## Dispatch from Codex
 
-Give the reviewers the same frozen revision, request, checks and scope. Fill the fields below, including relevant staged, unstaged and untracked changes. Keep the reviewers' conclusions independent.
+Start three independent read-only reviews in parallel. Give each the same frozen revision, request, checks and scope, including relevant staged, unstaged and untracked changes. Fill in the brief below without sharing any other reviewer's conclusions.
 
-- **Codex** — spawn the project agent `reviewer` with the filled brief and local capture paths. Label this report `codex`.
-- **Opus** — call the `Agent` tool on Codex's `claude_code` MCP server in parallel. Use the dedicated `codex-opus-reviewer` defined in `~/.claude/agents/codex-opus-reviewer.md`. This is a Claude Code agent, separate from Codex's own subagents.
+| Report | Dispatch | Evidence |
+| --- | --- | --- |
+| `codex` | Spawn a fresh project `reviewer`. | Local changes and actual capture paths |
+| `opus` | Call `claude_code` MCP `Agent` with `model: "opus"`. | Scoped diff and permitted sources |
+| `fable` | Make a separate `claude_code` MCP `Agent` call with `model: "fable"`. | Same material as Opus |
 
-## Send the Opus request
+## Send the Claude requests
 
-Find the MCP tool by server and tool name in this session. Check that the dedicated agent is listed with only `Read`, `Glob` and `Grep`. The Codex server allowlist controls which MCP tools are exposed. The Claude agent's own allowlist restricts its work. Do not substitute a general-purpose agent, a shell command or a plugin.
+Find the MCP tool by server and tool name in this session. Check that `codex-opus-reviewer` is listed with only `Read`, `Glob` and `Grep`. Both calls use this dedicated read-only profile from `~/.claude/agents/codex-opus-reviewer.md`. The explicit `model` argument overrides the profile's default. Do not substitute a general-purpose agent, a shell command or a plugin.
 
-Codex gathers the scoped diff because the reviewer cannot run Git. Include the project root, relative paths, the relevant diff with sufficient context, deletions and new text files. Name the allowed source and design files for further reading. On shared files, supply only relevant hunks and restrict inspection to the supplied excerpts. Keep credentials, unrelated changes, private saves and local captures out of the request. Mark visual evidence local only. For a large change, split the review into self-contained parts and account for every part.
+Codex gathers the scoped diff because the Claude reviewers cannot run Git. Include the project root, relative paths, the relevant diff with sufficient context, deletions and new text files. Name the allowed source and design files for further reading. On shared files, supply only relevant hunks and restrict inspection to the supplied excerpts. Keep credentials, unrelated changes, private saves and local captures out of both requests. Mark visual evidence local only. For a large change, send the same self-contained parts to each model and account for every part.
 
-Call the tool with the following arguments. Replace the prompt placeholder with the filled brief and the scoped review material as text.
+Make each call with the arguments below. Replace each prompt placeholder with the filled brief and scoped changes as text.
 
 ```json
 {
   "subagent_type": "codex-opus-reviewer",
   "model": "opus",
   "effort": "high",
-  "description": "Review game feature changes",
+  "description": "Review changes with Opus",
   "prompt": "<filled review brief and scoped changes>"
 }
 ```
 
-## Verify both results
+```json
+{
+  "subagent_type": "codex-opus-reviewer",
+  "model": "fable",
+  "effort": "high",
+  "description": "Review changes with Fable",
+  "prompt": "<filled review brief and scoped changes>"
+}
+```
 
-Read the MCP result, decoding the JSON inside a text content block if needed. Require a completed response, `agentType` equal to `codex-opus-reviewer`, an Opus `resolvedModel` and a substantive review in the inner `content`. Check that any `toolsUsed` are within the read-only list. Record the resolved model with the report. An explicit no-findings result with inspected scope counts. An echoed prompt, a job notice or an unverified model does not. Flag missing context or any unexpected tool use.
+## Verify all three reports
 
-Wait for actual results before triage. Retry an empty response or transient error once after the first run ends. For a missing MCP tool, check `codex mcp get claude_code` and whether a fresh Codex session is needed. For authentication failures check `claude auth status` without exposing account details. Leave sign-in and configuration changes outside feature runs. Continue with available findings and name any missing reviewer and reason. If neither reviewer responds, perform a clearly labeled local inspection and disclose both gaps. Respect any explicit requirement for a completed independent review.
+Track `codex`, `opus` and `fable` separately. Each report must contain a substantive review or an explicit no-findings result with inspected scope. An echoed prompt or a job notice is incomplete. Prefix local finding IDs with the report label before merging duplicates.
+
+Decode each MCP result separately, including JSON inside a text content block if needed. Require `status: "completed"`, `agentType: "codex-opus-reviewer"`, the requested model family in `resolvedModel` and the review in the inner `content`. Check that any `toolsUsed` are within the read-only list. Record both resolved model IDs. If a call resolves to the wrong model, report the requested review as missing. Never count the same model twice. Flag missing context or unexpected tool use.
+
+Wait for all three reports or account for each failure before triage. Retry only an empty or transiently failed request once after it ends. For a missing MCP tool, check `codex mcp get claude_code` and whether a fresh Codex session is needed. For authentication failures check `claude auth status` without exposing account details. Leave sign-in and configuration changes outside feature runs. Continue with available findings and name each missing reviewer and reason. If no reviewer responds, perform a clearly labeled local inspection and disclose all three gaps. Keep required reviews open until verified.
 
 ## Brief to send
 

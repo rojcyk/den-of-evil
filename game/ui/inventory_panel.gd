@@ -47,14 +47,14 @@ func rows() -> int:
 	return ceili(float(storage.capacity) / COLUMNS)
 
 
-func fit(side: int) -> void:
+func fit(side: int, minimum_width := 0.0) -> void:
 	slot_size = side
 	var width := COLUMNS * (side + GAP) - GAP
-	size = Vector2(maxf(width, letter_size.x) + PADDING * 2,
+	size = Vector2(maxf(minimum_width, maxf(width, letter_size.x) + PADDING * 2),
 		HEADER + letter_size.y + rows() * (side + GAP) - GAP + PADDING + (FOOTER if external else 0))
 	_grid_origin = Vector2(floorf((size.x - width) / 2.0), HEADER + letter_size.y)
 	_title.theme_type_variation = &"WindowTitle" if side >= 54 else (
-		&"CompactWindowTitle" if size.x >= 220 else &"SmallWindowTitle")
+		&"CompactWindowTitle" if size.x >= 250 else &"SmallWindowTitle")
 	queue_redraw()
 
 

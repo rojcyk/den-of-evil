@@ -1,7 +1,7 @@
 [gd_resource type="Resource" format=3]
 
 [ext_resource type="Script" path="res://game/items/item_definition.gd" id="1_item"]
-[ext_resource type="Texture2D" path="res://game/ui/icons/backpack.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/iron_ring.svg" id="2_icon"]
 [ext_resource type="Script" path="res://game/items/item_property.gd" id="3_property"]
 
 [sub_resource type="Resource" id="Strength"]

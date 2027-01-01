@@ -32,7 +32,7 @@ Try the fireplace in the western cottage or on the Asset Map. Putting it out cut
 
 Reverse a door or chest lid mid-swing and the new movement cuts off that object's previous sound. A partly open door or lid takes less time to close, so its closing impact comes sooner. Reopen a chest as the lid falls and you hear the hinge stop as the lid reaches the top. Other objects keep sounding and the door's music request stands. Changing maps stops swing sounds. Restoring a saved state plays no interaction sounds.
 
-Listen for coins, a key or the rustle of rope when items enter Inventory. A mixed **Take All** uses one rustle. A partial pickup sounds like the items that fit. If nothing fits, a softer refusal replaces the pickup sound. Turn **Effects** down to zero to keep the music and see the same results without the sounds.
+Listen for coins, a key or the rustle of rope when items enter your Bag. A mixed **Take All** uses one rustle. A partial pickup sounds like the items that fit. If nothing fits, a softer refusal replaces the pickup sound. Turn **Effects** down to zero to keep the music and see the same results without the sounds.
 
 ## Cellars
 

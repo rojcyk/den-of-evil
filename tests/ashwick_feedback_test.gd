@@ -512,7 +512,7 @@ func _chest_and_pickups() -> void:
 	await process_frame
 	var bag := _game.items.bag
 	var items := _game.hud.items
-	var detail := items.get_node("Detail") as Label
+	var detail := items.detail
 	var take_all := items.take_all.get_global_rect().get_center()
 	Inputs.click(root, take_all)
 	_check(chest.contents.used() == 0 and bag.quantity_at(0) == 3 and bag.item_at(1) == &"rope"
@@ -524,11 +524,11 @@ func _chest_and_pickups() -> void:
 	_heard.clear()
 	Inputs.click(root, take_all)
 	_check(bag.quantity_at(0) == 9999 and chest.contents.quantity_at(0) == 10
-		and items.bag.arrival_strength > 0.0 and detail.text == "Took 1 · Inventory full"
+		and items.bag.arrival_strength > 0.0 and detail.text == "Took 1 · Bag full"
 		and _heard == ["coins.ogg"], "Partial Take All accents and counts the one coin that moved")
 	Inputs.click(root, take_all)
 	_check(bag.quantity_at(0) == 9999 and chest.contents.quantity_at(0) == 10
-		and is_zero_approx(items.bag.arrival_strength) and detail.text == "Inventory full"
+		and is_zero_approx(items.bag.arrival_strength) and detail.text == "Bag full"
 		and _heard == ["coins.ogg", "full.ogg"], "An immediate zero Take All clears the prior success accent")
 
 	bag.restore(_almost_full())

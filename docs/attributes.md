@@ -16,7 +16,7 @@ Use the mouse wheel or swipe up inside the panel. **Vitals & Armor** shows maxim
 
 Scroll farther for **Combat**, **Exploration** and **Loot**. Walking Speed at 100% means your normal pace. Sight Distance counts tiles. Light Radius and Light Duration show bonuses to a carried light. Magic Find and Gold Find show bonuses for future loot generation. See [which values affect play today](#which-values-affect-play).
 
-Only active bonuses appear in the totals. Item levels and Item Quantity stay hidden. The panel has no controls for spending points or equipping gear. The [sword preview](items-and-loot.md#try-the-two-swords) lets you inspect and move the copies. Carrying a sword gives no bonus.
+Only active bonuses appear in the totals. Item levels and Item Quantity stay hidden. The panel has no controls for spending points or equipping gear. Open the backpack and [equip a piece from Bag](items-and-loot.md#equipment-slots) to see its effect in Character. Carrying a sword gives no bonus.
 
 ## Primary attributes
 
@@ -108,7 +108,7 @@ Walking speed changes how soon you reach a tile. In the [timed walk](../tests/id
 
 The [HP and Mana meters](platforms-and-ui.md#health-and-mana-meters) start full at **100 HP and 50 mana** for a new traveller. A source change recalculates both limits immediately. Losing a bonus can bring the current amount down to a lower limit. Raising that limit again leaves the current amount unchanged. For example, removing a +20 HP bonus at 115 / 120 leaves 100 / 100. Restoring the bonus gives 100 / 120.
 
-The [simulation](architecture.md#health-and-mana) can apply injury, healing and mana costs. [Repeating melee](combat.md#practice-in-ashwick) uses a practice weapon. [Equipped attacks](../plan/029-combat/step-9.md), potion use, effect timers, regeneration and leveling come later. A temporary source currently stays in the [player session](architecture.md#character-statistics) across travel and restart until explicitly removed.
+The [simulation](architecture.md#health-and-mana) can apply injury, healing and mana costs. [Repeating melee](combat.md#practice-in-ashwick) uses its own practice attack values while preserving [worn gear](ashwick.md#graveyard-sword-practice). [Equipped attacks](../plan/029-combat/step-9.md), potion use, effect timers, regeneration and leveling come later. A temporary source currently stays in the [player session](architecture.md#character-statistics) across travel and restart until explicitly removed.
 
 ## Allocation and redistribution
 

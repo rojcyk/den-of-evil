@@ -159,10 +159,16 @@ The session frees the incoming slot in a detached backpack, finds room for every
 
 On success the session installs the backpack contents and loadout before publishing `stats.changed`. [ResourcePools](#health-and-mana) refreshes both limits once. Bag `committed` and `changed` follow. Listeners can take a [snapshot](#player-and-world-snapshots) of the complete result. Rebind to the new statistics on `map_changed` after a restore.
 
+The [item windows](../game/ui/inventory_view.gd) show carried copies in **Bag** and the loadout in **Inventory**. The [equipment grid](../game/ui/equipment_grid.gd) reads `stats.loadout()` and resolves the owning slot for each hand. Silhouettes, highlights and the off-hand reservation are presentation only. Both an action button and a completed drag use the same commands with the selected ID. Never remove the worn copy to start a drag.
+
+[Main](../game/main.gd) binds the windows and [traveller equipment](../game/characters/traveller_equipment.gd) to the current session on map changes. On `stats.changed`, the traveller compares `fitted_model` paths for the body and hands. A change of eligibility alone leaves the fitted models in place. Rest restores the base hands and removes the held models until the traveller stands. The [Anvil preview](items-and-loot.md#equipment-preview) uses a separate figure.
+
+[Melee presentation](../game/combat/melee_presentation.gd) supplies a practice sword only for an empty main hand. It copies `Cut` into a local `AnimationLibrary`. On a grip change, `track_set_enabled()` leaves the shield arm or both arms of a two-handed grip in their fitted poses. The torso continues the swing at the current simulation time. The shared animation and equipped attack values stay unchanged.
+
 Run the [equipment suite](../tests/equipment_test.gd) for slot choices, independent rolls, inactive gear, atomic swaps, fresh-process restoration and checkpoint recovery.
 
 ```sh
-godot --headless --script res://tests/run.gd -- equipment inventory item_instances sword_persistence character_stats personal_stash world_manager world_snapshot save_exit
+godot --headless --script res://tests/run.gd -- equipment equipment_view inventory_view inventory item_instances sword_persistence character_stats personal_stash world_manager world_snapshot save_exit
 ```
 
 #### Fixed gear
@@ -615,7 +621,7 @@ To add an item, create an [item definition](../game/items/item_definition.gd) re
 
 Keep the item ID stable across releases. The resource holds the name, description, icon texture, stack limit and `ground_model` path. Keeping a path lets the region release the scene while the player carries the item. A limit of one gives each item its own slot.
 
-The player bag and external containers share definitions. Each [Inventory](../game/items/inventory.gd) owns its capacity and slot contents. Transfers report the quantity moved and notify observers after both sides agree.
+The player bag and external containers share definitions. The internal `Inventory` type stores their contents. The player-facing [Inventory window](platforms-and-ui.md#bag-and-inventory) displays worn equipment. Each [Inventory](../game/items/inventory.gd) owns its capacity and slot contents. Transfers report the quantity moved and notify observers after both sides agree.
 
 **Take All** processes every occupied slot in the active container and moves as much as fits in the bag before notifying listeners. Each affected inventory emits `changed` once before the command returns. If nothing moves, neither inventory emits a signal.
 
@@ -665,9 +671,11 @@ The owning inventory keeps the ID with the copy across moves and restores. `item
 
 `restore()` checks the whole array before replacing any slot. Wrong capacity, unknown or blank individual base IDs, malformed fields, invalid counts and repeated instance IDs fail without notifications. A destination refuses a second copy of an ID it holds, even if the rolls differ. Drags target one empty slot. Automatic transfers and **Take All** find the first empty slot for each individual. If none fits, the source retains that copy. [Checkpoint validation](#player-and-world-snapshots) checks ownership across inventories.
 
-Use `ItemDefinition.inventory_text()` and `rarity()` for the text and Theme color in both panels, and `display_name()` for ground titles. These methods apply [identification rules](item-generation.md#names-and-identification) before displaying a name or properties. The quantity-only `add()`, a placement’s `starting_items` and an authored ground `item_id` cannot supply an individual’s identity and refuse those definitions.
+Use `ItemDefinition.inventory_text()` and `rarity()` for the text and Theme color in Bag, Inventory and external containers, and `display_name()` for ground titles. These methods apply [identification rules](item-generation.md#names-and-identification) before displaying a name or properties. The quantity-only `add()`, a placement’s `starting_items` and an authored ground `item_id` cannot supply an individual’s identity and refuse those definitions.
 
-The [sword preview](../game/items/sword_preview.tscn) inherits the main scene and uses `user://sword_preview.cfg` and `user://sword_preview.cfg.saves` by default. Only its [fresh start](../game/items/sword_preview.gd) creates the loot bag. Map changes, resume and recovery from an existing checkpoint use the saved owners. Normal startup creates neither sample. See [Try the two swords](items-and-loot.md#try-the-two-swords).
+On a fresh Ashwick start, `WorldManager.start()` calls `_starting_loot()` to place the [smithy gear](../game/world/village/smithy_gear.gd) with `world.spawn_loot()`. Each of the eight copies has a stable, distinct ID. Map changes, resume and recovery from an existing checkpoint use the saved owners. An emptied bag stays gone.
+
+The [sword preview](../game/items/sword_preview.tscn) inherits the main scene and uses `user://sword_preview.cfg` and `user://sword_preview.cfg.saves` by default. Its [fresh start](../game/items/sword_preview.gd) overrides `_starting_loot()` to place its [two swords](items-and-loot.md#try-the-two-swords) instead of the smithy gear.
 
 **Development saves.** The checkpoint envelope remains at version 25. The reader rejects earlier individual records with a flat `properties` dictionary, even in unloaded storage. There is no migration for those records. If [recovery](#checkpoint-storage-and-recovery) finds no compatible checkpoint, start a fresh preview.
 

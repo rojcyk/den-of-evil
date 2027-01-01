@@ -61,6 +61,8 @@ class Effects:
 @export_group("Equipment")
 ## Rings have a choice of slots. A two-handed weapon has one owner in main_hand.
 @export var equip_kind: StringName
+## An authored garment or grip scene, loaded only when the traveller wears it.
+@export_file("*.glb", "*.tscn") var fitted_model: String
 ## The catalog ID selects this variant. These values never scale with level.
 @export var damage := Vector2i.ZERO
 @export var armor := 0
@@ -179,6 +181,15 @@ func display_name(details: Dictionary) -> String:
 	if not details.identified:
 		return "%s · Unidentified" % name
 	return String(details.unique_id).capitalize() if details.has("unique_id") else name
+
+
+## A short comparison for occupied ring slots.
+func magical_summary(details: Dictionary) -> String:
+	var bonuses := PackedStringArray()
+	if details.identified:
+		for roll in details.magical:
+			bonuses.append(_magical_property(roll.id).describe(roll.value))
+	return ", ".join(bonuses) if not bonuses.is_empty() else display_name(details)
 
 
 func inventory_text(quantity: int, details: Dictionary) -> String:

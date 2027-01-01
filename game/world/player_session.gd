@@ -70,7 +70,7 @@ func _exchange_equipment(index: int, slot: StringName, expected_id: StringName) 
 		if destination == Inventory.AUTO:
 			destination = contents.find(null)
 		if destination == -1:
-			return "Not enough space in Inventory."
+			return tr("Not enough space in Bag.")
 		contents[destination] = worn[previous]
 		worn.erase(previous)
 		destination = Inventory.AUTO

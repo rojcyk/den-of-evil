@@ -15,6 +15,7 @@ const GridGraph := preload("res://game/world/grid_graph.gd")
 const RegionStream := preload("res://game/world/region_stream.gd")
 const Passage := preload("res://game/world/passage.gd")
 const Interactable := preload("res://game/world/interactable.gd")
+const Smithy := preload("res://game/world/village/smithy_gear.gd")
 const CHURCH_STEPS := MapInstance.Catalog.CHURCH_STEPS
 const RETURN_BY_STAIRS := "Use the stairs to return to Ashwick."
 
@@ -195,8 +196,18 @@ func start() -> String:
 	var error := _install(candidate, &"")
 	if not error.is_empty() and not candidate.get_parent():
 		candidate.free()
+	if error.is_empty():
+		error = _starting_loot()
 	_busy = false
 	return error
+
+
+## Map replacements, resumed checkpoints and recovery use the saved owners.
+func _starting_loot() -> String:
+	if active_map.definition.map_id == &"ashwick" and not world.spawn_loot(
+			active_map.surface.at(Smithy.TILE), Smithy.CONTENTS):
+		return "Cannot place the smithy equipment."
+	return ""
 
 
 ## Travel from Maps. A dungeon can only be chosen by its permanent stair link.
@@ -535,7 +546,7 @@ func _install(candidate: MapInstance, entrance_id: StringName, saved: Snapshot =
 ## Capture the source instance ID at selection, before a menu or drag can go stale.
 func equip(index: int, slot: StringName, expected_id: StringName) -> String:
 	if index < 0:
-		return "Choose an item in Inventory."
+		return tr("Choose an item in Bag.")
 	return _exchange_equipment(index, slot, expected_id)
 
 

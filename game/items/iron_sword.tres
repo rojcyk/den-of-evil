@@ -34,6 +34,7 @@ ground_transform = Transform3D(0.707107, 0.707107, 0, 0, 0, 1, 0.707107, -0.7071
 ground_span = Vector2(-0.14632, 0.865)
 individual = true
 equip_kind = &"main_hand"
+fitted_model = "res://game/characters/weapons/iron_sword.tscn"
 damage = Vector2i(12, 20)
 requirements = Dictionary[StringName, int]({&"strength": 25})
 inherent_property = SubResource("Edge")

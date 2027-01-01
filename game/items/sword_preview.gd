@@ -5,10 +5,7 @@ extends "res://game/world/world_manager.gd"
 const Samples := preload("res://game/items/sword_samples.gd")
 
 
-func start() -> String:
-	var problem := super.start()
-	if not problem.is_empty():
-		return problem
+func _starting_loot() -> String:
 	var origin := session.actor.location
 	var nearby := origin.surface.at(origin.tile + Vector2i.RIGHT)
 	var slots := [[Samples.IRON_SWORD.id, 1, Samples.KNOWN], [Samples.IRON_SWORD.id, 1, Samples.UNIDENTIFIED]]

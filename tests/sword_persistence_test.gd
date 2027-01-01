@@ -398,7 +398,7 @@ func _check_panel_details(panel: InventoryPanel, known_slot: int, unknown_slot: 
 			"%s has both sword slots available to inspect" % context):
 		return
 	var before := panel.storage.snapshot()
-	var detail := _game.hud.items.get_node("Detail") as Label
+	var detail := _game.hud.items.detail
 	var known_point := panel.slot_rect(known_slot).get_center()
 	var unknown_point := panel.slot_rect(unknown_slot).get_center()
 	Inputs.hover(root, known_point)
@@ -414,7 +414,7 @@ func _check_panel_details(panel: InventoryPanel, known_slot: int, unknown_slot: 
 
 func _check_compact_loot(loot: GroundItem) -> void:
 	var ui := _game.hud.items
-	var detail := ui.get_node("Detail") as Label
+	var detail := ui.detail
 	var before := _game.manager.snapshot()
 	for dimensions: Vector2i in [Vector2i(320, 568), Vector2i(568, 320)]:
 		root.min_size = Vector2i.ZERO
@@ -439,7 +439,7 @@ func _check_compact_loot(loot: GroundItem) -> void:
 	await _check_loot_holds(loot, before, "Moved Loot bag")
 	await _hold(ui.container.slot_rect(0).get_center())
 	var action := ui.take_all.get_global_rect()
-	_check(detail.visible and detail.text == KNOWN_DETAIL and not action.intersects(detail.get_global_rect())
+	_check(detail.visible and detail.text == KNOWN_DETAIL and not action.intersects(ui.details.get_global_rect())
 		and _game.manager.snapshot() == before,
 		"The moved Loot bag still shows the known sword with Take All clear after inspecting its neighbor")
 	Inputs.touch(root, action.get_center(), true)
@@ -452,13 +452,13 @@ func _check_compact_loot(loot: GroundItem) -> void:
 
 func _check_loot_holds(loot: GroundItem, before: Dictionary, context: String) -> void:
 	var ui := _game.hud.items
-	var detail := ui.get_node("Detail") as Label
+	var detail := ui.detail
 	for index in 2:
 		await _hold(ui.container.slot_rect(index).get_center())
 		var expected := KNOWN_DETAIL if index == 0 else UNKNOWN_DETAIL
 		_check(detail.visible and detail.text == expected
-			and root.get_visible_rect().encloses(detail.get_global_rect())
-			and not detail.get_global_rect().intersects(ui.take_all.get_global_rect())
+			and root.get_visible_rect().encloses(ui.details.get_global_rect())
+			and not ui.details.get_global_rect().intersects(ui.take_all.get_global_rect())
 			and _game.items.container == loot and _game.manager.snapshot() == before,
 			"%s touch hold reveals sword %d and leaves Take All clear without looting" % [context, index + 1])
 	var description_point := detail.get_global_rect().get_center()
@@ -504,7 +504,7 @@ func _check_rarity_and_stacks() -> void:
 			"Add a non-Unique copy with the same hidden rolls and a 17-coin stack"):
 		return
 	var ui := _game.hud.items
-	var detail := ui.get_node("Detail") as Label
+	var detail := ui.detail
 	_click(ui.backpack)
 	Inputs.hover(root, ui.bag.slot_rect(_index(ordinary)).get_center())
 	var ordinary_color := detail.get_theme_color(&"font_color")

@@ -22,11 +22,21 @@ Step inside any house to [sit at the table, lie down or tend the fire](interacti
 
 The [three village themes](audio.md#ashwick) play in changing order with quiet stretches between them. Adjust **Music** and **Effects** separately in Settings.
 
+## Smithy equipment
+
+From the well, follow the lane east and turn south around the weaver’s house. On a fresh start, look for a **Loot bag** at **(11, 4)**, one tile west of the anvil under the blacksmith’s pergola. Hold **Alt** on desktop to see the label. Select the bag and choose **Take All**. These [eight fixed pieces](items-and-loot.md#smithy-gear) appear once. Returning to Ashwick or loading a save keeps any pieces you left behind.
+
+Select the backpack. Right-click or hold the **+15 Strength** ring in **Bag**, choose **Equip** and pick a ring slot. Drag the breastplate, sword and shield into their matching **Inventory** slots. Walk around the yard to see them on the traveller. Replace the sword and shield with the longsword to try a two-handed grip.
+
+Sit in a chair or lie down in a bed. The breastplate stays on and held items are put away until you stand up. Rest leaves the slots and bonuses intact. Unequip the breastplate to see the original tunic again. Travel to the [cellar](#storage-cellar) and back or use **Save and Exit** to resume with the same gear.
+
+To try the full catalog, use [**M → Previews → Equipment → Anvil**](items-and-loot.md#equipment-preview). This pauses play and dresses a separate figure. Closing the preview discards its outfit and leaves your traveller, items and statistics unchanged.
+
 ## Graveyard sword practice
 
 Choose **M → Ashwick graveyard** or open the folded map and select **Ashwick graveyard**. You arrive at (−11, −12) facing the zombie. On foot, head northwest from the well, pass the stash and enter the gap in the fence west of the church. Look just north of the open grave for a single zombie at (−13, −13).
 
-An iron practice sword appears in your hand in the graveyard. It disappears when you leave and takes no inventory or equipment slot.
+Your equipped weapon and shield stay visible. If your main hand is empty, the traveller borrows an iron practice sword while in the graveyard. It occupies no slot and disappears when you leave. The encounter uses its own attack values and leaves your gear and its ordinary weapon values intact.
 
 - Click or tap the zombie once. You approach and [swing repeatedly](combat.md#practice-in-ashwick). The bar shows its remaining HP. It stays in place, never attacks back and drops no loot.
 - Click or tap open ground to stop. Wait for the swing cooldown to finish before travelling through Maps.
@@ -38,7 +48,7 @@ The zombie keeps its HP when you leave and return. **Save and Exit** also preser
 
 From the square, look northwest for the wooden locker at **(−4, −4)** with a rolled blue-green cover and a pale diamond. Click or tap it to **Open**. You walk to the south side at (−4, −3) and face the brass pull. Right-click or hold and choose **Examine** to see whose mark is on it.
 
-Try bringing the coins and rope up from the [storage cellar](#storage-cellar). Open the locker and tap the coins in Inventory to deposit them. Drag the rope to any empty slot in **Stash**. Walk away, then reopen the locker and choose **Take All** to [withdraw what fits](items-and-loot.md#personal-storage).
+Try bringing the coins and rope up from the [storage cellar](#storage-cellar). Open the locker and tap the coins in Bag to deposit them. Drag the rope to any empty slot in **Stash**. Walk away, then reopen the locker and choose **Take All** to [withdraw what fits](items-and-loot.md#personal-storage).
 
 ## Western cottage shortcut
 
@@ -52,7 +62,7 @@ The shortcut stays open in both directions, even if you relight the fire or rest
 
 1. Follow the north lane from the well through the church door at (0, −7). Walk up the aisle to (0, −14). Look west for the open **Prayer book** at (−2, −15) and east for the **Church chest** at (2, −15).
 2. Click or tap the book to **Examine** it. You approach the table and see “You take the church key from the torn binding.” The backpack flashes once. Examine the book again for “The burial prayers have been torn out.”
-3. With the **Church key** in Inventory, select the chest to **Unlock** it from (2, −14). You keep the key. Select the chest again to **Open** it and read the sexton’s letter above the eight storage slots.
+3. With the **Church key** in Bag, select the chest to **Unlock** it from (2, −14). You keep the key. Select the chest again to **Open** it and read the sexton’s letter above the eight storage slots.
 
 > Father, the bell is gone.\
 > It tolled under my feet.\
@@ -60,7 +70,7 @@ The shortcut stays open in both directions, even if you relight the fire or rest
 
 The letter stays in the chest. If you walk away with the lid up, right-click or hold the chest and choose **Search** to reread it. After [Save and Exit](settings-and-debug.md#save-and-exit), the lid starts closed. **Open** the unlocked chest again. The missing bell quest is still planned.
 
-**Full bag or interrupted walk.** Choose another destination before reaching the book to cancel. With a full bag you see “Bag full. Free a slot for the church key.” Open Inventory, select a stack and choose [Drop](items-and-loot.md#ground-items-and-pickups). Close Inventory and examine the book again. The [discovery](interactions.md#prayer-book-and-church-chest) remains available until the key fits.
+**Full bag or interrupted walk.** Choose another destination before reaching the book to cancel. With a full bag you see “Bag full. Free a slot for the church key.” Open Bag, select a stack and choose [Drop](items-and-loot.md#ground-items-and-pickups). Close Bag and examine the book again. The [discovery](interactions.md#prayer-book-and-church-chest) remains available until the key fits.
 
 ## Church hatch
 
@@ -76,7 +86,7 @@ Select the chest to **Open** it. A little dust lifts from the rim as the lid ris
 
 The cellar chest (`stores_chest`) keeps its own eight slots separate from your [stash](#personal-stash). It starts with **three coins and one coil of rope** if it has no saved record. A saved empty chest stays empty, and any items you stored keep their slots. A removed chest stays removed.
 
-Click or tap the coins, then drag the rope into Inventory. Watch the receiving slots and listen for the different sounds. You can also use **Take All**. Close the chest and [drop the rope](items-and-loot.md#ground-items-and-pickups), then select the coil on the floor to **Take** it again.
+Click or tap the coins, then drag the rope into Bag. Watch the receiving slots and listen for the different sounds. You can also use **Take All**. Close the chest and [drop the rope](items-and-loot.md#ground-items-and-pickups), then select the coil on the floor to **Take** it again.
 
 Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](settings-and-debug.md#save-and-exit) inside to resume downstairs with the same chest contents and return route. Choosing **Ashwick** through Maps takes you to the square instead.
 

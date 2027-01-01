@@ -47,31 +47,37 @@ func fit_garments() -> void:
 	for garment: StringName in COVERS:
 		set_garment_visible(garment, garment in garments)
 	if headgear:
-		_fit_garment(&"Hood", headgear, "Headgear")
+		fit_garment(&"Hood", headgear, "Headgear")
 	if body_armor:
-		_fit_garment(&"Tunic", body_armor, "Armor")
+		fit_garment(&"Tunic", body_armor, "Armor")
 	if pants:
-		_fit_garment(&"Trousers", pants, "Pants")
+		fit_garment(&"Trousers", pants, "Pants")
 	if gloves:
-		_fit_garment(&"Gloves", gloves, "Gloves")
+		fit_garment(&"Gloves", gloves, "Gloves")
 	if boots:
-		_fit_garment(&"Boots", boots, "Boots")
+		fit_garment(&"Boots", boots, "Boots")
 	if belt:
-		_fit_garment(&"Belt", belt, "Belt")
+		fit_garment(&"Belt", belt, "Belt")
 
 
-func _fit_garment(garment: StringName, scene: PackedScene, mesh_name: String) -> void:
+func fit_garment(garment: StringName, scene: PackedScene, mesh_name: String) -> void:
 	# Keep one skeleton and the garment's existing pose, paint and visibility rules.
 	var source := scene.instantiate()
 	var fitted := source.find_child(mesh_name, true, false) as MeshInstance3D
 	if fitted and fitted.mesh and fitted.skin and fitted.find_blend_shape_by_name(&"Seated") >= 0 \
 			and fitted.find_blend_shape_by_name(&"Reclining") >= 0:
-		var part := _parts[garment]
-		part.mesh = fitted.mesh
-		part.skin = fitted.skin
+		set_part(garment, fitted.mesh, fitted.skin)
 	else:
 		push_error("%s needs a skinned %s mesh with Seated and Reclining poses." % [scene.resource_path, mesh_name])
 	source.free()
+
+
+func set_part(name_of_part: StringName, mesh: Mesh, skin: Skin) -> void:
+	var part := _parts[name_of_part]
+	part.mesh = mesh
+	part.skin = skin
+	if not _pose.is_empty():
+		_pose_part(part, _pose, 1.0)
 
 
 func set_garment_visible(garment: StringName, shown: bool) -> void:
@@ -92,7 +98,14 @@ func pose(direction: Vector2i, resting: Furniture) -> void:
 	# Keep hidden pieces in the same pose so they can be shown at any time.
 	for part: MeshInstance3D in _parts.values():
 		if _pose != &"":
-			part.set_blend_shape_value(part.find_blend_shape_by_name(_pose), 0.0)
+			_pose_part(part, _pose, 0.0)
 		if next != &"":
-			part.set_blend_shape_value(part.find_blend_shape_by_name(next), 1.0)
+			_pose_part(part, next, 1.0)
 	_pose = next
+
+
+func _pose_part(part: MeshInstance3D, posture: StringName, weight: float) -> void:
+	# Held-item hands replace the furniture hands when standing up.
+	var shape := part.find_blend_shape_by_name(posture)
+	if shape >= 0:
+		part.set_blend_shape_value(shape, weight)

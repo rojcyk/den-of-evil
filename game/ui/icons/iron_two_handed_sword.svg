@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <g transform="translate(32 32) rotate(-135)">
+    <!-- A long taper and a bright ridge above the guard. -->
+    <path fill="#1e2430" d="M-12 -7L25 -5 43 0 25 5 15 5 12 3 10 5 -12 7Z"/>
+    <path fill="#7389a9" d="M-10 -5L24 -3 39 0 24 3 16 3 12 1 9 3 -10 5Z"/>
+    <path fill="#c6d9e3" d="M-10 0H39L24 3 16 3 12 1 9 3 -10 5Z"/>
+    <path fill="#f3f5ea" d="M-8 2L8 1 5 4 -8 5ZM15 1L38 0 24 3 18 3Z"/>
+    <path fill="#505f74" d="M-9 -4L18 -2 -5 0 -9 -1Z"/>
+    <path fill="#c6d9e3" d="M-7 -5L24 -3 39 0 22 -1 2 -3Z"/>
+    <!-- Two worn stretches of hide between the wheel pommel and swept arms. -->
+    <path fill="#231c1d" d="M-36 -5H-11V5H-36Z"/>
+    <path fill="#95593a" d="M-34 -3H-12V3H-34Z"/>
+    <path fill="#d79c64" d="M-33 0H-27L-30 3H-34ZM-26 0H-22L-25 3H-29ZM-21 0H-16L-19 3H-24ZM-15 0H-12V3H-18Z"/>
+    <path fill="#523631" d="M-31 -3H-27L-30 0H-33ZM-20 -3H-16L-19 0H-23Z"/>
+    <path fill="#1e2430" d="M-42 -3L-38 -7H-34L-30 -3V3L-34 7H-38L-42 3Z"/>
+    <path fill="#8299b6" d="M-40 -2L-37 -5 -32 -2V2L-35 5H-37L-40 2Z"/>
+    <path fill="#f3f5ea" d="M-40 1L-34 0 -32 2 -35 5H-37Z"/>
+    <path fill="#1e2430" d="M-19 -19L-14 -22 -7 -12 -3 -6 -1 0 -3 6 -7 12 -14 22 -19 19 -13 8 -15 0 -13 -8Z"/>
+    <path fill="#7389a9" d="M-16 -18L-14 -19 -9 -11 -4 0 -9 11 -14 19 -16 18 -11 8 -13 0 -11 -8Z"/>
+    <path fill="#c6d9e3" d="M-16 18L-11 8 -12 1 -6 0 -9 10 -14 19ZM-16 -18L-14 -19 -9 -11 -7 -4 -11 -8Z"/>
+    <path fill="#f3f5ea" d="M-12 1L-8 -3 -5 0 -9 4Z"/>
+  </g>
+</svg>

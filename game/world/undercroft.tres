@@ -544,6 +544,7 @@ kind = 10
 tile = Vector2i(-9, 1)
 size = Vector2i(2, 1)
 model_path = "res://game/world/undercroft/shelf_archive.glb"
+offset = Vector2(0, -0.37)
 
 [sub_resource type="Resource" id="catalogues"]
 script = ExtResource("2_prop")
@@ -552,6 +553,7 @@ kind = 10
 tile = Vector2i(-2, 1)
 size = Vector2i(2, 1)
 model_path = "res://game/world/undercroft/shelf_archive.glb"
+offset = Vector2(0, -0.37)
 
 [sub_resource type="Resource" id="west_stack"]
 script = ExtResource("2_prop")
@@ -561,6 +563,7 @@ tile = Vector2i(-9, 5)
 facing = 1
 size = Vector2i(1, 2)
 model_path = "res://game/world/undercroft/shelf_archive.glb"
+offset = Vector2(-0.37, 0)
 
 [sub_resource type="Resource" id="table_clerk"]
 script = ExtResource("2_prop")
@@ -594,6 +597,7 @@ tile = Vector2i(-2, 7)
 facing = 0
 size = Vector2i(2, 1)
 model_path = "res://game/world/undercroft/shelf_stripped.glb"
+offset = Vector2(0, 0.29)
 
 [sub_resource type="Resource" id="book_stack"]
 script = ExtResource("2_prop")
@@ -693,6 +697,7 @@ kind = 10
 tile = Vector2i(1, -7)
 size = Vector2i(2, 1)
 model_path = "res://game/world/undercroft/shelf_stripped.glb"
+offset = Vector2(0, -0.37)
 
 [sub_resource type="Resource" id="shelf_wet"]
 script = ExtResource("2_prop")
@@ -701,6 +706,7 @@ kind = 10
 tile = Vector2i(6, -7)
 size = Vector2i(2, 1)
 model_path = "res://game/world/undercroft/shelf_stripped.glb"
+offset = Vector2(0, -0.29)
 
 [sub_resource type="Resource" id="reading_table"]
 script = ExtResource("2_prop")
@@ -819,6 +825,7 @@ kind = 10
 tile = Vector2i(8, 1)
 size = Vector2i(2, 1)
 model_path = "res://game/world/undercroft/shelf_provisions.glb"
+offset = Vector2(0, -0.33)
 
 [sub_resource type="Resource" id="east_provisions"]
 script = ExtResource("2_prop")
@@ -828,6 +835,7 @@ tile = Vector2i(9, 3)
 facing = 3
 size = Vector2i(1, 2)
 model_path = "res://game/world/undercroft/shelf_provisions.glb"
+offset = Vector2(0.33, 0)
 
 [sub_resource type="Resource" id="barrel_sealed"]
 script = ExtResource("2_prop")

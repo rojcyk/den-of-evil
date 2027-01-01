@@ -407,8 +407,6 @@ func _add_prop(p: Placement, roofs: Dictionary[StringName, MapGround.RoofArea]) 
 	prop.align_to_ground = p.align_to_ground
 	if p.kind == Kind.EDGE_WALL:
 		prop.center += Vector2(prop.axis) * 0.5
-	elif p.kind == Kind.DECORATION:
-		prop.center += p.offset
 	if p.kind == Kind.ROOF:
 		prop.roof_area = roofs[p.id]
 	elif not p.roof_id.is_empty():
@@ -436,6 +434,8 @@ func _add_prop(p: Placement, roofs: Dictionary[StringName, MapGround.RoofArea]) 
 			prop.wall_sides = Vector2i((prop.center - prop.center.clamp(inner.position, inner.end)).sign())
 			if prop.wall_sides == Vector2i.ZERO:
 				return "Wall '%s' must sit on the roof perimeter." % p.id
+	if p.kind in [Kind.SCENERY, Kind.DECORATION]:
+		prop.center += p.offset
 	var owner := content[ground.coverage.at(p.tile)]
 	if p.scenery_definition:
 		# Count and stage the target and its prop as one streamed object.

@@ -143,6 +143,7 @@ Edit the [Blender models](../art/blender/world/undercroft/) and export them to t
 | Corners | The four single-tile elbows connect +X and +Z. The font and drain each occupy 2 × 2, with the same directions on the north row and west column. The T joins ±X to +Z. The cross joins all four sides. |
 | Doorways | Leave one tile between plain wall ends. Pair a wall sill with a stone door on the same tile, or place the open arch as decoration without a sill. Leave both approaches clear. |
 | Wall fittings | Place torches and banners on the centre line of a full-height plain wall, facing into the room. Use the scene versions of lit torches and candles for their lights and flame motion. |
+| Shelves | Leave the 2 × 1 footprint beside the wall. Set `offset` in world X/Z toward the masonry. Move bookcases 0.37 m toward plain walls or 0.29 m toward projecting window sills. Move provision shelves 0.33 m. Keep freestanding samples centred. |
 | Tables | The trestle top sits 0.78 m above the floor. The reading and cellarer tables show how to place separate books, cups and candles on it. |
 
 ## Abandoned Crypt

@@ -14,15 +14,16 @@ Use pre-rolled examples with [V1 rarity and identification](../../docs/item-gene
 
 - Choose between two identical-looking swords with different hidden rolls. Only the chosen copy changes. Exactly one scroll disappears.
 - Cancel, move the target, remove the scroll or select an already identified item. No scroll or item is lost and no hidden values leak.
-- Drop, pick up, store and reload an identified piece. Its ID, values and revealed state match the original. Check the stash too when available.
-- Check the same copy in Inventory, ground labels, containers and the preview. Neither identification nor comparison reveals item level. A Unique name and known rolls appear only after identification. If [22.1](../022-equipment/step-1.md) is present, also verify that an unidentified copy cannot be equipped.
+- Drop, pick up, deposit in the [personal stash](../../docs/items-and-loot.md#personal-storage), withdraw and reload an identified piece. Its ID, values and revealed state match the original.
+- Check the same copy in Bag, ground labels, containers and the preview. Neither identification nor comparison reveals item level. A Unique name and known rolls appear only after identification.
+- Try **Equip** and drag an unidentified piece to a compatible [Inventory slot](../../docs/items-and-loot.md#equipment-slots). Both attempts leave it in Bag. Identify it, meet its requirements and equip it. Inventory now holds that exact copy and its former Bag slot is free.
 
 ## Verification
 
 Add regression coverage for these cases. Run the new or extended tests alongside the following existing suites.
 
 ```sh
-godot --headless --script res://tests/run.gd -- inventory inventory_view sword_persistence ground_items world_snapshot save_exit
+godot --headless --script res://tests/run.gd -- inventory inventory_view sword_persistence equipment equipment_view personal_stash ground_items world_snapshot save_exit
 ```
 
 ## Documentation

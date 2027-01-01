@@ -2,7 +2,7 @@
 
 [Implementation plan](../index.md) · Status: planned
 
-Use supplies from inventory, identify existing magical gear and preserve timed effects across travel and saves.
+Use supplies from [Bag](../../docs/items-and-loot.md#equipment-slots), identify existing magical gear and preserve timed effects across travel and saves.
 
 ## Steps
 

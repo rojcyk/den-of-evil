@@ -1,6 +1,12 @@
 # Den of Evil · Implementation plan
 
-**Start with [19.3 · Hide item level in the sword preview](019-item-instances/step-3.md).** Continue with [19.4 · Separate rolls](019-item-instances/step-4.md) → [20.3 · Stat sources](020-attributes/step-3.md) → [22.1 · Equipment](022-equipment/step-1.md). This updates existing behavior before new equipment screens depend on it.
+**24 of 81 steps complete · 57 open.** The 21 milestones below cover plans 17–37.
+
+- **Built (5)** · [17 Entities](017-entities/index.md), [19 Items](019-item-instances/index.md), [20 Attributes](020-attributes/index.md), [21 Health and damage](021-health-and-damage/index.md), [22 Equipment](022-equipment/index.md)
+- **In progress (4)** · [18 Discoveries](018-discoveries/index.md), [23 Personal stash](023-personal-stash/index.md), [26 Dungeon lifetime](026-dungeon-lifecycle/index.md), [29 Combat](029-combat/index.md)
+- **Planned (12)** · 24–25, 27–28 and 30–37
+
+Continue with [29.9 · Equipped attacks](029-combat/step-9.md) to use weapons outside practice, or [24.1 · Consumables](024-consumables/step-1.md) to start the expedition supply work. See [all ready steps](#entry-points).
 
 See the [architecture review across Sections 1–14](architecture-review.md), [revision checklist](#changes-to-built-systems), [combat handoff](section-11.md), [progression and loot handoff](sections-12-13.md), [NPC and quest handoff](section-14.md) and [implementation review](section-13-review.md).
 
@@ -10,12 +16,14 @@ This plan continues the [completed world foundation, #16](../docs/world-plan.md)
 
 | First step | Why it can start | First proof |
 | --- | --- | --- |
-| [19.3 · Item display](019-item-instances/step-3.md) | 19.2 and 23.1 supply saved swords and the stash. | Inspect both copies without exposing either level. |
 | [18.4 · Chest state](018-discoveries/step-4.md) | 18.2, 19.2 and 26.2 supply locks, ownership and floor identity. | Unlock, save and return before the first successful Open. |
+| [23.2 · Expanded storage saves](023-personal-stash/step-2.md) | 19.4, 23.1 and 26.5 supply individual copies, storage and checkpoints. | Restore items in the last added backpack and stash slots from a fresh session. |
 | [24.1 · Consumables](024-consumables/step-1.md) | 19.2 and 21.1 supply inventory and resource pools. | Overlapping potion doses expire independently across travel and restart. |
 | [25.1 · Villager identity](025-villagers/step-1.md) | 18.1 and 21.1 supply interactions and health. | One villager retains their identity through unloading and restart. |
 | [27.1 · Authored floor pieces](027-floor-generation/step-1.md) | 26.1 supplies a dungeon identity. | Prepare the layout branch for generated encounters without waiting for combat. |
 | [28.1 · Darkness and recovery](028-light-and-madness/step-1.md) | 20.1 and 21.2 supply Willpower and damage resolution. | Willpower slows exposure and madness affects damage once. |
+| [29.9 · Equipped attacks](029-combat/step-9.md) | 22.1 and 29.3 supply active equipment and repeating melee attacks. | Swap weapons and verify damage range and timing outside practice. |
+| [31.1 · Equipment rolls](031-loot/step-1.md) | 19.4 and 20.3 supply separate rolls and stat sources. | Roll a valid base and distinct magical properties. A restart preserves the copy and the next draw. |
 | [33.1 · Characters](033-progression/step-1.md) | 20.2 and 26.5 supply starting stats and checkpoints. | Save two characters in different places and resume either independently. |
 
 These entry points have their prerequisites complete. Coordinate changes to the common checkpoint reader and fixtures. Follow the [development save policy](../docs/world-plan.md#save-and-exit).
@@ -27,8 +35,7 @@ Completed steps remain the record of what shipped. The unchecked steps below ext
 | Built behavior | Follow-up and required result |
 | --- | --- |
 | 17–18 · Interactions, discoveries and fixed chest stock | [18.4](018-discoveries/step-4.md) distinguishes unresolved and empty. [30.1](030-encounters/step-1.md) risks current contents. [31.3](031-loot/step-3.md) rolls only on first exposure or destruction. |
-| 19 · Flat item rolls and visible level | [19.3](019-item-instances/step-3.md) fixes the display and assertion. [19.4](019-item-instances/step-4.md) separates inherent and magical contributions. |
-| 20 · Fixed stat list | [20.3](020-attributes/step-3.md) handles gear properties. [22.1](022-equipment/step-1.md) binds active copies, requirements and cascading loss of eligibility. |
+| 19, 20, 22 · Individual rolls, stat sources and equipped copies | [24.2](024-consumables/step-2.md) reveals existing rolls with a scroll. [31.1](031-loot/step-1.md) generates new copies using the same rules as fixed samples. |
 | 21 · Fractional pools and mitigation | [24.1](024-consumables/step-1.md) adds overlapping timed doses. [29.6](029-combat/step-6.md) checks final death. [33.2](033-progression/step-2.md) applies level gains once. |
 | 23 · Fixed backpack and stash sizes | [23.2](023-personal-stash/step-2.md) validates earned capacity before slots. [23.3](023-personal-stash/step-3.md) adds bags and upgrades. [35.1](035-trade/step-1.md) handles stored gold. |
 | 26 · Shared transition autosave | [26.6](026-dungeon-lifecycle/step-6.md) identifies a trip home. [26.4](026-dungeon-lifecycle/step-4.md) retires the run on escape. [32.1](032-death/step-1.md) counts only dungeon death as a return. [35.3](035-trade/step-3.md) refreshes stock on a qualifying trip once, before retirement. |
@@ -41,16 +48,16 @@ Each milestone links to its checklist. The last column gives the prerequisites f
 
 | Milestone | Outcome | Start after |
 | --- | --- | --- |
-| [17 · Entities](017-entities/index.md) | Shared descriptions, distinct placements and optional actions | Ready |
+| [17 · Entities](017-entities/index.md) | Shared descriptions, distinct placements and optional actions | None |
 | [18 · Discoveries](018-discoveries/index.md) | The church mystery and a hidden lever that changes a route | 17.2 |
-| [19 · Individual items](019-item-instances/index.md) | Unique copies that survive transfers, drops and restarts | Ready |
+| [19 · Individual items](019-item-instances/index.md) | Unique copies that survive transfers, drops and restarts | None |
 | [20 · Attributes](020-attributes/index.md) | Character panel showing what contributes to each value and requirement | 17.1 |
 | [21 · Health and damage](021-health-and-damage/index.md) | HP, mana, healing and a tested calculation for a supplied hit | 20.1 |
 | [22 · Equipment](022-equipment/index.md) | Real gear changes slots, statistics and appearance | 19.4, 20.3 |
 | [23 · Personal stash](023-personal-stash/index.md) | Secure storage in Ashwick that outlives a dungeon | 19.2 |
 | [24 · Consumables](024-consumables/index.md) | Potions, scroll identification and timed effects | 19.2, 21.1 |
 | [25 · Villagers](025-villagers/index.md) | Mobile NPCs, hidden reputation, deed checks and direct services | 18.1, 21.1 |
-| [26 · Dungeon lifetime](026-dungeon-lifecycle/index.md) | Round trips, replacement runs, one-way scrolls and expedition saves | Ready |
+| [26 · Dungeon lifetime](026-dungeon-lifecycle/index.md) | Round trips, replacement runs, one-way scrolls and expedition saves | None |
 | [27 · Floor generation](027-floor-generation/index.md) | Traversable, repeatable layouts with permanent earned routes | 26.1 |
 | [28 · Light and madness](028-light-and-madness/index.md) | Timed light, sanity, darkness and a complete supply-limited trip | 20.1, 21.2 |
 | [29 · Combat](029-combat/index.md) | Repeat attacks, skills, conditions, recovery and projectiles | 20.2 |
@@ -92,14 +99,14 @@ Read [AGENTS.md](../AGENTS.md), the [architecture](../docs/architecture.md), the
 5. **Maintain the kit.** Follow the [Blender workflow](../docs/graphics.md#blender-to-godot) for 3D work. For a reusable asset change, update [Asset Map](../game/world/asset_map.tres) in the same step. Give each type a separate horizontal row, keep variants together, and separate equipment by slot and material. Keep two clear tiles between rows and samples, accounting for overhangs. Inspect **M → Asset Map** and run `ashwick_journey`. Keep terrain and test fixtures out.
 6. **Verify and record.** Add tests for the acceptance cases using [the project runner](../docs/architecture.md#automated-tests). Each step lists existing regression suites. Include any new suite in the run. Use the full suite at integration checkpoints. Update the listed documentation with actual playable behavior and keep future proposals distinct.
 
-For example, start with `$build-feature plan/019-item-instances/step-3.md`. Track completion only in the adjacent milestone index. Tick a step after its acceptance checks, documentation and required reviews pass. Update the milestone status to `in progress` or `built` as appropriate.
+For example, run `$build-feature plan/029-combat/step-9.md`. Track completion only in the adjacent milestone index. Tick a step after its acceptance checks, documentation and required reviews pass. Update the milestone status to `in progress` or `built` as appropriate. Refresh the totals, [entry points](#entry-points) and affected handoffs when a step closes.
 
 ## Boundaries and open choices
 
 | Planned work | Leave open |
 | --- | --- |
 | Character progression, combat, skills and passive effects | Final tree layout, advanced conditions and balance |
-| Fixed samples first, generated equipment, inactive gear and identification with hidden item levels | Final [loot weights](../docs/item-generation.md), property catalog and all 117 preview designs as usable items |
+| Generated equipment and scroll identification using the existing item and equipment rules | Final [loot weights](../docs/item-generation.md), property catalog and all 117 preview designs as usable items |
 | NPC services, merchant death, journal, quest failure and reward delivery | Individual stories including the bell, repeatable quests, witnesses and floor 50 achievement criteria |
 | Generated routes, a gated encounter, dungeon closure and the grave return | Campaign length and ending presentation, mode selection, waypoint presentation, boss cadence and Endless difficulty and encounter rotation |
 | Light, portal costs, supplies, gambling and restocking | Final prices and odds, supply bundle sizes, manuscript identification, exposure and overlap tuning |

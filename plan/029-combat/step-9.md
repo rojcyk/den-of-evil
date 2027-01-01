@@ -22,7 +22,7 @@ Preserve a committed strike and next legal attack time when gear changes, a regi
 Add regression tests for these cases. Run them with the following existing suites.
 
 ```sh
-godot --headless --script res://tests/run.gd -- graveyard_practice melee_attack combat_hit character_stats item_instances world_snapshot save_exit
+godot --headless --script res://tests/run.gd -- graveyard_practice melee_attack combat_hit character_stats item_instances equipment world_snapshot save_exit
 ```
 
 ## Documentation

@@ -2,7 +2,7 @@
 
 [Roadmap](index.md) · [Design overview](../docs/README.md) · [Changes to built systems](index.md#changes-to-built-systems)
 
-**Proceed with the equipment and expedition work.** The five entity categories, shared combat rules and one active dungeon per character fit together. The largest risks are how long a record lives, which system owns it and which outcomes can still happen after an actor dies or leaves a floor. Resolve those boundaries in the existing steps. There is no case for replacing the world simulation or introducing a general framework first.
+**Equipment is playable.** [29.9](029-combat/step-9.md) can now connect active weapons to ordinary attacks. [24.1](024-consumables/step-1.md) starts the supply work for an expedition. The five entity categories, shared combat rules and one active dungeon per character fit together. The main risks remain record lifetimes, ownership and outcomes that can still happen after an actor dies or leaves a floor.
 
 **Design review complete.** The decisions below are agreed across all 14 sections. The [roadmap](index.md) tracks implementation and verification separately.
 
@@ -26,22 +26,22 @@
 
 ### High · Equipment changes must apply the final loadout once
 
-[CharacterStats](../game/characters/character_stats.gd) currently saves modifier bundles and emits changes per edit. [ResourcePools](../game/characters/resource_pools.gd) responds to changed limits. Once equipment and the tree own bonuses, independently restoring those bonuses can double them or revive inactive gear. Removing a bonus before installing its replacement can also discard HP.
+**Implemented in [20.3](020-attributes/step-3.md) and [22.1](022-equipment/step-1.md).** [Equipment commands](../docs/architecture.md#equipment-commands) evaluate the proposed loadout before committing it. Each copy belongs to one place. Independent permanent qualifications establish which equipment can support other pieces. Temporary bonuses, self-support and unsupported cycles cannot qualify gear. Inactive pieces keep their slots.
 
-**In [20.3](020-attributes/step-3.md) and [22.1](022-equipment/step-1.md)**, rebuild from character choices and actual owned copies. Start with independent permanent qualifications. Add eligible support until stable, excluding self-support, unsupported cycles and temporary effects. Keep inactive pieces in their slots. Apply the final totals once before checking saved pools or notifying views. Reuse that evaluation for shrine previews, refunds and ability availability. Reject contradictory owner records.
+[CharacterStats](../game/characters/character_stats.gd) derives contributions from the equipped copies. [ResourcePools](../game/characters/resource_pools.gd) clamps current HP and mana once to the final limits. Preserve this order on restore. Reuse the same eligibility checks for shrine previews, refunds and ability availability.
 
-**Proof.** Swapping two +20 maximum HP rings at 115/120 leaves 115/120. Removing one without a replacement leaves 100/100. Restart with two mutually dependent inactive items in reversed slot order. No hidden armor, grant or bonus returns.
+**Regression checks.** The [equipment suite](../tests/equipment_test.gd) covers swaps and eligibility. Swapping two +20 maximum HP rings at 115/120 leaves 115/120. Removing one without a replacement leaves 100/100. Restarting with mutually dependent inactive items must leave both inactive regardless of slot order.
 
 ### High · Death must use the actual location
 
-[30.2](030-encounters/step-2.md) enables retaliation. [32.3](032-death/step-3.md) exposes village combat, while [32.1](032-death/step-1.md) now covers final death in and outside a church run. Ashwick and the cottage cellar can be visited while a living dungeon still exists. A player can also get home with a damaging effect still active. A location check such as “indoors” or “has active run” would close the wrong dungeon or repeat an already completed homecoming.
+[30.2](030-encounters/step-2.md) will enable retaliation. [32.1](032-death/step-1.md) must handle final death inside and outside a church run before [32.3](032-death/step-3.md) exposes village combat. Ashwick and the cottage cellar can be visited while a living dungeon still exists. A player can also get home with a damaging effect still active. A location check such as “indoors” or “has active run” would close the wrong dungeon or repeat an already completed homecoming.
 
 On death outside the church dungeon, lose backpack contents, retain the active run and send attackers back to their positions. Keep the grave clear. Test death one tick after a successful return. Preserve the original trip ID and merchant result.
 
-### Medium · Some approved rules still need an implementation owner
+### Medium · Rules shared by multiple systems
 
-- **Item disclosure.** The [sword tooltip](../game/items/item_definition.gd) prints the hidden level and [its regression test](../tests/sword_persistence_test.gd) expects it. [19.3](019-item-instances/step-3.md) must change both, retaining the internal field. [19.4](019-item-instances/step-4.md) separates inherent rolls from magical ones before rarity and identification depend on them.
-- **Attribute consumers.** Supplied hits still take explicit attack values. Route Dexterity through [20.3](020-attributes/step-3.md), Vitality’s physical resilience through [29.5](029-combat/step-5.md), and Vitality and Intelligence regeneration through [29.6](029-combat/step-6.md). Willpower belongs to [28.1](028-light-and-madness/step-1.md). Strength remains a requirement only. Keep coefficients tunable.
+- **Item disclosure.** [19.3](019-item-instances/step-3.md) hides item level in the [sword tooltip](../game/items/item_definition.gd) and [tests](../tests/sword_persistence_test.gd) the saved value separately. [19.4](019-item-instances/step-4.md) separates inherent and magical rolls. Preserve both rules in [scroll identification](024-consumables/step-2.md) and [generated loot](031-loot/step-1.md).
+- **Attribute consumers.** [20.3](020-attributes/step-3.md) applies Dexterity once to accuracy, evasion and critical chance for supplied hits and practice attacks. Strength remains a requirement only. [29.5](029-combat/step-5.md) will use Vitality for physical resilience, [29.6](029-combat/step-6.md) will use Vitality and Intelligence for regeneration, and [28.1](028-light-and-madness/step-1.md) will use Willpower for madness. Keep coefficients tunable.
 - **Merchant death.** The expedition test previously depended on purchasing a gamble but could run before real merchant death. [36.4](036-expedition/step-4.md) now requires [35.5](035-trade/step-5.md). Test the same stock whether the merchant ever opened a shop window or died unseen.
 
 ## State and recovery
@@ -111,14 +111,14 @@ Check these interactions in play, including the cost of supplies and the consequ
 
 ## Build order and verification
 
-At review time the [roadmap](index.md) contained **81 steps, 19 complete and 62 open**. All checklist dependencies match the step files, there are no cycles and every open step feeds the final integration check. Seven can start now. These are counts of tasks, not estimates of effort.
+The [roadmap](index.md) summarizes the milestone checklists and lists [every step with its prerequisites met](index.md#entry-points).
 
-1. **Start [19.3](019-item-instances/step-3.md) → [19.4](019-item-instances/step-4.md) → [20.3](020-attributes/step-3.md) → [22.1](022-equipment/step-1.md).** 43 other open steps depend on 19.3 directly or indirectly. Verify an actual swap and a cold restart before building more consumers.
-2. **Prove the return cost early.** [28.3](028-light-and-madness/step-3.md) needs just nine open steps including itself. Combine 24.1 → 24.3 → 26.4, 27.1 → 27.2 → 27.3 and 28.1 → 28.2. Compare walking with a one-way scroll on the same seed. This tests navigation, exposure and fuel before final prices or monster balance.
-3. **Start independent work as needed.** [18.4](018-discoveries/step-4.md), [25.1](025-villagers/step-1.md) and [33.1](033-progression/step-1.md) cover chest state, villager identity and character isolation. Coordinate changes to the common checkpoint reader. Test same-build recovery. Migration of older development saves is unnecessary.
+1. **Connect equipped weapons to combat.** [22.1](022-equipment/step-1.md) and [29.3](029-combat/step-3.md) are complete. [29.9](029-combat/step-9.md) can now use active weapon damage, timing and eligible bonuses in ordinary attacks. Keep Grave Watch and graveyard practice isolated. Test swapping and restarting mid-swing.
+2. **Prove the return cost early.** For [28.3](028-light-and-madness/step-3.md), start [24.1](024-consumables/step-1.md) → 24.3 → 26.4, [27.1](027-floor-generation/step-1.md) → 27.2 → 27.3 and [28.1](028-light-and-madness/step-1.md). Combine 28.1 and 24.3 in 28.2. Compare walking with a one-way scroll on the same seed. This tests navigation, exposure and fuel before final prices or monster balance.
+3. **Start independent work as needed.** [18.4](018-discoveries/step-4.md), [23.2](023-personal-stash/step-2.md), [25.1](025-villagers/step-1.md), [31.1](031-loot/step-1.md) and [33.1](033-progression/step-1.md) cover chest state, expanded storage saves, villager identity, equipment rolls and character isolation. Coordinate changes to the common checkpoint reader. Test same-build recovery. Migration of older development saves is unnecessary.
 4. **Combine gradually.** [32.3](032-death/step-3.md) proves a fight, escape and death with fixed rewards. [31.5](031-loot/step-5.md) checks actual loot rates separately. [36.4](036-expedition/step-4.md) adds trade and progression. [36.5](036-expedition/step-5.md) proves the ending and [36.6](036-expedition/step-6.md) tests Endless. [37.4](037-quests/step-4.md) verifies social consequences. At irreversible outcomes compare continuous play, restart and interrupted writes. Verify identity, quantities, clocks, next random draws and one-time rewards.
 
-**Verification baseline.** The current Godot 4.8 headless run passed 57 suites and 4,504 checks. This covers the existing implementation. The tests proposed above still need to be written and run with their features.
+**Verification at the Plan 22 merge (`9b4106f`).** The Godot headless run passed 61 suites and 5,187 checks, including `sword_persistence`, `equipment` and `equipment_view`. The remaining integration checks belong to their respective steps.
 
 ## Playable V1 and release scope
 

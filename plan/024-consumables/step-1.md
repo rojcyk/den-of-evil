@@ -6,7 +6,7 @@
 
 ## Implementation
 
-Add Use to eligible inventory items. Deliver a minor health potion and a mana potion with configurable recovery amounts and durations and a small fixed supply. Revalidate the selected item, target, character state and effect at commit. Consume one unit immediately and register a [timed dose](../../docs/economy.md#potions) before any observer can save. Reject a no-op at full capacity without consuming anything.
+Add **Use** to the context menu for eligible items in [Bag](../../docs/platforms-and-ui.md#bag-and-inventory). Deliver a minor health potion and a mana potion with configurable recovery amounts and durations and a small fixed supply. Revalidate the selected item, target, character state and effect at commit. Consume one unit immediately and register a [timed dose](../../docs/economy.md#potions) before any observer can save. Reject a no-op at full capacity without consuming anything.
 
 Extend the existing [resource pools](../../game/characters/resource_pools.gd) with timed recovery owned by [PlayerSession](../../game/world/player_session.gd). Use the existing fractional gain operations on each tick. Drinking has no cooldown, wind-up or instant pool gain. Store each dose on the player with its resource, remaining recovery and time. Apply fractional recovery once per unpaused simulation step. Concurrent doses add their rates and expire independently. Reuse this clock in [24.3](step-3.md). Use the same command for clicking and tapping. Preserve Take, Drop and container actions. Leave hotkeys, prices and portal casting for later.
 

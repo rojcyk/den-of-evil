@@ -14,7 +14,7 @@ Preserve the exact copy of a piece of gear through every existing transfer and s
 
 ## Scope
 
-The current slot is an item ID and quantity. Two swords of the same type can have different levels, properties and identification states. Use fixed samples through the [equipment work](../022-equipment/index.md). [Milestone 31](../031-loot/index.md) supplies generated copies.
+An ordinary stack stores an item ID and quantity. Each piece of gear also has its own identity, hidden level, identification state and separate inherent and magical rolls. The [two swords](../../docs/items-and-loot.md#try-the-two-swords) and [smithy gear](../../docs/items-and-loot.md#smithy-gear) use fixed copies. [Milestone 31](../031-loot/index.md) will generate copies in the same format.
 
 ## Read first
 

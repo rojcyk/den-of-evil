@@ -176,13 +176,15 @@ Generate contents on the first successful opening, destruction or other interact
 
 **13.10 · Identification.** Use the base name for Normal, Magic and Rare items. Only Uniques and future Set items have individual names. An ordinary **Longsword** keeps that name whether it has one property or six. **Item level is always internal**, including after identification, in comparisons, on the ground and at merchants.
 
-All Magic, Rare and Unique equipment starts unidentified. Show the base name, category, rarity color, short description and **Unidentified**. Keep exact stats, inherent rolls, magical properties, granted abilities, passives and Unique identity hidden. [Examine](interactions.md#examine-and-discoveries) stays brief. The player can [sell](economy.md#1314-merchants) an unidentified copy but cannot equip it.
+Newly generated Magic, Rare and Unique equipment starts unidentified. Show the base name, category, rarity color, short description and **Unidentified**. Keep exact stats, inherent rolls, magical properties, granted abilities, passives and Unique identity hidden. [Examine](interactions.md#examine-and-discoveries) stays brief. The player can [sell](economy.md#1314-merchants) an unidentified copy but cannot equip it.
 
 Consume one identification scroll per item of any magical rarity, including inside the dungeon. Reveal the existing rolls and any Unique name. Display inherent and magical properties separately. No village identification service. An unpaid [gambling offer](npcs-and-quests.md#146-buyback-and-gambling) looks like a basic item. Conceal even its rarity until payment. The purchase reveals the exact item without a scroll. [Manuscript identification](economy.md#1311-manuscripts) remains open.
 
 **Current preview.** [Try the two fixed swords](items-and-loot.md#try-the-two-swords). The identified Magic sword shows **Inherent · +5% Damage** and **Magical · +2 Strength** on separate blue lines. The unidentified Unique shows its base name, Weapon category, description and **Unidentified** in antique gold. An unidentified Magic copy has the same text in blue. Neither inspection nor [Examine](interactions.md#examine-and-discoveries) reveals an item level.
 
-**Planned work.** [22.1](../plan/022-equipment/step-1.md) adds equipment slots, [24.2](../plan/024-consumables/step-2.md) adds identification scrolls and [31](../plan/031-loot/index.md) introduces item generation.
+**Playable equipment.** The [smithy gear](items-and-loot.md#smithy-gear) includes identified and unidentified examples. Move an identified piece from **Bag** to a compatible [Inventory slot](items-and-loot.md#equipment-slots) to equip it. An unidentified copy stays in Bag if you try to equip it.
+
+**Planned work.** [24.2](../plan/024-consumables/step-2.md) adds identification scrolls. [31.1](../plan/031-loot/step-1.md) generates equipment using the same copy format as these fixed samples.
 
 ## Saving generated items
 

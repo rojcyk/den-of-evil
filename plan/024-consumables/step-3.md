@@ -6,7 +6,7 @@
 
 ## Implementation
 
-Use a test consumable that grants a timed attribute contribution. Extend the gameplay clock from [24.1](step-1.md). Keep its source, affected owner, effect data and remaining duration with the simulation. Advance once per unpaused gameplay step. Opening inventory leaves the clock running. Saving or pausing freezes it. Restore the remaining duration with the consumed stack.
+Use a test consumable that grants a timed attribute contribution. Extend the gameplay clock from [24.1](step-1.md). Keep its source, affected owner, effect data and remaining duration with the simulation. Advance once per unpaused gameplay step. Opening Bag or Inventory leaves the clock running. Saving or pausing freezes it. Restore the remaining duration with the consumed stack.
 
 Prove one active effect at a time for this attribute test item and safely reject a duplicate. Confirm that health and mana potion doses still stack independently. Leave broader passive and light reapplication rules separate.
 

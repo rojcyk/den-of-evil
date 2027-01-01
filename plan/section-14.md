@@ -2,7 +2,7 @@
 
 [Design decisions](../docs/npcs-and-quests.md) · [Roadmap](index.md) · [Progression and loot](sections-12-13.md)
 
-For this branch, start with [25.1](025-villagers/step-1.md). It can run independently of the [item display correction](019-item-instances/step-3.md). Use the existing [shared rules](index.md#shared-rules). Test current-build saves. Keep named quest stories outside these builds.
+Start with [25.1 · Villager identity](025-villagers/step-1.md). [18.1](018-discoveries/step-1.md) and [21.1](021-health-and-damage/step-1.md) already supply interactions and health. Use the existing [shared rules](index.md#shared-rules). Test current-build saves. Keep named quest stories outside these builds.
 
 ## Implementation order
 

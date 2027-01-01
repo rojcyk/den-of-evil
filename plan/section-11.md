@@ -2,28 +2,30 @@
 
 [Implementation plan](index.md) · [Combat rules](../docs/combat.md) · [Monster behavior](../docs/monsters.md) · [Dungeon consequences](../docs/dungeon.md)
 
-**[29.3 · Repeating melee attacks](029-combat/step-3.md) is playable.** The next passive step, [29.4](029-combat/step-4.md), still needs [22.1 · Equipment](022-equipment/step-1.md) and [24.3 · Timed effects](024-consumables/step-3.md). Begin with [19.3](019-item-instances/step-3.md) → [19.4](019-item-instances/step-4.md) → [20.3](020-attributes/step-3.md) before 22.1. The consumable branch can start independently at [24.1](024-consumables/step-1.md).
+**[29.9 · Equipped attacks](029-combat/step-9.md) is ready.** [Equipment](022-equipment/step-1.md) and [repeating melee attacks](029-combat/step-3.md) are playable. Ordinary attacks still need the active weapon’s damage range, attack period and eligible bonuses. Grave Watch and Ashwick’s graveyard use fixed practice attacks.
+
+For [29.4 · Passive lifetimes](029-combat/step-4.md), the only outstanding prerequisite is [24.3 · Timed effects](024-consumables/step-3.md). That branch starts at [24.1 · Consumables](024-consumables/step-1.md) and can proceed independently of 29.9.
 
 ```text
-$build-feature plan/019-item-instances/step-3.md
-Read plan/section-13-review.md for context. Implement just the named step.
+$build-feature plan/029-combat/step-9.md
+Read plan/section-11.md for context. Implement just the named step.
 ```
 
 For subsequent builds substitute the path of the next ready step. Check its dependencies in the linked milestone checklists. Follow the [shared rules](index.md#shared-rules). Each step owns its tests, current-build persistence and documentation. Record completion only in its milestone index. The design pages govern behavior. The order, test maps, sample numbers and suggested code boundaries here are implementation choices.
 
 ## Route to a playable fight
 
-1. **First attack complete.** [21.1](021-health-and-damage/step-1.md) → [21.2](021-health-and-damage/step-2.md) and [29.1](029-combat/step-1.md) feed [29.2](029-combat/step-2.md) → [29.3](029-combat/step-3.md). Keep the Grave Watch checks for approach, contact, cancellation and restart without a duplicate hit.
-2. **Add effects and actions.** Prepare [22.1](022-equipment/step-1.md) and [24.1](024-consumables/step-1.md) → [24.3](024-consumables/step-3.md). Continue with [29.4–29.5](029-combat/index.md) for passives and conditions. From there [29.6](029-combat/step-6.md) covers recovery and final death while [29.7](029-combat/step-7.md) → [29.8](029-combat/step-8.md) covers skills and projectiles.
+1. **Connect gear to the first attack.** [21.1–2](021-health-and-damage/index.md) and [29.1–3](029-combat/index.md) cover resource pools, hit resolution and repeating attacks. In [29.9](029-combat/step-9.md), exercise two weapons outside practice. Preserve committed strikes and recovery on swap and restart. Keep the Grave Watch checks for approach, contact and cancellation.
+2. **Add effects and actions.** Build [24.1](024-consumables/step-1.md) → [24.3](024-consumables/step-3.md). Continue with [29.4–29.5](029-combat/index.md) for passives and conditions. From there [29.6](029-combat/step-6.md) covers recovery and final death while [29.7](029-combat/step-7.md) → [29.8](029-combat/step-8.md) covers skills and projectiles.
 3. **Prepare encounter dependencies as they become available.** [25](025-villagers/index.md) supplies mobile NPCs, [26](026-dungeon-lifecycle/index.md) supplies run retirement, portals and autosaves, [27](027-floor-generation/index.md) supplies stable encounter markers and permanent routes, and [28](028-light-and-madness/index.md) supplies exposure and real light. These can progress alongside combat. Serialize changes to the shared save reader.
-4. **Resolve both sides of the fight.** After 29.6, [30.1](030-encounters/step-1.md) can resolve deaths and destruction once 18.4 and 25.4 are ready. [32.1](032-death/step-1.md) can independently implement player loss inside and outside the dungeon after equipment, storage and [26.6](026-dungeon-lifecycle/step-6.md). Finish [30](030-encounters/index.md) with pursuit and a gated fight. Finish [32.2](032-death/step-2.md) with the grave return.
+4. **Resolve both sides of the fight.** After 29.6, [30.1](030-encounters/step-1.md) can resolve deaths and destruction once 18.4 and 25.4 are ready. [32.1](032-death/step-1.md) needs 29.6 and [26.6](026-dungeon-lifecycle/step-6.md) for player loss inside and outside the dungeon. Equipment and personal storage are already available. Finish [30](030-encounters/index.md) with pursuit and a gated fight. Finish [32.2](032-death/step-2.md) with the grave return.
 5. **Verify ordinary play.** [32.3](032-death/step-3.md) brings those branches together with [22.2](022-equipment/step-2.md), [29.9](029-combat/step-9.md) and [28.3](028-light-and-madness/step-3.md). Enter through the church. Demonstrate escape, victory and death on separate attempts. Compare the same seed and commands with and without a restart.
 
 ## Where each design decision lands
 
 | Section | Implementation and proof |
 | --- | --- |
-| 11.1 · Automatic attacks | [29.3](029-combat/step-3.md) owns approach, timing and cancellation. [29.7](029-combat/step-7.md) resumes the original command. |
+| 11.1 · Automatic attacks | [29.3](029-combat/step-3.md) owns approach, timing and cancellation. [29.9](029-combat/step-9.md) connects active weapons. [29.7](029-combat/step-7.md) resumes the original command. |
 | 11.2–11.5 · Contact through HP loss | [21](021-health-and-damage/index.md) owns fractional pools and mitigation. [29.1](029-combat/step-1.md) migrates player defenses. [29.2](029-combat/step-2.md) adds rolls and penetration. [28.1](028-light-and-madness/step-1.md) supplies madness once. |
 | 11.6 · Conditions | [29.5](029-combat/step-5.md) owns post-mitigation buildup, eligibility, separate condition resistance, duration and Smited. |
 | 11.7 · Recovery | [29.6](029-combat/step-6.md) uses actual HP removed and distinguishes a hit from a final kill. |

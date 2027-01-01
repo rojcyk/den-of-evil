@@ -8,7 +8,7 @@
 
 Replace the fixed capacity assumption in [ItemSession](../../game/items/item_session.gd), [WorldManager](../../game/world/world_manager.gd), checkpoint verification and [WorldSnapshot](../../game/world/world_snapshot.gd). Use test bag slots and earned stash upgrades. Validate the entitlements before allocating or decoding the saved arrays. Never infer ownership or capacity from an arbitrary array length.
 
-Start with 20 backpack slots and 16 stash slots before upgrades. Preserve the existing ownership check across equipped bags, contents, gear when present, external storage and unloaded floors. Keep the Asset Map display independent. Stage the complete replacement before publishing or notifying listeners.
+Start with 20 backpack slots and 16 stash slots before upgrades. Preserve the existing ownership check across equipped bags, contents, equipped gear, external storage and unloaded floors. Keep the Asset Map display independent. Stage the complete replacement before publishing or notifying listeners.
 
 ## Acceptance checks
 

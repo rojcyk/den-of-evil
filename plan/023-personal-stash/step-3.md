@@ -12,9 +12,9 @@ For the first test, refuse a shrink that cannot fit all displaced items, includi
 
 ## Acceptance checks
 
-- Equip, replace and remove a bag, including when its old slot can accept the returned bag. Repeat with a full inventory and check no silent overflow, duplicate, nested ownership or lost coins.
+- Equip, replace and remove a bag, including when its old slot can accept the returned bag. Repeat with a full Bag and check no silent overflow, duplicate, nested ownership or lost coins.
 - Use the last slots by mouse and touch in both orientations. Drop, swap, Take All, stash, leave and restart. Preserve the identity of every moved item.
-- An applied stash upgrade remains after run replacement. The cellar chest and preview locker do not grow. Verify expanded contents are included in the carried-loss calculation when 32.1 is present.
+- An applied stash upgrade remains after run replacement. The cellar chest and [Asset Map display chests](../../docs/items-and-loot.md#personal-storage) retain their original sizes. Verify expanded contents are included in the carried-loss calculation when 32.1 is present.
 
 ## Verification
 

@@ -30,7 +30,7 @@ Save the loss, any applicable run changes and pending grave arrival together thr
 Add a transaction suite using isolated profiles, injected failures and a fresh process. Run the new or extended coverage alongside these regression suites.
 
 ```sh
-godot --headless --script res://tests/run.gd -- run_replacement dungeon_run dungeon_travel personal_stash item_instances inventory world_changes world_snapshot save_exit
+godot --headless --script res://tests/run.gd -- run_replacement dungeon_run dungeon_travel personal_stash item_instances equipment inventory world_changes world_snapshot save_exit
 ```
 
 ## Documentation

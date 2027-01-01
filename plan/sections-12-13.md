@@ -4,10 +4,10 @@
 
 ## Next build
 
-Start with the item details that players can already inspect.
+[Individual items](019-item-instances/index.md), [stat sources](020-attributes/index.md) and [equipment](022-equipment/index.md) are built. For consumables, start with [24.1 · Timed recovery](024-consumables/step-1.md). It unlocks both identification scrolls and the shared effect clock.
 
 ```text
-$build-feature plan/019-item-instances/step-3.md
+$build-feature plan/024-consumables/step-1.md
 Read plan/sections-12-13.md for context. Implement just the named step.
 ```
 
@@ -15,9 +15,9 @@ Use the [shared rules](index.md#shared-rules) and the step's own prerequisites. 
 
 ## Suggested order
 
-1. **Correct existing items.** Build [19.3](019-item-instances/step-3.md) → [19.4](019-item-instances/step-4.md) → [20.3](020-attributes/step-3.md) → [22.1](022-equipment/step-1.md). Prove an equipped copy in [22.2](022-equipment/step-2.md) and its real attack in [29.9](029-combat/step-9.md).
-2. **Prepare the expedition.** [24](024-consumables/index.md) supplies stacked doses, identification and the effect clock. [18.4](018-discoveries/step-4.md) separates chest access from loading. [26.4–6](026-dungeon-lifecycle/index.md) distinguishes portal success, autosave and an actual return. Continue the [combat route](section-11.md) with fixed rewards through 32.3.
-3. **Give rewards a source and owner.** The [loot generator](031-loot/index.md) can start from fixed inputs after 20.3. Add live container and kill resolution when their outcomes exist. [33.1](033-progression/step-1.md) can start independently. A final kill can award XP and an empty loot result. Retrying ground placement must never reissue XP.
+1. **Use the existing equipment.** The [smithy gear](../docs/items-and-loot.md#smithy-gear) exercises the Bag and Inventory windows, requirements and equipped bonuses. [29.9](029-combat/step-9.md) is ready to use the active weapon in ordinary attacks.
+2. **Prepare the expedition.** After 24.1, [24.2](024-consumables/step-2.md) reveals existing rolls with a scroll. [24.3](024-consumables/step-3.md) supplies the clock for [26.4 · Escape](026-dungeon-lifecycle/step-4.md). [26.5](026-dungeon-lifecycle/step-5.md) already saves transitions. [26.6](026-dungeon-lifecycle/step-6.md) will distinguish a return to Ashwick from an ordinary transition. Follow the [combat route](section-11.md) with fixed rewards through 32.3.
+3. **Give rewards a source and owner.** [18.4](018-discoveries/step-4.md) can separate first chest access from loading. [23.2](023-personal-stash/step-2.md) can test expanded saves, [31.1](031-loot/step-1.md) can generate equipment from fixed inputs and [33.1](033-progression/step-1.md) can isolate characters. Add live container and kill rewards once their outcomes exist. A final kill can award XP and an empty loot result. Retrying ground placement must never reissue XP.
 4. **Build the character.** Wire [levels and the tree](033-progression/index.md) and [lessons and the loadout](034-abilities/index.md) into the same active sources. Test paid refunds after payment and eligibility previews exist.
 5. **Close the economy loop.** Add [bag and stash expansion](023-personal-stash/index.md), [trade](035-trade/index.md) and the [integrated expedition](036-expedition/index.md). Compare two trips by stairs or waypoint in one dungeon and a third ending at the grave. Repeat the third trip with a Scroll of Escape. Record which things changed exactly once on each return.
 
@@ -26,7 +26,7 @@ Use the [shared rules](index.md#shared-rules) and the step's own prerequisites. 
 | Design | Implementation and proof |
 | --- | --- |
 | 12.1–12.3 · XP, levels and attributes | [33.2](033-progression/step-2.md) applies each earned level. [20.3](020-attributes/step-3.md) keeps Strength free of automatic damage. |
-| 12.4 · Weapons and off-hands | [19.4](019-item-instances/step-4.md), [22](022-equipment/index.md) and [29.9](029-combat/step-9.md) carry base range and speed from definition to attack. |
+| 12.4 · Weapons and off-hands | [19.4](019-item-instances/step-4.md) defines base damage and speed. [22](022-equipment/index.md) exposes the active weapon. [29.9](029-combat/step-9.md) will use it for ordinary attacks. |
 | 12.5–12.6 · Learning and ranks | [34.1–2](034-abilities/index.md) separates permanent lessons, duplicate books, bonus ranks and temporary grants. |
 | 12.7 and 12.10 · Passive tree and refunds | [33.3–4](033-progression/index.md) checks connectivity, fees and ineligible gear. |
 | 12.8–12.9 · Slots and eligibility | [29.7](029-combat/step-7.md) tests interruptions. [34.3](034-abilities/step-3.md) uses real skills and backpack references. |

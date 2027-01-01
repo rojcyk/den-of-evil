@@ -22,7 +22,7 @@ Use [the reference distribution](../../docs/item-generation.md#example-for-testi
 Add regression tests for these cases. Run them with the following existing suites.
 
 ```sh
-godot --headless --script res://tests/run.gd -- inventory_view sword_persistence item_instances personal_stash dungeon_travel ground_items save_exit
+godot --headless --script res://tests/run.gd -- inventory_view equipment equipment_view sword_persistence item_instances personal_stash dungeon_travel ground_items save_exit
 ```
 
 ## Documentation

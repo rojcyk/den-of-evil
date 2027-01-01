@@ -35,49 +35,22 @@ class Stack:
 
 
 class Individual extends Stack:
-	var instance_id: StringName
-	var level: int
-	var properties: Dictionary[StringName, int] = {}
-	var identified: bool
-	var unique_id: StringName
+	var instance_id: StringName:
+		get: return _data.instance_id
+	var _data: Dictionary
 
 	func _init(id: StringName, data: Dictionary) -> void:
 		super(id, 1)
-		instance_id = data.instance_id
-		level = data.level
-		properties.assign(data.properties)
-		identified = data.identified
-		unique_id = data.get("unique_id", &"")
+		_data = data.duplicate(true)
 
 	func details() -> Dictionary:
-		var data := {
-			"instance_id": instance_id, "level": level,
-			"properties": {}, "identified": identified,
-		}
-		data.properties.merge(properties)
-		if not unique_id.is_empty():
-			data["unique_id"] = unique_id
-		return data
+		return _data.duplicate(true)
 
 	func snapshot() -> Array:
 		return [item, 1, details()]
 
 	static func valid(data: Variant, definition: ItemDefinition) -> bool:
-		if not definition or String(definition.id).strip_edges().is_empty() \
-				or not definition.individual or definition.is_key or not data is Dictionary:
-			return false
-		if not data.get("instance_id") is StringName or String(data.instance_id).strip_edges().is_empty() \
-				or not data.get("level") is int or data.level <= 0 or not data.get("identified") is bool \
-				or not data.get("properties") is Dictionary:
-			return false
-		for id in data.properties:
-			if not id is StringName or String(id).strip_edges().is_empty() \
-					or id not in definition.property_ids or not data.properties[id] is int:
-				return false
-		if data.has("unique_id"):
-			return data.size() == 5 and data.unique_id is StringName \
-				and not String(data.unique_id).strip_edges().is_empty() and data.unique_id in definition.unique_ids
-		return data.size() == 4
+		return definition != null and definition.resolve(data) != null
 
 
 var capacity: int:

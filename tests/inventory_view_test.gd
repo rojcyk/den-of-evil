@@ -35,6 +35,7 @@ func _run() -> void:
 	await _check_overlapping_item_input()
 	await _check_touch_and_rotation()
 	await _check_item_touch_ownership()
+	await _check_inspection_tap_with_emulation()
 	await _check_moved_window()
 	await _check_covered_labels()
 	await _check_container_window()
@@ -379,6 +380,41 @@ func _check_item_touch_ownership() -> void:
 	_record(started and canceled and not preview.visible and bag.used() == 0
 		and stock.quantity_at(2) == 100 and stock.used() == 1 and _at_front(),
 		"A new second finger cancels the active item drag without transferring the stack")
+
+
+func _check_inspection_tap_with_emulation() -> void:
+	await _mount()
+	if not await _open_chest():
+		return
+	var bag := _game.items.bag
+	var chest := _game.yard.chest.contents
+	var slots := bag.snapshot()
+	var inspected := _items.bag.COLUMNS * 3
+	for index in inspected:
+		slots[index] = [&"rope", 1]
+	slots[inspected] = [&"coins", 17]
+	bag.restore(slots)
+	var source := _items.bag.slot_rect(inspected).get_center()
+	_touch(source, true)
+	await _ticks(33)
+	_touch(source, false)
+	var detail := _items.get_node("Detail") as Label
+	var text_point := detail.get_global_rect().get_center()
+	var covered := _items.bag.slot_at(text_point)
+	if not _record(detail.visible and _items.drop_button.visible and covered >= 0
+			and bag.item_at(covered) == &"rope" and _items.container.visible,
+			"Holding a backpack item shows its details over a second occupied slot with the chest open"):
+		return
+	var before_bag := bag.snapshot()
+	var before_chest := chest.snapshot()
+	_tap_with_mouse_emulation(text_point)
+	_record(not detail.visible and not _items.drop_button.visible and bag.snapshot() == before_bag
+		and chest.snapshot() == before_chest and _at_front(),
+		"An emulated mouse press followed by native touch dismisses inspection without transferring the covered item")
+	var chest_used := chest.used()
+	_tap_with_mouse_emulation(_items.bag.slot_rect(0).get_center())
+	_record(bag.quantity_at(0) == 0 and chest.used() == chest_used + 1 and _at_front(),
+		"A deliberate emulated and native tap transfers an unobstructed slot exactly once")
 
 
 func _check_moved_window() -> void:

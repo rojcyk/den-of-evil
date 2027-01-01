@@ -7,6 +7,14 @@ const Inventory := preload("res://game/items/inventory.gd")
 const Chest := preload("res://game/world/chest.gd")
 const Slots := preload("res://game/ui/inventory_panel.gd")
 const InventoryLayout := preload("res://game/ui/inventory_layout.gd")
+const ItemDefinition := preload("res://game/items/item_definition.gd")
+const DETAIL_STYLES := {
+	ItemDefinition.Rarity.NONE: &"ItemDetail",
+	ItemDefinition.Rarity.NORMAL: &"NormalItemDetail",
+	ItemDefinition.Rarity.MAGIC: &"MagicItemDetail",
+	ItemDefinition.Rarity.RARE: &"RareItemDetail",
+	ItemDefinition.Rarity.UNIQUE: &"UniqueItemDetail",
+}
 const HOLD_TIME := 0.45
 
 signal opened
@@ -170,7 +178,8 @@ func _fit() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	# Leave the popup in place until the native touch can consume the press.
+	if event.device == InputEvent.DEVICE_ID_EMULATION or not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch and event.pressed and event.index != 0 and (_source or _drop_index >= 0):
 		cancel_gesture()
@@ -312,14 +321,41 @@ func _inspect() -> void:
 
 func _show_item(panel: Slots, index: int, inspect := false) -> void:
 	var item := panel.storage.definition_at(index)
-	_show_detail(item.inventory_text(panel.storage.quantity_at(index), panel.storage.instance_at(index)),
-		panel.slot_rect(index), index if inspect and panel == bag else -1)
+	var details := panel.storage.instance_at(index)
+	var slot := panel.slot_rect(index)
+	_show_detail(item.inventory_text(panel.storage.quantity_at(index), details),
+		slot, item.rarity(details), inspect, index if inspect and panel == bag else -1)
+	if panel == container:
+		_avoid_take_all(slot)
 
 
-func _show_detail(text: String, rect: Rect2, drop_index := -1) -> void:
+func _avoid_take_all(slot: Rect2) -> void:
+	var action := take_all.get_global_rect()
+	if not action.intersects(_detail.get_global_rect()):
+		return
+	var limit := size - _detail.size - Vector2.ONE * 4
+	limit.x = maxf(4, limit.x)
+	var left := minf(layout.left_edge + 4, limit.x)
+	if action.end.y <= limit.y:
+		_detail.position.y = minf(action.end.y + 6, limit.y)
+	elif action.end.x + 6 <= limit.x:
+		_detail.position.x = action.end.x + 6
+	elif action.position.x - 6 - _detail.size.x >= left:
+		_detail.position.x = action.position.x - 6 - _detail.size.x
+	elif action.position.y - _detail.size.y >= 4:
+		# A moved window can leave room only above the button. Favor the
+		# far side of the screen to keep neighboring slots within reach.
+		_detail.position.y = maxf(4, action.position.y - 6 - _detail.size.y)
+		_detail.position.x = limit.x if slot.get_center().x < (layout.left_edge + size.x) / 2 else left
+
+
+func _show_detail(text: String, rect: Rect2, rarity := ItemDefinition.Rarity.NONE,
+		inspect := false, drop_index := -1) -> void:
+	_detail.theme_type_variation = DETAIL_STYLES[rarity]
 	_drop_index = drop_index
 	drop_button.visible = drop_index >= 0
-	_detail.mouse_filter = MOUSE_FILTER_STOP if drop_button.visible else MOUSE_FILTER_IGNORE
+	# An explicit inspection blocks taps through the text. Hover and feedback stay passive.
+	_detail.mouse_filter = MOUSE_FILTER_STOP if inspect else MOUSE_FILTER_IGNORE
 	_detail.text = text
 	_detail.reset_size()
 	var extent := _detail.size
@@ -367,7 +403,8 @@ func _clear_highlight() -> void:
 	if not _source and _drop_index < 0:
 		bag.highlighted = -1
 		container.highlighted = -1
-		_detail.hide()
+		if _detail.mouse_filter == MOUSE_FILTER_IGNORE:
+			_detail.hide()
 
 
 func cancel_gesture() -> void:

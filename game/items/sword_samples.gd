@@ -8,10 +8,16 @@ static var items := Catalog.items
 
 const KNOWN := {
 	"instance_id": &"sample_iron_sword_1", "level": 3,
-	"properties": {&"strength": 2}, "identified": true,
+	"identified": true,
+	"inherent": {"id": &"edge", "tier": &"base", "value": 5},
+	"magical": [{"id": &"strength", "tier": &"minor", "value": 2}],
 }
 const UNIDENTIFIED := {
 	"instance_id": &"sample_iron_sword_2", "level": 7,
-	"properties": {&"strength": 4, &"dexterity": 1}, "identified": false,
-	"unique_id": &"oathkeeper",
+	"identified": false, "unique_id": &"oathkeeper",
+	"inherent": {"id": &"edge", "tier": &"base", "value": 7},
+	"magical": [
+		{"id": &"strength", "tier": &"greater", "value": 4},
+		{"id": &"dexterity", "tier": &"minor", "value": 1},
+	],
 }

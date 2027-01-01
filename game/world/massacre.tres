@@ -1,0 +1,195 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Resource" path="res://game/audio/ashwick/interaction_cues.tres" id="6_interactions"]
+[ext_resource type="Script" path="res://game/world/previews/massacre.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/world/map_placement.gd" id="2_prop"]
+[ext_resource type="Script" path="res://game/world/map_region.gd" id="3_region"]
+[ext_resource type="Resource" path="res://game/audio/massacre/score.tres" id="4_music"]
+
+[sub_resource type="Resource" id="Basement"]
+script = ExtResource("3_region")
+id = &"basement"
+bounds = Rect2i(-10, -8, 21, 17)
+terrain_path = "res://game/world/massacre/flagstones.glb"
+
+[sub_resource type="Resource" id="clerk_pool"]
+script = ExtResource("2_prop")
+id = &"clerk_pool"
+kind = 11
+tile = Vector2i(-7, 2)
+facing = 3
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/blood_pool.glb"
+offset = Vector2(-0.28, -0.48)
+
+[sub_resource type="Resource" id="archive_drag"]
+script = ExtResource("2_prop")
+id = &"archive_drag"
+kind = 11
+tile = Vector2i(-7, 0)
+size = Vector2i(3, 5)
+model_path = "res://game/world/massacre/drag_trail.glb"
+offset = Vector2(0.46, -0.02)
+
+[sub_resource type="Resource" id="return_prints"]
+script = ExtResource("2_prop")
+id = &"return_prints"
+kind = 11
+tile = Vector2i(-5, 3)
+facing = 1
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/bloody_prints.glb"
+offset = Vector2(0.46, 0.23)
+
+[sub_resource type="Resource" id="archive_spall"]
+script = ExtResource("2_prop")
+id = &"archive_spall"
+kind = 11
+tile = Vector2i(-1, 5)
+facing = 1
+size = Vector2i(1, 2)
+model_path = "res://game/world/massacre/fallen_mortar.glb"
+
+[sub_resource type="Resource" id="tomb_tracks"]
+script = ExtResource("2_prop")
+id = &"tomb_tracks"
+kind = 11
+tile = Vector2i(-7, -4)
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/bloody_prints.glb"
+offset = Vector2(-0.26, 0.38)
+
+[sub_resource type="Resource" id="chantry_drag"]
+script = ExtResource("2_prop")
+id = &"chantry_drag"
+kind = 11
+tile = Vector2i(-4, -5)
+facing = 3
+size = Vector2i(5, 3)
+model_path = "res://game/world/massacre/drag_trail.glb"
+offset = Vector2(-0.27, -0.24)
+
+[sub_resource type="Resource" id="chantry_spall"]
+script = ExtResource("2_prop")
+id = &"chantry_spall"
+kind = 11
+tile = Vector2i(-8, -5)
+facing = 1
+size = Vector2i(1, 2)
+model_path = "res://game/world/massacre/fallen_mortar.glb"
+
+[sub_resource type="Resource" id="grille_tracks"]
+script = ExtResource("2_prop")
+id = &"grille_tracks"
+kind = 11
+tile = Vector2i(0, -5)
+facing = 1
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/bloody_prints.glb"
+offset = Vector2(0.33, 0.05)
+
+[sub_resource type="Resource" id="binder_pool"]
+script = ExtResource("2_prop")
+id = &"binder_pool"
+kind = 11
+tile = Vector2i(5, -5)
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/blood_pool.glb"
+offset = Vector2(-0.26, 0.08)
+
+[sub_resource type="Resource" id="bindery_drag"]
+script = ExtResource("2_prop")
+id = &"bindery_drag"
+kind = 11
+tile = Vector2i(5, -4)
+facing = 0
+size = Vector2i(3, 5)
+model_path = "res://game/world/massacre/drag_trail.glb"
+offset = Vector2(-0.44, 0.31)
+
+[sub_resource type="Resource" id="bindery_spall"]
+script = ExtResource("2_prop")
+id = &"bindery_spall"
+kind = 11
+tile = Vector2i(1, -2)
+facing = 1
+size = Vector2i(1, 2)
+model_path = "res://game/world/massacre/fallen_mortar.glb"
+
+[sub_resource type="Resource" id="cellarer_pool"]
+script = ExtResource("2_prop")
+id = &"cellarer_pool"
+kind = 11
+tile = Vector2i(2, 1)
+facing = 1
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/blood_pool.glb"
+offset = Vector2(0.31, 0.43)
+
+[sub_resource type="Resource" id="cellarer_tracks"]
+script = ExtResource("2_prop")
+id = &"cellarer_tracks"
+kind = 11
+tile = Vector2i(4, 1)
+facing = 0
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/bloody_prints.glb"
+offset = Vector2(-0.14, -0.13)
+
+[sub_resource type="Resource" id="stores_scatter"]
+script = ExtResource("2_prop")
+id = &"stores_scatter"
+kind = 11
+tile = Vector2i(3, 3)
+facing = 3
+model_path = "res://game/world/massacre/loose_leaves.glb"
+offset = Vector2(0.35, 0.06)
+
+[sub_resource type="Resource" id="stores_spall"]
+script = ExtResource("2_prop")
+id = &"stores_spall"
+kind = 11
+tile = Vector2i(8, 2)
+size = Vector2i(2, 1)
+model_path = "res://game/world/massacre/fallen_mortar.glb"
+
+[sub_resource type="Resource" id="clerk"]
+script = ExtResource("2_prop")
+id = &"clerk"
+kind = 11
+tile = Vector2i(-7, 2)
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/fallen_clerk.glb"
+offset = Vector2(-0.33, -0.13)
+
+[sub_resource type="Resource" id="binder_fallen"]
+script = ExtResource("2_prop")
+id = &"binder_fallen"
+kind = 11
+tile = Vector2i(4, -5)
+facing = 3
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/fallen_binder.glb"
+offset = Vector2(0.41, 0.21)
+
+[sub_resource type="Resource" id="cellar_hand"]
+script = ExtResource("2_prop")
+id = &"cellar_hand"
+kind = 11
+tile = Vector2i(3, 2)
+facing = 1
+size = Vector2i(3, 3)
+model_path = "res://game/world/massacre/fallen_cellarer.glb"
+offset = Vector2(-0.26, -0.47)
+
+[resource]
+script = ExtResource("1_map")
+map_id = &"massacre"
+music = ExtResource("4_music")
+ambience_path = "res://game/audio/cellar/ambience.tscn"
+shared_cues = ExtResource("6_interactions")
+align_camera_to_grid = true
+authored_regions = Array[ExtResource("3_region")]([SubResource("Basement")])
+spawn_id = &"archive"
+authored_placements = Array[ExtResource("2_prop")]([SubResource("clerk_pool"), SubResource("archive_drag"), SubResource("return_prints"), SubResource("archive_spall"), SubResource("tomb_tracks"), SubResource("chantry_drag"), SubResource("chantry_spall"), SubResource("grille_tracks"), SubResource("binder_pool"), SubResource("bindery_drag"), SubResource("bindery_spall"), SubResource("cellarer_pool"), SubResource("cellarer_tracks"), SubResource("stores_scatter"), SubResource("stores_spall"), SubResource("clerk"), SubResource("binder_fallen"), SubResource("cellar_hand")])
+wing = &"massacre_wing"

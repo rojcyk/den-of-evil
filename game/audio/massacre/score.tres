@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MusicScore" format=3]
+
+[ext_resource type="Script" path="res://game/audio/music_score.gd" id="1_score"]
+
+[resource]
+script = ExtResource("1_score")
+tracks = PackedStringArray("res://game/audio/massacre/the_prayer_breaks_off.ogg", "res://game/audio/massacre/teeth_at_the_door.ogg")
+entrance_seconds = Vector2(0.7, 1.8)
+overlap_seconds = Vector2(3, 5)
+rest_seconds = Vector2(7, 19)
+max_run = 2

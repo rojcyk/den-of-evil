@@ -85,7 +85,7 @@ Select the ladder at (0, −2) to **Exit** beside the revealed stairs. [Save and
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. There are 460 display placements. The [eight themed previews](world.md#map-previews) group related samples. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. There are 554 display placements. The [nine themed previews](world.md#map-previews) group related samples. The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
@@ -96,6 +96,7 @@ Choose **M → Asset Map** to compare the complete collection under the same lig
 | North past the roofs | Enter the equipment wing at Z = −45. Follow the [38 equipment rows](#equipment-rows) from headgear at Z = −56 to shields at Z = −170. Use [Equipment → Anvil](items-and-loot.md#equipment-preview) to try on an outfit. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, covered and open hatch, ladder, wall panels and partitions. The croft’s silver-grey wall panels run along Z = 32 from X = −40 to −17. Find the cellar walls and posts to the west at Z = 37 and the working waypoint at (0, 42). |
 | East | Walk east along the starting aisle to (45, 0) for the [church basement kit](#church-basement-kit). Find the doors and torches immediately north, then the corners and longer walls. South of the aisle are the shelves, barrels, books, tables, chairs, tomb, short wall panels and vaulted ceiling. |
+| Farther east | Continue through the basement display to (86, 0) for [Basement Massacre](#basement-massacre). Turn at X = 110 to see the doors and masonry to the north or the ruined furnishings to the south. |
 | Farther west | Cross into the [crypt display](#abandoned-crypt) at (−42, 0). Follow the aisle to X = −70. Walk north past the candlelit statue, lamps, coffins and doors to the tombs, masonry and vault. Walk south past urns and bones to the furniture, puddle and mosaic. |
 | Farther south | The [cave](#dirty-cave) display starts at Z = 48. Walk past wall faces, corners, outcrops, iron bars, arches and lamps. The last three rows show the muddy crossings, hoist and mining gear, camp furniture and larger rock formations. |
 
@@ -152,6 +153,16 @@ Edit the [Blender models](../art/blender/world/undercroft/) and export them to t
 | Wall fittings | Place torches and banners on the centre line of a full-height plain wall, facing into the room. Use the scene versions of lit torches and candles for their lights and flame motion. |
 | Shelves | Leave the 2 × 1 footprint beside the wall. Set `offset` in world X/Z toward the masonry. Move bookcases 0.37 m toward plain walls or 0.29 m toward projecting window sills. Move provision shelves 0.33 m. Keep freestanding samples centred. |
 | Tables | The trestle top sits 0.78 m above the floor. The reading and cellarer tables show how to place separate books, cups and candles on it. |
+
+## Basement Massacre
+
+Choose **M → Previews → Basement Massacre → Scene** or launch `godot --path . -- --map=massacre`. The clerk died reaching for the oak door. Follow the drag marks past the torn banners, then cross the tomb and look for the bloody handprint in the bindery register. Three-toed prints lead through the stores. The cellarer never reached the arch.
+
+This [preview](../game/world/massacre.tres) shares the [basement floor plan](../game/world/undercroft.tres). The [layout script](../game/world/previews/massacre.gd) copies each placement and selects its counterpart from the [damaged kit](../game/world/massacre/). Keep corresponding file names, pivots, footprints, moving door parts and lamp positions aligned when editing the [Blender sources](../art/blender/world/massacre/). Splintered furniture, cracked walls and soot mark the quieter areas. The few flames left burn low and orange against soot-darkened stone. The lamps have less than half their former energy and a shorter reach. The three fallen workers, pools, drag marks and tracks are walkable decorations with no loot or interaction. The preview has its own door state and [score](audio.md#dungeon-previews).
+
+For room assembly, pass a Church Basement model path to [`Kit.model_path`](../game/world/massacre/kit.gd). By default it returns the damaged, blood-free piece. Pass `true` for the bloodied counterpart where one exists. The 21 paired models and two dressed tables use the same anchors, footprints and interactions. Keep the `_dry` suffix before the file extension. Place pools, tracks and drag marks separately on the worn flagstones. The [assembled scene](../game/world/previews/massacre.gd) uses fixed placement IDs to keep blood along the attack route.
+
+Choose **Rows** to arrive at (110, 0). The fallen workers are at Z = −46, the doors at −10, the shelves at 7, tables at 15 and floor marks at 44. The Asset Map shows the same samples. Each display remembers its doors separately.
 
 ## Abandoned Crypt
 
@@ -236,7 +247,7 @@ All maps use the [shared finish shader](../game/world/finish.gdshaderinc) and [b
 
 When adding, replacing or retiring a reusable world object, update the [Asset Map placements](../game/world/asset_map.tres) in the same change. Use the same models, [lights](graphics.md#local-lights) and interactions as the game. Keep terrain regions and test fixtures out. Group each family on one horizontal row with at least two clear tiles between samples, including overhanging branches and eaves. Extend the [floor bands](../art/blender/world/asset_map.blend) and re-export the floor if needed.
 
-The [gallery script](../game/world/previews/gallery.gd) shares the east, west and south wings with the three underground previews. It prefixes copied IDs with `row_` to keep door and fixture state separate from each assembled scene. Forest, Houses, NPCs and Loot draw from the [central rows](../game/world/previews/central_rows.gd). Keep the bands on their [Blender floors](../art/blender/world/previews/) aligned with the sample centres. Leave the recess for the open grave at (11, 8) on the Houses display floor. Edit the [shared cottage plan](../game/world/village/cottage_plan.gd) to change a house in both Ashwick and Houses.
+The [gallery script](../game/world/previews/gallery.gd) shares the two eastern wings and the west and south wings with the four underground previews. It prefixes copied IDs with `row_` to keep door and fixture state separate from each assembled scene. Forest, Houses, NPCs and Loot draw from the [central rows](../game/world/previews/central_rows.gd). Keep the bands on their [Blender floors](../art/blender/world/previews/) aligned with the sample centres. Leave the recess for the open grave at (11, 8) on the Houses display floor. Edit the [shared cottage plan](../game/world/village/cottage_plan.gd) to change a house in both Ashwick and Houses.
 
 The [equipment catalog](../game/world/previews/equipment_catalog.gd) supplies both the fitting window and the [equipment displays](../game/world/previews/equipment.gd). The file name starts with the material. Weapon names end in the type, and shield names end in `small_shield` or `large_shield`. Keep each type and material on its own row. Keep each fitted garment scene beside its matching GLB. Edit the [north wing floor](../art/blender/world/previews/gallery_equipment.blend) in Blender if the rows outgrow it.
 

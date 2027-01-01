@@ -7,6 +7,7 @@ const Equipment := preload("res://game/world/previews/equipment.gd")
 const Definition := preload("res://game/world/map_definition.gd")
 const AISLES := {
 	&"east_wing": Vector2i(63, 0),
+	&"massacre_wing": Vector2i(110, 0),
 	&"crypt_wing": Vector2i(-70, 2),
 	&"cave_wing": Vector2i(1, 50),
 }
@@ -26,6 +27,9 @@ const AISLES := {
 		authored_placements = value
 		_compose()
 
+# A derived preview can supply a shared floor plan once in its constructor.
+var _layout: Array[Placement] = []
+
 
 func _validate_property(property: Dictionary) -> void:
 	if property.name in [&"regions", &"placements"]:
@@ -34,7 +38,7 @@ func _validate_property(property: Dictionary) -> void:
 
 func _compose() -> void:
 	regions = authored_regions.duplicate()
-	placements = authored_placements.duplicate()
+	placements = _layout + authored_placements
 	if wing.is_empty() or regions.is_empty() or placements.is_empty():
 		return
 	if wing == &"equipment_wing":

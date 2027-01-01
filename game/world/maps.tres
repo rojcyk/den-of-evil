@@ -39,6 +39,13 @@ title = "Church Basement"
 rows_entrance = &"rows"
 path = "res://game/world/undercroft.tres"
 
+[sub_resource type="Resource" id="Map_massacre"]
+script = ExtResource("2_file")
+map_id = &"massacre"
+title = "Basement Massacre"
+rows_entrance = &"rows"
+path = "res://game/world/massacre.tres"
+
 [sub_resource type="Resource" id="Map_abandoned_crypt"]
 script = ExtResource("2_file")
 map_id = &"abandoned_crypt"
@@ -123,5 +130,5 @@ model_path = "res://game/world/village/cellar_steps.glb"
 [resource]
 script = ExtResource("1_catalog")
 default_id = &"ashwick"
-maps = Array[ExtResource("2_file")]([SubResource("Map_ashwick"), SubResource("Map_cellar"), SubResource("Map_archive"), SubResource("Map_tomb"), SubResource("Map_assets"), SubResource("Map_undercroft"), SubResource("Map_abandoned_crypt"), SubResource("Map_dirty_cave"), SubResource("Map_forest"), SubResource("Map_houses"), SubResource("Map_npcs"), SubResource("Map_loot"), SubResource("Map_equipment")])
+maps = Array[ExtResource("2_file")]([SubResource("Map_ashwick"), SubResource("Map_cellar"), SubResource("Map_archive"), SubResource("Map_tomb"), SubResource("Map_assets"), SubResource("Map_undercroft"), SubResource("Map_massacre"), SubResource("Map_abandoned_crypt"), SubResource("Map_dirty_cave"), SubResource("Map_forest"), SubResource("Map_houses"), SubResource("Map_npcs"), SubResource("Map_loot"), SubResource("Map_equipment")])
 dungeons = Dictionary[StringName, ExtResource("3_link")]({&"cellar_steps": SubResource("Cellar"), &"church_steps": SubResource("Archive"), &"stairs_down": SubResource("Tomb")})

@@ -52,12 +52,14 @@ Open **M** and choose a preview. Each map has two original instrumentals. Either
 | --- | --- | --- | --- |
 | [Church Basement](../game/audio/undercroft/score.tres) | [The Last Dry Leaf](../game/audio/undercroft/the_last_dry_leaf.ogg) | 1:56 | A falling figure on plucked gut strings. A low bow answers in the gaps. |
 | Church Basement | [When the Bellows Falter](../game/audio/undercroft/when_the_bellows_falter.ogg) | 1:48 | A bowed line pulls against an uneven pluck as the organ fades. |
+| [Basement Massacre](../game/audio/massacre/score.tres) | [The Prayer Breaks Off](../game/audio/massacre/the_prayer_breaks_off.ogg) | 1:56 | A low, wavering organ gives way to high, scraping strings. The bow digs in harder with each answer. |
+| Basement Massacre | [Teeth at the Door](../game/audio/massacre/teeth_at_the_door.ogg) | 1:52 | A pair of dull drumbeats keeps returning under the low strings. The pulse speeds up and breaks off. |
 | [Abandoned Crypt](../game/audio/crypt/score.tres) | [Water at the Shroud](../game/audio/crypt/water_at_the_shroud.ogg) | 1:52 | Bow hair catches against a string. A thin metallic tone hangs over the silence. |
 | Abandoned Crypt | [Pallbearers Below](../game/audio/crypt/pallbearers_below.ogg) | 2:00 | A muffled drum sets a slow funeral pace, then drops out under the last cello phrase. |
 | [Dirty Cave](../game/audio/cave/score.tres) | [The Last Shift](../game/audio/cave/the_last_shift.ogg) | 1:56 | A low flute call gets shorter each time it returns. |
 | Dirty Cave | [The Hoist Slips](../game/audio/cave/the_hoist_slips.ogg) | 2:03 | Short down-bows, hollow wood and hide drums pull against each other like a failing winch. |
 
-The crypt leaves the longest rests, from 18 to 42 seconds. The basement leaves 12 to 32 seconds and the cave leaves 9 to 27. The Asset Map stays unscored. Run `godot --headless --script res://tests/run.gd -- ashwick_music` to verify both pieces on each map and the release of their streams after travel.
+The crypt leaves the longest rests, from 18 to 42 seconds. Church Basement leaves 12 to 32 seconds and Dirty Cave leaves 9 to 27. In Basement Massacre the music starts after 0.7–1.8 seconds and leaves 7–19 seconds for water and shifting stone between runs. The [cellar sounds](#cellars) stay audible with Music muted. The Asset Map stays unscored. Run `godot --headless --script res://tests/run.gd -- ashwick_music` to verify both pieces on each map and the release of their streams after travel.
 
 ## Author a location
 

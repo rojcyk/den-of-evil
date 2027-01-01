@@ -2,6 +2,7 @@ extends SceneTree
 ## The runtime plugin UI routes input and saves visual preferences without changing a route.
 
 const Main := preload("res://game/main.tscn")
+const CellarFixture := preload("res://tests/cellar_fixture.gd")
 const Game := preload("res://game/main.gd")
 const UIPlugin := preload("res://game/ui/ui_plugin.gd")
 const GraphicsFixture := preload("res://tests/graphics_fixture.gd")
@@ -864,7 +865,7 @@ func _check_shadows() -> void:
 			"Returning to Ashwick prepares lighting for the new surface"):
 		return
 	var surface_sun: WeakRef = weakref(_game.ground.get_node("Sunlight"))
-	var stairs := _game.yard.targets_by_id.get(&"cellar_steps") as WorldPick.Interactable
+	var stairs := CellarFixture.reveal(_game)
 	if not _check(stairs != null and _game.actor.interact(stairs, &"Enter"), "Start the cellar approach"):
 		return
 	for tick in range(900):

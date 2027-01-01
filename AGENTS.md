@@ -27,6 +27,8 @@ All four designers should apply [World Mood](skills/world-mood/SKILL.md) when sh
 
 All designers working on visible game assets should apply [Visual Design](skills/visual-design/SKILL.md). Use realistically proportioned low-poly models with **Ashwick's Pixel finish** for new and revised 3D assets. Preserve shape, pixel scale and wear when an object moves between the world and a character's hands. Leave route planning, sound and other nonvisual work outside this skill.
 
+**Crests.** Leave crests off game assets unless the user explicitly requests one.
+
 **Keep the [Asset Map](game/world/asset_map.tres) current.** Whenever you add, replace or retire a reusable world object or variant, update its display in the same change. Give each asset type its own horizontal row. Keep variants of that type together. For equipment, give each slot and material combination its own row, such as cloth gloves, leather gloves and iron gloves. Never place two preview groups side by side on the same row. Leave at least two clear tiles between rows and between samples, allowing for branches and eaves. Use the same models, lighting and working interactions as in play. Keep terrain regions and test fixtures out of the display. Check the affected rows in **M → Asset Map** and run the `ashwick_journey` suite.
 
 ## Building a feature

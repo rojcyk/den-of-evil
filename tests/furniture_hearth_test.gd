@@ -15,15 +15,22 @@ const GALLERY := &"asset_map"
 const COTTAGE_FIRE := &"cottage_hearth"
 const WEAVER_FIRE := &"weaver_hearth"
 const EXHIBIT_FIRE := &"hearth"
+const CROFT_DOOR := &"croft_entry"
+const CROFT_FIRE := &"croft_hearth"
+const CROFT_TABLE := &"croft_table"
+const PRIEST_TABLE := &"priest_table"
+const PRIEST_BED := Vector2i(-4, -18)
 const COTTAGE_TABLE := &"cottage_table"
 const WEAVER_TABLE := &"weaver_table"
 const EXHIBIT_LONG_TABLE := &"table_long"
+const EXHIBIT_ABANDONED_TABLE := &"table_abandoned"
 const CHURCH_ALTAR := &"high_altar"
 const EXHIBIT_ALTAR := &"altar"
 const HOUSE_TABLES: Array[StringName] = [
-	COTTAGE_TABLE, WEAVER_TABLE, &"croft_table", &"byre_table", &"spinney_table", &"spinney_bedside",
+	COTTAGE_TABLE, WEAVER_TABLE, CROFT_TABLE, &"byre_table", &"spinney_table", &"spinney_bedside",
+	PRIEST_TABLE,
 ]
-const EXHIBIT_TABLES: Array[StringName] = [&"table_small", &"table", EXHIBIT_LONG_TABLE]
+const EXHIBIT_TABLES: Array[StringName] = [&"table_small", &"table", EXHIBIT_LONG_TABLE, EXHIBIT_ABANDONED_TABLE]
 const ACTIONS := {
 	"chair": &"Sit", "bed": &"Lie down", "bed_quilt": &"Lie down", "hearth": &"Extinguish",
 }
@@ -47,6 +54,7 @@ func _run() -> void:
 		await _mount()
 		if _check(_playing(ASHWICK), "Begin a fresh game in Ashwick"):
 			await _locked_cottage()
+			await _locked_croft()
 			await _exercise_all()
 			await _exercise_tables(HOUSE_TABLES)
 			_check_candle_light_clearance()
@@ -110,6 +118,37 @@ func _locked_cottage() -> void:
 			and _successes(bed, &"Lie down") == 0,
 			"The bed's adjacent exterior tile cannot bypass the locked door")
 	await _cottage_roof(bed, roof, door)
+
+
+func _locked_croft() -> void:
+	var door := _target(CROFT_DOOR) as Door
+	if not _check(door and door.locked and not door.is_open,
+			"The abandoned croft starts locked and shut"):
+		return
+	var outside := door.tile + door.facing
+	if not _check(await _walk_to(outside), "Reach the locked croft's threshold from outside"):
+		return
+	_check(not await _walk_to(door.tile - door.facing) and _game.walk.tile == outside
+		and door.locked and not door.is_open, "A walk into the locked croft stops at the near side")
+	var point := await _screen_point(door)
+	if not _check(point != Vector2.INF, "The locked croft door can be picked"):
+		return
+	var resisted := [false]
+	door.lock_resisted.connect(func() -> void: resisted[0] = true, CONNECT_ONE_SHOT)
+	Inputs.click(root, point)
+	_check(await _settle() and resisted[0] and door.locked and not door.is_open,
+		"Clicking the locked croft door tries the latch and leaves it shut")
+	Inputs.click(root, point, MOUSE_BUTTON_RIGHT)
+	await process_frame
+	var unlock := _choice("Unlock")
+	if not _check(unlock and door.locked, "The croft door menu offers Unlock"):
+		return
+	Inputs.click(root, unlock.get_global_rect().get_center())
+	if not _check(await _settle() and not door.locked and not door.is_open,
+			"Selecting Unlock releases the croft door without opening it"):
+		return
+	_check(await _walk_to(door.tile - door.facing) and door.is_open,
+		"The unlocked croft can be entered normally")
 
 
 func _cottage_roof(bed: Target, placement: Placement, door: Door) -> void:
@@ -189,7 +228,8 @@ func _exercise_all() -> void:
 			continue
 		examined[model] = true
 		var target := _target(placement.id)
-		var action: StringName = ACTIONS[model]
+		var initially_lit := placement.id != CROFT_FIRE
+		var action: StringName = &"Light" if not initially_lit else ACTIONS[model]
 		if not _check(target and target.primary_action() == action
 				and _same_solid_footprint(placement, target),
 				"%s %s offers %s and keeps its solid footprint" % [map_id, placement.id, action]):
@@ -199,9 +239,11 @@ func _exercise_all() -> void:
 				"%s %s resolves %s exactly once from a reachable floor tile" % [map_id, placement.id, action]):
 			continue
 		if model == "hearth":
-			_check(target.primary_action() == &"Light" and await _use(target, &"Light")
-				and target.primary_action() == &"Extinguish" and _fire_visual(target, true),
-				"%s can be relit with visible flames and light" % placement.id)
+			var reverse := &"Light" if initially_lit else &"Extinguish"
+			_check(target.primary_action() == reverse and _fire_visual(target, not initially_lit)
+				and await _use(target, reverse) and target.primary_action() == action
+				and _fire_visual(target, initially_lit),
+				"%s can toggle its flames and light in both directions" % placement.id)
 		else:
 			var return_tile := _game.walk.tile
 			_check(_resting() == target and _traveller_pose(target, model != "chair"),
@@ -217,23 +259,26 @@ func _exercise_tables(ids: Array[StringName]) -> void:
 	for id in ids:
 		var table := _target(id)
 		var placement := _game.yard.placements.get(id) as Placement
-		if not _check(table and placement and table.primary_action() == &"Extinguish"
-				and _same_solid_footprint(placement, table) and _fire_visual(table, true),
-				"%s has a lit candle and preserves every solid table tile" % id):
+		var initially_lit := id not in [CROFT_TABLE, EXHIBIT_ABANDONED_TABLE]
+		var action := &"Extinguish" if initially_lit else &"Light"
+		var reverse := &"Light" if initially_lit else &"Extinguish"
+		if not _check(table and placement and table.primary_action() == action
+				and _same_solid_footprint(placement, table) and _fire_visual(table, initially_lit),
+				"%s starts with its expected candle state and preserves every solid table tile" % id):
 			continue
 		var open_sides := _open_table_sides(table)
-		var offered := table.action_cells(&"Extinguish").filter(func(cell: Vector2i) -> bool:
+		var offered := table.action_cells(action).filter(func(cell: Vector2i) -> bool:
 			return _game.world.grid.has_floor(cell, table.layer))
 		var every_side_offered := open_sides.all(func(cell: Vector2i) -> bool: return cell in offered)
 		_check(_whole_fixture_pickable(table) and not open_sides.is_empty() and offered.size() == open_sides.size()
 			and every_side_offered,
 			"Every tile of %s selects one candle and every clear side offers an approach" % id)
-		if not _check(await _use(table, &"Extinguish") and _legal_approach(table, open_sides)
-				and table.primary_action() == &"Light" and _fire_visual(table, false),
-				"Extinguish %s once from a clear approach and turn off its flame and light" % id):
+		if not _check(await _use(table, action) and _legal_approach(table, open_sides)
+				and table.primary_action() == reverse and _fire_visual(table, not initially_lit),
+				"%s toggles its candle once from a clear approach" % id):
 			continue
-		_check(await _use(table, &"Light") and table.primary_action() == &"Extinguish"
-			and _fire_visual(table, true), "Relight %s and restore its flame and light" % id)
+		_check(await _use(table, reverse) and table.primary_action() == action
+			and _fire_visual(table, initially_lit), "%s can restore its initial candle state" % id)
 
 
 func _open_table_sides(table: Target) -> Array[Vector2i]:
@@ -287,7 +332,7 @@ func _persistence() -> void:
 	var cottage := _target(COTTAGE_FIRE)
 	var weaver := _target(WEAVER_FIRE)
 	var table := _target(COTTAGE_TABLE)
-	await _extinguish_altar(CHURCH_ALTAR, Vector2i(0, -15))
+	await _extinguish_altar(CHURCH_ALTAR, Vector2i(0, -13))
 	_check(_offers(COTTAGE_TABLE, &"Extinguish") and _offers(COTTAGE_FIRE, &"Extinguish"),
 		"Extinguishing the church altar leaves the cottage candle and hearth lit")
 	if _check(table and await _use(table, &"Extinguish"), "Extinguish only the western cottage table candle"):
@@ -295,6 +340,17 @@ func _persistence() -> void:
 			"The cottage hearth and the weaver's table candle stay lit")
 	if not _check(cottage and weaver and await _use(cottage, &"Extinguish")
 			and weaver.primary_action() == &"Extinguish", "Extinguishing one hearth leaves another burning"):
+		return
+	var records: Dictionary = _game.manager.snapshot().changes.get([ASHWICK, &""], {})
+	_check(not records.has(CROFT_FIRE) and not records.has(CROFT_TABLE),
+		"Returning the croft lights to their initial dark state clears their saved records")
+	var croft_fire := _target(CROFT_FIRE)
+	var croft_table := _target(CROFT_TABLE)
+	var priest_table := _target(PRIEST_TABLE)
+	if not _check(croft_fire and croft_table and priest_table
+			and await _use(croft_fire, &"Light") and await _use(croft_table, &"Light")
+			and await _use(priest_table, &"Extinguish"),
+			"Light both croft fixtures and put out the candle in the priest's room before leaving"):
 		return
 	var old_map: WeakRef = weakref(_game.yard)
 	if not _check(_game.manager.visit_map(GALLERY).is_empty() and _playing(GALLERY),
@@ -307,7 +363,7 @@ func _persistence() -> void:
 	await _exercise_tables(EXHIBIT_TABLES)
 	await _viewport_actions()
 	await _table_viewport()
-	await _extinguish_altar(EXHIBIT_ALTAR, Vector2i(15, 0))
+	await _extinguish_altar(EXHIBIT_ALTAR, Vector2i(19, 0))
 	if not _check(_game.manager.visit_map(ASHWICK).is_empty() and _playing(ASHWICK),
 			"Return to Ashwick"):
 		return
@@ -322,18 +378,31 @@ func _persistence() -> void:
 		"Returning reconstructs the dark cottage table and the untouched weaver's table")
 	_check(_offers(CHURCH_ALTAR, &"Light") and _fire_visual(_target(CHURCH_ALTAR), false, 2),
 		"Returning to Ashwick keeps the church altar candles and their lights out")
-	var bed := _first_target("bed_quilt")
+	_check(_fixture_lit(CROFT_FIRE, true) and _fixture_lit(CROFT_TABLE, true)
+		and _fixture_lit(PRIEST_TABLE, false),
+		"Returning restores the lit croft fixtures and the dark candle in the priest's room")
+	var bed: Target
+	for placement: Placement in _game.yard.definition.placements:
+		if placement.kind == Placement.Kind.BED and placement.tile == PRIEST_BED:
+			bed = _target(placement.id)
+			break
 	if not _check(bed and await _use(bed, &"Lie down") and _resting() == bed,
-			"Lie down before saving with the cottage hearth out"):
+			"Lie down in the priest's bed before saving"):
 		return
 	var safe_tile := _game.walk.tile
 	var changes: Dictionary = _game.manager.snapshot().get("changes", {})
 	var cottage_records: Dictionary = changes.get([ASHWICK, &""], {})
 	var exhibit_records: Dictionary = changes.get([GALLERY, &""], {})
-	_check(cottage_records.has_all([COTTAGE_FIRE, COTTAGE_TABLE, CHURCH_ALTAR])
+	_check(cottage_records.has_all([COTTAGE_FIRE, COTTAGE_TABLE, CHURCH_ALTAR, CROFT_FIRE, CROFT_TABLE, PRIEST_TABLE])
 		and exhibit_records.has_all([EXHIBIT_FIRE, EXHIBIT_LONG_TABLE, EXHIBIT_ALTAR]),
 		"The save keeps separate hearth, table and altar records for both maps")
-	_check(_game.saves.commit(_game.manager).is_empty(), "Commit a checkpoint while lying in a bed")
+	_game.can_quit = false
+	_game.request_save_and_exit()
+	for frame in 60:
+		if _game.phase != Game.Phase.SAVING:
+			break
+		await process_frame
+	_check(_game.phase == Game.Phase.SAVED, "Save and Exit publishes a checkpoint while lying in the priest's bed")
 	await _unmount()
 	await _mount()
 	if not _check(_playing(ASHWICK) and _game.walk.tile == safe_tile
@@ -343,6 +412,14 @@ func _persistence() -> void:
 		return
 	_check(_offers(COTTAGE_FIRE, &"Light") and _offers(WEAVER_FIRE, &"Extinguish"),
 		"Restart preserves the extinguished and untouched Ashwick hearths individually")
+	var croft_door := _target(CROFT_DOOR) as Door
+	_check(croft_door and not croft_door.locked, "Restart preserves the unlocked croft entrance")
+	var priest_door := _target(&"priest_door") as Door
+	_check(_fixture_lit(CROFT_FIRE, true) and _fixture_lit(CROFT_TABLE, true)
+		and _fixture_lit(PRIEST_TABLE, false) and _game.ground.sheltered
+		and priest_door and priest_door.is_open and not priest_door.swinging(),
+		"Restart restores the room's cutaway, open door and dark candle along with both lit croft fixtures")
+	_check(await _walk_to(_game.yard.spawn), "After restart, return from the priest's room through the church")
 	var restored_table := _target(COTTAGE_TABLE)
 	_check(_offers(COTTAGE_TABLE, &"Light") and _fire_visual(restored_table, false)
 		and _offers(WEAVER_TABLE, &"Extinguish"), "Restart preserves each Ashwick candle's state")
@@ -355,8 +432,9 @@ func _persistence() -> void:
 		_check(_offers(EXHIBIT_FIRE, &"Light") and _fire_visual(_target(EXHIBIT_FIRE), false),
 			"The Asset Map hearth retains its own extinguished state across restart")
 		_check(_offers(EXHIBIT_LONG_TABLE, &"Light") and _fire_visual(_target(EXHIBIT_LONG_TABLE), false)
-			and _offers(&"table", &"Extinguish") and _offers(&"table_small", &"Extinguish"),
-			"The unloaded Asset Map candle retains its own state and neighboring candles stay lit")
+			and _offers(&"table", &"Extinguish") and _offers(&"table_small", &"Extinguish")
+			and _fixture_lit(EXHIBIT_ABANDONED_TABLE, false),
+			"The Asset Map candle retains its saved state and each neighboring candle keeps its default")
 		await _relight_altar(EXHIBIT_ALTAR)
 		_check(_offers(EXHIBIT_FIRE, &"Light") and _offers(EXHIBIT_LONG_TABLE, &"Light"),
 			"Relighting the display altar leaves its neighboring hearth and table candle out")
@@ -458,7 +536,7 @@ func _viewport_actions() -> void:
 	if not _check(await _use(chair, &"Sit") and await _walk_to(_game.yard.spawn) and not _resting(),
 			"A normal walk command also releases the chair and can reach the aisle"):
 		return
-	if not _check(await _walk_to(Vector2i(8, 1)), "Approach the fireplace exhibit within picking distance"):
+	if not _check(await _walk_to(fire.tile + Vector2i(-3, -2)), "Approach the fireplace exhibit within picking distance"):
 		return
 	var fire_point := await _screen_point(fire)
 	if not _check(fire_point != Vector2.INF, "The mesh is a pickable fireplace exhibit"):
@@ -476,6 +554,10 @@ func _viewport_actions() -> void:
 func _offers(id: StringName, action: StringName) -> bool:
 	var target := _target(id)
 	return target and target.primary_action() == action
+
+
+func _fixture_lit(id: StringName, lit: bool) -> bool:
+	return _offers(id, &"Extinguish" if lit else &"Light") and _fire_visual(_target(id), lit)
 
 
 func _fire_visual(target: Target, lit: bool, light_count := -1) -> bool:

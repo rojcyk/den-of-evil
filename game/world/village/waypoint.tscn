@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/village/waypoint.glb" id="1_stone"]
+[ext_resource type="Script" path="res://game/world/village/waypoint_view.gd" id="2_script"]
+
+[node name="Waypoint" type="Node3D"]
+script = ExtResource("2_script")
+
+[node name="Stone" parent="." instance=ExtResource("1_stone")]

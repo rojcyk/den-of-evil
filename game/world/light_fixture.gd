@@ -4,6 +4,7 @@ extends "res://game/world/furnishing.gd"
 const PULL := &"Pull lever"
 
 var kind: Placement.Kind
+var starts_lit: bool
 var lit: bool
 var _observations: Placement.Observations
 var lever: Placement.Lever
@@ -15,6 +16,7 @@ var request_pull: Callable
 func _init(p: Placement, walls: Dictionary, initially_lit: bool) -> void:
 	super(p, walls, Placement.LIGHT_KINDS[p.kind])
 	kind = p.kind
+	starts_lit = p.starts_lit
 	lit = initially_lit
 	_observations = p.light_observations
 	lever = p.lever

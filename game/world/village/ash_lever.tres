@@ -6,9 +6,7 @@
 script = ExtResource("1_lever")
 id = &"ash_lever"
 hearth_id = &"cottage_hearth"
-gate_id = &"cottage_north_gate"
-gate_name = "Back door"
-bolted = "Bolted from within."
+gate_id = &"cellar_steps"
 found = "An iron lever lies\nunder the ash."
-pulled = "The back door swings open."
+pulled = "The cellar stairs are revealed."
 spent = "The lever is stuck down."

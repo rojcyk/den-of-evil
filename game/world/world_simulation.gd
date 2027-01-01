@@ -3,6 +3,7 @@ extends RefCounted
 
 const Location := preload("res://game/world/world_location.gd")
 const Door := preload("res://game/world/door.gd")
+const Passage := preload("res://game/world/passage.gd")
 const Interactable := preload("res://game/world/interactable.gd")
 const InteractionController := preload("res://game/world/interaction_controller.gd")
 const GridGraph := preload("res://game/world/grid_graph.gd")
@@ -430,7 +431,7 @@ func pick(tile: Vector2i, hit: Interactable = null) -> WorldPick:
 	for candidate: Interactable in _at.get(tile, []):
 		if not grid.is_target_loaded(candidate):
 			continue
-		if candidate is Door and candidate.primary_action().is_empty():
+		if (candidate is Door or candidate is Passage) and candidate.primary_action().is_empty():
 			continue
 		if candidate != hit:
 			selection.targets.append(candidate)

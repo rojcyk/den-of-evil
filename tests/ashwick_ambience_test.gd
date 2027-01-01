@@ -11,6 +11,7 @@ const Inputs := preload("res://tests/viewport_input.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 
 const ASHWICK := &"ashwick"
+const CellarFixture := preload("res://tests/cellar_fixture.gd")
 const CELLAR := &"ashwick_cellar"
 const CELLAR_SOUNDS := {"Drips": 3, "Joists": 2, "Depths": 1}
 const CELLAR_RESONANCE := "res://game/audio/cellar/vault.ogg"
@@ -138,7 +139,7 @@ func _exercise(game: Game) -> void:
 
 
 func _check_cellar(game: Game, ambience: Node) -> void:
-	var hatch := game.yard.targets_by_id.get(&"cellar_steps") as Passage
+	var hatch := CellarFixture.reveal(game)
 	if not _check(hatch != null and game.actor.interact(hatch, &"Enter"), "Use the cottage hatch"):
 		return
 	if not _check(await _wait_until(func() -> bool:

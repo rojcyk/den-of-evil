@@ -53,6 +53,7 @@ const THEMED_PREVIEWS := SCENE_PREVIEWS + [&"npcs", &"loot"]
 const MAP_CHOICES := [ASHWICK, &"graveyard", GALLERY] + SCENE_PREVIEWS
 const CELLAR := &"ashwick_cellar"
 const CELLAR_LINK := &"cellar_steps"
+const CellarFixture := preload("res://tests/cellar_fixture.gd")
 const TREES := [&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar"]
 const ROPE_ASH := "res://game/world/village/ash_with_rope.tscn"
 const ROPE_MODEL := "res://game/world/village/hangmans_rope.glb"
@@ -63,19 +64,24 @@ const BUSHES := [&"juniper", &"hazel", &"thorn", &"briar"]
 const GRASS := [&"grass_bent", &"grass_short", &"rushes", &"grass_dry", &"grass_seed",
 	&"grass_thick", &"grass_edge", &"grass_corner"]
 const ROOFS := [&"chapel_roof", &"cottage_roof", &"cottage_roof_patch", &"cottage_roof_slate",
-	&"cottage_roof_byre", &"cottage_roof_spinney", &"cellar_ceiling"]
+	&"cottage_roof_abandoned", &"cottage_roof_byre", &"cottage_roof_spinney", &"cellar_ceiling"]
 const PLANK_WALLS := [&"plank_corner", &"plank_post", &"plank_wall", &"plank_shutter"]
 const STONE_WALLS := [&"stone_corner", &"stone_post", &"stone_wall", &"stone_shutter"]
+const DAUB_PANELS := [&"daub_wall", &"daub_wall_mended", &"shutter_wall", &"shutter_wall_boarded"]
+const CROFT_PANELS := [&"croft_corner", &"croft_post", &"croft_wall", &"daub_wall_abandoned",
+	&"croft_shutter", &"shutter_wall_abandoned"]
 const CHURCH_WALLS := [&"quoin", &"buttress", &"barred_wall", &"lancet_wall",
-	&"chapel_wing", &"chapel_front"]
+	&"chapel_wing", &"chapel_front", &"chapel_wall", &"chapel_partition", &"chapel_partition_end"]
 const REMOVED_GALLERY := [&"house_door", &"door", &"vault_west", &"vault_east"]
 const GRAVES := [&"headstone", &"headstone_leaning", &"headstone_sunken", &"headstone_ivy"]
-const DOORS := [&"plank_door", &"cottage_door", &"chapel_door", &"stone_door", &"bedroom_door"]
+const DOORS := [&"plank_door", &"cottage_door", &"croft_door", &"cottage_door_abandoned", &"chapel_door",
+	&"stone_door", &"bedroom_door"]
 const BASEMENT_DOORS := [&"door_oak", &"door_grille", &"door_wicket"]
 const FURNITURE := [&"bed", &"bed_quilt", &"chair", &"table_small", &"table", &"table_long",
-	&"pew", &"hearth", &"altar"]
+	&"table_abandoned", &"pew", &"hearth", &"altar"]
 const SMITHY_TOOLS := [&"forge", &"anvil", &"crates"]
 const RETIRED := [&"test_yard", &"toll_fork", &"watch_vault", &"west_vault", &"east_vault"]
+const PRIEST_ROOM := Vector2i(3, -17)
 const STEP := 1.0 / 60.0
 
 var _game: Game
@@ -97,8 +103,9 @@ func _run() -> void:
 		await process_frame
 		if _check(_playing(ASHWICK) and _game.walk.tile == Vector2i.ZERO
 			and _game.yard.entrances[&"square"] == _game.walk.tile,
-			"A fresh game without a selector starts by Ashwick's well"):
+			"A fresh game without a selector starts in Ashwick's square"):
 			await _check_village()
+			await _check_priest_room()
 			await _check_smithy()
 			await _check_bedroom_saves()
 			await _check_woodland()
@@ -203,13 +210,92 @@ func _check_village() -> void:
 	await _check_ash_with_rope(&"church_ash", Vector2i(6, -4))
 	_check_understory()
 	_check_village_cart()
-	_check(_has_scenery("marian_shrine", Vector2i(-2, 19)),
-		"One shrine faces south from its own blocked tile beside the village entrance")
-	var grid := _game.world.grid
-	_check(grid.connected(Vector2i(-1, 18), Vector2i(-1, 19))
-		and grid.connected(Vector2i(-1, 19), Vector2i(-1, 20)),
-		"The road past the shrine stays open across the village entrance")
+	await _check_relocated_scenery()
 	await _check_square_and_lanes()
+	_check_abandoned_croft()
+
+
+func _check_relocated_scenery() -> void:
+	var grid := _game.world.grid
+	var shrubs := _game.yard.definition.placements.filter(func(p: Placement) -> bool:
+		return (StringName(p.model_path.get_file().get_basename()) in BUSHES
+			and p.tile in [Vector2i(-2, -6), Vector2i(3, -6)]))
+	_check(_has_scenery("marian_shrine", Vector2i(2, -6)) and shrubs.size() == 1
+		and shrubs[0].tile == Vector2i(-2, -6) and shrubs[0].model_path.ends_with("/briar.glb")
+		and not grid.has_floor(Vector2i(-2, -6)) and grid.has_floor(Vector2i(3, -6))
+		and grid.connected(Vector2i(0, -5), Vector2i(0, -6)),
+		"The shrine and briar flank the church door and leave the middle approach open")
+	_check(grid.has_floor(Vector2i(-2, 19)) and grid.connected(Vector2i(-1, 18), Vector2i(-1, 19))
+		and grid.connected(Vector2i(-1, 19), Vector2i(-1, 20)),
+		"The old shrine tile and the road through the village entrance are walkable")
+	var well_tile := Vector2i(-3, 10)
+	var ash := _game.yard.definition.placements.any(func(p: Placement) -> bool:
+		return p.tile == Vector2i(-4, 8) and p.model_path.ends_with("/ash.glb"))
+	_check(_has_scenery("well", well_tile) and ash and grid.has_floor(Vector2i(2, -1))
+		and await _walk_to(well_tile + Vector2i.UP) and await _walk_to(_game.yard.spawn),
+		"The well stands by the ash near the timber house, with a clear approach and return")
+
+
+func _check_abandoned_croft() -> void:
+	var roof := _game.yard.placements.get(&"croft_roof") as Placement
+	var door := _game.yard.placements.get(&"croft_entry") as Placement
+	var wall_models := {}
+	for p: Placement in _game.yard.definition.placements:
+		if p.roof_id == &"croft_roof":
+			wall_models[p.model_path.get_file()] = true
+	_check(roof and roof.model_path.ends_with("/cottage_roof_abandoned.glb")
+		and roof.footprint() == Rect2i(12, -16, 5, 7) and door and door.tile == Vector2i(14, -10)
+		and door.model_path.ends_with("/cottage_door_abandoned.glb")
+		and wall_models.size() == 4 and wall_models.has_all([
+			"croft_corner.glb", "croft_post.glb", "daub_wall_abandoned.glb", "shutter_wall_abandoned.glb"]),
+		"The abandoned croft keeps its footprint and doorway, with weatherboard walls, shutters, posts, and corners")
+
+
+func _check_priest_room() -> void:
+	var roof := _scenery_models().get("res://game/world/village/chapel_roof.glb") as Node3D
+	var roof_placement := _game.yard.placements.get(&"belfry") as Placement
+	var chapel := _game.yard.targets_by_id.get(&"chapel_entry") as Door
+	var door := _game.yard.targets_by_id.get(&"priest_door") as Door
+	var door_placement := _game.yard.placements.get(&"priest_door") as Placement
+	var grid := _game.world.grid
+	if not _check(chapel and door and not chapel.is_open and not door.is_open and not door.locked
+			and door.is_edge and door.tile == Vector2i(3, -16) and door.facing == Vector2i.UP
+			and grid.gate(door.tile, PRIEST_ROOM) == door
+			and door_placement and door_placement.model_path.ends_with("/bedroom_door.glb")
+			and roof_placement and roof_placement.footprint() == Rect2i(-5, -19, 11, 13)
+			and GraphicsFixture.roof_matches(roof, false),
+			"The plain backroom door sits entirely inside the original church footprint"):
+		return
+	var solid_partition := true
+	for x in range(-4, 5):
+		solid_partition = solid_partition and grid.has_floor(Vector2i(x, door.tile.y)) == (x == door.tile.x)
+	var approach := door.tile - door.facing
+	var sill_height := _game.ground.height_at(Vector2(door.tile))
+	_check(solid_partition and grid.has_floor(approach) and grid.has_floor(PRIEST_ROOM)
+		and absf(_game.ground.height_at(Vector2(approach)) - sill_height) < 0.02
+		and absf(_game.ground.height_at(Vector2(PRIEST_ROOM)) - sill_height) < 0.02,
+		"The partition fills the tiles beside the door and leaves both sides of the doorway level and clear")
+	var bookshelf := _game.yard.definition.placements.any(func(p: Placement) -> bool:
+		return (p.kind == Placement.Kind.SCENERY and p.footprint() == Rect2i(-1, -18, 2, 1)
+			and p.model_path.ends_with("/shelf_archive.glb")))
+	_check(bookshelf and not grid.has_floor(Vector2i(-1, -18)) and not grid.has_floor(Vector2i(0, -18))
+		and grid.connected(Vector2i(-1, -17), Vector2i(0, -17)),
+		"The two-tile bookshelf blocks its own footprint and leaves the aisle in front clear")
+	var blank_walls := _game.yard.definition.placements.filter(func(p: Placement) -> bool:
+		return p.roof_id == &"belfry" and p.model_path.ends_with("/chapel_wall.glb"))
+	var tiles := blank_walls.map(func(p: Placement) -> Vector2i: return p.tile)
+	_check(tiles.size() == 3 and [Vector2i(-5, -18), Vector2i(5, -18), Vector2i(-1, -19)].all(
+			func(tile: Vector2i) -> bool: return tile in tiles),
+		"Three solid church walls close the window behind the bookshelf and the two by the partition")
+	if not _check(await _walk_to(PRIEST_ROOM) and chapel.is_open and door.is_open
+			and _game.ground.sheltered and GraphicsFixture.roof_matches(roof, true),
+			"Walking from the square opens both doors and reveals the room under the cutaway roof"):
+		return
+	_check(await _walk_to(Vector2i(4, -17)) and await _walk_to(Vector2i(-4, -17)),
+		"Walk across the full width of the backroom past the bookshelf and bed")
+	_check(await _walk_to(_game.yard.spawn) and not _game.ground.sheltered
+		and GraphicsFixture.roof_matches(roof, false),
+		"Walk back through the church to the square and restore the roof")
 
 
 func _check_village_cart() -> void:
@@ -220,7 +306,7 @@ func _check_village_cart() -> void:
 	_check(cart != null and cart.kind == Placement.Kind.SCENERY and fence != null
 		and not cart.footprint().intersects(fence.footprint())
 		and cart.footprint().grow(1).intersects(fence.footprint()),
-		"The village has one static cart beside the fence southeast of the well")
+		"The village has one static cart beside the fence southeast of the square")
 	var model := _scenery_models().get(CART_MODEL) as Node3D
 	var points := [Vector3.ZERO, Vector3.LEFT * 0.4, Vector3.RIGHT * 0.4,
 		Vector3.FORWARD * 0.4, Vector3.BACK * 0.4]
@@ -258,13 +344,13 @@ func _check_square_and_lanes() -> void:
 			var tile := Vector2i(x, z)
 			if not _bare_lane_tile(tile, vegetation):
 				square_leaks.append(tile)
-	_check(square_leaks.is_empty(), "Grass and brush stay out of the cleared well square %s" % [square_leaks])
+	_check(square_leaks.is_empty(), "Grass and brush stay out of the cleared village square %s" % [square_leaks])
 	var nearby_tufts := 0
 	for z in range(-6, 6):
 		for x in range(-7, 9):
 			if not _bare_lane_tile(Vector2i(x, z), vegetation):
 				nearby_tufts += 1
-	_check(nearby_tufts <= 5, "The surroundings of the well square retain only sparse plants")
+	_check(nearby_tufts <= 5, "The surroundings of the square retain only sparse plants")
 
 	var byre := [Vector2i(-1, 6), Vector2i(-5, 7), Vector2i(-6, 8),
 		Vector2i(-7, 10), Vector2i(-7, 12), Vector2i(-7, 14)]
@@ -301,7 +387,7 @@ func _check_square_and_lanes() -> void:
 	trail.reverse()
 	trail.append(_game.yard.spawn)
 	_check(await _follow_trail(trail, vegetation),
-		"The southern trail leads back through the village to the well")
+		"The southern trail leads back through the village to the square")
 
 
 func _follow_trail(trail: Array, vegetation: Dictionary) -> bool:
@@ -380,7 +466,7 @@ func _check_smithy() -> void:
 		and await _walk_to(Vector2i(11, 8)) and await _walk_to(Vector2i(11, 9)),
 		"The yard stays walkable from the smithy toward the stone house")
 	_check(await _walk_to(Vector2i(14, 7)), "The player can reach the scarred side of the proving tree")
-	_check(await _walk_to(_game.yard.spawn), "The smithy lane leads back to the well")
+	_check(await _walk_to(_game.yard.spawn), "The smithy lane leads back to the square")
 
 
 func _check_bedroom_saves() -> void:
@@ -405,7 +491,7 @@ func _check_bedroom_saves() -> void:
 		var record: Dictionary = records.get(id, {})
 		_check(reloaded and door != null and door.is_open and not door.swinging() and record.get("is_open") == true,
 			"Reloading settles the saved %s door in its open state" % id)
-	_check(await _walk_to(_game.yard.spawn), "A player restored in the bedroom can return to the well")
+	_check(await _walk_to(_game.yard.spawn), "A player restored in the bedroom can return to the square")
 
 
 func _check_understory() -> void:
@@ -502,16 +588,30 @@ func _check_gallery() -> void:
 	_check(is_zero_approx(_game.camera._yaw), "The gallery aligns its display rows with the camera on arrival")
 	_check_gallery_inventory(&"gallery", ["village", "obstacles"])
 	_check_gallery_cart()
+	var pavers := [&"pavers", &"pavers_split", &"pavers_worn"]
+	_check(_dedicated_row(pavers, [&"aisle"]) and _space_between_models(pavers),
+		"The three paver variants have a clear horizontal display row apart from the aisle entrance")
+	_check(_dedicated_row([&"waypoint"]),
+		"The walkable waypoint has its own Asset Map row")
 	_check_gallery_characters()
 	_check(REMOVED_GALLERY.all(func(id: StringName) -> bool: return not _game.yard.placements.has(id))
 		and _game.yard.doors.size() == DOORS.size()
-		and _row([&"cellar_steps", &"cellar_exit"]) != null,
-		"The starting gallery keeps the five village doors, hatch and ladder and drops the historical doors and vault arches")
+		and _row([&"cellar_cover", &"cellar_steps", &"cellar_exit"]) != null,
+		"The starting gallery shows seven village doors, the cellar cover, hatch and ladder without historical doors or arches")
 	_check(_row(PLANK_WALLS + [&"plank_partition"]) != null and _row(STONE_WALLS + [&"stone_partition"]) != null
 		and _row(CHURCH_WALLS) != null and _dedicated_row(ROOFS, [], true),
-		"Plank, stone and church walls, both partitions and all seven roofs have horizontal displays with clear gaps")
+		"Plank, stone and church walls, both partitions and all eight roofs have horizontal displays with clear gaps")
 	_check_gallery_partitions()
-	_check(LightFixture.local_lights(_game, _game.yard, 8, 6),
+	var daub_row := _row(DAUB_PANELS)
+	_check(daub_row and daub_row.tile.y == 29 and _space_between_models(DAUB_PANELS),
+		"The plaster walls and shutters remain on the cottage panel row with two clear tiles between samples")
+	var croft_row := _row(CROFT_PANELS)
+	_check(croft_row and croft_row.tile.y == 32 and croft_row.footprint().end.x == -16
+		and _game.yard.placements[CROFT_PANELS[0]].tile.x == -40 and _space_between_models(CROFT_PANELS)
+		and CROFT_PANELS.all(func(id: StringName) -> bool:
+			return _game.yard.placements[id].model_path.get_file().get_basename() == String(id)),
+		"All six croft weatherboard samples share the west row in order, with two clear tiles between models")
+	_check(LightFixture.local_lights(_game, _game.yard, 9, 7),
 		"The gallery runs the same native fire and lantern lighting as the world")
 	await _check_gallery_flames()
 	var trees := TREES + [&"proving_tree"]
@@ -523,7 +623,10 @@ func _check_gallery() -> void:
 	_check(_space_between_models(trees) and _space_between_models(BUSHES)
 		and _space_between_models(ROOFS), "Branches and roof eaves leave two clear tiles between exhibits")
 	_check(_dedicated_row(DOORS, [&"chapel_door_sill"]),
-		"The five door exhibits have an entire row to themselves")
+		"The seven door exhibits have an entire row to themselves")
+	var croft_door := _game.yard.placements.get(&"croft_door") as Placement
+	_check(croft_door and croft_door.tile == Vector2i(-7, -3) and croft_door.model_path.ends_with("/croft_door.glb"),
+		"The repaired croft door uses its own model between the cottage and abandoned doors")
 	_check(_row(FURNITURE) != null
 		and _row([&"provisions", &"grain_sacks", &"cask", &"chest", &"personal_stash"]) != null,
 		"Furniture and storage items each share one grouped row")
@@ -567,7 +670,7 @@ func _check_east_wing() -> void:
 	var damaged_walls := [&"wall_split", &"wall_scoured", &"wall_slump", &"wall_breach"]
 	_check(_dedicated_row(damaged_walls) and _space_between_models(damaged_walls),
 		"The damaged church walls share a row with two clear tiles between samples")
-	_check(LightFixture.local_lights(_game, _game.yard, 14, 6),
+	_check(LightFixture.local_lights(_game, _game.yard, 15, 7),
 		"The east wing adds the wall torches and candles from the basement")
 	_check(_row(BASEMENT_DOORS + [&"arch_lancet"]) != null
 		and _row([&"corner_font", &"corner_drain", &"corner_ashlar", &"corner_seep", &"corner_cluster",
@@ -597,7 +700,7 @@ func _check_crypt_wing() -> void:
 	if not await _cross_gallery_boundary(&"crypt_wing", Vector2i(-36, 0), Vector2i(-46, 0)):
 		return
 	_check_gallery_inventory(&"crypt_wing", ["crypt"])
-	_check(LightFixture.local_lights(_game, _game.yard, 13, 6),
+	_check(LightFixture.local_lights(_game, _game.yard, 14, 7),
 		"The west wing adds the wall lights, floor candles and Marian vigil candles")
 	await _check_crypt_dressing("The crypt display")
 	_check(_dedicated_row([&"crypt_urn_silt", &"crypt_urn_clay", &"crypt_urn_shards"])
@@ -663,7 +766,7 @@ func _check_cave_wing() -> void:
 	if not await _cross_gallery_boundary(&"cave_wing", Vector2i(0, 41), Vector2i(0, 46)):
 		return
 	_check_gallery_inventory(&"cave_wing", ["cave"])
-	_check(LightFixture.local_lights(_game, _game.yard, 12, 6),
+	_check(LightFixture.local_lights(_game, _game.yard, 13, 7),
 		"The south wing adds the two wall lamps, a brazier and a glowcap")
 	var turns := [&"cave_corner_canted", &"cave_corner_sump", &"cave_corner_shale",
 		&"cave_corner_seep", &"cave_corner_teeth", &"cave_corner_roots", &"cave_corner_tee",
@@ -798,7 +901,8 @@ func _visible_paint(mesh: MeshInstance3D) -> bool:
 func _check_display_doors(ids: Array) -> void:
 	for id in ids:
 		var door := _game.yard.targets_by_id.get(id) as Door
-		var point_and_click: bool = id in [&"plank_door", &"stone_door", &"bedroom_door"]
+		var point_and_click: bool = id in [&"plank_door", &"croft_door", &"cottage_door_abandoned",
+			&"stone_door", &"bedroom_door"]
 		var opened := false
 		if door != null and not door.is_open:
 			opened = await _click_gallery_leaf(door) if point_and_click else _game.actor.interact(door, &"Open")
@@ -848,7 +952,7 @@ func _check_gallery_cart() -> void:
 
 
 func _check_gallery_partitions() -> void:
-	var samples := {&"plank_partition": Vector2i(-17, 29), &"stone_partition": Vector2i(37, 29)}
+	var samples := {&"plank_partition": Vector2i(-24, 29), &"stone_partition": Vector2i(39, 29)}
 	var grid := _game.world.grid
 	for id: StringName in samples:
 		var panel := _game.yard.placements.get(id) as Placement
@@ -876,6 +980,9 @@ func _check_smithy_gallery() -> void:
 
 
 func _click_gallery_leaf(door: Door) -> bool:
+	# Leave room for the approach after the click while keeping the leaf in view.
+	if not await _walk_to(door.tile + 2 * door.facing):
+		return false
 	var leaf: MeshInstance3D
 	for view: DoorView in _game.yard.find_children("*", "StaticBody3D", true, false).filter(
 			func(node: Node) -> bool: return node is DoorView):
@@ -1262,9 +1369,9 @@ func _check_cellar() -> void:
 	if not _playing(ASHWICK):
 		return
 	var manager := _game.manager
-	var stairs := _game.yard.targets_by_id.get(CELLAR_LINK) as Passage
-	if not _check(stairs != null and _game.actor.interact(stairs, &"Enter"),
-			"Request cellar entry from the village square"):
+	var stairs := CellarFixture.reveal(_game)
+	if not _check(stairs != null and await _walk_to(_game.yard.spawn) and _game.actor.interact(stairs, &"Enter"),
+			"Reveal the stairs with the lever, then request cellar entry from the square"):
 		return
 	var departures: Array[StringName] = []
 	manager.map_changed.connect(func() -> void: departures.append(_game.yard.definition.map_id))
@@ -1428,14 +1535,14 @@ func _check_legacy_saves() -> void:
 	v1.erase("return_point")
 	_check(manager.restore(v1).is_empty() and _game.walk.tile == _game.yard.spawn
 		and _game.items.bag.quantity_at(0) == 37,
-		"A version 1 bridge checkpoint can resume by Ashwick's well")
+		"A version 1 bridge checkpoint can resume in Ashwick's square")
 	var v2 := data.duplicate(true)
 	v2.version = 2
 	v2.location = [&"toll_fork", &"older_fork", &"ground", Vector2i(1, 2)]
 	v2.return_point = []
 	_check(manager.restore(v2).is_empty() and _game.walk.tile == _game.yard.spawn
 		and _game.items.bag.quantity_at(0) == 37,
-		"A version 2 Toll Fork checkpoint can resume by Ashwick's well")
+		"A version 2 Toll Fork checkpoint can resume in Ashwick's square")
 	var before := manager.snapshot()
 	var invalid := data.duplicate(true)
 	invalid.return_point = [&"test_yard", &"east_return"]
@@ -1521,7 +1628,7 @@ func _check_first_expansion_checkpoints(bag: Array) -> void:
 	var now := manager.snapshot()
 	_check(returned and _playing(ASHWICK) and _game.walk.tile == _game.yard.spawn
 		and now.bag == bag and manager.relocated_on_load,
-		"A version 4 player covered by new woodland resumes with their inventory by the well")
+		"A version 4 player covered by new woodland resumes with their inventory in the square")
 	var ground_changes: Dictionary = now.changes.get(village_key, {})
 	var coin_stacks := ground_changes.keys().filter(func(address: Variant) -> bool:
 		return address is Array and ground_changes[address] == [[&"coins", 19]])
@@ -1546,7 +1653,7 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 		[ASHWICK, Vector2i(11, 2), 1, Vector2i(12, 2), "Ashwick forge"],
 		[GALLERY, Vector2i(25, 20), 1, Vector2i(-6, 3), "Asset Map forge"],
 		[ASHWICK, Vector2i(-14, 8), 1, Vector2i(-11, 16), "rotated byre"],
-		[ASHWICK, Vector2i(13, 17), 1, Vector2i(2, -1), "spinney bedroom table"],
+		[ASHWICK, Vector2i(13, 17), 1, Vector2i(14, 8), "spinney bedroom table"],
 		[ASHWICK, Vector2i(-13, -10), 4, Vector2i(-14, -11), "churchyard grave"],
 		[GALLERY, Vector2i(11, 8), 4, Vector2i(-6, 3), "Asset Map grave"],
 	]
@@ -1557,7 +1664,6 @@ func _check_layout_checkpoints(bag: Array, version: int) -> void:
 		]
 	elif version == 9:
 		cases = [
-			[ASHWICK, Vector2i(-2, 19), 1, Vector2i(14, 8), "Ashwick shrine"],
 			[GALLERY, Vector2i(-21, 20), 1, Vector2i(-15, 20), "Asset Map shrine"],
 			[GALLERY, Vector2i(22, -24), 1, Vector2i(-15, 20), "Asset Map proving tree"],
 			[GALLERY, Vector2i(-2, -7), 1, Vector2i(-15, 20), "Asset Map allied row"],

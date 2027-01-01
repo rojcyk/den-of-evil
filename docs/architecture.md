@@ -279,11 +279,11 @@ The map listens for `state_changed` on authored objects and records [removals](#
 
 The [prayer book](ashwick.md#church-key-and-letter) records `discovery_id = &"torn_binding"` under `prayer_book` in `[&"ashwick", &""]`. After placing the key, `Inventory.add` calls the book’s callback before either inventory signal. The callback marks the find and emits `state_changed`. A failed add does neither. Restore checks the discovery ID against the [authored placement](entities.md#make-one-scenery-placement-examinable). The key can move independently. The `church_chest` placement supplies its fixed `letter` each time the panel opens, leaving all eight saved slots available.
 
-An extinguished [light fixture](../game/world/light_fixture.gd) stores `lit = false` under its placement ID, such as `cottage_table` or `cottage_hearth`. All six church candles share one `high_altar` record. Relighting removes the record unless the fixture holds a discovery.
+A [light fixture](../game/world/light_fixture.gd) stores `lit` under its placement ID when its state differs from `starts_lit`. Most fixtures start lit. The abandoned croft’s `croft_hearth` and `croft_table` start dark. All six altar candles share one `high_altar` record. Returning to the initial state removes the record unless the fixture holds a discovery.
 
-The [western cottage shortcut](ashwick.md#western-cottage-shortcut) uses the same [HearthLever](../game/world/village/ash_lever.tres) Resource in the `lever` field of both placements. Link an examinable hearth and an initially locked edge door by their stable IDs. Leave `required_key` empty. The first cold **Examine** adds `discovery_id = &"ash_lever"` to `cottage_hearth`. Relighting keeps that ID alongside `lit = true`. Earlier version 15 saves with only `lit = false` restore a cold, undiscovered hearth.
+The [western cottage lever](ashwick.md#western-cottage-lever) uses the same [HearthLever](../game/world/village/ash_lever.tres) resource on the fireplace and the concealed stairs. The first cold **Examine** adds `discovery_id = &"ash_lever"` to `cottage_hearth`. Relighting keeps that ID alongside `lit = true`. A cold hearth without a discovery record still needs to be examined.
 
-**Pull lever** records `cottage_north_gate` as open and unlocked before notifying the route and menu listeners. That door record marks the lever as spent, even when the gate is unloaded. Restore validates the pair and rejects an open gate without its matching discovery. Loading the gate restores its final pose and two-way crossing without replaying the pull. See the [lever and restart checks](../tests/hearth_lever_test.gd).
+**Pull lever** records the same discovery ID on `cellar_steps` before notifying the route and menu listeners. Until then the covered stairs stay solid and have no actions. After the pull the staircase replaces the cover and offers **Enter**. The stair record marks the lever as spent, even when unloaded. Restore requires a matching hearth discovery and shows the stairs without replaying the pull. See the [lever and restart checks](../tests/hearth_lever_test.gd).
 
 [Resting](../game/world/furniture.gd) lasts only while the actor occupies the chair or bed. The actor reserves the adjacent approach tile for standing up and resuming a checkpoint. Only the figure and camera move onto the furniture. See the [interaction and restart checks](../tests/furniture_hearth_test.gd).
 
@@ -340,13 +340,13 @@ The `stats` record contains the five `base` attributes and three source dictiona
 
 Version 25 stores [fixed copies](#fixed-gear) in the optional `stats.gear` array. Existing saves without that field start with no fixed copies and keep their direct modifiers. Fixed copies share the equipment source limit. Save their original records, including dormant copies. Rebuild eligibility and effects before validating current HP and mana. Calculated totals and active flags stay out of the save. Repeated restores count each source once.
 
-From version 16 onward, each decode creates one temporary `Inventory.Ownership` set. Equipment source IDs and individual IDs from the bag, stash, recorded chests and display lockers, loose drops and loot bags share that set, including records on unloaded maps and in other dungeon instances. A repeated ID rejects the checkpoint before any live state changes, even when the two records have different properties. Verification before publication uses the same decoder. The set expires after the check.
+From version 16 onward, each decode creates one temporary `Inventory.Ownership` set. Equipment source IDs and individual IDs from the bag, stash, recorded chests and display chests, loose drops and loot bags share that set, including records on unloaded maps and in other dungeon instances. A repeated ID rejects the checkpoint before any live state changes, even when the two records have different properties. Verification before publication uses the same decoder. The set expires after the check.
 
 On the surface and in unlinked floor fixtures, `return_point` is `[]`. Inside a linked dungeon it must match the immediate parent's `[surface_map, return_id]`. The burial vault saves `[&"church_upper", &"lower_return"]` and the archive saves `[&"ashwick", &"church_return"]`. Publication and restore check the [route back](world.md#link-a-dungeon) against the parent definitions without loading their scenes. The game checks terrain and models when preparing each exit.
 
 During [stair travel](#dungeon-travel), a snapshot captures the departure map even if the destination is ready and the player is waiting at the stairs. During activation the manager rejects nested replacements and snapshots. Read the new controller in `map_changed` and capture the arrival after the tick. Restarting discards any pending trip.
 
-Within each map's `changes`, placement IDs identify authored doors, chests, display lockers, extinguished lights, discoveries and removed collectibles. Array keys `[surface_id, tile]` identify loose drops and bags. Their values are slot arrays of length one or eight. Restore checks item IDs, positive quantities, nonempty contents and valid ground positions against map data before loading views. Older snapshots without these entries start with the authored collectibles, lit candles and lit fireplaces. Each save directory holds one game with [automatic and manual checkpoints](#checkpoint-storage-and-recovery).
+Within each map's `changes`, placement IDs identify authored doors, chests, display chests, extinguished lights, discoveries and removed collectibles. Array keys `[surface_id, tile]` identify loose drops and bags. Their values are slot arrays of length one or eight. Restore checks item IDs, positive quantities, nonempty contents and valid ground positions against map data before loading views. Older snapshots without these entries start with the authored collectibles, lit candles and lit fireplaces. Each save directory holds one game with [automatic and manual checkpoints](#checkpoint-storage-and-recovery).
 
 Call the [world manager](../game/world/world_manager.gd) between simulation ticks, outside map changes. During a step the snapshot uses the last committed tile center. The write and restore methods return an empty string on success or an error message on failure.
 
@@ -379,9 +379,9 @@ Version 1 gains an empty return point. Players with version 1–3 saves in the y
 
 The reader checks saved positions against the prior layout’s bounds. On a changed layout, a newly blocked player position sends the player to that map’s entrance. This is the square for Ashwick and the starting aisle for the Asset Map. A displaced stack or bag moves intact to the nearest free ground tile after other stacks have reserved their positions.
 
-The [display locker](ashwick.md#asset-map) covers formerly open ground at (8, 12) on the Asset Map in versions 4–17 and Houses in versions 13–17. A player there resumes at the Asset Map aisle or the Houses street entrance. Drops move even on an unloaded map. These are the only relocation cases for versions 15–17. The Ashwick locker replaced a birch on an already blocked tile.
+The [display chest](ashwick.md#asset-map) occupies (8, 12) and (9, 12). The historical relocation at (8, 12) applies to the Asset Map in versions 4–17 and Houses in versions 13–17. A player there resumes at the Asset Map aisle or the Houses street entrance. Drops move even on an unloaded map.
 
-For versions 5 through 14, the church reading table extends one tile beyond the former west pew at (−1, −15). This is the only relocation in Ashwick for version 14. The book starts undiscovered and the church chest starts locked. Run `godot --headless --script res://tests/run.gd -- church_discovery` for [migration, key transfers and repeat restores](../tests/church_discovery_test.gd).
+For versions 5 through 14, (−1, −15) became blocked when the reading table was added. The altar now occupies that tile. This is the only relocation in Ashwick for version 14. The book starts undiscovered and the church chest starts locked. Run `godot --headless --script res://tests/run.gd -- church_discovery` for [migration, key transfers and repeat restores](../tests/church_discovery_test.gd).
 
 Version 13 stored the Houses street and Forest displays beside other parts of those maps. The reader moves the player and loose items with the street (44 tiles north) and the Forest rows (28 tiles east and 68 north). Door and light IDs stay the same. If new woodland or the smithy row covers a position, or a trail no longer reaches it, the player returns to the preview entrance and displaced drops move to free ground.
 
@@ -389,7 +389,7 @@ For versions 5 through 12, the extended [Asset Map](ashwick.md#asset-map) enemy 
 
 Versions 5 through 11 also allow relocation under the previously moved allies at Z = −7, enemies at Z = −11, bushes at Z = −19 and trees at Z = −24. Together these changes cover 24 positions for versions 10 and 11. Grass and roofs leave the ground open.
 
-For versions 5 through 9, the shrine can also displace a player or drop at (−2, 19) in Ashwick or (−21, 20) on the Asset Map. The village proving tree at (14, 8) replaces a briar on an already blocked tile.
+For versions 5 through 9, the shrine can also displace a player or drop at (−21, 20) on the Asset Map. The village proving tree at (14, 8) replaces a briar on an already blocked tile.
 
 For versions 5 through 8, the abandoned cart can also displace a player or drop in Ashwick (X 4–6, Z 3–4) or on the Asset Map (X −17 to −15, Z 19–20).
 
@@ -458,7 +458,7 @@ Run `godot --headless --script res://tests/run.gd -- region_stream region_naviga
 
 ### Measuring repeated journeys
 
-For [cellar travel](ashwick.md#storage-cellar), time both directions in a rendered game. Start inside the western cottage and select the hatch. Repeat from the surface return tile (−10, 0) and the interior landing (0, −1) to measure travel without walking. Record the delay from input to `map_changed`, time waiting at the stairs and frame intervals through the next 200 ms. Compare with the [frame targets](graphics.md#frame-rate-targets) and check that departed scenes and unshared assets leave memory.
+For [cellar travel](ashwick.md#storage-cellar), time both directions in a rendered game. Start inside the western cottage, [uncover the stairs](ashwick.md#western-cottage-lever) and select them. Repeat from the surface return tile (−10, 0) and the interior landing (0, −1) to measure travel without walking. Record the delay from input to `map_changed`, time waiting at the stairs and frame intervals through the next 200 ms. Compare with the [frame targets](graphics.md#frame-rate-targets) and check that departed scenes and unshared assets leave memory.
 
 For the historical yard route, run the [opt-in benchmark](../tests/measure_journeys.gd) from the repository root after importing assets. The first command measures rendered play. The second accelerates loading, cleanup and save checks. Its frame intervals cannot establish FPS.
 
@@ -505,6 +505,8 @@ To add an interactive object, extend [Interactable](../game/world/interactable.g
 ### Object footprints
 
 An omitted or empty footprint uses one tile. Set `solid = true` before registration to block it. For an [irregular footprint](grid-and-occupancy.md#irregular-footprints), pass a dictionary of local offsets to `super()`. Use `true` for a blocker and `false` for a passable tile. Omitted offsets are holes. For example, an arch with an **Examine** action can offer an approach in front of either pillar.
+
+The [waypoint preview](../game/world/waypoint.gd) uses nine passable cells. The ground remains the default pick. Only the context menu offers **Activate** or **Deactivate**. The [view](../game/world/village/waypoint_view.gd) owns the light and particles for the duration of activation. The preview has no travel link or save record. A new map instance always starts dormant.
 
 ```gdscript
 const ARCH: Dictionary[Vector2i, bool] = {
@@ -691,7 +693,7 @@ When the active container changes, the session emits `container_changed`. The [i
 
 `manager.session.items.stash` belongs to the character. Set its starting capacity with the `stash_slots` argument to `ItemSession.new(actor, stash_slots)`. The default is [`Stash.SLOTS`](../game/world/stash.gd), currently 16. Version 18 and later require an array matching the session’s capacity. Changing this default can require a fresh development profile. [23.2](../plan/023-personal-stash/step-2.md) will support different earned capacities within the same build.
 
-Ashwick’s [`personal_stash`](ashwick.md#personal-stash) placement uses `MapPlacement.Kind.STASH`. It owns no slots and writes no world record. A successful **Open** from the front resolves `items.active_storage` to `items.stash`. Use `items.transfer(items.bag, index, items.stash)` to deposit, reverse the inventories to withdraw, or call `items.take_all()`. Each command rechecks access. The character keeps both inventories when the locker unloads.
+Ashwick’s [`personal_stash`](ashwick.md#personal-stash) placement uses `MapPlacement.Kind.STASH`. It owns no slots and writes no world record. A successful **Open** from either front tile resolves `items.active_storage` to `items.stash`. Use `items.transfer(items.bag, index, items.stash)` to deposit, reverse the inventories to withdraw, or call `items.take_all()`. Each command rechecks access. The character keeps both inventories when the chest unloads. `ItemSession` counts each user once on the physical chest when granting or releasing access. The lid stays open until the last user leaves. The count and lid pose are transient. Each new residency starts with a closed chest.
 
 The Asset Map and Houses use `STASH_PREVIEW`. Each display owns local slots saved by map and placement ID in `WorldChanges`. Only the active display’s slots and the backpack are available there.
 

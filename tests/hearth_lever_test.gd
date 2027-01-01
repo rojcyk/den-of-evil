@@ -5,30 +5,31 @@ const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
 const Target := preload("res://game/world/interactable.gd")
 const LightFixture := preload("res://game/world/light_fixture.gd")
-const LeverGate := preload("res://game/world/lever_gate.gd")
-const Door := preload("res://game/world/door.gd")
-const DoorView := preload("res://game/world/door_view.gd")
-const GroundItem := preload("res://game/world/ground_item.gd")
+const Passage := preload("res://game/world/passage.gd")
+const View := preload("res://game/world/interactable_view.gd")
 const Placement := preload("res://game/world/map_placement.gd")
 const Snapshot := preload("res://game/world/world_snapshot.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 const HEARTH := &"cottage_hearth"
-const GATE := &"cottage_north_gate"
+const STAIRS := &"cellar_steps"
 const RELEASE := &"ash_lever"
-const SCOPE := [&"ashwick", &""]
+const ASHWICK := &"ashwick"
+const CELLAR := &"ashwick_cellar"
+const SCOPE := [ASHWICK, &""]
 const START := Vector2i(-11, 1)
 const INSIDE := Vector2i(-11, 0)
-const EDGE := Vector2i(-11, -1)
-const OUTSIDE := Vector2i(-11, -2)
+const HATCH := Vector2i(-10, -1)
+const LANDING := Vector2i(-10, 0)
+const COVER_MODEL := "res://game/world/village/cellar_cover.glb"
+const STAIRS_MODEL := "res://game/world/village/cellar_steps.glb"
 const FOUND := "An iron lever lies\nunder the ash."
-const PULLED := "The back door swings open."
+const PULLED := "The cellar stairs are revealed."
 const SPENT := "The lever is stuck down."
-const BOLTED := "Bolted from within."
 const COLD := "cold"
+const DISCOVERED := "discovered"
 const REVEALED := "revealed"
-const OPENED := "opened"
-const STAGES := [COLD, REVEALED, OPENED]
+const STAGES := [COLD, DISCOVERED, REVEALED]
 const CHECKPOINT := "checkpoint-0000000000000001.save"
 const STEP := 1.0 / 60.0
 
@@ -71,63 +72,59 @@ func _run() -> void:
 
 func _journey() -> void:
 	var hearth := _hearth()
-	var gate := _gate()
-	if not _check(hearth and hearth.lit and gate and gate.locked and not gate.is_open
-			and gate.actions() == [&"Examine"] and await _walk(START),
-			"Reach the normally lit Ashwick fireplace beside the initially bolted gate"):
+	var stairs := _stairs()
+	if not _check(hearth and hearth.lit and _stairs_match(false) and await _walk(START),
+			"Reach the lit cottage hearth beside the solid, concealed hatch"):
 		return
-	_check(_route_matches(false) and gate.tile == EDGE and gate.facing == Vector2i.UP
-		and not hearth.actions().has(LightFixture.PULL), "The usable threshold floor has a closed north edge and a longer route around it")
-	for action: StringName in [&"Open", &"Unlock", &"Close", &"Lock"]:
-		_events.clear()
-		_check(not _game.actor.interact(gate, action) and _resolved(GATE, action, false, "Action unavailable")
-			and gate.locked and not gate.is_open, "A direct %s command cannot bypass the bolted gate" % action)
-	_game.world.remove_target(gate)
-	_check(_game.world.has_target(gate), "Ordinary object removal cannot bypass the bolted gate")
-	_check(await _use(gate, &"Examine") and _resolved(GATE, &"Examine", true, BOLTED)
-		and gate.locked and not gate.is_open and _heard.is_empty(), "Examining the closed gate reports the bolt without opening or sounding it")
+	_check(not _game.yard.placements.has(&"cottage_north_gate")
+		and not _game.world.grid.connected(Vector2i(-11, -1), Vector2i(-11, -2)),
+		"The old back doorway is a solid exterior wall")
+	_check(not hearth.allows(LightFixture.PULL) and not await _walk(HATCH) and _game.walk.tile != HATCH,
+		"The cover blocks movement and the lit hearth offers no pull")
+	_check(await _use(stairs, &"Enter") and _resolved(STAIRS, &"Enter", false, "Action unavailable")
+		and not _game.manager.visit_map(CELLAR).is_empty() and _game.yard.definition.map_id == ASHWICK
+		and _heard.is_empty() and _stairs_match(false), "Neither Enter nor Maps can bypass the covered hatch")
+	_game.world.remove_target(stairs)
+	_check(_stairs() == stairs and _game.world.has_target(stairs) and _stairs_match(false),
+		"Ordinary target removal cannot bypass the cover")
 	var before := _records()
 	_check(await _use(hearth, &"Examine") and _resolved(HEARTH, &"Examine", true, "Red coals under the logs.")
-		and not hearth.discovered and _record_hearth().is_empty() and _record_gate().is_empty()
-		and _records() == before and _heard.is_empty(), "Examining a lit hearth leaves both the gate and existing world changes untouched")
-	var front := _game.yard.targets_by_id.get(&"cottage_entry") as Door
-	_check(await _lock_front_door() and _game.world.grid.path(INSIDE, OUTSIDE).is_empty()
-		and await _walk(START) and await _use(hearth, &"Examine")
-		and _resolved(HEARTH, &"Examine", true, "Red coals under the logs."),
-		"With both doors bolted from the inside, the player can still reach and use the fireplace")
-	_check(front and await _use(front, &"Unlock") and not front.locked and gate.locked,
-		"The ordinary front latch remains operable from inside before discovery")
+		and not hearth.discovered and _records() == before and _stairs_match(false) and _heard.is_empty(),
+		"Examining a lit hearth changes nothing and plays no cue")
 	if not _check(await _use(hearth, &"Extinguish") and await _walk(START)
-			and not hearth.lit and not hearth.discovered and _record_gate().is_empty(), "Extinguishing alone leaves the secret undiscovered"):
+			and not hearth.lit and not hearth.discovered and _stairs_match(false),
+			"Extinguishing alone leaves the secret undiscovered"):
 		return
 	_write(COLD)
 	_check(await _cancel_approach(hearth, &"Examine") and not hearth.discovered
 		and _record_hearth() == {"kind": Placement.Kind.HEARTH, "lit": false}
-		and gate.locked and _record_gate().is_empty(), "Redirecting the first cold Examine reveals nothing, sounds nothing and keeps the detour")
-	if not _check(await _walk(START) and await _use(hearth, &"Examine") and _resolved(HEARTH, &"Examine", true, FOUND)
+		and _record_stairs().is_empty() and _stairs_match(false),
+		"Redirecting the first cold Examine reveals nothing and plays no sound")
+	if not _check(await _use(hearth, &"Examine") and _resolved(HEARTH, &"Examine", true, FOUND)
 			and _game.walk.tile in hearth.action_cells(&"Examine") and _game.walk.direction == Vector2i.UP
 			and _heard.is_empty() and hearth.actions() == [&"Light", &"Examine", LightFixture.PULL]
-			and _record_hearth().get("discovery_id") == RELEASE and _record_gate().is_empty(),
-			"First cold arrival discovers only the lever and unlocks its menu action"):
+			and _record_hearth().get("discovery_id") == RELEASE and _record_stairs().is_empty()
+			and _stairs_match(false), "First cold Examine reveals only the lever and its action"):
 		return
-	_check(await _use(hearth, &"Light") and hearth.lit and hearth.discovered and gate.locked
-		and hearth.actions() == [&"Extinguish", &"Examine"], "Relighting after discovery hides Pull lever but keeps the discovery and bolt")
-	_write(REVEALED)
-	_check(await _use(hearth, &"Extinguish") and hearth.actions().has(LightFixture.PULL),
-		"Cooling the revealed hearth makes Pull lever available again")
+	_check(await _use(hearth, &"Light") and hearth.lit and hearth.discovered
+		and not hearth.allows(LightFixture.PULL) and _stairs_match(false),
+		"Relighting hides Pull lever but remembers the discovery and keeps the stairs concealed")
+	_write(DISCOVERED)
+	_check(await _use(hearth, &"Extinguish") and hearth.allows(LightFixture.PULL),
+		"Cooling the hearth again makes Pull lever available without another Examine")
 	_check(await _cancel_approach(hearth, LightFixture.PULL) and not hearth.operated
-		and _record_gate().is_empty() and _route_matches(false), "Redirecting a pending Pull keeps the gate bolted and produces no feedback")
+		and _record_stairs().is_empty() and _stairs_match(false),
+		"Redirecting a queued Pull leaves the cover in place and plays no cue")
 	await _check_interrupted_pull(hearth)
-	await _check_occupied_gate(hearth)
-	if not await _release(hearth, gate):
+	if not await _reveal(hearth, stairs):
 		return
-	await _check_open_threshold(gate)
-	_check(await _use(hearth, &"Light") and hearth.lit and gate.is_open
-		and _heard == ["light.ogg"], "Lighting the hearth after the pull leaves the gate open and sounds ignition only")
-	_check(await _lock_front_door() and _route_matches(true) and await _walk(OUTSIDE) and await _walk(INSIDE),
-		"A locked front door cannot strand the player after unlocking the back passage")
-	_write(OPENED)
+	_check(await _use(hearth, &"Light") and hearth.lit and _stairs_match(true) and _heard == ["light.ogg"],
+		"Relighting the hearth leaves the stairs revealed and plays only ignition")
+	_write(REVEALED)
 	_check_bad_records()
+	stairs = null
+	hearth = null
+	await _cellar_round_trip()
 	_check_legacy_cold()
 
 
@@ -145,7 +142,7 @@ func _cancel_approach(hearth: LightFixture, action: StringName) -> bool:
 
 
 func _check_interrupted_pull(hearth: LightFixture) -> void:
-	if not _check(await _walk(START), "Stand outside reach for the competing fixture changes"):
+	if not _check(await _walk(START), "Stand outside reach for competing changes to the fire"):
 		return
 	_events.clear()
 	_heard.clear()
@@ -157,73 +154,67 @@ func _check_interrupted_pull(hearth: LightFixture) -> void:
 	_tick(60)
 	_check(approaching and toggled and hearth.allows(LightFixture.PULL) and not hearth.operated
 		and _resolved(HEARTH, LightFixture.PULL, false, "Action unavailable")
-		and _record_gate().is_empty() and _heard.is_empty(),
-		"Relighting cancels a queued pull even when the hearth cools again before the next player tick")
+		and _record_stairs().is_empty() and _stairs_match(false) and _heard.is_empty(),
+		"Relighting cancels a queued pull even when the hearth cools again before the next tick")
 
 
-func _check_occupied_gate(hearth: LightFixture) -> void:
-	var blocker := _game.world.add_actor(EDGE)
-	if not _check(blocker != null, "Place a second actor in the bolted gate's sweep"):
-		return
-	var refused := await _use(hearth, LightFixture.PULL) and _resolved(HEARTH, LightFixture.PULL, false, "Doorway occupied")
-	_game.world.remove_actor(blocker)
-	_check(refused and not hearth.operated and hearth.allows(LightFixture.PULL) and _record_gate().is_empty()
-		and _route_matches(false) and _heard.is_empty(), "An occupied threshold refuses the pull without spending it, linking the edge or playing a cue")
-
-
-func _release(hearth: LightFixture, gate: LeverGate) -> bool:
+func _reveal(hearth: LightFixture, stairs: Passage) -> bool:
+	var cover: WeakRef = weakref(_cover())
 	var published: Array = []
-	gate.topology_changed.connect(func() -> void:
-		published.append([hearth.operated, gate.is_open, _record_gate().get("is_open")]), CONNECT_ONE_SHOT)
+	stairs.changed.connect(func() -> void:
+		published.append([hearth.operated, not stairs.concealed, _record_stairs()]), CONNECT_ONE_SHOT)
+	var record := {"kind": Placement.Kind.STAIRS, "discovery_id": RELEASE}
 	if not _check(await _use(hearth, LightFixture.PULL) and _resolved(HEARTH, LightFixture.PULL, true, PULLED)
-			and published == [[true, true, true]] and _heard == ["unlock.ogg"]
-			and gate.progress < 1.0 and hearth.actions() == [&"Light", &"Examine"],
-			"One pull publishes both halves together, starts the leaf swing and plays exactly one unlock cue"):
+			and published == [[true, true, record]] and _heard == ["unlock.ogg"]
+			and _stairs() == stairs and _stairs_match(true) and not hearth.allows(LightFixture.PULL),
+			"One pull publishes the discovery and one working staircase with its light and unlock cue"):
 		return false
-	_tick(24)
-	_check(gate.progress == 1.0 and _route_matches(true) and _heard == ["unlock.ogg"],
-		"The released leaf settles with two-way routing and no extra cue")
+	await process_frame
+	await process_frame
+	_check(not cover.get_ref() and _heard == ["unlock.ogg"] and _stairs_match(true),
+		"The cover is released and no extra staircase or cue appears")
 	var saved := _game.manager.changes.snapshot()
 	await _use(hearth, LightFixture.PULL)
 	_check(_resolved(HEARTH, LightFixture.PULL, false, "Action unavailable") and _heard.is_empty()
-		and _game.manager.changes.snapshot() == saved and gate.is_open and gate.actions().is_empty(),
-		"Repeating Pull cannot close, reopen, change the save record or replay the cue")
-	_check(await _use(gate, &"Close") and _resolved(GATE, &"Close", false, "Action unavailable")
-		and _game.manager.changes.snapshot() == saved and gate.progress == 1.0 and _heard.is_empty(),
-		"A direct Close command cannot move the released gate")
+		and _game.manager.changes.snapshot() == saved and _stairs_match(true),
+		"Repeating Pull changes nothing and cannot replay the unlock cue")
 	_check(await _use(hearth, &"Examine") and _resolved(HEARTH, &"Examine", true, SPENT)
 		and _heard.is_empty() and _game.manager.changes.snapshot() == saved,
-		"A cold repeat examination reports the spent lever without replay")
+		"Examining the spent lever reports its position without another effect")
 	return true
 
 
-func _check_open_threshold(gate: LeverGate) -> void:
-	if not _check(await _walk(INSIDE) and await _walk(OUTSIDE) and await _walk(EDGE),
-			"Walk north through the released edge and step back onto its threshold"):
+func _cellar_round_trip() -> void:
+	var former_stairs: WeakRef = weakref(_stairs())
+	var former_view: WeakRef = weakref(_stair_views()[0])
+	var records := _records()
+	if not _check(await _travel(_stairs(), &"Enter", CELLAR)
+			and _game.walk.tile == _game.yard.spawn
+			and _game.manager.snapshot().return_point == [ASHWICK, &"cellar_return"],
+			"The revealed stairs travel once to the existing cellar at its normal landing"):
 		return
-	var pick := _game.world.pick(EDGE, gate)
-	var view := _gate_view()
-	_check(pick and pick.primary == null and pick.ground and gate not in pick.targets
-		and view and view.collision_layer == 0, "A stale open leaf pick resolves to useful floor with no gate action")
-	var bag := _game.items.bag
-	if not _check(bag.add(&"coins", 3) == 3 and _game.items.drop(0), "Drop fixture coins on the open threshold"):
-		return
-	pick = _game.world.pick(EDGE, gate)
-	if not _check(pick and pick.primary is GroundItem and pick.primary in pick.targets and gate not in pick.targets,
-			"A stale leaf pick on the open edge preserves the overlapping dropped coins"):
-		return
-	_check(await _use(pick.primary, &"Take") and bag.quantity_at(0) == 3 and gate.is_open
-		and _heard == ["coins.ogg"], "Pickup takes the overlapping stack without a gate command or cue")
+	await process_frame
+	_check(not former_stairs.get_ref() and not former_view.get_ref(),
+		"Entering the cellar releases the old cottage stair target and view")
+	var exit := _game.yard.targets_by_id.get(&"stairs") as Passage
+	_check(await _travel(exit, &"Exit", ASHWICK) and _game.walk.tile == LANDING
+		and _state_matches(REVEALED) and _records() == records and not _heard.has("unlock.ogg"),
+		"The cellar exit remounts one already revealed stair with no replay")
 
 
-func _lock_front_door() -> bool:
-	var front := _game.yard.targets_by_id.get(&"cottage_entry") as Door
-	if not front:
+func _travel(stairs: Passage, action: StringName, destination: StringName) -> bool:
+	_events.clear()
+	_heard.clear()
+	if not stairs or not _game.actor.interact(stairs, action):
 		return false
-	if front.is_open and not await _use(front, &"Close"):
-		return false
-	_tick(24)
-	return await _use(front, &"Lock") and front.locked
+	for step in 1800:
+		_tick(1)
+		if _game.yard.definition.map_id == destination:
+			return _resolved(stairs.placement_id, action, true, "")
+		if step % 16 == 0:
+			OS.delay_usec(500)
+			await process_frame
+	return false
 
 
 func _write(stage: String) -> void:
@@ -234,7 +225,7 @@ func _read_twice(stage: String) -> void:
 	var path := _path(stage)
 	var original := FileAccess.get_file_as_bytes(path)
 	if not _check(_game.phase == Game.Phase.PLAYING and _state_matches(stage),
-			"Fresh process restores the %s state, matching actions, gate pose, collision and route" % stage):
+			"Fresh process restores the %s hearth, stairs, light, and actions" % stage):
 		return
 	_check(_heard.is_empty(), "Loading the %s checkpoint plays no interaction sound" % stage)
 	var verge := Vector2i(-15, -27)
@@ -247,9 +238,9 @@ func _read_twice(stage: String) -> void:
 			await process_frame
 		_check(await _walk(Vector2i(-15, -38)) and _game.ground.coverage.at(_game.walk.tile) == &"north_wood"
 			and await _walk(verge) and _game.ground.coverage.at(_game.walk.tile) == &"commons" and _state_matches(stage)
-			and not _heard.has("unlock.ogg"), "Cross the woodland seam and return without changing or replaying the %s gate" % stage)
-	var old_target: WeakRef = weakref(_gate())
-	var old_view: WeakRef = weakref(_gate_view())
+			and not _heard.has("unlock.ogg"), "Cross the woodland seam and return without replaying the %s release" % stage)
+	var old_target: WeakRef = weakref(_stairs())
+	var old_view: WeakRef = weakref(_stair_views()[0] if stage == REVEALED else _cover())
 	_heard.clear()
 	_events.clear()
 	var restored := _game.manager.load_snapshot(path).is_empty()
@@ -257,47 +248,42 @@ func _read_twice(stage: String) -> void:
 	await process_frame
 	_check(restored and _state_matches(stage) and _heard.is_empty() and _events.is_empty()
 		and not old_target.get_ref() and not old_view.get_ref() and FileAccess.get_file_as_bytes(path) == original,
-		"A second load of the %s file tears down the old gate and restores without replay or rewriting it" % stage)
+		"A second load of the %s file releases the old objects without replaying or rewriting" % stage)
 	if stage != COLD:
 		_check(await _use(_hearth(), &"Extinguish") and not _hearth().lit and _hearth().discovered,
 			"The restored %s fireplace can still be extinguished" % stage)
 	if stage == REVEALED:
-		_check(_hearth().allows(LightFixture.PULL) and _gate().locked and not _gate().is_open,
-			"Extinguishing the restored revealed fireplace offers the pull before another examination")
-	if stage == OPENED:
 		_check(await _use(_hearth(), LightFixture.PULL)
 			and _resolved(HEARTH, LightFixture.PULL, false, "Action unavailable") and _heard.is_empty()
-			and _gate().progress == 1.0, "A second launch cannot replay the already-spent pull")
+			and _stairs_match(true), "A second launch cannot replay the spent pull")
 	else:
-		_check(await _use(_hearth(), &"Examine") and _hearth().allows(LightFixture.PULL) and _gate().locked
+		_check(await _use(_hearth(), &"Examine") and _hearth().allows(LightFixture.PULL) and _stairs_match(false)
 			and _resolved(HEARTH, &"Examine", true, FOUND if stage == COLD else "The lever is within reach.")
-			and _heard.is_empty(), "The %s checkpoint preserves the correct cold examination and available pull" % stage)
+			and _heard.is_empty(), "The %s checkpoint preserves the right examination and keeps the cover in place" % stage)
 
 
 func _state_matches(stage: String) -> bool:
-	var expected_discovery := stage != COLD
-	var expected_open := stage == OPENED
+	var discovered := stage != COLD
+	var revealed := stage == REVEALED
 	var hearth := _hearth()
-	var gate := _gate()
-	var view := _gate_view()
-	return hearth and gate and view and hearth.lit == expected_discovery and hearth.discovered == expected_discovery \
-		and hearth.operated == expected_open and not hearth.allows(LightFixture.PULL) and gate.is_open == expected_open \
-		and gate.locked != expected_open and gate.progress == float(expected_open) \
-		and (view.collision_layer == 0) == expected_open and _route_matches(expected_open)
+	return hearth and hearth.lit == discovered and hearth.discovered == discovered \
+		and hearth.operated == revealed and not hearth.allows(LightFixture.PULL) \
+		and (_record_stairs().get("discovery_id") == RELEASE if revealed else _record_stairs().is_empty()) \
+		and _stairs_match(revealed)
 
 
 func _check_bad_records() -> void:
 	var live := _game.manager.snapshot()
-	for defect in ["absent discovery", "unknown discovery", "closed released gate"]:
+	for defect in ["absent hearth discovery", "unknown hearth discovery", "unknown staircase release"]:
 		var invalid := live.duplicate(true)
 		var records: Dictionary = invalid.changes[SCOPE]
 		match defect:
-			"absent discovery": records.erase(HEARTH)
-			"unknown discovery": records[HEARTH]["discovery_id"] = &"unrelated"
-			"closed released gate": records[GATE]["is_open"] = false
+			"absent hearth discovery": records.erase(HEARTH)
+			"unknown hearth discovery": records[HEARTH]["discovery_id"] = &"unrelated"
+			"unknown staircase release": records[STAIRS]["discovery_id"] = &"unrelated"
 		var problem := _game.manager.restore(invalid)
 		_check(problem.contains("Invalid saved") and _game.manager.snapshot() == live
-			and _state_matches(OPENED), "Reject %s without replacing the live open gate" % defect)
+			and _state_matches(REVEALED), "Reject %s without replacing the live staircase" % defect)
 
 
 func _check_legacy_cold() -> void:
@@ -318,30 +304,49 @@ func _check_legacy_cold() -> void:
 	_heard.clear()
 	var restored := _game.manager.load_snapshot(path).is_empty()
 	_check(restored and _state_matches(COLD) and _game.walk.tile == START and _heard.is_empty()
-		and FileAccess.get_file_as_bytes(path) == original, "Before-lever version 15 keeps the cold fire, old tile and bolted path without rewriting")
+		and FileAccess.get_file_as_bytes(path) == original,
+		"The pre-lever checkpoint keeps the hearth cold and the stairs hidden without rewriting")
 
 
-func _route_matches(open: bool) -> bool:
-	var graph := _game.world.grid
-	var outward: Array[Vector2i] = graph.path(INSIDE, OUTSIDE)
-	var inward: Array[Vector2i] = graph.path(OUTSIDE, INSIDE)
-	if open:
-		return outward == [INSIDE, EDGE, OUTSIDE] and inward == [OUTSIDE, EDGE, INSIDE]
-	return outward.size() > 3 and inward.size() > 3
+func _stairs_match(revealed: bool) -> bool:
+	var stairs := _stairs()
+	if not stairs or stairs.tile != HATCH or _game.world.grid.has_floor(HATCH):
+		return false
+	var views := _stair_views()
+	var cover := _cover()
+	var pick := _game.world.pick(HATCH, stairs)
+	if not pick or pick.ground:
+		return false
+	if revealed:
+		return not stairs.concealed and stairs.actions() == [&"Enter"] and stairs.action_cells(&"Enter") == [LANDING] \
+			and pick.primary == stairs and not cover and views.size() == 1 and views[0].model.scene_file_path == STAIRS_MODEL \
+			and views[0].model.find_children("*", "OmniLight3D").size() == 1
+	return stairs.concealed and stairs.actions().is_empty() and stairs.primary_action().is_empty() \
+		and stairs.action_cells(&"Enter").is_empty() and stairs not in pick.targets \
+		and pick.primary == null and views.is_empty() and cover != null \
+		and cover.find_children("*", "Light3D").is_empty()
 
 
 func _hearth() -> LightFixture:
 	return _game.yard.targets_by_id.get(HEARTH) as LightFixture
 
 
-func _gate() -> LeverGate:
-	return _game.yard.targets_by_id.get(GATE) as LeverGate
+func _stairs() -> Passage:
+	return _game.yard.targets_by_id.get(STAIRS) as Passage
 
 
-func _gate_view() -> DoorView:
+func _stair_views() -> Array[View]:
+	var views: Array[View] = []
 	for node in _game.yard.find_children("*", "StaticBody3D", true, false):
-		if node is DoorView and node.target.placement_id == GATE:
-			return node
+		if node is View and node.target.placement_id == STAIRS:
+			views.append(node)
+	return views
+
+
+func _cover() -> Node3D:
+	for model: Node3D in _game.yard.find_children("*", "Node3D", true, false):
+		if model.scene_file_path == COVER_MODEL and model.is_visible_in_tree():
+			return model
 	return null
 
 
@@ -353,8 +358,8 @@ func _record_hearth() -> Dictionary:
 	return _records().get(HEARTH, {})
 
 
-func _record_gate() -> Dictionary:
-	return _records().get(GATE, {})
+func _record_stairs() -> Dictionary:
+	return _records().get(STAIRS, {})
 
 
 func _run_child(stage: String) -> void:

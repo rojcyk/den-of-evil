@@ -17,10 +17,12 @@ const Interactable := preload("res://game/world/interactable.gd")
 const InteractableView := preload("res://game/world/interactable_view.gd")
 const PracticeTarget := preload("res://game/combat/practice_target.gd")
 const Passage := preload("res://game/world/passage.gd")
+const Waypoint := preload("res://game/world/waypoint.gd")
 const Link := preload("res://game/world/dungeon_link.gd")
 const Chest := preload("res://game/world/chest.gd")
 const Stash := preload("res://game/world/stash.gd")
 const ChestView := preload("res://game/world/chest_view.gd")
+const LiddedContainer := preload("res://game/world/lidded_container.gd")
 const Furniture := preload("res://game/world/furniture.gd")
 const ExaminableScenery := preload("res://game/world/examinable_scenery.gd")
 const FittingStation := preload("res://game/world/previews/fitting_station.gd")
@@ -40,6 +42,7 @@ class Prop:
 	var center: Vector2
 	var axis: Vector2i
 	var align_to_ground := false
+	var floor_finish := false
 	var roof_area: MapGround.RoofArea
 	var wall_sides: Vector2i
 	var edge_panel: Placement
@@ -50,11 +53,17 @@ class Prop:
 		axis = facing
 
 
+# Keep the prepared stair scene with its region, never with a saved target.
+# Only the cover is instantiated before the lever is pulled.
+class StairCover extends Node3D:
+	var stairs: PackedScene
+
+
 class Content:
 	var models: Dictionary[String, int] = {}
 	var prepared: Dictionary[String, PackedScene] = {}
 	var props: Array[Prop] = []
-	var examinable: Dictionary[StringName, Prop] = {}
+	var interactive_props: Dictionary[StringName, Prop] = {}
 	var objects: Array[Placement] = []
 	var views: Array[Node3D] = []
 	var drops: Array[GroundItem.Entry] = []
@@ -318,6 +327,8 @@ func _build(metadata_only: bool) -> String:
 			var owner := content[ground.coverage.at(p.tile)]
 			owner.objects.append(p)
 			owner.models[_model_path(p)] = 1
+			if not p.cover_path.is_empty():
+				owner.models[p.cover_path] = 1
 			if p.kind == Kind.EDGE_DOOR:
 				var axis := Placement.DIRECTIONS[p.facing]
 				if axis in walls.get(p.tile, []):
@@ -400,11 +411,9 @@ func _build(metadata_only: bool) -> String:
 
 
 func _add_prop(p: Placement, roofs: Dictionary[StringName, MapGround.RoofArea]) -> String:
-	# Tile coordinates refer to centres, including at the first corner.
-	var area := Rect2(p.footprint())
-	area.position -= Vector2.ONE * 0.5
-	var prop := Prop.new(p.model_path, area.get_center(), Placement.DIRECTIONS[p.facing])
+	var prop := Prop.new(p.model_path, p.footprint_center(), Placement.DIRECTIONS[p.facing])
 	prop.align_to_ground = p.align_to_ground
+	prop.floor_finish = p.floor_finish or p.kind == Kind.WAYPOINT
 	if p.kind == Kind.EDGE_WALL:
 		prop.center += Vector2(prop.axis) * 0.5
 	if p.kind == Kind.ROOF:
@@ -437,10 +446,10 @@ func _add_prop(p: Placement, roofs: Dictionary[StringName, MapGround.RoofArea]) 
 	if p.kind in [Kind.SCENERY, Kind.DECORATION]:
 		prop.center += p.offset
 	var owner := content[ground.coverage.at(p.tile)]
-	if p.scenery_definition:
+	if p.scenery_definition or p.kind == Kind.WAYPOINT:
 		# Count and stage the target and its prop as one streamed object.
 		owner.objects.append(p)
-		owner.examinable[p.id] = prop
+		owner.interactive_props[p.id] = prop
 		owner.models[prop.path] = 1
 	else:
 		owner.add(prop)
@@ -541,8 +550,13 @@ func _add_target(p: Placement) -> String:
 	elif p.kind == Kind.STAIRS:
 		var link := _stair_link(p)
 		var instance: StringName = _scope[1] if dungeon_link else p.id
-		target = Passage.new(p.tile, axis, link, instance, link == dungeon_link,
+		var stairs := Passage.new(p.tile, axis, link, instance, link == dungeon_link,
 			MAPS.floor_entry(link.surface_map) != null)
+		stairs.concealed = p.lever != null and state == null
+		target = stairs
+		targets.append(target)
+	elif p.kind == Kind.WAYPOINT:
+		target = Waypoint.new(p)
 		targets.append(target)
 	elif p.scenery_definition:
 		target = ExaminableScenery.new(p, walls, state != null and p.key_discovery != null
@@ -550,7 +564,7 @@ func _add_target(p: Placement) -> String:
 		targets.append(target)
 	elif p.is_furnishing():
 		if p.kind in Placement.LIGHT_KINDS:
-			var fixture := LightFixture.new(p, walls, state == null or state.lit)
+			var fixture := LightFixture.new(p, walls, state.lit if state else p.starts_lit)
 			if p.lever:
 				fixture.discovered = state != null and state.discovery_id == p.lever.id
 				fixture.operated = _changes.lookup(_scope, p.lever.gate_id) != null
@@ -559,10 +573,10 @@ func _add_target(p: Placement) -> String:
 		elif p.kind == Kind.FITTING_STATION:
 			target = FittingStation.new(p, walls)
 		elif p.kind in [Kind.STASH, Kind.STASH_PREVIEW]:
-			var locker := Stash.new(p)
-			if state and (not locker.preview or not locker.contents.restore(state.slots)):
-				return "Invalid display locker contents."
-			target = locker
+			var stash := Stash.new(p, walls)
+			if state and (not stash.preview or not stash.contents.restore(state.slots)):
+				return "Invalid display chest contents."
+			target = stash
 		else:
 			target = Furniture.new(p, walls)
 		targets.append(target)
@@ -606,15 +620,17 @@ func _pull_lever(hearth: LightFixture) -> Interactable.Result:
 	if not _changes or not link or targets_by_id.get(link.hearth_id) != hearth \
 			or not hearth.allows(LightFixture.PULL) or (_world and _world._retiring_tile(hearth.tile)):
 		return Interactable.Result.new(false, "Action unavailable")
-	var gate := targets_by_id.get(link.gate_id) as LeverGate
-	if gate and gate.occupied.is_valid() and gate.occupied.call(gate.tile):
+	var gate := targets_by_id.get(link.gate_id) as Interactable
+	if gate is LeverGate and gate.occupied.is_valid() and gate.occupied.call(gate.tile):
 		return Interactable.Result.new(false, "Doorway occupied")
-	if not _changes._release_gate(_scope, link):
+	if not _changes._release_gate(_scope, placements[link.gate_id]):
 		return Interactable.Result.new(false, "Action unavailable")
 	# All persistent and live decisions precede the first topology or menu signal.
 	hearth.operated = true
-	if gate:
+	if gate is LeverGate:
 		gate._release()
+	elif gate is Passage:
+		gate._reveal()
 	hearth.actions_changed.emit()
 	return Interactable.Result.new(true, link.pulled)
 
@@ -877,12 +893,20 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 	var target := targets_by_id.get(p.id) as Interactable
 	if not target:
 		return
-	if target is ExaminableScenery:
-		_show_prop(id, content[id].examinable[p.id], models, target)
+	if p.is_prop():
+		_show_prop(id, content[id].interactive_props[p.id], models, target)
 		return
 	var model: PackedScene = models[_model_path(p)]
 	if target is GroundItem:
 		_show_ground(id, target, model)
+		return
+	if target is Passage and target.concealed:
+		var cover := StairCover.new()
+		cover.stairs = model
+		cover.add_child(models[p.cover_path].instantiate())
+		cover.rotation.y = atan2(target.facing.x, target.facing.y)
+		target.changed.connect(_uncover.bind(id, p, cover), CONNECT_ONE_SHOT)
+		_place(id, cover, target.center)
 		return
 	var view: InteractableView
 	if target is PracticeTarget:
@@ -892,7 +916,7 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 		view = InteractableView.new(target, model, shape)
 	elif target is LightFixture:
 		view = LightFixtureView.new(target, model)
-	elif target is Chest:
+	elif target is LiddedContainer:
 		view = ChestView.new(target, model)
 	elif target is Door:
 		view = DoorView.new(target, model)
@@ -904,17 +928,33 @@ func _show_target(id: StringName, p: Placement, models: Dictionary) -> void:
 	_place(id, view, target.center)
 
 
-func _show_prop(id: StringName, prop: Prop, models: Dictionary, target: ExaminableScenery = null) -> void:
+func _uncover(id: StringName, p: Placement, cover: StairCover) -> void:
+	if not is_instance_valid(cover) or cover.is_queued_for_deletion():
+		return
+	content[id].views.erase(cover)
+	cover.hide()
+	cover.queue_free()
+	_show_target(id, p, {_model_path(p): cover.stairs})
+
+
+func _show_prop(id: StringName, prop: Prop, models: Dictionary, target: Interactable = null) -> void:
 	var scene: PackedScene = models[prop.path]
 	var model: Node3D
-	if target and target.definition.pick_base:
+	if target is ExaminableScenery and target.definition.pick_base:
 		model = InteractableView.new(target, scene, target.definition.pick_base)
 	else:
 		model = scene.instantiate()
 	model.rotation.y = atan2(prop.axis.x, prop.axis.y)
 	if prop.align_to_ground:
 		model.quaternion = _ground_tilt(_ground_slope(ground.regions[id], prop.center)) * model.quaternion
+	if prop.floor_finish:
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = ground.grid
 	_place(id, model, prop.center, true)
+	if target is Waypoint:
+		# Pick the ground underneath, including drops on top of the stone.
+		target.activation_changed.connect(model.set_active)
+		model.set_active(target.active, true)
 	if prop.wall_sides != Vector2i.ZERO:
 		ground.add_cutaway_wall(model, prop.roof_area, prop.wall_sides, prop.edge_panel)
 	elif prop.roof_area:

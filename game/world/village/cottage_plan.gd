@@ -2,26 +2,41 @@
 extends "res://game/world/village/village_plan.gd"
 ## Build the same furnished cottages on the village lanes and in the display street.
 
+const DOORSTEPS := {
+	"cottage": "pavers_split", "weaver": "pavers_worn", "croft": "pavers_split",
+	"byre": "pavers_worn", "spinney": "pavers", "croft_repaired": "pavers_split",
+}
 
-func _cottage(site: String, centre: Vector2i, front: Placement.Facing) -> void:
+
+## Return the front door so each map can set its own initial lock.
+func _cottage(site: String, centre: Vector2i, front: Placement.Facing) -> Placement:
 	match site:
 		"cottage":
-			_house(site, centre, front, "cottage_roof_patch", "daub_wall_mended", "shutter_wall")
+			return _house(site, centre, front, "cottage_roof_patch", "daub_wall_mended", "shutter_wall")
 		"weaver":
-			_house(site, centre, front, "cottage_roof", "daub_wall", "shutter_wall_boarded")
+			return _house(site, centre, front, "cottage_roof", "daub_wall", "shutter_wall_boarded")
 		"croft":
-			_house(site, centre, front, "cottage_roof_slate", "daub_wall_mended", "shutter_wall_boarded")
+			return _house(site, centre, front, "cottage_roof_abandoned", "daub_wall_abandoned",
+					"shutter_wall_abandoned", "croft_post", "croft_corner", "cottage_door_abandoned")
+		"croft_repaired":
+			return _house(site, centre, front, "cottage_roof_slate", "croft_wall",
+					"croft_shutter", "croft_post", "croft_corner", "croft_door")
 		"byre":
-			_house(site, centre, front, "cottage_roof_byre", "plank_wall", "plank_shutter",
+			return _house(site, centre, front, "cottage_roof_byre", "plank_wall", "plank_shutter",
 					"plank_post", "plank_corner", "plank_door", -1, "plank_partition")
 		"spinney":
-			_house(site, centre, front, "cottage_roof_spinney", "stone_wall", "stone_shutter",
+			return _house(site, centre, front, "cottage_roof_spinney", "stone_wall", "stone_shutter",
 					"stone_post", "stone_corner", "stone_door", 1, "stone_partition")
+	return null
+
+
+func _pavers(model: String, x: int, z: int, facing: Placement.Facing) -> void:
+	_place(&"", Placement.Kind.DECORATION, x, z, facing, model).floor_finish = true
 
 
 func _hatch() -> void:
-	_place(&"cellar_steps", Placement.Kind.STAIRS, 1, -2)
-	_place(&"cellar_return", Placement.Kind.ENTRANCE, 1, -1)
+	# The display street has no cellar link. Ashwick supplies the working hatch.
+	_prop("cellar_steps", 1, -2)
 
 
 ## The door is at (3, 0) in cottage coordinates. Keep the centre clear
@@ -29,7 +44,7 @@ func _hatch() -> void:
 func _house(site: String, centre: Vector2i, front: Placement.Facing,
 		roof: String, wall: String, shutter: String,
 		post := "daub_post", corner := "oak_corner", door := "cottage_door",
-		wing := 0, partition := "") -> void:
+		wing := 0, partition := "") -> Placement:
 	var start := placements.size()
 	var cover := StringName(site + "_roof")
 	var canopy := _place(cover, Placement.Kind.ROOF, -3, -2, SOUTH, roof)
@@ -41,15 +56,16 @@ func _house(site: String, centre: Vector2i, front: Placement.Facing,
 		canopy.tile = envelope.position
 		canopy.size = envelope.size
 		canopy.roof_sections = [hall, room]
-	_place(site + "_entry", Placement.Kind.EDGE_DOOR, 3, 0, EAST, door)
+	var entry := _place(site + "_entry", Placement.Kind.EDGE_DOOR, 3, 0, EAST, door)
+	_pavers(DOORSTEPS[site], 4, 0, EAST)
 	# Slide the window into the other bay when a chimney needs a solid wall.
 	var hearth := _furnish(site).footprint()
 	for z in [-2, 2]:
 		var side := NORTH if z < 0 else SOUTH
 		var fire_at_front := hearth.has_point(Vector2i(1, z))
 		var window := "shutter_wall" if z > 0 and shutter == "shutter_wall_boarded" else shutter
-		if site == "weaver" and z == -2:
-			window = wall  # Solid infill behind the smithy's hearth.
+		if site in ["weaver", "cottage"] and z == -2:
+			window = wall  # Solid infill behind the smithy and the cellar hatch.
 		if z == wing * 2:
 			# The doorway swings into the hall, leaving the bedroom clear.
 			for x in [-3, -2, 0]:
@@ -64,7 +80,7 @@ func _house(site: String, centre: Vector2i, front: Placement.Facing,
 				_wall(cover, corner, x, wing * 6, end, 1, true)
 		else:
 			_wall(cover, window if fire_at_front else wall, -3, z, side, 3, true)
-			_side_bay(cover, wall if fire_at_front else window, z, side)
+			_wall(cover, wall if fire_at_front else window, 0, z, side, 3, true)
 			_wall(cover, post, 3, z, side, 1, true)
 		_wall(cover, corner, -3, z, WEST, 1, true)
 		_wall(cover, corner, 3, z, EAST, 1, true)
@@ -79,15 +95,14 @@ func _house(site: String, centre: Vector2i, front: Placement.Facing,
 		var bounds := _orient(Rect2i(p.tile, p.size), along, across)
 		p.tile = centre + bounds.position
 		p.size = bounds.size
+		if p.kind == Placement.Kind.DECORATION:
+			p.offset = Vector2(along) * p.offset.x + Vector2(across) * p.offset.y
 		p.facing = posmod(p.facing + front - EAST, 4) as Placement.Facing
 	for i in canopy.roof_sections.size():
 		var section := _orient(canopy.roof_sections[i], along, across)
 		section.position += centre - canopy.tile
 		canopy.roof_sections[i] = section
-
-
-func _side_bay(cover: StringName, panel: String, z: int, side: Placement.Facing) -> void:
-	_wall(cover, panel, 0, z, side, 3, true)
+	return entry
 
 
 func _orient(rect: Rect2i, along: Vector2i, across: Vector2i) -> Rect2i:
@@ -117,6 +132,17 @@ func _furnish(site: String) -> Placement:
 			_chair(0, -1, WEST)
 			_prop("cask", 1, 2, NORTH)
 		"croft":
+			hearth = _prop("hearth", 1, -2, SOUTH, 2)
+			hearth.starts_lit = false
+			_bed("bed", -3, 2, EAST)
+			table = _prop("table_abandoned", -2, 0, SOUTH, 2)
+			table.starts_lit = false
+			_chair(-2, 1, NORTH)
+			for z in [-2, 2]:
+				var tuft := _prop("grass_dry" if z < 0 else "grass_bent", 4, z)
+				tuft.kind = Placement.Kind.DECORATION
+				tuft.offset = Vector2(-0.25, 0)
+		"croft_repaired":
 			hearth = _prop("hearth", 1, -2, SOUTH, 2)
 			_bed("bed_quilt", -3, 2, EAST)
 			table = _prop("table", -2, 0, SOUTH, 2)

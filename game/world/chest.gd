@@ -1,9 +1,8 @@
-extends "res://game/world/item_container.gd"
+extends "res://game/world/lidded_container.gd"
 ## Only the front gives access to the lid and contents.
 
 const ItemDefinition := preload("res://game/items/item_definition.gd")
 const Placement := preload("res://game/world/map_placement.gd")
-const LID_TIME := 0.30
 const SLOTS := 8
 
 var definition: Placement.ChestType
@@ -13,8 +12,6 @@ var letter: String
 var required_key: ItemDefinition
 ## Commit the starting contents when first revealed. Lid pose stays temporary.
 var record_first_open := false
-var is_open := false
-var progress := 0.0
 var _locked := false
 var locked: bool:
 	get: return _locked
@@ -121,11 +118,3 @@ func perform_for(action: StringName, bag: Inventory) -> Result:
 	actions_changed.emit()
 	changed.emit()
 	return Result.new(true)
-
-
-func advance(delta: float) -> bool:
-	var target := 1.0 if is_open else 0.0
-	if progress != target:
-		progress = move_toward(progress, target, delta / LID_TIME)
-		changed.emit()
-	return progress != target

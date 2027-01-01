@@ -1,0 +1,128 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/audio/local_loop.gd" id="1_loop"]
+
+[sub_resource type="Gradient" id="Spirit"]
+offsets = PackedFloat32Array(0, 0.12, 0.35, 0.72, 1)
+colors = PackedColorArray(0.8, 1, 1, 1, 0.58, 0.96, 1, 0.87, 0.27, 0.76, 1, 0.38, 0.07, 0.35, 1, 0.08, 0.04, 0.12, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Feather"]
+gradient = SubResource("Spirit")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Vapor"]
+resource_local_to_scene = true
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Feather")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Wisp"]
+size = Vector2(0.095, 0.28)
+
+[sub_resource type="QuadMesh" id="Mist"]
+size = Vector2(0.64, 0.7)
+
+[sub_resource type="Gradient" id="Fade"]
+offsets = PackedFloat32Array(0, 0.13, 0.5, 1)
+colors = PackedColorArray(0.22, 0.57, 1, 0, 0.57, 0.94, 1, 1, 0.18, 0.61, 1, 0.88, 0.11, 0.26, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="Life"]
+gradient = SubResource("Fade")
+
+[sub_resource type="ParticleProcessMaterial" id="Sparks"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.02
+emission_ring_radius = 1.15
+emission_ring_inner_radius = 0.66
+direction = Vector3(0, 1, 0)
+spread = 13.0
+initial_velocity_min = 0.33
+initial_velocity_max = 0.86
+gravity = Vector3(0, 0.14, 0)
+tangential_accel_min = 0.12
+tangential_accel_max = 0.35
+scale_min = 0.44
+scale_max = 1.07
+color_ramp = SubResource("Life")
+
+[sub_resource type="ParticleProcessMaterial" id="Haze"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.02
+emission_ring_radius = 1.08
+emission_ring_inner_radius = 0.45
+direction = Vector3(0, 1, 0)
+initial_velocity_min = 0.1
+initial_velocity_max = 0.32
+gravity = Vector3(0, 0.09, 0)
+scale_min = 0.66
+scale_max = 1.27
+color = Color(0.26, 0.65, 1, 0.32)
+color_ramp = SubResource("Life")
+
+[node name="Radiance" type="Node3D"]
+
+[node name="Uplights" type="Node3D" parent="."]
+
+[node name="Light" type="SpotLight3D" parent="Uplights"]
+position = Vector3(0, -0.08, 0.93)
+rotation = Vector3(1.43117, 0, 0)
+light_color = Color(0.11, 0.57, 1, 1)
+light_energy = 11.5
+light_cull_mask = 4
+light_specular = 0.0
+spot_range = 1.72
+spot_attenuation = 0.8
+spot_angle = 85.0
+spot_angle_attenuation = 0.75
+
+[node name="PavingLight" type="OmniLight3D" parent="."]
+position = Vector3(0, 1.15, 0)
+light_color = Color(0.13, 0.56, 1, 1)
+light_energy = 3.0
+light_cull_mask = 8
+light_specular = 0.0
+omni_range = 3.2
+omni_attenuation = 0.7
+
+[node name="Hum" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.17, 0)
+volume_db = -6.5
+unit_size = 1.25
+max_distance = 5.5
+panning_strength = 0.4
+bus = &"Ambience"
+playback_type = 1
+script = ExtResource("1_loop")
+sound = "res://game/audio/ashwick/waypoint_hum.ogg"
+
+[node name="Wisps" type="GPUParticles3D" parent="."]
+position = Vector3(0, 0.067, 0)
+cast_shadow = 0
+material_override = SubResource("Vapor")
+amount = 57
+lifetime = 1.37
+preprocess = 0.34
+visibility_aabb = AABB(-1.9, -0.5, -1.9, 3.8, 2.7, 3.8)
+process_material = SubResource("Sparks")
+draw_pass_1 = SubResource("Wisp")
+
+[node name="GroundMist" type="GPUParticles3D" parent="."]
+position = Vector3(0, 0.08, 0)
+cast_shadow = 0
+material_override = SubResource("Vapor")
+amount = 32
+lifetime = 1.08
+preprocess = 0.42
+visibility_aabb = AABB(-1.9, -0.5, -1.9, 3.8, 2, 3.8)
+process_material = SubResource("Haze")
+draw_pass_1 = SubResource("Mist")

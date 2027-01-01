@@ -1,6 +1,6 @@
 # World and traversal
 
-Two fixed floors lie beneath Ashwick's church. The western cottage hatch leads to a separate [storage cellar](ashwick.md#storage-cellar). The [V1 plan](dungeon.md) extends the church route to greater depths.
+Two fixed floors lie beneath Ashwick's church. The concealed staircase in the western cottage leads to a separate [storage cellar](ashwick.md#storage-cellar). The [V1 plan](dungeon.md) extends the church route to greater depths.
 
 ## Playing Ashwick
 
@@ -18,7 +18,7 @@ Enter again to find the same door state, chest contents and dropped items. Chest
 
 ### Choose a map
 
-Press **M** or select the folded map below the backpack. Choose **Ashwick** for the square, **[Asset Map](ashwick.md#asset-map)** for the complete gallery or a [preview](#map-previews) for one theme. Close Maps without choosing to resume your route. Reach the [storage cellar](ashwick.md#storage-cellar) through the western cottage hatch.
+Press **M** or select the folded map below the backpack. Choose **Ashwick** for the square, **[Asset Map](ashwick.md#asset-map)** for the complete gallery or a [preview](#map-previews) for one theme. Close Maps without choosing to resume your route. Reach the [storage cellar](ashwick.md#storage-cellar) by [pulling the lever in the western cottage](ashwick.md#western-cottage-lever) and entering the exposed staircase.
 
 Choose [**Ashwick graveyard**](ashwick.md#graveyard-sword-practice) to arrive beside the zombie, even from elsewhere in Ashwick. This entrance shares the village's saved state. To travel again during practice, select open ground to stop attacking and let the swing cooldown expire.
 

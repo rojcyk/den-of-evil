@@ -140,6 +140,7 @@ Edit the [Blender models](../art/blender/world/undercroft/) and export them to t
 | Piece | Fit |
 | --- | --- |
 | Straight walls | Use 3 × 1 tiles along X. The plain, salt-stained and shaft fillers use 1 × 1. |
+| Damaged walls | The split, scoured, boarded and breached sections each block all three tiles. Keep shelves and fittings on intact stretches. Compare the four variants in the northernmost row of the east wing. |
 | Corners | The four single-tile elbows connect +X and +Z. The font and drain each occupy 2 × 2, with the same directions on the north row and west column. The T joins ±X to +Z. The cross joins all four sides. |
 | Doorways | Leave one tile between plain wall ends. Pair a wall sill with a stone door on the same tile, or place the open arch as decoration without a sill. Leave both approaches clear. |
 | Wall fittings | Place torches and banners on the centre line of a full-height plain wall, facing into the room. Use the scene versions of lit torches and candles for their lights and flame motion. |

@@ -59,6 +59,7 @@ func _run() -> void:
 		_check_critical_and_damage_ranges()
 		if _ok(_manager.start(), "Mount the yard combat fixture"):
 			var fresh := _manager.snapshot()
+			_check_attribute_rolls(fresh)
 			_check_area()
 			if _ok(_manager.restore(fresh), "Reset before checking penetration"):
 				_check_penetration()
@@ -134,6 +135,77 @@ func _check_contact_and_evasion() -> void:
 	rolls.use([0.75, 0.5, 0.5])
 	result = hit.calculate(true, stats, null, contact, rolls)
 	_check(result != null and result.miss == Hit.Miss.NONE and rolls.draws == 3, "Evasion caps at 75%")
+
+
+func _check_attribute_rolls(fresh: Dictionary) -> void:
+	var source := _manager.session.pools
+	var target := _manager.active_map.pools_for(GUARD)
+	var attacker := source.stats
+	var defender := target.stats
+	var rolls := FixedRolls.new()
+	_manager.session.combat = rolls
+	var contact := Hit.Contact.new()
+	var hit := Hit.new(&"dexterity_trial", A.MELEE).add(T.PHYSICAL, 40)
+	attacker.set_base(&"dexterity", 20)
+	defender.set_base(&"dexterity", 20)
+	_check(attacker.effective(&"accuracy") == 2 and defender.effective(&"evasion") == 2
+		and attacker.effective(&"critical_chance") == 6, "Provisional DEX 20 yields 2 accuracy, 2 evasion and 6% critical chance")
+
+	contact.evasion = 10.0
+	defender.set_base(&"dexterity", 10)
+	_compare_rolls(hit, contact, target, rolls, [0.09, 0.055], Hit.Miss.NONE, true, 40.0,
+		"At +2 attacker accuracy, 9% lands at 8% evasion and 5.5% critically strikes")
+	_compare_rolls(hit, contact, target, rolls, [0.07, 0.99], Hit.Miss.EVADED, false, 0.0,
+		"At +2 attacker accuracy, 7% still evades at 8% instead of passing doubled accuracy")
+	_compare_rolls(hit, contact, target, rolls, [0.09, 0.065], Hit.Miss.NONE, false, 20.0,
+		"6.5% is above the once-derived 6% chance and would crit if added twice")
+
+	attacker.set_base(&"dexterity", 10)
+	defender.set_base(&"dexterity", 20)
+	_compare_rolls(hit, contact, target, rolls, [0.11, 0.99], Hit.Miss.EVADED, false, 0.0,
+		"Defender DEX evades 11% at 12% rather than 10%")
+	_compare_rolls(hit, contact, target, rolls, [0.13, 0.99], Hit.Miss.NONE, false, 20.0,
+		"Defender DEX permits 13% at 12% rather than evading at a doubled 14%")
+
+	attacker.set_base(&"dexterity", 20)
+	defender.set_base(&"dexterity", 10)
+	attacker.set_base(&"strength", 90)
+	defender.set_modifier(Stats.TEMPORARY, &"unsteady", {&"evasion": -10})
+	contact.evasion = 15.0
+	_compare_rolls(hit, contact, target, rolls, [0.08, 0.99], Hit.Miss.NONE, false, 20.0,
+		"Signed target evasion reduces 15% contact evasion to 3% after precision; Strength adds no damage")
+	_compare_rolls(hit, contact, target, rolls, [0.02, 0.99], Hit.Miss.EVADED, false, 0.0,
+		"Signed target evasion still leaves a 3% evasion boundary")
+	defender.remove_modifier(Stats.TEMPORARY, &"unsteady")
+	attacker.set_modifier(Stats.TEMPORARY, &"blurred", {&"accuracy": -8})
+	hit.accuracy = 10.0
+	_compare_rolls(hit, contact, target, rolls, [0.08, 0.99], Hit.Miss.EVADED, false, 0.0,
+		"Negative precision reduces local accuracy to 4% so 8% evades at 11%")
+	_compare_rolls(hit, contact, target, rolls, [0.12, 0.99], Hit.Miss.NONE, false, 20.0,
+		"12% clears the 11% evasion derived from signed precision")
+	hit.accuracy = 1.0
+	contact.evasion = 0.0
+	_compare_rolls(hit, contact, target, rolls, [0.0, 0.99], Hit.Miss.NONE, true, 40.0,
+		"Clamp negative combined accuracy to zero without inventing target evasion")
+	_ok(_manager.restore(fresh), "Reset the fixed rolls, sources and damage before other combat cases")
+
+
+func _compare_rolls(hit: Hit, contact: Hit.Contact, target: Manager.Pools, rolls: FixedRolls,
+		values: Array[float], miss: Hit.Miss, critical: bool, damage: float, label: String) -> void:
+	var source := _manager.session.pools
+	var before := target.health
+	var sequence := rolls.snapshot()
+	rolls.use(values)
+	var preview := hit.calculate(true, target.stats, null, contact, rolls, source.stats)
+	var preview_draws := rolls.draws
+	rolls.use(values)
+	var preview_only := target.health == before and rolls.snapshot() == sequence
+	var committed := _manager.resolve_hit(source, target, hit, contact)
+	_check(preview_only and preview != null and committed != null and preview.miss == miss
+		and preview.critical == critical and preview.total == damage and committed.miss == preview.miss
+		and committed.critical == preview.critical and committed.amounts == preview.amounts
+		and committed.total == damage and committed.removed == damage and target.health == before - damage
+		and rolls.draws == preview_draws and rolls.origin == sequence.origin + 1, label)
 
 
 func _check_eligibility() -> void:

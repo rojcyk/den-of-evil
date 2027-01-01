@@ -2,7 +2,7 @@ extends "res://game/entity_definition.gd"
 ## Shared item data. Each inventory owns the values of any individual copies.
 
 const Property := preload("res://game/items/item_property.gd")
-const Stats := preload("res://game/characters/character_stats.gd")
+const Stats := preload("res://game/characters/character_definition.gd")
 const MAX_MAGICAL := 6
 const MAX_RESISTANCE := 30
 
@@ -12,6 +12,8 @@ enum Rarity { NONE, NORMAL, MAGIC, RARE, UNIQUE }
 class Effects:
 	var bonuses: Dictionary[StringName, int] = {}
 	var requirements: Dictionary[StringName, int] = {}
+	var ability_ranks: Dictionary[StringName, int] = {}
+	var family_damage: Dictionary[StringName, int] = {}
 
 	func apply(property: Property, roll: Dictionary) -> bool:
 		if not property.accepts(roll):
@@ -20,12 +22,21 @@ class Effects:
 		var attribute := property.reduces_requirement
 		if not attribute.is_empty():
 			requirements[attribute] = maxi(0, requirements[attribute] - amount)
+		if not property.ability.is_empty():
+			return _add(ability_ranks, property.ability, amount)
+		if not property.family.is_empty():
+			return _add(family_damage, property.family, amount)
 		for stat in property.stats:
-			var total: int = bonuses.get(stat, 0) + amount
 			var limit := MAX_RESISTANCE if stat in Stats.PLAYER_RESISTANCES else Stats.MAX_VALUE
-			if total > limit:
+			if not _add(bonuses, stat, amount, limit):
 				return false
-			bonuses[stat] = total
+		return true
+
+	func _add(values: Dictionary, key: StringName, amount: int, limit := Stats.MAX_VALUE) -> bool:
+		var total: int = values.get(key, 0) + amount
+		if total > limit:
+			return false
+		values[key] = total
 		return true
 
 
@@ -62,7 +73,7 @@ func category() -> Category:
 
 func valid_equipment() -> bool:
 	if not individual or is_key or String(id).strip_edges().is_empty() \
-			or damage.x < 0 or damage.y < damage.x or armor < 0 \
+			or damage.x < 0 or damage.y < damage.x or armor < 0 or armor > Stats.MAX_VALUE \
 			or not is_finite(attack_speed) or attack_speed <= 0.0:
 		return false
 	for stat in requirements:
@@ -161,11 +172,17 @@ func inventory_text(quantity: int, details: Dictionary) -> String:
 		if details.has("unique_id"):
 			lines.insert(0, display_name(details))
 		if inherent_property:
-			lines.append("Inherent · " + inherent_property.describe(details.inherent.value))
+			_append_roll(lines, "Inherent", inherent_property, details.inherent)
 		for roll in details.magical:
-			lines.append("Magical · " + _magical_property(roll.id).describe(roll.value))
+			_append_roll(lines, "Magical", _magical_property(roll.id), roll)
 	else:
 		lines.append("Unidentified")
 	if not description.is_empty():
 		lines.append(description)
 	return "\n".join(lines)
+
+
+func _append_roll(lines: PackedStringArray, group: String, property: Property, roll: Dictionary) -> void:
+	var text := property.describe(roll.value)
+	if not text.is_empty():
+		lines.append(group + " · " + text)

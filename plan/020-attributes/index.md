@@ -1,6 +1,6 @@
 # 20 · Character attributes and statistics
 
-[Implementation plan](../index.md) · Status: in progress
+[Implementation plan](../index.md) · Status: built
 
 Make the five attributes, derived values and equipment requirements inspectable and testable for player and NPC definitions.
 
@@ -9,7 +9,7 @@ Make the five attributes, derived values and equipment requirements inspectable 
 - [x] [20.1 · Compute character statistics from their sources](step-1.md) — after [17.1](../017-entities/step-1.md)
 - [x] [20.2 · Show the player their character values](step-2.md) — after [20.1](../020-attributes/step-1.md)
 
-- [ ] [20.3 · Apply identified gear properties through character statistics](step-3.md) — after [19.4](../019-item-instances/step-4.md), [20.2](step-2.md), [29.1](../029-combat/step-1.md)
+- [x] [20.3 · Apply identified gear properties through character statistics](step-3.md) — after [19.4](../019-item-instances/step-4.md), [20.2](step-2.md), [29.1](../029-combat/step-1.md)
 
 ## Scope
 

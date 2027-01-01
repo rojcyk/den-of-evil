@@ -6,6 +6,7 @@ const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
 const Chest := preload("res://game/world/chest.gd")
 const Door := preload("res://game/world/door.gd")
+const Samples := preload("res://game/items/sword_samples.gd")
 const Items := preload("res://game/items/catalog.gd")
 const SuiteResult := preload("res://tests/suite_result.gd")
 const YardFixture := preload("res://tests/yard_fixture.gd")
@@ -461,6 +462,26 @@ func _check_rejections(path: String, good: Dictionary) -> void:
 	_reject(bad, "Reject a current save with a malformed modifier and a different base")
 	_record(not manager.restore(bad, true).is_empty() and manager.session.stats == stats
 		and actor.stats == stats and _saved_strength(stats), "Malformed stats fail preflight and preserve the live statistics")
+	var gear := [&"iron_sword", 1, Samples.KNOWN]
+	bad = good.duplicate(true)
+	bad.stats[&"gear"] = [gear]
+	_record(manager.restore(bad, true).is_empty() and manager.snapshot() == before,
+		"Preflight accepts an independently owned fixed sword without activating anything")
+	bad.bag[0] = gear
+	_reject(bad, "Reject the same sword owned by fixed gear and the bag")
+	bad = good.duplicate(true)
+	bad.stats[&"gear"] = [gear]
+	bad.stash[0] = gear
+	_reject(bad, "Reject the same sword owned by fixed gear and the stash")
+	bad = good.duplicate(true)
+	bad.stats[&"gear"] = [gear]
+	bad.stats.equipment[Samples.KNOWN.instance_id] = {STR: 7}
+	_reject(bad, "Reject a checkpoint with the same source ID in a fixed copy and a gear modifier")
+	bad = good.duplicate(true)
+	bad.stats[&"gear"] = [gear]
+	bad.changes[[FORK, &""]][ROAD_BOX].slots[0] = gear
+	_reject(bad, "Reject the same sword owned by fixed gear and an unloaded container")
+
 	bad = good.duplicate(true)
 	bad.bag[0] = [&"unknown_item", 1]
 	_reject(bad, "Reject an unknown item")

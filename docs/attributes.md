@@ -12,7 +12,11 @@ The **gold number** beside each attribute is its current effective value. The li
 
 For example, with 40 base Strength, a permanent +4 from training, a ring worth +10 and a temporary +7, you would see **61** and **For gear 54**. If the ring itself required Strength, only 44 would count toward it.
 
-Use the mouse wheel or swipe up inside the panel to see maximum health and mana, armor and five [effective resistances](#statistics-in-the-current-build). **Resistances** lists Fire, Cold, Lightning, Poison and Corruption in that order. A negative percentage means you take extra damage of that type. The panel has no controls for spending points or equipping gear.
+Use the mouse wheel or swipe up inside the panel. **Vitals & Armor** shows maximum HP, maximum mana and armor. **Resistances** lists Fire, Cold, Lightning, Poison and Corruption. A negative percentage means you take extra damage of that type.
+
+Scroll farther for **Combat**, **Exploration** and **Loot**. Walking Speed at 100% means your normal pace. Sight Distance counts tiles. Light Radius and Light Duration show bonuses to a carried light. Magic Find and Gold Find show bonuses for future loot generation. See [which values affect play today](#which-values-affect-play).
+
+Only active bonuses appear in the totals. Item levels and Item Quantity stay hidden. The panel has no controls for spending points or equipping gear. The [sword preview](items-and-loot.md#try-the-two-swords) lets you inspect and move the copies. Carrying a sword gives no bonus.
 
 ## Primary attributes
 
@@ -66,7 +70,11 @@ The [traveller](../game/characters/traveller.tres) starts with 10 in each attrib
 - **Effective** adds permanent changes, equipment and temporary effects to the base.
 - **Qualifying** adds permanent changes and equipment to the base. When testing an item, exclude its own contribution by instance ID. A temporary bonus or penalty has no effect on eligibility.
 
-The [character definition](../game/characters/character_definition.gd) supplies the following provisional starting values and coefficients. Changing them tunes the calculation for that definition. Apply any direct modifier to the corresponding statistic before its limit.
+[Fixed copies](architecture.md#fixed-gear) let the simulation test identified equipment before live slots arrive. An inactive item keeps its identity and rolls. It supplies no bonuses until it qualifies again. A repeated assignment or restore counts each copy once.
+
+### Provisional starting values
+
+The [character definition](../game/characters/character_definition.gd) owns these starting values and coefficients. Add direct modifiers before applying the limits.
 
 | Statistic | Current calculation |
 | --- | --- |
@@ -74,10 +82,19 @@ The [character definition](../game/characters/character_definition.gd) supplies 
 | Maximum mana | 20 + 3 × effective Intelligence, at least 1. The traveller starts at 50. |
 | Armor | Starts at zero and cannot fall below zero. |
 | Fire, Cold, Lightning, Poison and Corruption resistance | Add signed percentage points, then cap at 75%. Negative totals remain negative. [Explicit damage immunity](combat.md#immunities) starts at 90% and counts only reductions. |
+| Accuracy and evasion | Each starts at 0%. Gain one percentage point in each per five full points of effective Dexterity above 10. |
+| Critical chance | Starts at 5%. Gain one percentage point per ten full points of effective Dexterity above 10. |
+| Walking speed | Starts at 100% of the actor’s normal rate, with a minimum of 1%. The traveller’s [walker](../game/world/grid_walk.gd) supplies the normal rate of four tiles per second. |
+| Sight distance | Starts at eight tiles. Add whole tiles, with a minimum of zero. |
+| Light radius, light duration, Magic Find, Gold Find and internal Item Quantity | Each starts at 0% bonus, with a minimum of zero. |
+
+### Which values affect play
 
 Only the player can deal [Holy damage](combat.md#damage-types). NPCs and destructible objects can resist it. The player has no Holy resistance or immunity. When you [load an older save](architecture.md#upgrading-older-saves), you keep every other bonus from a source that granted Holy resistance.
 
-The [hit calculation](combat.md#supplied-hits-in-the-current-build) takes accuracy, critical chance and multiplier, damage increases and penetration from the supplied attack. Each target can supply evasion, block chance and block amount. Eligible actions start at 5% critical chance and 150% critical damage. Penetration applies to that hit alone and leaves the Character panel values unchanged. Primary attributes currently grant no automatic hit or damage bonuses.
+[Supplied hits](architecture.md#resolving-a-supplied-hit) and practice swings use the character’s combat values once. At 20 Dexterity, the traveller has 2% accuracy, 2% evasion and 6% critical chance. An attack or target may supply extra points for that hit. The panel shows your own totals. Strength affects requirements only.
+
+Walking speed changes how soon you reach a tile. In the [timed walk](../tests/identified_gear_test.gd), four tiles take 60 simulation ticks at 100% and 43 at 140%. The sight check respects walls, closed doors and blocked corners. Even zero sight leaves **Examine** available under its usual approach rules. Sight does not change carried light. The visibility display, carried light effects and [loot rolls](item-generation.md#magic-find-and-quantity) are still planned.
 
 The [HP and Mana meters](platforms-and-ui.md#health-and-mana-meters) start full at **100 HP and 50 mana** for a new traveller. A source change recalculates both limits immediately. Losing a bonus can bring the current amount down to a lower limit. Raising that limit again leaves the current amount unchanged. For example, removing a +20 HP bonus at 115 / 120 leaves 100 / 100. Restoring the bonus gives 100 / 120.
 

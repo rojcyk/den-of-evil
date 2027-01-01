@@ -89,3 +89,36 @@ size_flags_horizontal = 3
 layout_mode = 2
 theme_type_variation = &"SettingSection"
 text = "RESISTANCES"
+
+[node name="Combat" type="VBoxContainer" parent="Rows/Scroll/Stats/Secondary"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Heading" type="Label" parent="Rows/Scroll/Stats/Secondary/Combat"]
+layout_mode = 2
+theme_type_variation = &"SettingSection"
+text = "COMBAT"
+
+[node name="Exploration" type="VBoxContainer" parent="Rows/Scroll/Stats/Secondary"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Heading" type="Label" parent="Rows/Scroll/Stats/Secondary/Exploration"]
+layout_mode = 2
+theme_type_variation = &"SettingSection"
+text = "EXPLORATION"
+
+[node name="Loot" type="VBoxContainer" parent="Rows/Scroll/Stats/Secondary"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Heading" type="Label" parent="Rows/Scroll/Stats/Secondary/Loot"]
+layout_mode = 2
+theme_type_variation = &"SettingSection"
+text = "LOOT"

@@ -59,6 +59,25 @@ Allow individual attributes and a rarer, smaller bonus to all five. Ability roll
 
 Roll beneficial effects only. No stat penalties or conditional equipment bonuses except targeting a particular creature family. Trade-offs in the [passive tree](progression.md#127-one-connected-passive-tree) remain separate. Include no player Holy resistance. Allow each magical property once per item, regardless of tier. A guaranteed inherent property may contribute to the same stat. No other mutually exclusive pairs are defined yet.
 
+### Fixed property targets
+
+The current simulation accepts [fixed identified copies](architecture.md#fixed-gear). Each [property](architecture.md#individual-items) selects one kind of target. Its positive integer roll belongs to the individual copy. `CharacterStats` combines only active sources. See [starting values and limits](attributes.md#provisional-starting-values).
+
+| Target | Unit | Consumer |
+| --- | --- | --- |
+| Any of the five attributes | Points per listed attribute | Requirements and derived statistics. A single roll listing all five counts as one property. |
+| `reduces_requirement` | Points off one minimum, down to zero | This copy’s eligibility check only. |
+| `max_health`, `max_mana` | HP or mana points | Resource limits and meters. |
+| `armor`, five [player resistances](attributes.md#read-the-character-panel) | Flat Physical reduction or resistance percentage points | Hit defenses. Each item contributes at most 30 points per element. |
+| `accuracy`, `evasion`, `critical_chance` | Percentage points | [Supplied hits](architecture.md#resolving-a-supplied-hit) and practice attacks. |
+| `walking_speed`, `sight_distance` | Percentage points of normal speed or tiles | Fixed-step walking and the same-floor visibility check. Rendering sight is pending. |
+| `light_radius`, `light_duration` | Percentage bonuses to the light’s own radius or burn time | Panel totals. Carried light simulation is pending. |
+| `magic_find`, `gold_find`, `item_quantity` | Percentage bonuses to Unique odds and higher property counts, gold amounts or ordinary draws | [Loot generation](#magic-find-and-quantity) is pending. Only the first two appear in the panel and inspection. |
+| `ability` | Ranks for one named ability | `stats.ability_ranks(id)`. Skill use is pending. |
+| `damage_percent`, `single_target_damage_percent`, `area_damage_percent`, `family` | Percentage increase to eligible damage | `stats.attack_bonus(area, family)`. [Equipped attacks](../plan/029-combat/step-9.md) are pending. |
+
+The attack query adds common damage, one shape and any matching family bonus. For example, +8% area damage and +20% against Undead give +28% to an area component against one skeleton. Practice swings keep their own weapon values. A dormant copy grants neither ranks nor damage bonuses.
+
 ## Property tiers
 
 **13.4 · Value ranges.** Each property has multiple ranges. Higher internal item levels unlock stronger ranges, increase their relative weights and progressively retire obsolete ranges. Once a property is selected, pick its eligible tier by weight, then roll within that range. Weights below are examples for one resistance.
@@ -137,7 +156,7 @@ Allow duplicate Uniques, including wearing two copies of the same Unique ring at
 
 ## Magic Find and quantity
 
-**13.8 · Loot bonuses.** Evaluate bonuses at final death for a monster or first resolution for a container. Once resolved, later changes to the player's gear do not affect that source.
+**13.8 · Loot bonuses.** The current build tracks the three bonuses. Fixed chests and sword samples keep their authored contents. When [loot generation](../plan/031-loot/index.md) arrives, evaluate bonuses at final death for a monster or first resolution for a container. Once resolved, later changes to the player's gear do not affect that source.
 
 | Statistic | Effect |
 | --- | --- |

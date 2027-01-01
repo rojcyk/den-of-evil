@@ -69,7 +69,8 @@ var accuracy := 0.0
 var evadable := true
 var blockable := true
 var can_crit: bool
-var critical_chance := 5.0
+## Attack-local values only. _resolve reads the character once for each victim.
+var critical_chance := float(Stats.Definition.BASE_CRITICAL_CHANCE)
 var critical_damage := 150.0
 var armor_penetration := 0.0
 var penetration: Dictionary[Type, float] = {}
@@ -136,7 +137,7 @@ func valid_for(player_source: bool) -> bool:
 
 ## A preview leaves HP and the supplied combat sequence untouched.
 func calculate(player_source: bool, stats: Stats, placement: Placement = null,
-		contact: Contact = null, rolls: Rolls = null) -> Result:
+		contact: Contact = null, rolls: Rolls = null, attacker: Stats = null) -> Result:
 	if not valid_for(player_source) or (contact and not contact.valid()):
 		return null
 	if not rolls:
@@ -145,13 +146,14 @@ func calculate(player_source: bool, stats: Stats, placement: Placement = null,
 		rolls = Rolls.new()
 		rolls.rng.seed = Rolls.LEGACY_SEED
 	var before := rolls.rng.state
-	var result := _resolve(player_source, stats, placement, contact if contact else Contact.new(), rolls)
+	var result := _resolve(player_source, stats, placement, contact if contact else Contact.new(), rolls, attacker)
 	rolls.rng.state = before
 	return result
 
 
 ## The caller validates the whole action before drawing anything.
-func _resolve(player_source: bool, stats: Stats, placement: Placement, contact: Contact, rolls: Rolls) -> Result:
+func _resolve(player_source: bool, stats: Stats, placement: Placement, contact: Contact, rolls: Rolls,
+		attacker: Stats) -> Result:
 	if (stats and placement) or (not stats and (not placement or not placement.destructible())):
 		return null
 	var incoming := 100.0 + incoming_percent + contact.incoming_percent
@@ -161,12 +163,17 @@ func _resolve(player_source: bool, stats: Stats, placement: Placement, contact: 
 	result.attack_id = attack_id
 	result.action = action
 	var weapon := action in [Action.MELEE, Action.RANGED, Action.WEAPON_ABILITY]
+	var evasion := 0.0
+	if stats and weapon and evadable:
+		var precision := attacker.accuracy(accuracy) if attacker else maxf(0.0, accuracy)
+		evasion = clampf(stats.evasion(contact.evasion) - precision, 0.0, 75.0)
 	if not contact.connected:
 		result.miss = Miss.NO_CONTACT
-	elif stats and weapon and evadable and rolls.passes(clampf(contact.evasion - accuracy, 0.0, 75.0)):
+	elif rolls.passes(evasion):
 		result.miss = Miss.EVADED
 	else:
-		if not _roll_damage(result, rolls, player_source and contact.smited):
+		var chance := attacker.critical_chance(critical_chance) if attacker and can_crit else critical_chance
+		if not _roll_damage(result, rolls, player_source and contact.smited, chance):
 			return null
 		var can_block := stats != null and blockable and (weapon or (action == Action.SPELL and contact.block_spells))
 		if not _defend(result, stats, placement, contact, rolls, can_block, maxf(0.0, incoming)):
@@ -175,7 +182,7 @@ func _resolve(player_source: bool, stats: Stats, placement: Placement, contact: 
 	return result
 
 
-func _roll_damage(result: Result, rolls: Rolls, smited: bool) -> bool:
+func _roll_damage(result: Result, rolls: Rolls, smited: bool, chance: float) -> bool:
 	var ordinary := false
 	var amounts := result.amounts
 	for part in _parts:
@@ -189,7 +196,7 @@ func _roll_damage(result: Result, rolls: Rolls, smited: bool) -> bool:
 		if type != Type.TRUE:
 			var bonus: float = increase_percent + _increases.get(type, 0.0)
 			amounts[type] = _percent_of(amounts[type], maxf(0.0, 100.0 + bonus))
-	if ordinary and can_crit and rolls.passes(clampf(critical_chance, 0.0, 100.0)):
+	if ordinary and can_crit and rolls.passes(clampf(chance, 0.0, 100.0)):
 		result.critical = true
 		for type in amounts:
 			if type != Type.TRUE:

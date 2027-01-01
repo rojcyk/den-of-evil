@@ -5,6 +5,8 @@ const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
 const Inputs := preload("res://tests/viewport_input.gd")
 const Target := preload("res://game/world/interactable.gd")
+const Samples := preload("res://game/items/sword_samples.gd")
+const Stats := preload("res://game/characters/character_stats.gd")
 const Hit := preload("res://game/combat/damage_hit.gd")
 const Melee := preload("res://game/combat/melee.gd")
 const Snapshot := preload("res://game/world/world_snapshot.gd")
@@ -15,6 +17,16 @@ const OWNER := &"graveyard_dead"
 const LANDING := Vector2i(-11, -12)
 const ZOMBIE_TILE := Vector2i(-13, -13)
 const STEP := 1.0 / 60.0
+
+class PracticeRolls extends Hit.Rolls:
+	var values: Array[float] = []
+	var draws := 0
+
+	func unit() -> float:
+		var index := draws
+		draws += 1
+		return values[index] if index < values.size() else 0.99
+
 
 var _game: Game
 var _folder: String
@@ -33,6 +45,8 @@ func _run() -> void:
 		await _mount()
 		var fresh := _game.manager.snapshot()
 		await _check_maps_and_input(fresh)
+		if _ok(_game.manager.restore(fresh), "Reset before the live Dexterity trial"):
+			_check_dexterity_practice()
 		if _ok(_game.manager.restore(fresh), "Reset the normal village before the legacy checks"):
 			await _check_previous_saves(fresh)
 		if _ok(_game.manager.restore(fresh), "Reset before checking attack restoration"):
@@ -115,6 +129,51 @@ func _check_maps_and_input(fresh: Dictionary) -> void:
 		_check(_game.walk.tile == LANDING and not _game.actor.melee.target and _hits.size() == index
 			and zombie.damage_owner.health == hp and _game.manager.snapshot().bag == fresh.bag,
 			"The movement command cancels the raised attack without an extra hit or item")
+
+
+func _check_dexterity_practice() -> void:
+	if not _ok(_game.manager.visit_map(ASHWICK, DESTINATION), "Arrive for the live Dexterity trial"):
+		return
+	var near := Vector2i(-12, -13)
+	if not _check(_game.actor.move_to(near), "Walk next to the ordinary practice target"):
+		return
+	_advance(40)
+	if not _check(_game.walk.tile == near and _zombie() != null, "Start the practice rolls from the same adjacent tile"):
+		return
+	var ready := _game.manager.snapshot()
+	_practice_roll(ready, 10, 25, [0.09], Hit.Miss.EVADED, false, 0.0, "Default DEX evades a 9% roll at 10%")
+	_practice_roll(ready, 20, 25, [0.09, 0.5, 0.055], Hit.Miss.NONE, true, 16.0,
+		"Practice applies DEX accuracy once to land at 9%, then crits at 5.5%")
+	_practice_roll(ready, 20, 25, [0.07], Hit.Miss.EVADED, false, 0.0,
+		"Practice cannot add DEX accuracy twice and pass a 7% roll")
+	_practice_roll(ready, 20, 25, [0.09, 0.5, 0.065], Hit.Miss.NONE, false, 10.0,
+		"Practice does not double DEX critical chance or inherit the equipped sword's scoped damage")
+	_practice_roll(ready, 20, 90, [0.09, 0.5, 0.065], Hit.Miss.NONE, false, 10.0,
+		"Raising Strength alone keeps the same practice damage")
+
+
+func _practice_roll(ready: Dictionary, dexterity: int, strength: int, draws: Array[float],
+		miss: Hit.Miss, critical: bool, removed: float, label: String) -> void:
+	if not _ok(_game.manager.restore(ready), "Reset practice target and cooldown before a controlled swing"):
+		return
+	var zombie := _zombie()
+	zombie.damage_owner.stats.set_modifier(Stats.TEMPORARY, &"evasion_fixture", {&"evasion": 10})
+	var stats := _game.manager.session.stats
+	stats.set_base(&"dexterity", dexterity)
+	stats.set_base(&"strength", strength)
+	if not _check(stats.set_gear([[&"iron_sword", 1, Samples.KNOWN]]) and stats.attack_bonus(false) == 5,
+			"The fixed sword offers a real attack-local bonus to eligible equipped attacks"):
+		return
+	var rolls := PracticeRolls.new()
+	rolls.values = draws
+	_game.manager.session.combat = rolls
+	_watch_hits()
+	var hp := zombie.damage_owner.health
+	var accepted := _game.actor.interact(zombie, &"Attack")
+	_check(accepted and _until_phase(Melee.Phase.RECOVERY) and _hits.size() == 1
+		and _hits[0].attack_id == &"practice_sword" and _hits[0].miss == miss and _hits[0].critical == critical
+		and _hits[0].removed == removed and zombie.damage_owner.health == hp - removed
+		and rolls.draws == draws.size(), label)
 
 
 func _check_previous_saves(fresh: Dictionary) -> void:

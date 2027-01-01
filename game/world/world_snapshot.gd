@@ -128,6 +128,13 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog, stash_capacity :=
 	# Pre-16 slots already have the current compact shape. No individual IDs
 	# existed in these saves, even in a catalog that keeps historical maps.
 	var ownership := Inventory.Ownership.new() if data.version >= 16 else null
+	if data.version >= 17:
+		for id in data.stats.equipment:
+			if not ownership.claim(id):
+				return "Duplicate gear ID."
+		for copy in data.stats.get(&"gear", []):
+			if not ownership.claim(copy[2].instance_id):
+				return "Duplicate gear ID."
 	if not Inventory.valid_slots(data.get("bag"), capacity, Inventory.Catalog.items, ownership):
 		return "Invalid saved inventory."
 	if data.version >= 18:

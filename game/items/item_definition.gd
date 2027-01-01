@@ -5,6 +5,10 @@ const Property := preload("res://game/items/item_property.gd")
 const Stats := preload("res://game/characters/character_definition.gd")
 const MAX_MAGICAL := 6
 const MAX_RESISTANCE := 30
+const EQUIPMENT_SLOTS := [
+	&"head", &"body", &"pants", &"gloves", &"shoes", &"amulet",
+	&"ring_1", &"ring_2", &"main_hand", &"off_hand",
+]
 
 enum Rarity { NONE, NORMAL, MAGIC, RARE, UNIQUE }
 
@@ -55,6 +59,8 @@ class Effects:
 @export var individual := false
 
 @export_group("Equipment")
+## Rings have a choice of slots. A two-handed weapon has one owner in main_hand.
+@export var equip_kind: StringName
 ## The catalog ID selects this variant. These values never scale with level.
 @export var damage := Vector2i.ZERO
 @export var armor := 0
@@ -71,8 +77,20 @@ func category() -> Category:
 	return Category.ITEM
 
 
+func equipment_slots() -> Array:
+	match equip_kind:
+		&"ring":
+			return [&"ring_1", &"ring_2"]
+		&"two_handed":
+			return [&"main_hand"]
+	if equip_kind in EQUIPMENT_SLOTS and equip_kind not in [&"ring_1", &"ring_2"]:
+		return [equip_kind]
+	return []
+
+
 func valid_equipment() -> bool:
 	if not individual or is_key or String(id).strip_edges().is_empty() \
+			or (not equip_kind.is_empty() and equipment_slots().is_empty()) \
 			or damage.x < 0 or damage.y < damage.x or armor < 0 or armor > Stats.MAX_VALUE \
 			or not is_finite(attack_speed) or attack_speed <= 0.0:
 		return false

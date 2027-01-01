@@ -1,0 +1,36 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/backpack.svg" id="2_icon"]
+[ext_resource type="Script" path="res://game/items/item_property.gd" id="3_property"]
+
+[sub_resource type="Resource" id="Strength"]
+script = ExtResource("3_property")
+id = &"strength"
+tiers = Dictionary[StringName, Vector2i]({&"base": Vector2i(1, 30)})
+stats = Array[StringName]([&"strength"])
+
+[sub_resource type="Resource" id="Health"]
+script = ExtResource("3_property")
+id = &"max_health"
+tiers = Dictionary[StringName, Vector2i]({&"base": Vector2i(1, 30)})
+stats = Array[StringName]([&"max_health"])
+
+[sub_resource type="Resource" id="Mana"]
+script = ExtResource("3_property")
+id = &"max_mana"
+tiers = Dictionary[StringName, Vector2i]({&"base": Vector2i(1, 30)})
+stats = Array[StringName]([&"max_mana"])
+
+[resource]
+script = ExtResource("1_item")
+id = &"iron_ring"
+name = "Iron ring"
+description = "A plain band worn smooth inside."
+icon = ExtResource("2_icon")
+item_category = "Ring"
+ground_model = "res://game/world/obstacles/loot_bag.glb"
+individual = true
+equip_kind = &"ring"
+magical_properties = Array[ExtResource("3_property")]([SubResource("Strength"), SubResource("Health"), SubResource("Mana")])
+unique_properties = Dictionary[StringName, PackedStringArray]({&"sentry": PackedStringArray("strength", "max_health")})

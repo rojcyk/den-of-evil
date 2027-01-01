@@ -8,8 +8,15 @@ const CHEST_KEY := preload("res://game/items/chest_key.tres")
 const HOUSE_KEY := preload("res://game/items/house_key.tres")
 const CHURCH_KEY := preload("res://game/items/church_key.tres")
 const IRON_SWORD := preload("res://game/items/iron_sword.tres")
+const IRON_RING := preload("res://game/items/iron_ring.tres")
+const IRON_BREASTPLATE := preload("res://game/items/iron_breastplate.tres")
+const IRON_SHIELD := preload("res://game/items/iron_shield.tres")
+const IRON_TWO_HANDED_SWORD := preload("res://game/items/iron_two_handed_sword.tres")
 
-const DEFINITIONS: Array[ItemDefinition] = [COINS, ROPE, CHEST_KEY, HOUSE_KEY, CHURCH_KEY, IRON_SWORD]
+const DEFINITIONS: Array[ItemDefinition] = [
+	COINS, ROPE, CHEST_KEY, HOUSE_KEY, CHURCH_KEY,
+	IRON_SWORD, IRON_RING, IRON_BREASTPLATE, IRON_SHIELD, IRON_TWO_HANDED_SWORD,
+]
 
 static var items: Dictionary[StringName, ItemDefinition] = {}
 static var load_error := ""

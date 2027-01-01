@@ -5,6 +5,8 @@ extends RefCounted
 
 const Definition := preload("res://game/characters/character_definition.gd")
 const Gear := preload("res://game/characters/fixed_gear.gd")
+const Inventory := preload("res://game/items/inventory.gd")
+const Item := preload("res://game/items/item_definition.gd")
 const Catalog := preload("res://game/items/catalog.gd")
 const PLAYER := preload("res://game/characters/traveller.tres")
 const ATTRIBUTES := Definition.ATTRIBUTES
@@ -120,6 +122,8 @@ func remove_modifier(kind: StringName, id: StringName) -> bool:
 ## Replace the entire fixed set in one publication. This is a projection of
 ## owned records, including dormant copies, not a command to equip from a bag.
 func set_gear(copies: Array, items: Dictionary = Catalog.items) -> bool:
+	if not _gear.slots.is_empty():
+		return false
 	var candidate := _decode_gear(copies, items, _sources[EQUIPMENT])
 	if not candidate:
 		return false
@@ -129,23 +133,85 @@ func set_gear(copies: Array, items: Dictionary = Catalog.items) -> bool:
 	return true
 
 
-func _decode_gear(copies: Variant, items: Dictionary, other: Dictionary) -> Gear:
-	if not copies is Array or copies.size() + other.size() > MAX_SOURCES_PER_KIND \
+func _decode_gear(copies: Variant, items: Dictionary, other: Dictionary, require_slots := false) -> Gear:
+	if not (copies is Array or copies is Dictionary) or copies.size() + other.size() > MAX_SOURCES_PER_KIND \
 			or (not _definition.player and not copies.is_empty()):
 		return null
 	var candidate := Gear.new()
-	return candidate if candidate.decode(copies, items, other) else null
+	return candidate if candidate.decode(copies, items, other, require_slots) else null
+
+
+func _prepare_loadout(slots: Dictionary, items: Dictionary) -> Gear:
+	if not definition.player or _gear.records.size() != _gear.slots.size():
+		return null
+	var candidate := _decode_gear(slots, items, _sources[EQUIPMENT])
+	if candidate:
+		_rebuild(candidate)
+	return candidate
+
+
+## Both direct sources and worn copies reserve IDs, including dormant pieces.
+func _claim_equipment(ownership: Inventory.Ownership, candidate: Gear, direct: Dictionary = _sources[EQUIPMENT]) -> bool:
+	for id in direct:
+		if not ownership.claim(id):
+			return false
+	for id in candidate.records:
+		if not ownership.claim(id):
+			return false
+	return true
+
+
+## The player session installs the matching bag before this first notification.
+func _commit_loadout(candidate: Gear) -> void:
+	_gear = candidate
+	changed.emit()
 
 
 func _publish() -> void:
 	if not _gear.records.is_empty():
-		# Only the base and independent sources qualify the first copy.
-		_gear.active.clear()
-		var available := {}
-		for attribute: StringName in ATTRIBUTES:
-			available[attribute] = qualifying(attribute)
-		_gear.rebuild(available)
+		_rebuild(_gear)
 	changed.emit()
+
+
+func _rebuild(candidate: Gear) -> void:
+	# Never use the prior active set to qualify even a retained piece.
+	var available := {}
+	for stat: StringName in ATTRIBUTES:
+		available[stat] = base(stat) + contribution(PERMANENT, stat) + _direct(EQUIPMENT, stat)
+	candidate.rebuild(available)
+
+
+## One entry per owned item. Only main_hand owns a two-handed weapon.
+func loadout() -> Dictionary:
+	return _gear.loadout()
+
+
+func owning_slot(slot: StringName) -> StringName:
+	return _gear.owner(slot)
+
+
+## Either reserved hand resolves to the same copy, including when inactive.
+func equipped(slot: StringName) -> Array:
+	var id: StringName = _gear.slots.get(_gear.owner(slot), &"")
+	return _gear.records.get(id, []).duplicate(true)
+
+
+func missing_requirements(slot: StringName) -> Dictionary:
+	return _gear.missing(_gear.slots.get(_gear.owner(slot), &""))
+
+
+static func requirement_message(missing: Dictionary) -> String:
+	var reasons := PackedStringArray()
+	for attribute in missing:
+		var values: Dictionary = missing[attribute]
+		reasons.append("%s required %d, available %d" % [String(attribute).capitalize(),
+			values.required, values.available])
+	return "\n".join(reasons)
+
+
+## Read damage and attack_speed from the authored base, without scaling by level.
+func active_weapon() -> Item:
+	return _gear.weapon if gear_active(_gear.slots.get(&"main_hand", &"")) else null
 
 
 func gear_active(id: StringName) -> bool:
@@ -171,12 +237,17 @@ func attack_bonus(area: bool, family: StringName = &"") -> int:
 	return points
 
 
-func contribution(kind: StringName, stat: StringName, reductions_only := false) -> int:
+func _direct(kind: StringName, stat: StringName, reductions_only := false) -> int:
 	var total := 0
 	if kind in KINDS:
 		for id in _sources[kind]:
 			var amount: int = _sources[kind][id].get(stat, 0)
 			total += mini(0, amount) if reductions_only else amount
+	return total
+
+
+func contribution(kind: StringName, stat: StringName, reductions_only := false) -> int:
+	var total := _direct(kind, stat, reductions_only)
 	if kind == EQUIPMENT and not reductions_only and (stat in ATTRIBUTES or stat in _ALL_PLAYER_STATS):
 		for id in _gear.active:
 			total += _gear.active[id].bonuses.get(stat, 0)
@@ -258,7 +329,9 @@ func snapshot() -> Dictionary:
 	var data := _sources.duplicate(true)
 	data[&"base"] = {}
 	data.base.merge(_base)
-	if not _gear.records.is_empty():
+	if not _gear.slots.is_empty():
+		data[&"gear"] = loadout()
+	elif not _gear.records.is_empty():
 		data[&"gear"] = _gear.records.values().duplicate(true)
 	return data
 
@@ -268,7 +341,8 @@ func restore(data: Variant, items: Dictionary = Catalog.items) -> bool:
 
 
 ## Only the versioned checkpoint reader may retire a legacy player defense.
-func _load_sources(data: Variant, retire_holy: bool, items: Dictionary = Catalog.items) -> bool:
+func _load_sources(data: Variant, retire_holy: bool, items: Dictionary = Catalog.items,
+		ownership: Inventory.Ownership = null) -> bool:
 	if retire_holy and not _definition.player:
 		return false
 	if not data is Dictionary or not data.get(&"base") is Dictionary \
@@ -298,10 +372,11 @@ func _load_sources(data: Variant, retire_holy: bool, items: Dictionary = Catalog
 				if values.is_empty():
 					continue
 			groups[kind][id] = values
-	var gear := _decode_gear(data.get(&"gear", []), items, groups[EQUIPMENT])
-	if not gear:
+	# World checkpoints require slots and claim even a legacy source retired above.
+	var gear := _decode_gear(data.get(&"gear", []), items, groups[EQUIPMENT], ownership != null)
+	if not gear or (ownership and not _claim_equipment(ownership, gear, data[EQUIPMENT])):
 		return false
-	if _base != data.base or _sources != groups or _gear.records != gear.records:
+	if _base != data.base or _sources != groups or _gear.records != gear.records or _gear.slots != gear.slots:
 		_base.assign(data.base)
 		_sources = groups
 		_gear = gear

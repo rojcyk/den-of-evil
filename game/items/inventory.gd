@@ -90,6 +90,15 @@ func definition_at(index: int) -> ItemDefinition:
 	return _items.get(item_at(index))
 
 
+## A change in the player's equipment must preserve unique ownership across
+## the two personal inventories even while an external container is open.
+func claim_instances(ownership: Ownership) -> bool:
+	for stack in _slots:
+		if stack is Individual and not ownership.claim(stack.instance_id):
+			return false
+	return true
+
+
 ## Simulation query including hidden rolls. The caller owns the returned values.
 func instance_at(index: int) -> Dictionary:
 	if index < 0 or index >= capacity or not _slots[index] is Individual:
@@ -134,6 +143,14 @@ func restore(slots: Array, before_changed := Callable()) -> bool:
 	_replace_slots(slots)
 	_notify_changes(self, before_changed)
 	return true
+
+
+## Both endpoints have been validated together. The complete loadout and
+## its limits must be installed before even a committed listener can save.
+func _exchange_equipment(slots: Array, publish: Callable) -> void:
+	_replace_slots(slots)
+	publish.call()
+	_notify_changes(self)
 
 
 # WorldSnapshot has already checked capacity, slot data and ownership across

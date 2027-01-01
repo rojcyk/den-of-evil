@@ -121,25 +121,53 @@ Use `CharacterStats.create()` for an independent copy of the [traveller](../game
 
 Use `CharacterStats.PLAYER_SECONDARY` and `PLAYER_RESISTANCES` for the [Character panel](attributes.md#read-the-character-panel). Player definitions reject nonzero `holy_resistance` and Holy in `damage_immunities`. A player modifier containing that key fails as a whole, even at zero. NPCs use `SECONDARY` and `RESISTANCES`, which include Holy. Destructible objects use the same resistance IDs as NPCs.
 
-For a direct modifier, use a stable `StringName` source ID within each group. The example below models a ring with a single bonus. Use [fixed gear](#fixed-gear) for a resolved item with its own instance ID and requirements.
+For a direct modifier, use a stable `StringName` source ID within each group. The isolated example below models a single bonus. Use [equipment commands](#equipment-commands) for an actual item with its own instance ID and requirements.
 
 ```gdscript
 func check_breastplate() -> void:
     var stats := CharacterStats.create()
     stats.set_base(&"strength", 40)
-    stats.set_modifier(CharacterStats.EQUIPMENT, &"ring_1", {&"strength": 10})
+    stats.set_modifier(CharacterStats.EQUIPMENT, &"example_ring", {&"strength": 10})
     stats.set_modifier(CharacterStats.TEMPORARY, &"potion", {&"strength": 5})
     print(stats.effective(&"strength"), " / ", stats.qualifying(&"strength")) # 55 / 50
     print(stats.meets_requirements({&"strength": 50}, &"plate_1")) # true
-    stats.remove_modifier(CharacterStats.EQUIPMENT, &"ring_1")
+    stats.remove_modifier(CharacterStats.EQUIPMENT, &"example_ring")
     print(stats.meets_requirements({&"strength": 50}, &"plate_1")) # false
 ```
 
 `set_modifier()` replaces all values for that group and source. Use `CharacterStats.PERMANENT` for lasting changes such as training. Read a group's sum with `contribution(kind, stat)`. A change emits `changed` once. Repeating an identical assignment or submitting invalid data leaves listeners quiet.
 
+#### Equipment commands
+
+The [player session](../game/world/player_session.gd) keeps the backpack and equipped items across map changes. Use the [world manager](../game/world/world_manager.gd) between simulation ticks. Both commands return an empty string on success or a reason for refusal. Capture the selected copy’s `instance_id` when the gesture starts.
+
+| Call | Result |
+| --- | --- |
+| `manager.equip(index, slot, expected_id)` | Move the selected backpack copy into the chosen slot. Call this directly for a [swap](attributes.md#equipment-swaps). |
+| `manager.unequip(slot, expected_id)` | Move the selected worn copy to the first free backpack slot. Either hand can remove a two-handed weapon. |
+| `stats.loadout()` | Detached dictionary of owning slots and [individual records](#individual-items), including inactive pieces. |
+| `stats.equipped(slot)` | Detached record or `[]`. Both hands resolve to one two-handed copy. `stats.owning_slot(slot)` gives its owner. |
+| `stats.gear_active(id)` | Whether that instance currently contributes. |
+| `stats.missing_requirements(slot)` | Unmet minimums, for example `{&"strength": {"required": 50, "available": 40}}`. Use `CharacterStats.requirement_message(missing)` for text. |
+| `stats.active_weapon()` | Read-only weapon definition with authored `damage` and `attack_speed`, or `null`. [Practice](#repeating-melee) keeps its own attack. |
+
+Set `equip_kind` on the [item definition](../game/items/item_definition.gd). Use `head`, `body`, `pants`, `gloves`, `shoes`, `amulet`, `main_hand` or `off_hand` for a single matching slot. Use `ring` for a choice of `ring_1` or `ring_2`, and `two_handed` for a main-hand weapon that reserves the off hand. `equipment_slots()` returns the allowed destination IDs as `StringName` values. An empty kind offers no slot.
+
+The manager refuses commands while paused, busy, detached or already exchanging equipment. The session checks the selected ID again and rejects unidentified copies before checking requirements. Use `inventory_text()` and `rarity()` for [disclosure](item-generation.md#names-and-identification) in either location. Raw records include hidden data.
+
+The session frees the incoming slot in a detached backpack, finds room for every displaced piece, then checks the complete proposed loadout. Direct equipment sources and all worn copies must have distinct IDs across the proposed bag, stash and active storage. The new piece must qualify using the final set. A refusal changes nothing and emits no signals.
+
+On success the session installs the backpack contents and loadout before publishing `stats.changed`. [ResourcePools](#health-and-mana) refreshes both limits once. Bag `committed` and `changed` follow. Listeners can take a [snapshot](#player-and-world-snapshots) of the complete result. Rebind to the new statistics on `map_changed` after a restore.
+
+Run the [equipment suite](../tests/equipment_test.gd) for slot choices, independent rolls, inactive gear, atomic swaps, fresh-process restoration and checkpoint recovery.
+
+```sh
+godot --headless --script res://tests/run.gd -- equipment inventory item_instances sword_persistence character_stats personal_stash world_manager world_snapshot save_exit
+```
+
 #### Fixed gear
 
-For an isolated simulation, give `stats.set_gear(copies)` the complete set of identified [individual records](#individual-items). Pass an empty array to remove them all. [Moving items between a bag and live equipment slots](../plan/022-equipment/step-1.md) comes later. Keep these records separate from any copies already in storage.
+For an isolated statistics fixture, give `stats.set_gear(copies)` the complete array of identified [individual records](#individual-items). Pass an empty array to clear the fixture. The method refuses to overwrite a slotted loadout. Both `set_gear()` and `stats.restore()` operate on statistics alone. Use [equipment commands](#equipment-commands) and `manager.restore()` to keep live items and storage together.
 
 ```gdscript
 const Samples := preload("res://game/items/sword_samples.gd")
@@ -338,7 +366,9 @@ The nested `attack` record keeps the command number, local target ID, phase, sec
 
 The `stats` record contains the five `base` attributes and three source dictionaries named `permanent`, `equipment` and `temporary`. Each maps a nonblank `StringName` ID to known statistic IDs and signed integer amounts. Each group allows up to 4,096 sources. Base attributes and coefficients range from 0 to 1,000,000. Dexterity divisors must be positive. Individual modifiers and authored resistances allow either sign up to the same magnitude.
 
-Version 25 stores [fixed copies](#fixed-gear) in the optional `stats.gear` array. Existing saves without that field start with no fixed copies and keep their direct modifiers. Fixed copies share the equipment source limit. Save their original records, including dormant copies. Rebuild eligibility and effects before validating current HP and mana. Calculated totals and active flags stay out of the save. Repeated restores count each source once.
+Version 25 stores the [loadout](#equipment-commands) in `stats.gear` as a dictionary from owning `StringName` slot to original individual record. The field is omitted for an empty loadout. A two-handed weapon appears once under `main_hand`. Restore derives the reservation and rejects a conflicting `off_hand` record. The reader accepts a [fixed array](#fixed-gear) only when every copy has one unambiguous, compatible owner.
+
+Inactive pieces keep their slots, IDs and rolls and share the 4,096-source limit with active pieces and direct equipment modifiers. Save each copy only in `stats.gear`. Keep derived effects, activity flags and equipment totals out of `stats.equipment`, which holds direct modifiers. Restore rebuilds eligibility and effects before validating current HP and mana. Loading twice counts each source once.
 
 From version 16 onward, each decode creates one temporary `Inventory.Ownership` set. Equipment source IDs and individual IDs from the bag, stash, recorded chests and display lockers, loose drops and loot bags share that set, including records on unloaded maps and in other dungeon instances. A repeated ID rejects the checkpoint before any live state changes, even when the two records have different properties. Verification before publication uses the same decoder. The set expires after the check.
 

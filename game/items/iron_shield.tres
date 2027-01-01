@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/backpack.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"iron_shield"
+name = "Iron shield"
+description = "The grip has been bound again with rough cord."
+icon = ExtResource("2_icon")
+item_category = "Shield"
+ground_model = "res://game/world/obstacles/loot_bag.glb"
+individual = true
+equip_kind = &"off_hand"
+armor = 5

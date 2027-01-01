@@ -48,17 +48,23 @@ Choose **M → Previews → Equipment → Anvil**. Select the anvil or tap **Pre
 
 Each slot has its own dropdown. Mix **Headgear**, **Body**, **Gloves**, **Belt**, **Pants** and **Boots** with a **One-handed** weapon and **Shield**. Choosing **Two-handed** clears both hand slots. Choosing a one-handed weapon or shield clears the two-handed weapon. Scroll the list on a short or narrow screen.
 
-Drag across the figure with the left or middle mouse button, swipe, or use **Turn left** and **Turn right**. Point at the part you want to inspect and scroll the wheel to zoom up to 4×. Changing a piece preserves the rotation and zoom level. **Reset** restores the front view, starting clothes and empty hands. Close with **×** or **Escape**. The selections disappear when you leave the window. They never enter your bag, affect your attributes or get saved. Equipping items in play remains future work.
+Drag across the figure with the left or middle mouse button, swipe, or use **Turn left** and **Turn right**. Point at the part you want to inspect and scroll the wheel to zoom up to 4×. Changing a piece preserves the rotation and zoom level. **Reset** restores the front view, starting clothes and empty hands. Close with **×** or **Escape**. The selections disappear when you leave the window. They never enter your bag, affect your attributes or get saved.
 
 ## Equipment slots
 
-The planned equipment layout has **ten slots** separate from bag storage. Headgear, body armor, pants, gloves, shoes and an amulet each occupy one slot. Two more slots each hold a ring.
+The [player simulation](architecture.md#equipment-commands) has **ten slots** separate from the backpack. Inventory controls, gear in Ashwick and changes to the traveller’s appearance are planned for [22.2](../plan/022-equipment/step-2.md).
 
-The main hand and off hand can hold separate items. A two-handed weapon occupies both hand slots at once. Equipping, removing or restoring that weapon operates on one item, with both hands reserved or released together.
+| Slots | What fits |
+| --- | --- |
+| Head, body, pants, gloves, shoes, amulet | One matching piece each. The belt belongs to the [anvil preview](#equipment-preview). |
+| Ring 1 and Ring 2 | Choose either slot. Swapping one leaves the other in place. Two copies of the same Unique can have different rolls and each contributes independently. |
+| Main hand and off hand | One weapon with an optional shield, book, talisman or magical focus. A two-handed weapon belongs to the main hand and reserves both hands. Removing it from either hand returns one copy. |
 
-For V1, use one [weapon set](progression.md#124-weapons-and-off-hands). A wand can pair with a book or talisman. Reserve dual wielding and quick switching between sets for future design. Ordinary weapons can supply [inherent properties](item-generation.md#inherent-weapon-properties). A Unique weapon can [grant access to an ability](progression.md#125-learning-abilities) while active.
+**Replacing gear.** Equip an identified copy from the backpack into its chosen slot. The displaced piece takes the incoming item’s old place. Replacing a sword and shield with a two-handed weapon needs one more empty backpack slot. Removing gear by itself also needs an empty slot. If anything fails to fit or the new piece fails its [requirements](attributes.md#requirements), every item and bonus stays as it was.
 
-The preview uses the traveller’s existing `Belt` node for belts. The [weapons and shields](ashwick.md#weapons-and-shields) show one-handed, off-hand and two-handed grips.
+**Losing a bonus.** Removing a supporting ring can leave armor inactive. The armor stays in its slot and keeps its rolls. Its benefits return once the requirements are met again. [Save and Exit](settings-and-debug.md#save-and-exit) preserves each copy’s owner, including inactive gear and a weapon reserving both hands.
+
+There is one [weapon set](progression.md#124-weapons-and-off-hands). Dual wielding and switching between sets are deferred. [Graveyard practice](ashwick.md#graveyard-sword-practice) uses its own sword.
 
 ## Inventory and chest contents
 
@@ -94,7 +100,7 @@ Inspect a stack or key to see its name, quantity and description. For individual
 
 #### Try the two swords
 
-Run the [sword preview scene](../game/items/sword_preview.tscn) from the project root. It has its own settings and saves. The sample bag appears only on a fresh start in this scene. You can inspect and move both fixed swords. Equipping items, identification scrolls and random drops are planned.
+Run the [sword preview scene](../game/items/sword_preview.tscn) from the project root. It has its own settings and saves. The sample bag appears only on a fresh start in this scene. You can inspect and move both fixed swords. Identification scrolls and random drops are planned.
 
 ```sh
 godot --path . --scene res://game/items/sword_preview.tscn
@@ -132,7 +138,7 @@ If that slot is taken or reserved for a stone doorway, the game tries the neares
 
 Stacks and individual items can share a single eight-slot bag on the floor. Select **Open** to walk onto its tile and use the same transfers and **Take All** as a chest. Walking away ends access. Taking the last item removes the bag and frees the ground slot.
 
-The [bag creation API](architecture.md#ground-items) is available to game systems. [Item generation](item-generation.md), equipment and expanding the backpack through equipped bags are future work.
+The [bag creation API](architecture.md#ground-items) is available to game systems. [Item generation](item-generation.md) and expanding the backpack through equipped bags are future work.
 
 ## Responsibilities
 

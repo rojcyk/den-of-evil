@@ -176,6 +176,7 @@ var active_map: MapInstance
 var world: WorldSimulation
 var patrol: Encounter.Patrol
 var _busy := false
+var _changing_equipment := false
 var _stream: RegionStream
 var _retired: Array[RegionStream] = []
 var _retired_definitions: Array[String] = []
@@ -392,7 +393,7 @@ func verified_arrival() -> Array:
 
 
 func restore(data: Dictionary, check_only := false) -> String:
-	if _busy or not is_inside_tree():
+	if _busy or _changing_equipment or not is_inside_tree():
 		return "Restoring requires an active world between simulation ticks."
 	_busy = true
 	var saved := Snapshot.new()
@@ -529,6 +530,27 @@ func _install(candidate: MapInstance, entrance_id: StringName, saved: Snapshot =
 	else:
 		map_changed.emit()
 	return ""
+
+
+## Capture the source instance ID at selection, before a menu or drag can go stale.
+func equip(index: int, slot: StringName, expected_id: StringName) -> String:
+	if index < 0:
+		return "Choose an item in Inventory."
+	return _exchange_equipment(index, slot, expected_id)
+
+
+func unequip(slot: StringName, expected_id: StringName) -> String:
+	return _exchange_equipment(PlayerSession.Inventory.AUTO, slot, expected_id)
+
+
+func _exchange_equipment(index: int, slot: StringName, expected_id: StringName) -> String:
+	if _busy or _changing_equipment or not is_inside_tree() or get_tree().paused or not session.actor:
+		return "Cannot change equipment now."
+	# Keep snapshots available to listeners, but refuse nested exchanges.
+	_changing_equipment = true
+	var error := session._exchange_equipment(index, slot, expected_id)
+	_changing_equipment = false
+	return error
 
 
 ## Single and area hits use the same validation, roll order and HP commit.

@@ -30,12 +30,19 @@ func _ready() -> void:
 		divider.mouse_filter = MOUSE_FILTER_IGNORE
 		divider.theme_type_variation = &"RowDivider"
 		%Attributes.add_child(divider)
-	for stat: StringName in Stats.PLAYER_SECONDARY:
-		var resistance := stat in Stats.PLAYER_RESISTANCES
-		_line(%Resistances if resistance else %Vitals, stat, String(stat).trim_suffix("_resistance").capitalize())
+	_section(%Vitals, Stats.Definition.VITALS)
+	_section(%Resistances, Stats.PLAYER_RESISTANCES)
+	_section(%Combat, Stats.Definition.COMBAT)
+	_section(%Exploration, Stats.Definition.EXPLORATION)
+	_section(%Loot, Stats.Definition.LOOT)
 	_content.minimum_size_changed.connect(_fit)
 	get_viewport().size_changed.connect(_fit)
 	visibility_changed.connect(_sync)
+
+
+func _section(parent: Control, stats: Array) -> void:
+	for stat: StringName in stats:
+		_line(parent, stat, String(stat).trim_suffix("_resistance").capitalize())
 
 
 func _line(parent: Control, stat: StringName, title: String) -> HFlowContainer:
@@ -91,7 +98,14 @@ func _refresh() -> void:
 			_signed(_stats.contribution(Stats.EQUIPMENT, stat)), _signed(_stats.contribution(Stats.TEMPORARY, stat))]
 	for stat: StringName in Stats.PLAYER_SECONDARY:
 		var value := _stats.effective(stat)
-		_values[stat].text = _signed(value) + "%" if stat in Stats.PLAYER_RESISTANCES else str(value)
+		if stat in Stats.Definition.VITALS:
+			_values[stat].text = str(value)
+		elif stat == &"sight_distance":
+			_values[stat].text = "%d tiles" % value
+		elif stat in Stats.Definition.COMBAT or stat == &"walking_speed":
+			_values[stat].text = "%d%%" % value
+		else:
+			_values[stat].text = _signed(value) + "%"
 
 
 static func _signed(value: int) -> String:

@@ -4,6 +4,7 @@ extends SceneTree
 const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
 const CharacterPanel := preload("res://game/ui/character_panel.gd")
+const Samples := preload("res://game/items/sword_samples.gd")
 const Stats := preload("res://game/characters/character_stats.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
 const Yard := preload("res://tests/yard_fixture.gd")
@@ -12,6 +13,7 @@ const Passage := preload("res://game/world/passage.gd")
 const STR := &"strength"
 const CORRUPTION := &"corruption_resistance"
 const ASHWICK := &"ashwick"
+const GOLD_FIND := &"gold_find"
 const DESKTOP := Vector2i(1280, 720)
 
 var _game: Game
@@ -28,6 +30,10 @@ func _initialize() -> void:
 func _run() -> void:
 	_settings = "user://character-panel-%d-%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	await _mount()
+	_key(KEY_C)
+	await _ticks()
+	_fixed_copy_values()
+	_click(_panel.close)
 	await _live_values()
 	await _layouts_and_drag()
 	await _travel_and_restore()
@@ -41,6 +47,49 @@ func _run() -> void:
 		DirAccess.remove_absolute(_settings)
 	print("Character panel tests: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
+
+
+func _fixed_copy_values() -> void:
+	var stats := _game.manager.session.stats
+	var starting := _game.manager.snapshot()
+	var rows := _rows()
+	var world := _world_stamp()
+	var copy := [&"iron_sword", 1, Samples.KNOWN]
+	stats.set_modifier(Stats.TEMPORARY, &"potion", {STR: 20})
+	_check(stats.set_gear([copy]) and not stats.gear_active(Samples.KNOWN.instance_id)
+		and _strength("30", "10") and _sources() == "Base 10 Permanent 0 Gear 0 Temporary +20"
+		and _no_hidden_values(),
+		"The open panel keeps the identified sword dormant below qualifying Strength")
+	stats.set_modifier(Stats.PERMANENT, &"training", {STR: 15})
+	stats.set_modifier(Stats.EQUIPMENT, &"utility", {&"walking_speed": 25, &"sight_distance": 3,
+		&"light_radius": 4, &"light_duration": 5, &"magic_find": 6, &"gold_find": 7, &"item_quantity": 77})
+	var active := _game.manager.snapshot()
+	_check(stats.gear_active(Samples.KNOWN.instance_id) and _strength("47", "27")
+		and _sources() == "Base 10 Permanent +15 Gear +2 Temporary +20" and _utility_values()
+		and stats.effective(&"item_quantity") == 77 and _no_hidden_values(),
+		"Qualifying the sword updates the open source breakdown while utility stats keep their units and hide quantity")
+	_check(stats.set_gear([]) and _strength("45", "25") and _utility_values() and _rows() == rows
+		and _world_stamp() == world, "Removing the fixed copy removes only its own bonus without recreating rows")
+	for attempt in 2:
+		_check(_game.manager.restore(active).is_empty() and _game.manager.session.stats.gear_active(Samples.KNOWN.instance_id)
+			and _strength("47", "27") and _utility_values() and _rows() == rows and _no_hidden_values(),
+			"Restore %d rebinds visible fixed-copy values once without exposing internal rows" % (attempt + 1))
+	_check(_game.manager.restore(starting).is_empty() and _strength("10", "10"),
+		"Reset the fixed-copy scenario before the prior panel cases")
+
+
+func _utility_values() -> bool:
+	return _value(&"walking_speed").text == "125%" and _value(&"sight_distance").text == "11 tiles" \
+		and _value(&"light_radius").text == "+4%" and _value(&"light_duration").text == "+5%" \
+		and _value(&"magic_find").text == "+6%" and _value(GOLD_FIND).text == "+7%"
+
+
+func _no_hidden_values() -> bool:
+	for label in _panel.find_children("*", "Label", true, false):
+		var text: String = label.text.to_lower()
+		if "holy" in text or "item quantity" in text or "item level" in text or "dormant" in text or "77" in text:
+			return false
+	return true
 
 
 func _live_values() -> void:
@@ -68,12 +117,14 @@ func _live_values() -> void:
 	_check(_strength("61", "54") and _sources() == "Base 40 Permanent +4 Gear +10 Temporary +7"
 		and revisions.size() == 1 and _listener_count(stats) == 1 and _rows() == rows,
 		"One added source updates Strength once and keeps the existing rows")
-	var expected := ["61", "10", "13", "12", "10", "115", "56", "9", "+75%", "-20%", "0%", "0%", "0%"]
+	var expected := ["61", "10", "13", "12", "10", "115", "56", "9", "+75%", "-20%", "0%", "0%", "0%",
+		"0%", "0%", "5%", "100%", "8 tiles", "0%", "0%", "0%", "0%"]
 	var names := ["Strength", "Dexterity", "Vitality", "Intelligence", "Willpower", "Max Health", "Max Mana",
-		"Armor", "Fire", "Cold", "Lightning", "Poison", "Corruption"]
-	_check(rows.size() == 13 and _row_names() == names and _values() == expected
+		"Armor", "Fire", "Cold", "Lightning", "Poison", "Corruption", "Accuracy", "Evasion", "Critical Chance",
+		"Walking Speed", "Sight Distance", "Light Radius", "Light Duration", "Magic Find", "Gold Find"]
+	_check(rows.size() == 22 and _row_names() == names and _values() == expected
 		and _panel.get_node_or_null("%Resistances/holy_resistance") == null and _visible_row(CORRUPTION),
-		"The expanded panel shows five attributes, three vitals and five defenses through Corruption")
+		"The expanded panel shows attributes, vitals, resistances, combat, exploration and loot")
 	_check(stats.remove_modifier(Stats.TEMPORARY, &"potion") and _strength("54", "54")
 		and _sources() == "Base 40 Permanent +4 Gear +10 Temporary 0"
 		and revisions.size() == 2 and _listener_count(stats) == 1 and _rows() == rows and stats.snapshot() == before,
@@ -129,6 +180,13 @@ func _layouts_and_drag() -> void:
 		await _swipe(area.position + area.size * Vector2(0.55, 0.83), -11)
 	_check(_visible_row(CORRUPTION) and _fits(_panel.close) and _world_stamp() == world,
 		"Landscape touch scrolling reaches Corruption with Close in view and no world input")
+	for attempt in 6:
+		if _visible_row(GOLD_FIND):
+			break
+		var area := scroll.get_global_rect()
+		await _swipe(area.position + area.size * Vector2(0.55, 0.83), -11)
+	_check(_visible_row(GOLD_FIND) and _fits(_panel.close) and _world_stamp() == world,
+			"Landscape touch scrolling reaches Gold Find with no world input")
 	await _tap(_panel.close)
 	_check(not _panel.visible and _world_stamp() == world, "Touch Close returns to the same tile, route and zoom")
 	await _resize(Vector2i(320, 568))
@@ -300,7 +358,7 @@ func _listener_count(stats: Stats) -> int:
 
 func _rows() -> Array[Node]:
 	var result: Array[Node] = []
-	for group in ["%Attributes", "%Vitals", "%Resistances"]:
+	for group in ["%Attributes", "%Vitals", "%Resistances", "%Combat", "%Exploration", "%Loot"]:
 		for child in _panel.get_node(group).get_children():
 			if child is HFlowContainer:
 				result.append(child)
@@ -327,8 +385,10 @@ func _strength(effective: String, qualifying: String) -> bool:
 
 
 func _value(stat: StringName) -> Label:
-	var group := "%Attributes" if stat in Stats.ATTRIBUTES else "%Resistances" if stat in Stats.PLAYER_RESISTANCES else "%Vitals"
-	return _panel.get_node("%s/%s/Value" % [group, stat]) as Label
+	for row in _rows():
+		if row.name == stat:
+			return row.get_node("Value") as Label
+	return null
 
 
 func _visible_row(stat: StringName) -> bool:

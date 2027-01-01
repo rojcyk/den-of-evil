@@ -2,6 +2,8 @@ extends SceneTree
 ## Run with godot --headless --script res://tests/run.gd -- save_exit.
 
 const YardCatalog := preload("res://tests/yard_catalog_fixture.gd")
+const Samples := preload("res://game/items/sword_samples.gd")
+const Stats := preload("res://game/characters/character_stats.gd")
 const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
 const Store := preload("res://game/world/checkpoint_store.gd")
@@ -224,6 +226,17 @@ func _run_workload(role: String) -> void:
 
 
 func _save_from_settings() -> void:
+	var stats := _game.manager.session.stats
+	var pools := _game.manager.session.pools
+	stats.set_base(&"strength", 25)
+	stats.set_modifier(Stats.TEMPORARY, &"potion", {&"strength": 7})
+	if not _record(stats.set_gear([[&"iron_sword", 1, Samples.KNOWN]])
+			and stats.gear_active(Samples.KNOWN.instance_id) and stats.effective(&"strength") == 34,
+			"Attach the identified catalog sword before the real Save and Exit"):
+		return
+	pools.damage(9.75)
+	pools.spend_mana(17.5)
+
 	var chest := _game.yard.chest
 	if not _record(YardFixture.open_yard_chest(_game) and _game.items.take_all() == 101
 			and _game.items.bag.quantity_at(0) == 100 and _game.items.bag.has_item(YardFixture.HOUSE_KEY),
@@ -261,6 +274,13 @@ func _save_from_close_request() -> void:
 			and not _game.walk.is_moving() and _game.items.bag.quantity_at(0) == 100,
 			"A fresh process restores the checkpoint at the last committed tile"):
 		return
+	var stats := _game.manager.session.stats
+	var pools := _game.manager.session.pools
+	_record(stats.gear_active(Samples.KNOWN.instance_id) and stats.effective(&"strength") == 34
+		and stats.qualifying(&"strength") == 27 and stats.qualifying(&"strength", Samples.KNOWN.instance_id) == 25
+		and stats.attack_bonus(false) == 5 and pools.health == 90.25 and pools.mana == 32.5,
+		"Fresh process reconstructs exactly one catalog sword, distinct qualifying Strength and depleted pools")
+
 	_record(not auto_accept_quit and not quit_on_go_back,
 		"Native close and go-back are routed through the game")
 	if not _record(_game.manager.replace_map(YARD).is_empty() and _game.yard.chest.locked

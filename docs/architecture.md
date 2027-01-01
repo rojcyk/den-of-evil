@@ -121,7 +121,7 @@ Use `CharacterStats.create()` for an independent copy of the [traveller](../game
 
 Use `CharacterStats.PLAYER_SECONDARY` and `PLAYER_RESISTANCES` for the [Character panel](attributes.md#read-the-character-panel). Player definitions reject nonzero `holy_resistance` and Holy in `damage_immunities`. A player modifier containing that key fails as a whole, even at zero. NPCs use `SECONDARY` and `RESISTANCES`, which include Holy. Destructible objects use the same resistance IDs as NPCs.
 
-To try a modifier on an isolated player, use a stable `StringName` source ID within each group. Equipment uses the individual item's instance ID.
+For a direct modifier, use a stable `StringName` source ID within each group. The example below models a ring with a single bonus. Use [fixed gear](#fixed-gear) for a resolved item with its own instance ID and requirements.
 
 ```gdscript
 func check_breastplate() -> void:
@@ -135,7 +135,38 @@ func check_breastplate() -> void:
     print(stats.meets_requirements({&"strength": 50}, &"plate_1")) # false
 ```
 
-`set_modifier()` replaces all values for that group and source. Use `CharacterStats.PERMANENT` for lasting changes such as training. Read a group's sum with `contribution(kind, stat)`. A change emits `changed` once. Repeating an identical assignment or submitting invalid data leaves listeners quiet. Run `godot --headless --script res://tests/run.gd -- character_stats character_panel ui_theme world_manager world_snapshot save_exit` for [source and NPC checks](../tests/character_stats_test.gd), panel layout, travel and recovery.
+`set_modifier()` replaces all values for that group and source. Use `CharacterStats.PERMANENT` for lasting changes such as training. Read a group's sum with `contribution(kind, stat)`. A change emits `changed` once. Repeating an identical assignment or submitting invalid data leaves listeners quiet.
+
+#### Fixed gear
+
+For an isolated simulation, give `stats.set_gear(copies)` the complete set of identified [individual records](#individual-items). Pass an empty array to remove them all. [Moving items between a bag and live equipment slots](../plan/022-equipment/step-1.md) comes later. Keep these records separate from any copies already in storage.
+
+```gdscript
+const Samples := preload("res://game/items/sword_samples.gd")
+
+func check_sword() -> void:
+    var stats := CharacterStats.create()
+    var sword := [&"iron_sword", 1, Samples.KNOWN]
+    stats.set_gear([sword])
+    assert(not stats.gear_active(Samples.KNOWN.instance_id))
+    stats.set_base(&"strength", 25)
+    assert(stats.effective(&"strength") == 27)
+    assert(stats.attack_bonus(false) == 5)
+    stats.set_gear([])
+    assert(stats.effective(&"strength") == 25)
+```
+
+[FixedGear](../game/characters/fixed_gear.gd) rejects unidentified copies, invalid rolls and duplicate instance IDs, including collisions with direct equipment modifiers. It resolves requirements and bonuses from the definition and adds the base armor. A rejected set leaves the old one intact. For isolated fixtures, pass the same definition dictionary to `set_gear(copies, items)` and `restore(snapshot, items)`. World checkpoints use the project catalog.
+
+Start with base attributes, permanent changes and independent equipment modifiers. Activate each copy whose adjusted requirements pass, then let its grants qualify others. Stop when no further copy qualifies. This excludes temporary effects, self-support and cycles without independent support. On a change, rebuild before notifying listeners. [ResourcePools](#health-and-mana) clamps once against the final maxima. Only active copies contribute to `effective()`, `qualifying()` and the [scoped queries](item-generation.md#fixed-property-targets).
+
+[InteractionController](../game/world/interaction_controller.gd) refreshes its walking rate on attachment and statistic changes. It scales only the walker's distance per tick. `actor.can_see(tile)` checks distance from the committed tile on the current floor. Godot’s `Geometry2D.bresenham_line` traces the cells. Each link must pass the grid's melee obstruction check. Examine uses its own approach rules.
+
+Run the [gear checks](../tests/identified_gear_test.gd) with the related suites.
+
+```sh
+godot --headless --script res://tests/run.gd -- identified_gear character_stats character_panel resource_pools combat_hit graveyard_practice interaction_sim world_snapshot save_exit
+```
 
 ### Health and mana
 
@@ -195,7 +226,9 @@ Read the committed result for each victim. Reuse it for feedback and follow-up e
 | `miss`, `critical`, `blocked` | `NO_CONTACT`, `EVADED` or `NONE` and the two roll outcomes. A hit can connect for zero damage. |
 | `amounts`, `total`, `removed`, `depleted` | Read-only amounts by final type, their sum, actual HP lost and whether HP crossed to zero. |
 
-To preview a rolled hit, pass the session stream to `hit.calculate(player_source, stats, null, contact, manager.session.combat)`. For an object pass `null` for stats and its placement in the third argument. A preview preserves HP and the native RNG state. It does not check live ownership. For an area, use the committed results since each target advances the stream independently.
+Set `hit.accuracy` to the attack’s own points and `contact.evasion` to the contact’s own points. [DamageHit](../game/combat/damage_hit.gd) adds the corresponding signed character totals, including [Dexterity](attributes.md#provisional-starting-values), before flooring each at zero. Subtract accuracy from evasion, then clamp to 0–75%. For example, 15 points of contact evasion with a −10 penalty against 2 accuracy leaves 3%. An 8% roll connects. The attack's `critical_chance` replaces the common 5% base. Add the character’s adjustment and clamp to 0–100%. The default critical multiplier is 150%. Practice and supplied hits share this calculation. Keep character bonuses out of reusable attack definitions, including [future equipped attacks](../plan/029-combat/step-9.md).
+
+To preview the player’s hit against a character, call `hit.calculate(true, target.stats, null, contact, manager.session.combat, manager.session.stats)`. For an object pass `null` for target stats and its placement in the third argument. Omitting the last argument omits the attacker's statistics. A preview preserves HP and the native RNG state. It does not check live ownership. For an area, use the committed results since each target advances the stream independently.
 
 Run `godot --headless --script res://tests/run.gd -- combat_hit damage_hit character_stats world_snapshot world_manager save_exit door` for boundary rolls, mitigation, owner checks and [restart](#player-and-world-snapshots).
 
@@ -303,9 +336,11 @@ The nested `attack` record keeps the command number, local target ID, phase, sec
 
 `run_id` is a required `StringName`, either `&""` for no run or `run_` followed by 32 lowercase hexadecimal digits. It stays in the save while the player is in town. Restore and publication reject a missing or malformed ID, a run token used for a surface visit, or a run floor location or record that lacks the matching active run. Validation checks inactive changes against catalog definitions without creating their views.
 
-The `stats` record contains the five `base` attributes and three source dictionaries named `permanent`, `equipment` and `temporary`. Each maps a nonblank `StringName` ID to one or more known statistic IDs and signed integer amounts. Each group allows up to 4,096 sources. Base attributes and coefficients range from 0 to 1,000,000. Individual modifiers and authored resistances allow either sign up to the same magnitude. These limits prevent integer overflow. Invalid records fail before activation. Calculated totals and formulas stay out of the save, so restoring twice counts each source once.
+The `stats` record contains the five `base` attributes and three source dictionaries named `permanent`, `equipment` and `temporary`. Each maps a nonblank `StringName` ID to known statistic IDs and signed integer amounts. Each group allows up to 4,096 sources. Base attributes and coefficients range from 0 to 1,000,000. Dexterity divisors must be positive. Individual modifiers and authored resistances allow either sign up to the same magnitude.
 
-From version 16 onward, each decode creates one temporary `Inventory.Ownership` set. The bag, stash, recorded chests and display lockers, loose drops and loot bags claim their individual IDs in that set, including records on unloaded maps and in other dungeon instances. A repeated ID rejects the checkpoint before any live state changes, even when the two records have different properties. Verification before publication uses the same decoder. The set expires after the check.
+Version 25 stores [fixed copies](#fixed-gear) in the optional `stats.gear` array. Existing saves without that field start with no fixed copies and keep their direct modifiers. Fixed copies share the equipment source limit. Save their original records, including dormant copies. Rebuild eligibility and effects before validating current HP and mana. Calculated totals and active flags stay out of the save. Repeated restores count each source once.
+
+From version 16 onward, each decode creates one temporary `Inventory.Ownership` set. Equipment source IDs and individual IDs from the bag, stash, recorded chests and display lockers, loose drops and loot bags share that set, including records on unloaded maps and in other dungeon instances. A repeated ID rejects the checkpoint before any live state changes, even when the two records have different properties. Verification before publication uses the same decoder. The set expires after the check.
 
 On the surface and in unlinked floor fixtures, `return_point` is `[]`. Inside a linked dungeon it must match the immediate parent's `[surface_map, return_id]`. The burial vault saves `[&"church_upper", &"lower_return"]` and the archive saves `[&"ashwick", &"church_return"]`. Publication and restore check the [route back](world.md#link-a-dungeon) against the parent definitions without loading their scenes. The game checks terrain and models when preparing each exit.
 
@@ -562,7 +597,8 @@ Lowering a stack limit preserves existing quantities. A stack at or above the ne
 
 Use an [item property](../game/items/item_property.gd) resource for the optional `inherent_property` and each entry in `magical_properties`. Give the property a stable `StringName` ID. Its `tiers` map tier IDs to inclusive positive integer ranges. For example, the sword’s `strength` property allows `minor` values of 1–3 and `greater` values of 4–6. Use equal endpoints for a fixed value.
 
-- Set `stats` to the distinct statistics that each receive the rolled amount. Supported targets are player attributes, player secondary statistics, `damage_percent`, `single_target_damage_percent` and `area_damage_percent`.
+- Choose one [property target](item-generation.md#fixed-property-targets). Set `stats` to distinct IDs that each receive the rolled amount. Supported targets are attributes, `PLAYER_SECONDARY`, internal `item_quantity`, `damage_percent`, `single_target_damage_percent` and `area_damage_percent`.
+- For a scoped grant, leave `stats` empty and set either `ability` to an ability ID or `family` to a creature family ID.
 - For a requirement reduction, leave `stats` empty and set `reduces_requirement` to an attribute the base requires. A roll of 5 lowers a 25 Strength minimum to 20. A +5 Strength grant leaves that minimum at 25. [Qualification](attributes.md#requirements) excludes the item’s own grant.
 - For each Unique, map its ID in `unique_properties` to a nonempty `PackedStringArray` of required magical property IDs from the pool. The copy must have exactly that set. The six-property limit applies only to ordinary items.
 
@@ -579,7 +615,7 @@ Use an [item property](../game/items/item_property.gd) resource for the optional
 
 A roll contains exactly `id` and `tier` as `StringName` values and `value` as an integer within the tier. For example, `{"id": &"strength", "tier": &"minor", "value": 2}` records one roll. Unknown IDs, missing rolls, penalties and extra fields invalidate the copy.
 
-`ItemDefinition.resolve(details)` returns `null` on failure. On success it returns fresh `bonuses` and `requirements` dictionaries on an `Effects` object. Requirement reductions stop at zero. Each elemental resistance is limited to [30 points per copy](item-generation.md#property-tiers), including inherent and Unique effects. Saves keep the rolls and omit the calculated totals.
+`ItemDefinition.resolve(details)` returns `null` on failure. On success it returns fresh `bonuses`, `requirements`, `ability_ranks` and `family_damage` dictionaries on an `Effects` object. Requirement reductions stop at zero. Each elemental resistance is limited to [30 points per copy](item-generation.md#property-tiers), including inherent and Unique effects. Saves keep the rolls and omit the calculated totals.
 
 The [two fixed copies](../game/items/sword_samples.gd) share the catalog’s [iron sword definition](../game/items/iron_sword.tres). To inspect both in an isolated inventory, supply the resolved data once for each ID.
 

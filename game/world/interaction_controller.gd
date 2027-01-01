@@ -26,9 +26,14 @@ var pools: Pools:
 	set(value):
 		if pools:
 			pools.depleted.disconnect(melee.cancel)
+			if stats:
+				stats.changed.disconnect(_update_walk_rate)
 		pools = value
 		if pools:
 			pools.depleted.connect(melee.cancel)
+			if stats:
+				stats.changed.connect(_update_walk_rate)
+		_update_walk_rate()
 var stats: Stats:
 	get: return pools.stats if pools else null
 	set(source):
@@ -43,6 +48,7 @@ var location: Location:
 	get: return _surfaces.at(walk.layer, walk.tile)
 var destination: Location:
 	get: return _surfaces.at(walk.destination_layer, walk.destination)
+var _walk_rate := 1.0
 var _surface: Location.Surface
 var _surfaces: Location.Surfaces
 var _targets: Dictionary[Interactable, Dictionary]
@@ -198,12 +204,29 @@ func _refuse(message: String) -> bool:
 	return false
 
 
+func _update_walk_rate() -> void:
+	_walk_rate = stats.effective(&"walking_speed") / 100.0 if stats else 1.0
+
+
+## Same-floor visibility is independent of targeting, Examine and light.
+## Follow the straight line through the same walls and doors as melee contact.
+func can_see(tile: Vector2i) -> bool:
+	if not stats or not walk.grid or not walk.grid.has_floor(tile, walk.layer) \
+			or walk.tile.distance_to(tile) > stats.effective(&"sight_distance"):
+		return false
+	var line := Geometry2D.bresenham_line(walk.tile, tile)
+	for i in range(1, line.size()):
+		if not walk.grid.melee_link(line[i - 1], line[i], walk.layer, false):
+			return false
+	return true
+
+
 func advance(delta: float) -> void:
 	if _target and not _valid():
 		_refuse("Action unavailable")
 	if _at_stairs:
 		return
-	if not walk.advance(delta):
+	if not walk.advance(delta * _walk_rate):
 		melee.cancel()
 		# A blocked walk stops silently. Only a pending interaction needs
 		# a refusal, and detaching an actor already cleared its command.

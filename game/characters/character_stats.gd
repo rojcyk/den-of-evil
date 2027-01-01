@@ -4,19 +4,22 @@ extends RefCounted
 ## nor loading a checkpoint can reapply an already counted bonus.
 
 const Definition := preload("res://game/characters/character_definition.gd")
+const Gear := preload("res://game/characters/fixed_gear.gd")
+const Catalog := preload("res://game/items/catalog.gd")
 const PLAYER := preload("res://game/characters/traveller.tres")
-const ATTRIBUTES := [&"strength", &"dexterity", &"vitality", &"intelligence", &"willpower"]
+const ATTRIBUTES := Definition.ATTRIBUTES
 const PLAYER_RESISTANCES := Definition.PLAYER_RESISTANCES
-const PLAYER_SECONDARY := [&"max_health", &"max_mana", &"armor"] + PLAYER_RESISTANCES
+const PLAYER_SECONDARY := Definition.PLAYER_SECONDARY
+const _ALL_PLAYER_STATS := PLAYER_SECONDARY + [&"item_quantity"]
 const RESISTANCES := PLAYER_RESISTANCES + [Definition.HOLY]
-const SECONDARY := PLAYER_SECONDARY + [Definition.HOLY]
+const SECONDARY := _ALL_PLAYER_STATS + [Definition.HOLY]
 const PERMANENT := &"permanent"
 const EQUIPMENT := &"equipment"
 const TEMPORARY := &"temporary"
 const KINDS := [PERMANENT, EQUIPMENT, TEMPORARY]
 # Keep even a full set of signed modifiers multiplied by the largest
 # coefficient within a 64-bit integer, including when reading untrusted saves.
-const MAX_VALUE := 1_000_000
+const MAX_VALUE := Definition.MAX_VALUE
 const MAX_SOURCES_PER_KIND := 4096
 
 signal changed
@@ -26,6 +29,7 @@ var definition: Definition:
 
 var _definition: Definition
 var _base: Dictionary[StringName, int] = {}
+var _gear := Gear.new()
 var _sources := {PERMANENT: {}, EQUIPMENT: {}, TEMPORARY: {}}
 
 
@@ -41,7 +45,11 @@ static func create(authored: Definition = PLAYER) -> CharacterStats:
 			return null
 	var stats := CharacterStats.new()
 	stats._definition = authored
-	for stat: StringName in ATTRIBUTES + stats._secondary() + [&"health_per_vitality", &"mana_per_intelligence"]:
+	for step: int in [authored.dexterity_per_accuracy, authored.dexterity_per_evasion, authored.dexterity_per_critical_chance]:
+		if step < 1 or step > MAX_VALUE:
+			return null
+	var tuning := [&"health_per_vitality", &"mana_per_intelligence", &"dexterity_threshold"]
+	for stat: StringName in ATTRIBUTES + stats._secondary() + tuning:
 		var value: int = authored.get(stat)
 		var minimum := -MAX_VALUE if stat in RESISTANCES else 0
 		if value < minimum or value > MAX_VALUE:
@@ -67,7 +75,7 @@ static func resistance(authored: int, immune: bool, modifiers := 0) -> int:
 
 
 func _secondary() -> Array:
-	return PLAYER_SECONDARY if _definition.player else SECONDARY
+	return _ALL_PLAYER_STATS if _definition.player else SECONDARY
 
 
 func base(stat: StringName) -> int:
@@ -81,7 +89,7 @@ func set_base(attribute: StringName, value: int) -> bool:
 		return false
 	if _base[attribute] != value:
 		_base[attribute] = value
-		changed.emit()
+		_publish()
 	return true
 
 
@@ -91,19 +99,76 @@ func set_modifier(kind: StringName, id: StringName, values: Dictionary) -> bool:
 	if kind not in KINDS or not _valid_modifier(kind, id, values):
 		return false
 	var group: Dictionary = _sources[kind]
-	if not group.has(id) and group.size() >= MAX_SOURCES_PER_KIND:
+	if kind == EQUIPMENT and _gear.records.has(id):
+		return false
+	var count := group.size() + (_gear.records.size() if kind == EQUIPMENT else 0)
+	if not group.has(id) and count >= MAX_SOURCES_PER_KIND:
 		return false
 	if group.get(id) != values:
 		group[id] = values.duplicate()
-		changed.emit()
+		_publish()
 	return true
 
 
 func remove_modifier(kind: StringName, id: StringName) -> bool:
 	if kind not in KINDS or not _sources[kind].erase(id):
 		return false
-	changed.emit()
+	_publish()
 	return true
+
+
+## Replace the entire fixed set in one publication. This is a projection of
+## owned records, including dormant copies, not a command to equip from a bag.
+func set_gear(copies: Array, items: Dictionary = Catalog.items) -> bool:
+	var candidate := _decode_gear(copies, items, _sources[EQUIPMENT])
+	if not candidate:
+		return false
+	if _gear.records != candidate.records:
+		_gear = candidate
+		_publish()
+	return true
+
+
+func _decode_gear(copies: Variant, items: Dictionary, other: Dictionary) -> Gear:
+	if not copies is Array or copies.size() + other.size() > MAX_SOURCES_PER_KIND \
+			or (not _definition.player and not copies.is_empty()):
+		return null
+	var candidate := Gear.new()
+	return candidate if candidate.decode(copies, items, other) else null
+
+
+func _publish() -> void:
+	if not _gear.records.is_empty():
+		# Only the base and independent sources qualify the first copy.
+		_gear.active.clear()
+		var available := {}
+		for attribute: StringName in ATTRIBUTES:
+			available[attribute] = qualifying(attribute)
+		_gear.rebuild(available)
+	changed.emit()
+
+
+func gear_active(id: StringName) -> bool:
+	return _gear.active.has(id)
+
+
+func ability_ranks(ability: StringName) -> int:
+	var ranks := 0
+	for id in _gear.active:
+		ranks += _gear.active[id].ability_ranks.get(ability, 0)
+	return ranks
+
+
+## For an eligible equipped attack component only. Practice has no equipped
+## weapon. Its hit definition must not inherit these weapon bonuses.
+func attack_bonus(area: bool, family: StringName = &"") -> int:
+	var shape := &"area_damage_percent" if area else &"single_target_damage_percent"
+	var points := 0
+	for id in _gear.active:
+		var effect := _gear.active[id]
+		points += effect.bonuses.get(&"damage_percent", 0) + effect.bonuses.get(shape, 0)
+		points += effect.family_damage.get(family, 0)
+	return points
 
 
 func contribution(kind: StringName, stat: StringName, reductions_only := false) -> int:
@@ -112,6 +177,9 @@ func contribution(kind: StringName, stat: StringName, reductions_only := false) 
 		for id in _sources[kind]:
 			var amount: int = _sources[kind][id].get(stat, 0)
 			total += mini(0, amount) if reductions_only else amount
+	if kind == EQUIPMENT and not reductions_only and (stat in ATTRIBUTES or stat in _ALL_PLAYER_STATS):
+		for id in _gear.active:
+			total += _gear.active[id].bonuses.get(stat, 0)
 	return total
 
 
@@ -121,6 +189,8 @@ func qualifying(attribute: StringName, candidate_id: StringName = &"") -> int:
 	var gear := contribution(EQUIPMENT, attribute)
 	if _sources[EQUIPMENT].has(candidate_id):
 		gear -= _sources[EQUIPMENT][candidate_id].get(attribute, 0)
+	if _gear.active.has(candidate_id):
+		gear -= _gear.active[candidate_id].bonuses.get(attribute, 0)
 	return base(attribute) + contribution(PERMANENT, attribute) + gear
 
 
@@ -133,6 +203,31 @@ func meets_requirements(minimums: Dictionary, candidate_id: StringName = &"") ->
 
 
 func effective(stat: StringName) -> int:
+	match stat:
+		&"accuracy":
+			return int(accuracy())
+		&"evasion":
+			return int(evasion())
+		&"critical_chance":
+			return int(critical_chance(Definition.BASE_CRITICAL_CHANCE))
+	return _total(stat)
+
+
+## A penalty can offset the attack or contact's own points before the floor.
+func accuracy(attack_points := 0.0) -> float:
+	return maxf(0.0, attack_points + _total(&"accuracy"))
+
+
+func evasion(contact_points := 0.0) -> float:
+	return maxf(0.0, contact_points + _total(&"evasion"))
+
+
+## Replace the common base with an attack's local chance before the final cap.
+func critical_chance(attack_base: float) -> float:
+	return clampf(attack_base + _total(&"critical_chance") - Definition.BASE_CRITICAL_CHANCE, 0.0, 100.0)
+
+
+func _total(stat: StringName) -> int:
 	if stat in ATTRIBUTES:
 		return qualifying(stat) + contribution(TEMPORARY, stat)
 	if stat not in _secondary():
@@ -149,27 +244,35 @@ func effective(stat: StringName) -> int:
 			return maxi(1, total + effective(&"vitality") * _definition.health_per_vitality)
 		&"max_mana":
 			return maxi(1, total + effective(&"intelligence") * _definition.mana_per_intelligence)
-		&"armor":
-			return maxi(0, total)
-	return 0
+		&"accuracy", &"evasion", &"critical_chance":
+			var excess := maxi(0, effective(&"dexterity") - definition.dexterity_threshold)
+			var step: int = definition.get("dexterity_per_" + String(stat))
+			@warning_ignore("integer_division")
+			return total + excess / step
+		&"walking_speed":
+			return maxi(1, total)
+	return maxi(0, total)
 
 
 func snapshot() -> Dictionary:
 	var data := _sources.duplicate(true)
 	data[&"base"] = {}
 	data.base.merge(_base)
+	if not _gear.records.is_empty():
+		data[&"gear"] = _gear.records.values().duplicate(true)
 	return data
 
 
-func restore(data: Variant) -> bool:
-	return _load_sources(data, false)
+func restore(data: Variant, items: Dictionary = Catalog.items) -> bool:
+	return _load_sources(data, false, items)
 
 
 ## Only the versioned checkpoint reader may retire a legacy player defense.
-func _load_sources(data: Variant, retire_holy: bool) -> bool:
+func _load_sources(data: Variant, retire_holy: bool, items: Dictionary = Catalog.items) -> bool:
 	if retire_holy and not _definition.player:
 		return false
-	if not data is Dictionary or data.size() != KINDS.size() + 1 or not data.get(&"base") is Dictionary:
+	if not data is Dictionary or not data.get(&"base") is Dictionary \
+			or data.size() != KINDS.size() + 1 + int(data.has(&"gear")):
 		return false
 	for key in data:
 		if not key is StringName:
@@ -195,10 +298,14 @@ func _load_sources(data: Variant, retire_holy: bool) -> bool:
 				if values.is_empty():
 					continue
 			groups[kind][id] = values
-	if _base != data.base or _sources != groups:
+	var gear := _decode_gear(data.get(&"gear", []), items, groups[EQUIPMENT])
+	if not gear:
+		return false
+	if _base != data.base or _sources != groups or _gear.records != gear.records:
 		_base.assign(data.base)
 		_sources = groups
-		changed.emit()
+		_gear = gear
+		_publish()
 	return true
 
 

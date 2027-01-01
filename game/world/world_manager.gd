@@ -573,7 +573,7 @@ func _commit_hits(source: Pools, hit: Hit, contacts: Dictionary) -> Array[Hit.Re
 	var results: Array[Hit.Result] = []
 	for target in targets:
 		var result := hit._resolve(source == session.pools, target.stats, active_map.placements.get(target.owner_id),
-			contacts[target], rolls)
+			contacts[target], rolls, source.stats)
 		if not result:
 			# Even an overflow in the last contribution must leave the next roll intact.
 			rolls.rng.state = before

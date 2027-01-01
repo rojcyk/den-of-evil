@@ -521,6 +521,29 @@ func _check_church_silhouette() -> void:
 	var tower_width := tower.y - tower.x
 	_record(top > 15.0 and nave_width > 8.0 and tower_width > 0.0 and tower_width < nave_width * 0.6,
 		"The church has a tall central steeple above a substantially wider nave")
+	_check_belfry_openings(model)
+
+
+func _check_belfry_openings(roof: Node3D) -> void:
+	var faces := PackedVector3Array()
+	var to_roof := roof.global_transform.affine_inverse()
+	for part: MeshInstance3D in roof.find_children("*", "MeshInstance3D", true, false):
+		faces.append_array(to_roof * part.global_transform * part.mesh.get_faces())
+	var chamber := TriangleMesh.new()
+	if not _record(chamber.create_from_faces(faces), "Build sightlines from the imported church roof"):
+		return
+	# Look across the empty bell chamber from the front and from the side.
+	var center := Vector3(0, 10.0, 4.905)
+	for axis: Vector3 in [Vector3.BACK, Vector3.RIGHT]:
+		var along_wall := axis.cross(Vector3.UP)
+		var span := axis * 2.1
+		for offset: float in [-1.042, 0.0, 1.042]:
+			var line := center + along_wall * offset
+			_record(chamber.intersect_segment(line - span, line + span).is_empty(),
+				"The belfry arch at %s has a clear view through the tower along %s" % [line, axis])
+		var pier := center + along_wall * 0.72
+		_record(not chamber.intersect_segment(pier - span, pier + span).is_empty(),
+			"The stone between belfry arches still blocks the view along %s" % axis)
 
 
 func _check_doors() -> void:

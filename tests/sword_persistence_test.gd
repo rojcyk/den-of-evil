@@ -11,6 +11,7 @@ const World := preload("res://game/world/world_simulation.gd")
 const Snapshot := preload("res://game/world/world_snapshot.gd")
 const Session := preload("res://game/items/item_session.gd")
 const Inventory := preload("res://game/items/inventory.gd")
+const InventoryPanel := preload("res://game/ui/inventory_panel.gd")
 const Placement := preload("res://game/world/map_placement.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
@@ -21,6 +22,20 @@ const START := Vector2i(1, 0)
 const STEP := 1.0 / 60.0
 const CHECKPOINT := "checkpoint-0000000000000002.save"
 const PUBLIC_UNKNOWN := "Iron sword · Unidentified"
+const SWORD_DESCRIPTION := "The edge bears old nicks."
+const KNOWN_DETAIL := "Iron sword · Weapon\nInherent · +5% Damage\nMagical · +2 Strength\n" + SWORD_DESCRIPTION
+const UNKNOWN_DETAIL := "Iron sword · Weapon\nUnidentified\n" + SWORD_DESCRIPTION
+# The preview supplies the input. Check checkpoint values against an independent expectation.
+const SAVED_KNOWN := [&"iron_sword", 1, {
+	"instance_id": &"sample_iron_sword_1", "level": 3, "identified": true,
+	"inherent": {"id": &"edge", "tier": &"base", "value": 5},
+	"magical": [{"id": &"strength", "tier": &"minor", "value": 2}],
+}]
+const SAVED_UNKNOWN := [&"iron_sword", 1, {
+	"instance_id": &"sample_iron_sword_2", "level": 7, "identified": false, "unique_id": &"oathkeeper",
+	"inherent": {"id": &"edge", "tier": &"base", "value": 7},
+	"magical": [{"id": &"strength", "tier": &"greater", "value": 4}, {"id": &"dexterity", "tier": &"minor", "value": 1}],
+}]
 
 var _game: Game
 var _folder: String
@@ -75,7 +90,9 @@ func _journey() -> bool:
 	if not _check(await _use(initial, &"Open") and _game.items.container == initial,
 			"Open the sample bag through the player's normal interaction"):
 		return false
-	_click(_game.hud.items.take_all)
+	var ui := _game.hud.items
+	_check_panel_details(ui.container, 0, 1, "Loot bag")
+	await _check_compact_loot(initial)
 	if not _check(_index(Samples.KNOWN) >= 0 and _index(Samples.UNIDENTIFIED) >= 0
 			and not world.has_target(initial) and _game.items.container == null,
 			"Bag Take All retrieves both exact copies and retires the empty source"):
@@ -84,7 +101,9 @@ func _journey() -> bool:
 	world.ground_spawned.emit(initial)
 	_check(_game.manager.snapshot() == bagged and _ownership(bagged),
 		"Replaying the emptied bag's spawn cannot resurrect it")
-	_check_details()
+	_check_backpack_details("Backpack")
+	if not await _stash_round_trip():
+		return false
 
 	var book: Target = _game.yard.targets_by_id.get(&"prayer_book")
 	var chest := _game.yard.targets_by_id.get(&"church_chest") as Chest
@@ -92,13 +111,13 @@ func _journey() -> bool:
 			and await _use(chest, &"Open") and _game.items.container == chest and bag.has_item(&"church_key"),
 			"Discover the church key and open its authored chest"):
 		return false
-	var ui := _game.hud.items
 	_mouse_drag(ui.bag.slot_rect(_index(Samples.KNOWN)).get_center(), ui.container.slot_rect(6).get_center())
 	Inputs.click(root, ui.bag.slot_rect(_index(Samples.UNIDENTIFIED)).get_center())
 	if not _check(chest.contents.instance_at(6) == Samples.KNOWN and chest.contents.instance_at(0) == Samples.UNIDENTIFIED
 			and _index(Samples.KNOWN) < 0 and _index(Samples.UNIDENTIFIED) < 0 and _ownership(_game.manager.snapshot()),
 			"Drag to an exact chest slot and automatic transfer preserve the two distinct copies"):
 		return false
+	_check_panel_details(ui.container, 6, 0, "Chest")
 	_click(ui.take_all)
 	if not _check(chest.contents.used() == 0 and _index(Samples.KNOWN) >= 0 and _index(Samples.UNIDENTIFIED) >= 0
 			and _ownership(_game.manager.snapshot()), "Chest Take All returns both swords whole without another owner"):
@@ -113,9 +132,10 @@ func _journey() -> bool:
 	if not _check(known and unknown and known.tile == START and (unknown.tile - START).length_squared() == 1
 			and _ownership(_game.manager.snapshot()), "Second drop takes a nearest free cardinal tile and preserves both records"):
 		return false
-	if not _check(await _use(unknown, &"Examine") and _events.back()[3] == PUBLIC_UNKNOWN + "\nThe edge bears old nicks.",
-			"Examine conceals the unknown level, Unique name and rolled values"):
-		return false
+	_check(await _use(known, &"Examine") and _events.back()[3] == "Iron sword\n" + SWORD_DESCRIPTION,
+		"Known ground Examine is brief and omits the level and rolled bonus")
+	_check(await _use(unknown, &"Examine") and _events.back()[3] == PUBLIC_UNKNOWN + "\n" + SWORD_DESCRIPTION,
+		"Unknown ground Examine is brief and omits the level, Unique name and rolled bonuses")
 	_show_ground_labels()
 	if not _check(await _use(known, &"Take") and _index(Samples.KNOWN) >= 0 and _index(Samples.UNIDENTIFIED) < 0
 			and not world.has_target(known) and world.has_target(unknown), "Pick up just the known sword and leave the unknown sword behind"):
@@ -144,10 +164,13 @@ func _journey() -> bool:
 		await process_frame
 	var one := {}
 	var two := {}
-	return _check(_game.phase == Game.Phase.SAVED and _game.saves.current_path.get_file() == CHECKPOINT
+	var coherent := _check(_game.phase == Game.Phase.SAVED and _game.saves.current_path.get_file() == CHECKPOINT
 		and Snapshot.read(first, one).is_empty() and Snapshot.read(_game.saves.current_path, two).is_empty()
-		and one == state and two == state and _ownership(two),
+		and one == state and two == state,
 		"Repeated save and real Save and Exit publish identical coherent generations")
+	_check(coherent and _ownership(two),
+		"Decoded checkpoint keeps both IDs, levels 3 and 7, identification, and each tiered roll exactly once")
+	return coherent
 
 
 func _restart() -> void:
@@ -159,26 +182,7 @@ func _restart() -> void:
 			and _game.yard.definition.map_id == &"asset_map" and _game.yard.ground_items.is_empty(),
 			"A fresh preview process resumes the saved map and does not reseed the two-item bag"):
 		return
-	var candidate := saved.duplicate(true)
-	var chest_record: Dictionary = candidate.changes[ASHWICK][&"church_chest"]
-	var distinct: Dictionary = Samples.KNOWN.duplicate(true)
-	distinct.instance_id = &"another_sword"
-	chest_record.slots[2] = _slot(distinct)
-	if _check(_game.manager.restore(candidate, true).is_empty(),
-			"A valid different ID in the unloaded chest passes checkpoint preflight"):
-		chest_record.slots[2] = _slot(Samples.KNOWN)
-		var original_map := _game.yard
-		var original_actor := _game.actor
-		var notices := []
-		var signal_watch := func() -> void: notices.append(true)
-		_game.manager.map_changed.connect(signal_watch)
-		_game.items.bag.changed.connect(signal_watch)
-		var error := _game.manager.restore(candidate)
-		_check(error.contains("church_chest") and _game.manager.snapshot() == saved
-			and _game.yard == original_map and _game.actor == original_actor and notices.is_empty(),
-			"A duplicate ID in the unloaded chest fails atomically: " + error)
-		_game.manager.map_changed.disconnect(signal_watch)
-		_game.items.bag.changed.disconnect(signal_watch)
+	_check_invalid_checkpoints(saved)
 
 	for repeat in 2:
 		_check(_game.manager.load_snapshot(path).is_empty() and _game.manager.snapshot() == saved and _ownership(saved)
@@ -189,11 +193,57 @@ func _restart() -> void:
 	if _check(_game.manager.replace_map(&"ashwick").is_empty(), "Re-enter Ashwick to rebuild resident views"):
 		var unknown := _sword_on_ground(Samples.UNIDENTIFIED)
 		var chest := _game.yard.targets_by_id.get(&"church_chest") as Chest
-		_check(unknown and _game.yard.ground_items.size() == 1 and _index(Samples.KNOWN) >= 0 and _index(Samples.UNIDENTIFIED) < 0
-			and chest and not chest.locked and chest.contents.used() == 0
-			and _game.yard.targets_by_id[&"prayer_book"].discovered and _game.items.bag.has_item(&"church_key"),
-			"Re-entry restores one loose sword, its unaltered hidden values and prior church state")
+		if _check(unknown and _game.yard.ground_items.size() == 1 and _index(Samples.KNOWN) >= 0 and _index(Samples.UNIDENTIFIED) < 0
+				and chest and not chest.locked and chest.contents.used() == 0
+				and _game.yard.targets_by_id[&"prayer_book"].discovered and _game.items.bag.has_item(&"church_key"),
+				"Re-entry restores one loose sword, its unaltered hidden values and prior church state"):
+			_check(unknown.title == PUBLIC_UNKNOWN
+				and await _use(unknown, &"Examine") and _events.back()[3] == PUBLIC_UNKNOWN + "\n" + SWORD_DESCRIPTION,
+				"Restored loose sword exposes only its brief name and description")
+			if _check(await _use(unknown, &"Take") and _index(Samples.UNIDENTIFIED) >= 0,
+					"Recover the exact unidentified copy after a fresh process restart"):
+				_check_backpack_details("Backpack after restart")
+				_check_rarity_and_stacks()
 	await _check_legacy_file()
+
+
+func _check_invalid_checkpoints(saved: Dictionary) -> void:
+	var manager := _game.manager
+	var candidate := saved.duplicate(true)
+	candidate.stash[0] = [&"coins", 5]
+	var chest_record: Dictionary = candidate.changes[ASHWICK][&"church_chest"]
+	var distinct: Dictionary = Samples.KNOWN.duplicate(true)
+	distinct.instance_id = &"another_sword"
+	distinct.inherent.value = 6
+	chest_record.slots[2] = _slot(distinct)
+	if not _check(manager.restore(candidate, true).is_empty() and manager.snapshot() == saved,
+			"A valid copy with a different ID and roll in the unloaded chest passes preflight without applying"):
+		return
+
+	var duplicate := distinct.duplicate(true)
+	duplicate.instance_id = Samples.KNOWN.instance_id
+	var bad_tier := distinct.duplicate(true)
+	bad_tier.magical[0].tier = &"not_authored"
+	var flat := {"instance_id": &"old_sword", "level": 3, "identified": true, "properties": {&"strength": 2}}
+	var original_map := _game.yard
+	var original_actor := _game.actor
+	var original_session := manager.session
+	var notices := []
+	var signal_watch := func() -> void: notices.append(true)
+	manager.map_changed.connect(signal_watch)
+	_game.items.bag.changed.connect(signal_watch)
+	_game.items.stash.changed.connect(signal_watch)
+	for invalid: Array in [
+		["duplicate ID with different rolls", duplicate], ["unknown magical tier", bad_tier], ["old flat record", flat],
+	]:
+		chest_record.slots[2] = _slot(invalid[1])
+		var error := manager.restore(candidate)
+		_check(error.contains("church_chest") and manager.snapshot() == saved and manager.session == original_session
+			and _game.yard == original_map and _game.actor == original_actor and notices.is_empty(),
+			"Unloaded chest %s is rejected before changing the map, actor, inventories or signals" % invalid[0])
+	manager.map_changed.disconnect(signal_watch)
+	_game.items.bag.changed.disconnect(signal_watch)
+	_game.items.stash.changed.disconnect(signal_watch)
 
 
 func _check_version_16(saved: Dictionary) -> void:
@@ -336,15 +386,148 @@ func _check_legacy_callback() -> void:
 		"A free destination accepts the previously refused sword")
 
 
-func _check_details() -> void:
-	var hud := _game.hud.items
-	_click(hud.backpack)
-	for details in [Samples.KNOWN, Samples.UNIDENTIFIED]:
-		var expected := "Iron sword\nLevel 3\n+2 Strength" if details.identified else "Iron sword\nUnidentified"
-		Inputs.click(root, hud.bag.slot_rect(_index(details)).get_center(), MOUSE_BUTTON_RIGHT)
-		var detail: Label = hud.get_node("Detail")
-		_check(detail.visible and detail.text == expected, "Inventory shows only these details: " + expected.replace("\n", " / "))
-	_click(hud.close)
+func _check_backpack_details(context: String) -> void:
+	var ui := _game.hud.items
+	_click(ui.backpack)
+	_check_panel_details(ui.bag, _index(Samples.KNOWN), _index(Samples.UNIDENTIFIED), context)
+	_click(ui.close)
+
+
+func _check_panel_details(panel: InventoryPanel, known_slot: int, unknown_slot: int, context: String) -> void:
+	if not _check(known_slot >= 0 and unknown_slot >= 0 and panel.is_visible_in_tree(),
+			"%s has both sword slots available to inspect" % context):
+		return
+	var before := panel.storage.snapshot()
+	var detail := _game.hud.items.get_node("Detail") as Label
+	var known_point := panel.slot_rect(known_slot).get_center()
+	var unknown_point := panel.slot_rect(unknown_slot).get_center()
+	Inputs.hover(root, known_point)
+	_check(detail.visible and detail.text == KNOWN_DETAIL, "%s known sword hover separates inherent damage and magical Strength without its level" % context)
+	Inputs.hover(root, unknown_point)
+	_check(detail.visible and detail.text == UNKNOWN_DETAIL, "%s unknown sword hover shows only public information" % context)
+	Inputs.click(root, known_point, MOUSE_BUTTON_RIGHT)
+	_check(detail.visible and detail.text == KNOWN_DETAIL, "%s known sword mouse inspection matches its hover text" % context)
+	Inputs.click(root, unknown_point, MOUSE_BUTTON_RIGHT)
+	_check(detail.visible and detail.text == UNKNOWN_DETAIL and panel.storage.snapshot() == before,
+		"%s unknown sword mouse inspection matches its hover text and does not change contents" % context)
+
+
+func _check_compact_loot(loot: GroundItem) -> void:
+	var ui := _game.hud.items
+	var detail := ui.get_node("Detail") as Label
+	var before := _game.manager.snapshot()
+	for dimensions: Vector2i in [Vector2i(320, 568), Vector2i(568, 320)]:
+		root.min_size = Vector2i.ZERO
+		root.size = dimensions
+		await process_frame
+		await process_frame
+		_check(root.size == dimensions, "Set compact viewport to %s" % dimensions)
+		await _check_loot_holds(loot, before, str(dimensions))
+
+	var header := ui.layout.container_header
+	var saved_position := header.preferred
+	var from := header.get_global_rect().get_center()
+	var dest := from + Vector2(200, 9) - ui.container.position
+	Inputs.touch(root, from, true)
+	var drag := InputEventScreenDrag.new()
+	drag.position = dest
+	drag.relative = dest - from
+	drag.screen_relative = drag.relative
+	root.push_input(drag, true)
+	Inputs.touch(root, dest, false)
+	_check(ui.container.position == Vector2(200, 9), "Drag the Loot bag to (200, 9) in phone landscape")
+	await _check_loot_holds(loot, before, "Moved Loot bag")
+	await _hold(ui.container.slot_rect(0).get_center())
+	var action := ui.take_all.get_global_rect()
+	_check(detail.visible and detail.text == KNOWN_DETAIL and not action.intersects(detail.get_global_rect())
+		and _game.manager.snapshot() == before,
+		"The moved Loot bag still shows the known sword with Take All clear after inspecting its neighbor")
+	Inputs.touch(root, action.get_center(), true)
+	Inputs.touch(root, action.get_center(), false)
+	header.preferred = saved_position
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	await process_frame
+
+
+func _check_loot_holds(loot: GroundItem, before: Dictionary, context: String) -> void:
+	var ui := _game.hud.items
+	var detail := ui.get_node("Detail") as Label
+	for index in 2:
+		await _hold(ui.container.slot_rect(index).get_center())
+		var expected := KNOWN_DETAIL if index == 0 else UNKNOWN_DETAIL
+		_check(detail.visible and detail.text == expected
+			and root.get_visible_rect().encloses(detail.get_global_rect())
+			and not detail.get_global_rect().intersects(ui.take_all.get_global_rect())
+			and _game.items.container == loot and _game.manager.snapshot() == before,
+			"%s touch hold reveals sword %d and leaves Take All clear without looting" % [context, index + 1])
+	var description_point := detail.get_global_rect().get_center()
+	description_point.y = detail.get_global_rect().end.y - 17.0
+	Inputs.touch(root, description_point, true)
+	Inputs.touch(root, description_point, false)
+	_check(detail.visible and _game.items.container == loot and _game.manager.snapshot() == before
+		and not _game.walk.is_moving(), "%s tapping the description leaves both owners and movement unchanged" % context)
+
+
+func _hold(point: Vector2) -> void:
+	Inputs.touch(root, point, true)
+	await create_timer(0.55).timeout
+	Inputs.touch(root, point, false)
+
+
+func _stash_round_trip() -> bool:
+	var target: Target = _game.yard.targets_by_id.get(&"personal_stash")
+	var ui := _game.hud.items
+	var stash := _game.items.stash
+	if not _check(await _use(target, &"Open") and _game.items.active_storage == stash,
+			"Open the real personal stash before inspecting the swords in storage"):
+		return false
+	Inputs.click(root, ui.bag.slot_rect(_index(Samples.KNOWN)).get_center())
+	Inputs.click(root, ui.bag.slot_rect(_index(Samples.UNIDENTIFIED)).get_center())
+	if not _check(stash.instance_at(0) == Samples.KNOWN and stash.instance_at(1) == Samples.UNIDENTIFIED
+			and _index(Samples.KNOWN) < 0 and _index(Samples.UNIDENTIFIED) < 0
+			and _ownership(_game.manager.snapshot()),
+			"Deposit both exact swords in the stash with one owner each"):
+		return false
+	_check_panel_details(ui.container, 0, 1, "Stash")
+	_click(ui.take_all)
+	return _check(stash.used() == 0 and _index(Samples.KNOWN) >= 0 and _index(Samples.UNIDENTIFIED) >= 0
+		and _ownership(_game.manager.snapshot()), "Withdraw both original swords from the stash")
+
+
+func _check_rarity_and_stacks() -> void:
+	var bag := _game.items.bag
+	var ordinary := Samples.UNIDENTIFIED.duplicate(true)
+	ordinary.instance_id = &"test_unknown_non_unique"
+	ordinary.erase("unique_id")
+	if not _check(bag.add_instance(Samples.IRON_SWORD.id, ordinary) and bag.add(&"coins", 17) == 17,
+			"Add a non-Unique copy with the same hidden rolls and a 17-coin stack"):
+		return
+	var ui := _game.hud.items
+	var detail := ui.get_node("Detail") as Label
+	_click(ui.backpack)
+	Inputs.hover(root, ui.bag.slot_rect(_index(ordinary)).get_center())
+	var ordinary_color := detail.get_theme_color(&"font_color")
+	var ordinary_text := detail.text if detail.visible else ""
+	Inputs.hover(root, ui.bag.slot_rect(_index(Samples.UNIDENTIFIED)).get_center())
+	var unique_color := detail.get_theme_color(&"font_color")
+	_check(detail.visible and detail.text == UNKNOWN_DETAIL and detail.text == ordinary_text
+		and ordinary_color == detail.get_theme_color(&"font_color", &"MagicItemDetail")
+		and unique_color == detail.get_theme_color(&"font_color", &"UniqueItemDetail")
+		and unique_color != ordinary_color,
+		"Unknown Unique and non-Unique swords show the same public text with their own rarity colors")
+	var plain_color := detail.get_theme_color(&"font_color", &"TooltipLabel")
+	var contents := bag.snapshot()
+	for example in [
+		[[&"church_key", 1], "Church key  × 1\nA brass key for the\nchurch chest."],
+		[[&"coins", 17], "Coins  × 17\nGold coins stamped with a star."],
+	]:
+		var index := contents.find(example[0])
+		Inputs.hover(root, ui.bag.slot_rect(index).get_center())
+		_check(index >= 0 and detail.visible and detail.text == example[1]
+			and detail.theme_type_variation == &"ItemDetail" and detail.get_theme_color(&"font_color") == plain_color,
+			"%s retains its quantity, description and plain text color after inspecting a Unique" % example[0][0])
+	_click(ui.close)
 
 
 func _show_ground_labels() -> void:
@@ -389,13 +572,14 @@ func _sword_on_ground(details: Dictionary) -> GroundItem:
 
 func _ownership(data: Dictionary) -> bool:
 	var copies := _individuals(data.bag)
+	copies.append_array(_individuals(data.stash))
 	for records: Dictionary in data.changes.values():
 		for record in records.values():
 			if record is Array:
 				copies.append_array(_individuals(record))
 			elif record.has("slots"):
 				copies.append_array(_individuals(record.slots))
-	return copies.size() == 2 and _slot(Samples.KNOWN) in copies and _slot(Samples.UNIDENTIFIED) in copies
+	return copies.size() == 2 and SAVED_KNOWN in copies and SAVED_UNKNOWN in copies
 
 
 func _individuals(slots: Array) -> Array:

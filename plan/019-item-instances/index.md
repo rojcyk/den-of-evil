@@ -1,6 +1,6 @@
 # 19 · Individual items and persistence
 
-[Implementation plan](../index.md) · Status: in progress
+[Implementation plan](../index.md) · Status: built
 
 Preserve the exact copy of a piece of gear through every existing transfer and save path. Keep coins and rope cheap to store. Hide the internal level and distinguish the resolved properties on each individual copy.
 
@@ -9,8 +9,8 @@ Preserve the exact copy of a piece of gear through every existing transfer and s
 - [x] [19.1 · Distinguish a rolled item from an ordinary stack](step-1.md)
 - [x] [19.2 · Keep the same item through transfers and restart](step-2.md) — after [19.1](../019-item-instances/step-1.md)
 
-- [ ] [19.3 · Hide item level in the existing sword preview](step-3.md) — after [19.2](step-2.md), [23.1](../023-personal-stash/step-1.md)
-- [ ] [19.4 · Separate inherent and magical rolls on each copy](step-4.md) — after [19.3](step-3.md)
+- [x] [19.3 · Hide item level in the existing sword preview](step-3.md) — after [19.2](step-2.md), [23.1](../023-personal-stash/step-1.md)
+- [x] [19.4 · Separate inherent and magical rolls on each copy](step-4.md) — after [19.3](step-3.md)
 
 ## Scope
 

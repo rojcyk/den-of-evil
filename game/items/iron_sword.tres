@@ -2,6 +2,25 @@
 
 [ext_resource type="Script" path="res://game/items/item_definition.gd" id="1_item"]
 [ext_resource type="Texture2D" path="res://game/ui/icons/iron_sword.svg" id="2_icon"]
+[ext_resource type="Script" path="res://game/items/item_property.gd" id="3_property"]
+
+[sub_resource type="Resource" id="Edge"]
+script = ExtResource("3_property")
+id = &"edge"
+tiers = Dictionary[StringName, Vector2i]({&"base": Vector2i(5, 10)})
+stats = Array[StringName]([&"damage_percent"])
+
+[sub_resource type="Resource" id="Strength"]
+script = ExtResource("3_property")
+id = &"strength"
+tiers = Dictionary[StringName, Vector2i]({&"minor": Vector2i(1, 3), &"greater": Vector2i(4, 6)})
+stats = Array[StringName]([&"strength"])
+
+[sub_resource type="Resource" id="Dexterity"]
+script = ExtResource("3_property")
+id = &"dexterity"
+tiers = Dictionary[StringName, Vector2i]({&"minor": Vector2i(1, 3)})
+stats = Array[StringName]([&"dexterity"])
 
 [resource]
 script = ExtResource("1_item")
@@ -9,9 +28,13 @@ id = &"iron_sword"
 name = "Iron sword"
 description = "The edge bears old nicks."
 icon = ExtResource("2_icon")
+item_category = "Weapon"
 ground_model = "res://game/characters/weapons/iron_sword.glb"
 ground_transform = Transform3D(0.707107, 0.707107, 0, 0, 0, 1, 0.707107, -0.707107, 0, 0, 0.025, 0)
 ground_span = Vector2(-0.14632, 0.865)
 individual = true
-property_ids = Array[StringName]([&"strength", &"dexterity"])
-unique_ids = Array[StringName]([&"oathkeeper"])
+damage = Vector2i(12, 20)
+requirements = Dictionary[StringName, int]({&"strength": 25})
+inherent_property = SubResource("Edge")
+magical_properties = Array[ExtResource("3_property")]([SubResource("Strength"), SubResource("Dexterity")])
+unique_properties = Dictionary[StringName, PackedStringArray]({&"oathkeeper": PackedStringArray("strength", "dexterity")})

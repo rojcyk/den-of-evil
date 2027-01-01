@@ -34,7 +34,7 @@ The base specifies [attribute requirements](attributes.md#requirements). A prope
 | Flanged Iron Mace | Increased single-target damage | 10–15% |
 | Broad Iron Mace | Increased area damage | 8–12% |
 
-These are sample base names and ranges. An area damage bonus increases damage dealt by eligible area attacks. It does not increase their radius. Keep the variant ID and its resolved value on each copy. An 11% Broad Iron Mace remains an 11% Broad Iron Mace after identification, transfer or reload. Roll additional magical properties separately. The inherent property alone does not make the item magical.
+The [variant tests](../tests/item_instances_test.gd) give `flanged_iron_mace` and `broad_iron_mace` the same 12–20 damage range but different inherent properties. These maces are test fixtures. The playable preview uses swords. An area damage bonus increases damage dealt by eligible area attacks. It does not increase their radius. Keep the variant ID and its resolved value on each copy. An 11% Broad Iron Mace remains an 11% Broad Iron Mace after identification, transfer or reload. Roll additional magical properties separately. The inherent property alone does not make the item magical.
 
 Match the bonus to the attack's defined shape, independent of how many targets happen to be present. A sweep that hits one skeleton is still an area attack. Define eligibility by component for attacks with both a direct strike and a separate blast. A single component receives at most one of these two bonuses.
 
@@ -161,11 +161,20 @@ All Magic, Rare and Unique equipment starts unidentified. Show the base name, ca
 
 Consume one identification scroll per item of any magical rarity, including inside the dungeon. Reveal the existing rolls and any Unique name. Display inherent and magical properties separately. No village identification service. An unpaid [gambling offer](npcs-and-quests.md#146-buyback-and-gambling) looks like a basic item. Conceal even its rarity until payment. The purchase reveals the exact item without a scroll. [Manuscript identification](economy.md#1311-manuscripts) remains open.
 
-**Current preview gap.** The identified sword still displays its level. [19.3](../plan/019-item-instances/step-3.md) removes it while preserving the stored field. [19.4](../plan/019-item-instances/step-4.md) separates inherent rolls and [31](../plan/031-loot/index.md) introduces generation.
+**Current preview.** [Try the two fixed swords](items-and-loot.md#try-the-two-swords). The identified Magic sword shows **Inherent · +5% Damage** and **Magical · +2 Strength** on separate blue lines. The unidentified Unique shows its base name, Weapon category, description and **Unidentified** in antique gold. An unidentified Magic copy has the same text in blue. Neither inspection nor [Examine](interactions.md#examine-and-discoveries) reveals an item level.
+
+**Planned work.** [22.1](../plan/022-equipment/step-1.md) adds equipment slots, [24.2](../plan/024-consumables/step-2.md) adds identification scrolls and [31](../plan/031-loot/index.md) introduces item generation.
 
 ## Saving generated items
 
-**13.16 · Persistence.** The [fixed examples](../game/items/sword_samples.gd) already carry resolved values. The level 3 sword has +2 Strength. The unidentified level 7 sword has +4 Strength, +1 Dexterity and the Unique ID `oathkeeper`. These internal values illustrate storage. The [checkpoint](architecture.md#player-and-world-snapshots) keeps each copy with its current owner, including a chest or ground slot outside the loaded area.
+**13.16 · Persistence.** The [fixed samples](../game/items/sword_samples.gd) share the `iron_sword` base. These are the saved values, including the hidden level and tier IDs.
+
+| Instance ID | Level | Inherent roll | Magical rolls | Identification |
+| --- | ---: | --- | --- | --- |
+| `sample_iron_sword_1` | 3 | `edge` (`base`) +5% Damage | `strength` (`minor`) +2 | Identified Magic |
+| `sample_iron_sword_2` | 7 | `edge` (`base`) +7% Damage | `strength` (`greater`) +4, `dexterity` (`minor`) +1 | Unidentified Unique `oathkeeper` |
+
+The [checkpoint](architecture.md#player-and-world-snapshots) keeps each copy with its current owner, including a chest or ground slot outside the loaded area. [Validation](architecture.md#individual-items) checks the tier and magnitude of each roll before accepting the copy. A single **+2 All attributes** roll counts once. An inherent **+12% Fire Res.** and magical bonuses of **+18% Fire Res.** and **+15% Cold Res.** count as two magical properties. Raising the magical Fire bonus to 19 would exceed the per-item limit, even on a Unique.
 
 Preserve each resolved result, even an empty draw, under the source, map, run and floor. Keep the exact base variant, hidden item level, rolled properties and values, identification state, unique identity, losses and surviving owners. Carry the [individual item record](architecture.md#individual-items) through equipment, storage, sale and buyback. Resolve a fresh run's ordinary loot independently. Preserve permanent discoveries and completed quest rewards.
 

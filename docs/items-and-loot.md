@@ -88,24 +88,25 @@ The [west and east vaults](world.md#visit-the-watch-vaults) each start with 61 c
 
 ### Stacks and individual items
 
-Coins, rope and keys need only an item ID and a count. Each key still occupies a slot of its own. An individual item also carries an ID for that copy, its level, the resolved properties, whether the player knows them and an optional Unique ID. It occupies one slot and never merges.
+Coins, rope and keys need only an item ID and a count. Each key still occupies a slot of its own. Each individual item keeps its own ID, hidden level, inherent and magical rolls, identification state and optional Unique ID. It occupies one slot and never merges.
 
-Inspect a stack to see its name, quantity and description. The current sword preview still displays the identified sword's level alongside its properties. An unidentified sword shows **Iron sword** and **Unidentified**. The [V1 identification rule](item-generation.md#names-and-identification) keeps item level internal everywhere, including after identification.
+Inspect a stack or key to see its name, quantity and description. For individual items, the backpack, stash, chest and loot bag all show the same [known details](item-generation.md#names-and-identification). Item level stays hidden even after identification.
 
 #### Try the two swords
 
-Run the [sword preview scene](../game/items/sword_preview.tscn) from the project root. Starting the normal game leaves out the sample bag.
+Run the [sword preview scene](../game/items/sword_preview.tscn) from the project root. It has its own settings and saves. The sample bag appears only on a fresh start in this scene. You can inspect and move both fixed swords. Equipping items, identification scrolls and random drops are planned.
 
 ```sh
 godot --path . --scene res://game/items/sword_preview.tscn
 ```
 
-1. On a fresh start in Ashwick, click or tap the **Loot bag** one tile east of the traveller at **(1, 0)**. Hold **Alt** on desktop to find it.
-2. Right-click or hold each sword. The first is level 3 with **+2 Strength**. The second is **Unidentified**. Use **Take All** and reopen the backpack.
-3. Select the second sword and choose **Drop**. Step aside. Right-click or hold the blade and choose **Examine** for a short description. The ground label reads **Iron sword · Unidentified**. Click or tap the blade or its tile to take it again.
-4. Leave one sword in the [cellar chest](ashwick.md#storage-cellar), return to Ashwick and use **Save and Exit**. Launch the same scene again. One sword should be in your backpack and the other in the chest, with the same [properties and identification state](item-generation.md#names-and-identification).
+1. In Ashwick, click or tap the **Loot bag** one tile east of the traveller at **(1, 0)**. Hold **Alt** on desktop to find it.
+2. Hover over each sword or right-click it with the mouse. On a touchscreen, press and hold. Both show **Iron sword · Weapon** and “The edge bears old nicks.” The first shows **Inherent · +5% Damage** and **Magical · +2 Strength** on separate blue lines. The second shows **Unidentified** in antique gold. Its personal name and both kinds of bonuses stay hidden.
+3. Choose **Take All** and reopen the backpack. Select the second sword, choose **Drop** and step aside. Its ground label reads **Iron sword · Unidentified**. Right-click or hold the blade and choose **Examine** for the short description. Click or tap the blade or its tile to take it again.
+4. Open the [stash northwest of the well](ashwick.md#personal-stash) and click or tap the sword with **+2 Strength** in Inventory to deposit it. Leave the unidentified sword in the [western cottage’s cellar chest](ashwick.md#storage-cellar).
+5. Use **Save and Exit** and launch the same scene again. Reopen each container and inspect the swords. Each keeps its [location and details](architecture.md#individual-items), and the emptied loot bag stays gone.
 
-The preview uses its own settings and saves. Returning to the square or reloading a checkpoint preserves the [current owner of each sword](architecture.md#individual-items). An emptied bag stays gone.
+Older preview saves that stored all properties together are incompatible. If no compatible save is available, choose [Start new game](settings-and-debug.md#save-and-exit) in the preview to try the new samples. The original files stay intact.
 
 ## Yard keys
 

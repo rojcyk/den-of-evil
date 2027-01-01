@@ -336,7 +336,7 @@ Version 21 and later preserve saved health and mana, including changes to unload
 
 When changing authored limits, keep current-build pool values valid, including unloaded owners. The reader rejects amounts above their restored limits. During development a balance change can invalidate a prior build’s checkpoint.
 
-The reader validates versions 1–19 on a copy and gives them an empty `routes` array. Version 19 preserves the saved run ID and its floor changes. Versions 1–18 start with no active run. Version 18 and later keep the saved stash. Versions 1–17 receive an empty stash. Versions 1–15 accept compact stacks only. Version 16 and later also preserve individual IDs, rolls and identification. Exact slot positions and quantities survive, including gaps and stacks above a reduced limit.
+The reader validates versions 1–19 on a copy and gives them an empty `routes` array. Version 19 preserves the saved run ID and its floor changes. Versions 1–18 start with no active run. Version 18 and later keep the saved stash. Versions 1–17 receive an empty stash. Versions 1–15 accept compact stacks only. Version 16 and later accept individual IDs, rolls and identification in the [current item format](#individual-items). Exact slot positions and quantities survive, including gaps and stacks above a reduced limit.
 
 Version 1 gains an empty return point. Players with version 1–3 saves in the yard, Toll Fork or watch vaults resume at Ashwick’s square with every bag slot intact. Retired map records, including loose drops and items stored in chests, stay in the original file. The current game cannot retrieve those items.
 
@@ -558,17 +558,28 @@ Lowering a stack limit preserves existing quantities. A stack at or above the ne
 
 ### Individual items
 
-**Current format.** [19.3](../plan/019-item-instances/step-3.md) changes the public display. [19.4](../plan/019-item-instances/step-4.md) will separate inherent rolls and magical properties. [23.2](../plan/023-personal-stash/step-2.md) will derive inventory capacities before validating slot ownership. The following describes the existing build.
+**Author a variant.** Give each variant a stable catalog ID and set `individual` on its [definition](../game/items/item_definition.gd). Set `damage` to an inclusive `Vector2i` range, `armor` to a nonnegative integer, `attack_speed` to a positive number of attacks per second and `requirements` to a dictionary of attribute IDs and positive integer minimums. The [Iron sword](../game/items/iron_sword.tres) has 12–20 damage, 0 armor, 1 attack per second and a 25 Strength requirement. Changing a copy’s level leaves these values alone.
+
+Use an [item property](../game/items/item_property.gd) resource for the optional `inherent_property` and each entry in `magical_properties`. Give the property a stable `StringName` ID. Its `tiers` map tier IDs to inclusive positive integer ranges. For example, the sword’s `strength` property allows `minor` values of 1–3 and `greater` values of 4–6. Use equal endpoints for a fixed value.
+
+- Set `stats` to the distinct statistics that each receive the rolled amount. Supported targets are player attributes, player secondary statistics, `damage_percent`, `single_target_damage_percent` and `area_damage_percent`.
+- For a requirement reduction, leave `stats` empty and set `reduces_requirement` to an attribute the base requires. A roll of 5 lowers a 25 Strength minimum to 20. A +5 Strength grant leaves that minimum at 25. [Qualification](attributes.md#requirements) excludes the item’s own grant.
+- For each Unique, map its ID in `unique_properties` to a nonempty `PackedStringArray` of required magical property IDs from the pool. The copy must have exactly that set. The six-property limit applies only to ordinary items.
 
 `Inventory.snapshot()` preserves every slot. An empty slot is `null`. An ordinary stack uses `[item_id, quantity]` with a positive integer count, including legacy stacks above the current limit. Keys always have quantity one. A definition marked `individual` requires `[item_id, 1, details]`. Both forms use the definition’s `StringName` ID. The details dictionary contains only these fields.
 
 | Field | Accepted value |
 | --- | --- |
 | `instance_id` | A nonblank `StringName` reserved once by the source for this copy |
-| `level` | A positive integer |
-| `properties` | A dictionary mapping nonblank `StringName` IDs from the definition’s `property_ids` to resolved integers |
+| `level` | A positive integer kept internal |
 | `identified` | A boolean recording whether the player knows the rolls |
-| `unique_id` | Optional nonblank `StringName` from the definition’s `unique_ids` |
+| `inherent` | One roll dictionary matching the inherent property, or `{}` when the variant has none |
+| `magical` | An array of roll dictionaries with distinct property IDs, even across tiers |
+| `unique_id` | Optional nonblank `StringName` from the definition’s `unique_properties` |
+
+A roll contains exactly `id` and `tier` as `StringName` values and `value` as an integer within the tier. For example, `{"id": &"strength", "tier": &"minor", "value": 2}` records one roll. Unknown IDs, missing rolls, penalties and extra fields invalidate the copy.
+
+`ItemDefinition.resolve(details)` returns `null` on failure. On success it returns fresh `bonuses` and `requirements` dictionaries on an `Effects` object. Requirement reductions stop at zero. Each elemental resistance is limited to [30 points per copy](item-generation.md#property-tiers), including inherent and Unique effects. Saves keep the rolls and omit the calculated totals.
 
 The [two fixed copies](../game/items/sword_samples.gd) share the catalog’s [iron sword definition](../game/items/iron_sword.tres). To inspect both in an isolated inventory, supply the resolved data once for each ID.
 
@@ -588,9 +599,11 @@ The owning inventory keeps the ID with the copy across moves and restores. `item
 
 `restore()` checks the whole array before replacing any slot. Wrong capacity, unknown or blank individual base IDs, malformed fields, invalid counts and repeated instance IDs fail without notifications. A destination refuses a second copy of an ID it holds, even if the rolls differ. Drags target one empty slot. Automatic transfers and **Take All** find the first empty slot for each individual. If none fits, the source retains that copy. [Checkpoint validation](#player-and-world-snapshots) checks ownership across inventories.
 
-Use `ItemDefinition.inventory_text()` for both panels and `display_name()` for ground titles. These methods apply [identification rules](item-generation.md#names-and-identification) before displaying a name or properties. The quantity-only `add()`, a placement’s `starting_items` and an authored ground `item_id` cannot supply an individual’s identity and refuse those definitions.
+Use `ItemDefinition.inventory_text()` and `rarity()` for the text and Theme color in both panels, and `display_name()` for ground titles. These methods apply [identification rules](item-generation.md#names-and-identification) before displaying a name or properties. The quantity-only `add()`, a placement’s `starting_items` and an authored ground `item_id` cannot supply an individual’s identity and refuse those definitions.
 
 The [sword preview](../game/items/sword_preview.tscn) inherits the main scene and uses `user://sword_preview.cfg` and `user://sword_preview.cfg.saves` by default. Only its [fresh start](../game/items/sword_preview.gd) creates the loot bag. Map changes, resume and recovery from an existing checkpoint use the saved owners. Normal startup creates neither sample. See [Try the two swords](items-and-loot.md#try-the-two-swords).
+
+**Development saves.** The checkpoint envelope remains at version 25. The reader rejects earlier individual records with a flat `properties` dictionary, even in unloaded storage. There is no migration for those records. If [recovery](#checkpoint-storage-and-recovery) finds no compatible checkpoint, start a fresh preview.
 
 Run the [slot and codec checks](../tests/item_instances_test.gd) and [transfer, presentation and restart checks](../tests/sword_persistence_test.gd) alongside the related suites.
 

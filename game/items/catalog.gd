@@ -30,5 +30,7 @@ static func validation_error(definitions: Array[ItemDefinition]) -> String:
 			return "Every item definition needs an ID."
 		if ids.has(definition.id):
 			return "Duplicate item definition ID '%s'." % definition.id
+		if definition.individual and not definition.valid_equipment():
+			return "Invalid equipment definition '%s'." % definition.id
 		ids[definition.id] = true
 	return ""

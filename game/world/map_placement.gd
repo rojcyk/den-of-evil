@@ -81,7 +81,7 @@ const LIGHT_KINDS := {
 @export_range(0, 9999, 1, "or_greater") var starting_coins: int
 ## Catalog ID of an individual collectible on the ground.
 @export var item_id: StringName
-## Offset of a decoration or collectible from its footprint centre.
+## World X/Z offset for scenery, decoration or a collectible. The footprint stays fixed.
 @export var offset: Vector2
 
 
@@ -208,6 +208,7 @@ func validation_error(bounds: Rect2i) -> String:
 			return "Unknown starting item '%s'." % item
 	if kind == Kind.GROUND_ITEM and (not Items.items.has(item_id) or Items.items[item_id].individual):
 		return "Unknown ground item '%s'." % item_id
-	if kind in [Kind.GROUND_ITEM, Kind.DECORATION] and (not offset.is_finite() or absf(offset.x) >= 0.5 or absf(offset.y) >= 0.5):
+	if kind in [Kind.GROUND_ITEM, Kind.SCENERY, Kind.DECORATION] \
+			and (not offset.is_finite() or absf(offset.x) >= 0.5 or absf(offset.y) >= 0.5):
 		return "Keep the offset within half a tile of the centre."
 	return ""

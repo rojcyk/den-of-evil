@@ -565,6 +565,20 @@ func _check_east_wing() -> void:
 		and _row([&"corner_font", &"corner_drain", &"corner_ashlar", &"corner_seep", &"corner_cluster",
 			&"corner_shored", &"corner_tee", &"corner_cross", &"pier_cluster"]) != null,
 		"The doors and corner pieces have spaced horizontal rows")
+	var shelves := [&"shelf_archive", &"shelf_stripped", &"shelf_provisions"]
+	var models := _scenery_models()
+	var centered := true
+	for id: StringName in shelves:
+		var shelf := _game.yard.placements.get(id) as Placement
+		var model := models.get(shelf.model_path) as Node3D if shelf else null
+		if not model:
+			centered = false
+			continue
+		var position := model.global_position
+		var center := Vector2(shelf.tile) + (Vector2(shelf.size) - Vector2.ONE) * 0.5
+		centered = centered and Vector2(position.x, position.z).is_equal_approx(center)
+	_check(centered and _row(shelves) != null and _space_between_models(shelves),
+		"The three basement shelf samples remain centred and spaced in their gallery row")
 	await _check_display_doors(BASEMENT_DOORS)
 	await _cross_gallery_boundary(&"gallery", Vector2i(46, 0), Vector2i(36, 0))
 
@@ -1107,6 +1121,12 @@ func _check_basement() -> void:
 	if not _check(await _select_map(BASEMENT) and _playing(BASEMENT),
 			"Reach the standalone church basement from Maps"):
 		return
+	var shelves := [&"shelf_archive", &"catalogues", &"west_stack", &"stacks", &"shelf_stripped",
+		&"shelf_wet", &"shelf_provisions", &"east_provisions"]
+	_check(shelves.all(func(id: StringName) -> bool:
+		var shelf := _game.yard.placements.get(id) as Placement
+		return shelf != null and shelf.offset.dot(Vector2(Placement.DIRECTIONS[shelf.facing])) < -0.25),
+		"The assembled basement backs all eight shelves toward their walls")
 	var doors := [&"chantry", &"screen", &"stores"]
 	var route := [Vector2i(-5, -3), Vector2i(5, -3), Vector2i(5, 3)]
 	for i in doors.size():

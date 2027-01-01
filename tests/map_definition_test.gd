@@ -35,6 +35,7 @@ func _run() -> void:
 		_check_catalog()
 		_check_identities()
 		_check_bad_layouts()
+		_check_scenery_offset()
 		_check_scenery_definitions()
 		_check_discovery_definitions()
 		_check_lever_links()
@@ -240,6 +241,37 @@ func _check_bad_layouts() -> void:
 	door.facing = Placement.Facing.EAST
 	definition.placements.append(door)
 	_reject(definition, "crosses a house wall", "A stone doorway cannot route through an uncut thin wall")
+
+
+func _check_scenery_offset() -> void:
+	var layout := _test_definition()
+	var shelf := _placement(&"shelf", Kind.SCENERY, Vector2i(1, 0), Vector2i(1, 2))
+	shelf.facing = Placement.Facing.EAST
+	shelf.model_path = "res://game/world/undercroft/shelf_archive.glb"
+	layout.placements.append(shelf)
+	for outside: Vector2 in [Vector2(0.5, 0), Vector2(0, -0.5), Vector2(NAN, 0)]:
+		shelf.offset = outside
+		_reject(layout, "within half a tile", "Reject the scenery offset %s" % outside)
+
+	shelf.offset = Vector2(-0.49, 0.1)
+	var map := MapInstance.new(layout)
+	if not map.load_error.is_empty():
+		_record(false, "A shelf with a valid offset mounts: %s" % map.load_error)
+		map.free()
+		return
+	root.add_child(map)
+	var center := Vector2(1.0, 0.5) + shelf.offset
+	var models := map.ground.regions[&"yard"].get_children()
+	_record(models.any(func(model: Node) -> bool:
+		return (model is Node3D and model.scene_file_path == shelf.model_path
+			and Vector2(model.position.x, model.position.z).is_equal_approx(center))),
+		"A rotated shelf uses the authored world-axis offset from its footprint centre")
+	var world := map.create_simulation()
+	_record(not world.grid.has_floor(Vector2i(1, 0)) and not world.grid.has_floor(Vector2i(1, 1))
+		and world.grid.has_floor(Vector2i(0, 1)) and world.grid.has_floor(Vector2i(2, 1)),
+		"The shelf still blocks its two authored tiles and leaves the adjacent tiles open")
+	world.shutdown()
+	map.free()
 
 
 func _check_scenery_definitions() -> void:

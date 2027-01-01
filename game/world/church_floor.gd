@@ -42,13 +42,13 @@ func _archive() -> void:
 		panel.roof_id = &"vault"
 		panel.interior_wall = true
 
-	_piece("shelf_archive.glb", -4, -2, EAST, 2)
+	_piece("shelf_archive.glb", -4, -2, EAST, 2).offset = Vector2(-0.37, 0)
 	_piece("table_clerk.glb", 4, 1, WEST, 2)
 
 
 func _tomb() -> void:
 	_ladder(3)
-	_piece("shelf_stripped.glb", -4, -2, EAST, 2)
+	_piece("shelf_stripped.glb", -4, -2, EAST, 2).offset = Vector2(-0.37, 0)
 	_piece("ledger_tomb.glb", -1, -1, SOUTH, 3)
 	_piece("votive_stand.tscn", 2, -1, NORTH)
 

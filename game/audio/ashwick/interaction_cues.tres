@@ -48,6 +48,18 @@ script = ExtResource("2_cue")
 event = &"CandleLit"
 sound = "res://game/audio/interaction/light.ogg"
 
+[sub_resource type="Resource" id="WaypointOn"]
+script = ExtResource("2_cue")
+event = &"Activate"
+source = &"waypoint"
+sound = "res://game/audio/interaction/waypoint_activate.ogg"
+
+[sub_resource type="Resource" id="WaypointOff"]
+script = ExtResource("2_cue")
+event = &"Deactivate"
+source = &"waypoint"
+sound = "res://game/audio/interaction/waypoint_deactivate.ogg"
+
 [sub_resource type="Resource" id="TakeCoins"]
 script = ExtResource("2_cue")
 event = &"TakeCoins"
@@ -70,4 +82,4 @@ sound = "res://game/audio/interaction/full.ogg"
 
 [resource]
 script = ExtResource("1_library")
-cues = Array[ExtResource("2_cue")]([SubResource("DoorOpen"), SubResource("DoorClose"), SubResource("ChestOpen"), SubResource("ChestClose"), SubResource("Lock"), SubResource("Unlock"), SubResource("Locked"), SubResource("CandleOut"), SubResource("CandleLit"), SubResource("TakeCoins"), SubResource("TakeKey"), SubResource("TakeCloth"), SubResource("InventoryFull")])
+cues = Array[ExtResource("2_cue")]([SubResource("DoorOpen"), SubResource("DoorClose"), SubResource("ChestOpen"), SubResource("ChestClose"), SubResource("Lock"), SubResource("Unlock"), SubResource("Locked"), SubResource("CandleOut"), SubResource("CandleLit"), SubResource("WaypointOn"), SubResource("WaypointOff"), SubResource("TakeCoins"), SubResource("TakeKey"), SubResource("TakeCloth"), SubResource("InventoryFull")])

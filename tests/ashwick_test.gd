@@ -5,6 +5,7 @@ const Main := preload("res://game/main.tscn")
 const Game := preload("res://game/main.gd")
 const MapInstance := preload("res://game/world/map_instance.gd")
 const Placement := preload("res://game/world/map_placement.gd")
+const Ground := preload("res://game/world/ground.gd")
 const Door := preload("res://game/world/door.gd")
 const DoorView := preload("res://game/world/door_view.gd")
 const InteractableView := preload("res://game/world/interactable_view.gd")
@@ -25,10 +26,11 @@ const LightFixture := preload("res://tests/village_light_fixture.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 const Kind := Placement.Kind
 const MAP := &"ashwick"
-const BEDROOM_DOORS := [&"byre_bedroom", &"spinney_bedroom"]
+const INTERIOR_DOORS := [&"byre_bedroom", &"spinney_bedroom", &"priest_door"]
 const SELECT := "--map=ashwick"
 const STEP := 1.0 / 60.0
 const WALK_LIMIT := 900
+const PAVERS := ["pavers.glb", "pavers_split.glb", "pavers_worn.glb"]
 const GRID_SHADER := "res://game/world/grid.gdshader"
 const PAINT_SHADERS := ["res://game/world/paint.gdshader", "res://game/world/paint_double.gdshader"]
 
@@ -113,7 +115,7 @@ func _check_default_game() -> void:
 		and _game.figure.get_parent() == _game.player and _has_shared_finish(),
 		"A fresh default game loads the Pixel traveller under the player")
 	_check_traveller_rig()
-	_record(_village_lights(), "The fresh village has sixteen local omni lights and eight hooded lanterns")
+	_record(_village_lights(), "The fresh village has sixteen local omni lights and six hooded lanterns")
 	var book := _find_prop(_game.yard.placements[&"prayer_book"])
 	_record(book != null and book.find_children("*", "OmniLight3D", true, false).size() == 1,
 		"The church reading table contributes exactly one candle light")
@@ -264,7 +266,7 @@ func _has_shared_finish() -> bool:
 
 
 func _village_lights() -> bool:
-	return LightFixture.local_lights(_game, _game.yard, 16, 8)
+	return LightFixture.local_lights(_game, _game.yard, 16, 6)
 
 
 func _no_lights() -> bool:
@@ -324,6 +326,7 @@ func _check_terrain_and_props() -> void:
 	_record(valid_heights and _game.world.grid.has_floor(_game.yard.spawn),
 		"Village terrain has finite height samples and a walkable square")
 	_check_church_rise()
+	_check_floor_detail()
 	_check_undulating_commons()
 	_check_church_silhouette()
 	var blocked := 0
@@ -336,6 +339,7 @@ func _check_terrain_and_props() -> void:
 	var shutter_panels := 0
 	var thin_panels := true
 	var route_decor: Dictionary[String, bool] = {}
+	var pavers_by_tile: Dictionary[Vector2i, Placement] = {}
 	for item in _game.yard.definition.placements:
 		if not item.is_prop() or not _game.world.grid.is_region_loaded(_game.ground.coverage.at(item.tile)):
 			continue
@@ -368,13 +372,21 @@ func _check_terrain_and_props() -> void:
 		if item.kind == Kind.EDGE_WALL and item.roof_id != &"belfry":
 			var bounds := _mesh_bounds(model)
 			var shutter := model_file in ["shutter_wall.glb", "shutter_wall_boarded.glb",
-				"plank_shutter.glb", "stone_shutter.glb"]
+				"shutter_wall_abandoned.glb", "croft_shutter.glb", "plank_shutter.glb", "stone_shutter.glb"]
 			frame_panels += 0 if shutter else 1
 			shutter_panels += 1 if shutter else 0
 			var depth := bounds.size.x if Placement.DIRECTIONS[item.facing].x != 0 else bounds.size.z
 			var limit := 0.36 if shutter else 0.25
 			thin_panels = thin_panels and depth > 0.0 and (depth < limit or is_equal_approx(depth, limit))
-		if model_file in ["runner.glb", "pavers.glb"]:
+		if model_file in PAVERS:
+			pavers_by_tile[item.tile] = item
+			var paving_meshes := model.find_children("*", "MeshInstance3D", true, false)
+			if model is MeshInstance3D:
+				paving_meshes.append(model)
+			_record(not paving_meshes.is_empty() and paving_meshes.all(
+					func(mesh: MeshInstance3D) -> bool: return mesh.get_active_material(0) == _game.ground.grid),
+				"The pavers at %s share the ground grid and destination marker material" % item.tile)
+		if model_file == "runner.glb" or model_file in PAVERS:
 			var bounds := _mesh_bounds(model)
 			var width := bounds.size.z if Placement.DIRECTIONS[item.facing].x != 0 else bounds.size.x
 			var top := bounds.end.y - _game.ground.height_at(Vector2(model.global_position.x, model.global_position.z))
@@ -386,13 +398,53 @@ func _check_terrain_and_props() -> void:
 		"The cottages' thin walls leave floor tiles free while blocking passage through their edges")
 	_record(frame_panels > 0 and shutter_panels > 0 and thin_panels,
 		"Ordinary cottage panels are at most 0.25 m deep and shutters at most 0.36 m")
-	_record(route_decor.size() == 2 and not route_decor.values().has(false),
-		"The runner stays at most 0.65 m wide and both it and the pavers lie below the route line on walkable floor")
+	_record(route_decor.has_all(PAVERS + ["runner.glb"]) and not route_decor.values().has(false),
+		"The runner and three paver variants stay below the route line on walkable ground")
+	for id: StringName in [&"cottage_entry", &"weaver_entry", &"croft_entry", &"byre_entry", &"spinney_entry"]:
+		var door := _game.yard.targets_by_id.get(id) as Door
+		var pavers := pavers_by_tile.get(door.tile + door.facing) as Placement if door else null
+		_record(pavers and pavers.kind == Kind.DECORATION and Placement.DIRECTIONS[pavers.facing] == door.facing,
+			"The pavers outside %s follow the door's approach" % id)
 	var player_height := _mesh_bounds(_game.figure).end.y - _game.player.global_position.y
 	var tall := walls.size() >= 2 and player_height > 0.0
 	for top: float in walls.values():
 		tall = tall and top > player_height
 	_record(tall, "At least two wall models are taller than the traveller")
+
+
+func _check_floor_detail() -> void:
+	var commons := _game.ground.regions[&"commons"] as Ground
+	var terrain := commons.get_node_or_null("Terrain") as MeshInstance3D
+	var detail := commons.get_node_or_null("FloorDetail") as MeshInstance3D
+	if not _record(terrain and detail and detail.mesh and detail.is_visible_in_tree(),
+			"The commons includes visible paving fitted to the terrain"):
+		return
+	_record(detail.material_override == terrain.material_override and detail.material_override == _game.ground.grid
+		and (detail.layers & terrain.layers) == terrain.layers
+		and detail.get_instance_shader_parameter(&"surface_layer") == terrain.get_instance_shader_parameter(&"surface_layer")
+		and detail.find_children("*", "CollisionObject3D", true, false).is_empty(),
+		"Terrain paving shares the ground's markers and surface layer without a separate collider")
+	var areas: Array[Rect2] = [Rect2(-1.5, -6.5, 3.0, 2.5), Rect2(-1.2, 1.8, 2.4, 2.6)]
+	var spans: Array[Rect2] = [Rect2(), Rect2()]
+	var found := [false, false]
+	for surface in detail.mesh.get_surface_count():
+		var vertices: PackedVector3Array = detail.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		for vertex in vertices:
+			var world := detail.to_global(vertex)
+			var point := Vector2(world.x, world.z)
+			for index in areas.size():
+				if areas[index].has_point(point):
+					spans[index] = spans[index].expand(point) if found[index] else Rect2(point, Vector2.ZERO)
+					found[index] = true
+	var grid := _game.world.grid
+	_record(spans[0].size.x > 2.0 and spans[0].size.y > 1.4
+		and grid.connected(Vector2i(0, -6), Vector2i(0, -5))
+		and grid.connected(Vector2i(0, -5), Vector2i(0, -4)),
+		"Broad paving runs along the walkable rise to the church door")
+	_record(spans[1].size.x > 1.4 and spans[1].size.y > 1.1
+		and grid.connected(Vector2i(0, 2), Vector2i(0, 3))
+		and grid.connected(Vector2i(0, 3), Vector2i(0, 4)),
+		"Paving extends beyond the waypoint's stone border along the walkable route toward the gate")
 
 
 func _check_church_rise() -> void:
@@ -472,23 +524,20 @@ func _check_church_silhouette() -> void:
 
 
 func _check_doors() -> void:
-	var back_door := _game.yard.targets_by_id.get(&"cottage_north_gate") as Door
 	var back_tile := Vector2i(-11, -1)
-	_record(back_door != null and _game.yard.doors.get(back_tile) == back_door
-		and back_door.facing == Vector2i.UP and back_door.is_edge and back_door.locked
-		and not back_door.is_open and _game.world.grid.has_floor(back_tile)
-		and back_door.actions() == [&"Examine"], "The ninth door is a bolted north edge on an intact floor tile")
+	_record(not _game.yard.placements.has(&"cottage_north_gate") and _game.world.grid.has_floor(back_tile)
+		and not _game.world.grid.connected(back_tile, back_tile + Vector2i.UP),
+		"The cottage's north wall closes the former back doorway")
 	var tiles := _game.yard.doors.keys()
-	tiles.erase(back_tile)
-	if not _record(tiles.size() == 8,
-		"All six exterior doors and the two bedroom doors are present"):
+	if not _record(tiles.size() == 9,
+		"All six exterior doors and the three interior doors are present"):
 		return
 	var edge_doors := 0
 	for tile in tiles:
 		var door: Door = _game.yard.doors[tile]
 		if door.is_edge and not door.is_open and _game.world.grid.has_floor(door.tile):
 			edge_doors += 1
-	_record(edge_doors == 7, "Closed house and bedroom doors leave their threshold tiles usable")
+	_record(edge_doors == 8, "Closed house and interior doors leave their threshold tiles usable")
 	var models := {}
 	for view in _game.yard.find_children("*", "StaticBody3D", true, false):
 		if view is DoorView:
@@ -503,13 +552,17 @@ func _check_doors() -> void:
 		var path: String = models[door.tile].scene_file_path
 		distinct = distinct and not known.has(path)
 		known[path] = true
-	_record(models.has(back_tile), "The bolted back door has a mounted doorway model")
-	if not _record(models.size() == tiles.size() + 1 and distinct,
+	if not _record(models.size() == tiles.size() and distinct,
 			"The church, plaster cottage, timber cottage and stone cottage have distinct door models"):
 		return
 	for tile in tiles:
-		if _game.yard.doors[tile].placement_id not in BEDROOM_DOORS:
-			_check_round_trip(tile, models[tile])
+		var door: Door = _game.yard.doors[tile]
+		if door.placement_id in INTERIOR_DOORS:
+			continue
+		if door.placement_id == &"croft_entry" and not _record(door.perform(&"Unlock").success,
+				"Unlock the abandoned croft for its door and roof round trip"):
+			continue
+		_check_round_trip(tile, models[tile])
 
 
 func _check_l_shaped_houses() -> void:

@@ -3,6 +3,7 @@ extends SceneTree
 
 const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
+const CellarFixture := preload("res://tests/cellar_fixture.gd")
 const Map := preload("res://game/world/map_instance.gd")
 const Snapshot := preload("res://game/world/world_snapshot.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
@@ -271,7 +272,8 @@ func _round_trip() -> bool:
 	await _sync()
 	_check(_released(old) and not ResourceLoader.has_cached(VAULT_TERRAIN) and manager.changes.run_id == run,
 		"Exiting releases the remaining floor terrain while retaining the run in Ashwick")
-	if not _place(Vector2i(-10, 0)) or not _travel(&"cellar_steps", &"Enter", &"ashwick_cellar", Vector2i(0, -1)):
+	if not _place(Vector2i(-10, 0)) or not _check(CellarFixture.reveal(_game) != null, "Reveal the cottage cellar") \
+		or not _travel(&"cellar_steps", &"Enter", &"ashwick_cellar", Vector2i(0, -1)):
 		return false
 	_check(_game.actor.location.surface.instance_id == &"cellar_steps" and manager.changes.run_id == run
 		and _game.yard.chest.contents.quantity_at(0) == 3,

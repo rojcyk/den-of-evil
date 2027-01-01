@@ -1,9 +1,10 @@
 extends SceneTree
-## Real locker, transfers, ownership and checkpoint tests with isolated profiles.
+## Stash chest, transfers, ownership and checkpoint tests with isolated profiles.
 
 const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
 const Stash := preload("res://game/world/stash.gd")
+const View := preload("res://game/world/interactable_view.gd")
 const Chest := preload("res://game/world/chest.gd")
 const Passage := preload("res://game/world/passage.gd")
 const ItemContainer := preload("res://game/world/item_container.gd")
@@ -17,9 +18,11 @@ const SuiteResult := preload("res://tests/suite_result.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 const ASHWICK := &"ashwick"
 const CELLAR := &"ashwick_cellar"
+const CellarFixture := preload("res://tests/cellar_fixture.gd")
 const LOCKER := &"personal_stash"
 const GALLERY := &"asset_map"
 const HOUSES := &"houses"
+const STASH_TILE := Vector2i(-4, -6)
 const DISPLAY_TILE := Vector2i(8, 12)
 const FIRST := "checkpoint-0000000000000001.save"
 const SECOND := "checkpoint-0000000000000002.save"
@@ -70,11 +73,13 @@ func _check_transfer_and_access() -> bool:
 	var bag := items.bag
 	var stash := items.stash
 	var target := _locker()
+	var lid := _stash_lid(target)
 	if not _check(_game.yard.definition.map_id == ASHWICK and target and not target.preview and not target.contents
-			and target.tile == Vector2i(-4, -4) and target.action_cells(&"Open") == [Vector2i(-4, -3)]
-			and not _game.world.grid.has_floor(target.tile) and stash.capacity == 16 and stash.used() == 0,
-			"A real, solid locker grants front access to a new character's independent 16 slots"):
+			and _matches_chest_footprint(target, STASH_TILE) and stash.capacity == 16 and stash.used() == 0
+			and lid and not target.is_open and is_zero_approx(target.progress),
+			"The two-tile church stash starts with a shut lid, two pickable halves, and 16 character slots"):
 		return false
+	var shut := lid.transform
 	_check(bag.add(&"coins", 37) == 37 and bag.add(&"rope", 1) == 1
 		and bag.add_instance(Samples.IRON_SWORD.id, Samples.KNOWN)
 		and bag.add_instance(Samples.IRON_SWORD.id, Samples.UNIDENTIFIED),
@@ -91,14 +96,37 @@ func _check_transfer_and_access() -> bool:
 	_advance_until(func() -> bool: return not _game.walk.is_moving())
 	_check(accepted and redirected and _game.walk.tile == Vector2i.RIGHT and opens.is_empty()
 		and not items.container and items.transfer(bag, 0, stash) == 0
-		and bag.snapshot() == full_bag and stash.used() == 0,
-		"Redirect before arrival cancels access without transfers, and cannot use the stash remotely")
-	if not _check(_open(target) and opens.size() == 1 and items.active_storage == stash
+		and bag.snapshot() == full_bag and stash.used() == 0
+		and not target.is_open and lid.transform.is_equal_approx(shut),
+		"Redirecting before arrival keeps the lid closed and allows no transfers")
+	if not _check(await _open_from_viewport(target) and opens.size() == 1 and items.active_storage == stash
+			and _game.walk.tile in target.action_cells(&"Open")
 			and _game.hud.items.container.storage == stash and _game.hud.items.bag.visible,
-			"Retry stops at the single front tile and opens the correct panels once"):
+			"Clicking the stash approaches a front tile and opens the correct panels once"):
 		items.container_changed.disconnect(watch_open)
 		return false
 	items.container_changed.disconnect(watch_open)
+	_game.manager.advance(STEP)
+	if not _check(target.is_open and target.progress > 0.0 and target.progress < 1.0
+			and not lid.transform.is_equal_approx(shut) and _settle_lid(target, true),
+			"The lid swings visibly open while the stash panel is in use"):
+		return false
+	var opened := lid.transform
+	var other_front := STASH_TILE + Vector2i.DOWN
+	if other_front == _game.walk.tile:
+		other_front += Vector2i.RIGHT
+	var walking := _game.actor.move_to(other_front)
+	_game.manager.advance(STEP)
+	if not _check(walking and not items.container and not target.is_open
+			and _advance_until(func() -> bool: return not _game.walk.is_moving())
+			and _game.walk.tile == other_front and _settle_lid(target, false)
+			and lid.transform.is_equal_approx(shut),
+			"Walking to the other front tile closes the panel and returns the lid to its shut pose"):
+		return false
+	if not _check(_open(target) and _game.walk.tile == other_front and items.active_storage == stash
+			and _settle_lid(target, true) and lid.transform.is_equal_approx(opened),
+			"Reopening from the other front tile restores the same storage and open lid"):
+		return false
 	var ui := _game.hud.items
 	_click_slot(ui.bag, 0)
 	_drag(ui.bag.slot_rect(1).get_center(), ui.container.slot_rect(1).get_center(), true)
@@ -113,6 +141,9 @@ func _check_transfer_and_access() -> bool:
 	_check(stash.quantity_at(0) == 37 and stash.item_at(1) == &"rope" and stash.instance_at(7) == Samples.UNIDENTIFIED
 		and bag.instance_at(2) == Samples.KNOWN and not bag.instance_at(3) and observations == [after, after],
 		"Deposit exactly the chosen sword and publish coherent bag and stash to both observers once")
+	_check(target.is_open and is_equal_approx(target.progress, 1.0) and lid.transform.is_equal_approx(opened)
+		and ui.container.visible and items.container == target,
+		"Deposits leave the browsing panel and chest lid open")
 	_click_slot(ui.container, 7)
 	var returned := _index_of(bag, Samples.UNIDENTIFIED)
 	if not _check(returned >= 0 and not stash.instance_at(7) and bag.instance_at(2) == Samples.KNOWN,
@@ -150,9 +181,10 @@ func _check_transfer_and_access() -> bool:
 		and stash.snapshot() == before.stash and bag.snapshot() == before.bag and not ui._preview.visible,
 		"Travel mid-drag retires the old target and keeps the character's exact contents")
 	await _ticks()
-	return _check(_game.manager.replace_map(ASHWICK).is_empty() and _locker() != target and _open(_locker())
-		and items.active_storage == stash and stash.snapshot() == before.stash,
-		"Returning creates fresh physical access to the same storage")
+	return _check(_game.manager.replace_map(ASHWICK).is_empty() and _locker() != target
+		and _locker() and not _locker().is_open and is_zero_approx(_locker().progress)
+		and _open(_locker()) and items.active_storage == stash and stash.snapshot() == before.stash,
+		"Returning finds a closed chest with fresh access to the same storage")
 
 
 func _check_full_sides() -> void:
@@ -186,7 +218,7 @@ func _check_cellar_and_displays() -> bool:
 	var items := _game.items
 	var manager := _game.manager
 	var stash := items.stash.snapshot()
-	var stairs := _game.yard.targets_by_id.get(&"cellar_steps") as Passage
+	var stairs := CellarFixture.reveal(_game)
 	if not _check(await _passage(stairs, CELLAR), "Take the actual Ashwick stairs to the cellar"):
 		return false
 	var chest := _game.yard.targets_by_id.get(&"stores_chest") as Chest
@@ -207,11 +239,16 @@ func _check_cellar_and_displays() -> bool:
 	for map: StringName in [GALLERY, HOUSES]:
 		var error := manager.replace_map(map, &"rows" if map == HOUSES else &"")
 		var locker := _locker()
-		if not _check(error.is_empty() and locker and locker.preview and locker.tile == DISPLAY_TILE
+		var lid := _stash_lid(locker)
+		var shut := lid.transform if lid else Transform3D.IDENTITY
+		if not _check(error.is_empty() and locker and locker.preview and not locker.is_open and lid
+				and _matches_chest_footprint(locker, DISPLAY_TILE)
 				and _open(locker) and items.active_storage == locker.contents and locker.contents.used() == 0
 				and items.transfer(items.stash, 7, items.bag) == 0,
 				"%s display owns its own initially empty slots and cannot expose Ashwick storage" % map):
 			return false
+		_check(_settle_lid(locker, true) and not lid.transform.is_equal_approx(shut),
+			"The %s display also raises its lid while its own slots are open" % map)
 		if map == GALLERY:
 			_check(items.bag.add_instance(Samples.IRON_SWORD.id, instance)
 				and items.transfer(items.bag, _index_of(items.bag, instance), locker.contents, 9) == 1,
@@ -288,9 +325,14 @@ func _reject(data: Dictionary, label: String) -> void:
 
 
 func _publish() -> bool:
+	var target := _locker()
+	if not _check(_open(target) and _settle_lid(target, true), "Keep the stash visibly open during checkpoint publication"):
+		return false
 	var snapshot := _game.manager.snapshot()
-	if not _check(snapshot.stash[7] == _sword(Samples.UNIDENTIFIED) and _game.saves.commit(_game.manager).is_empty(),
-			"Publish a real checkpoint with one sword in the bag, one in the stash and another in an unloaded display"):
+	var records: Dictionary = snapshot.changes.get([ASHWICK, &""], {})
+	if not _check(snapshot.stash[7] == _sword(Samples.UNIDENTIFIED) and not records.has(LOCKER)
+			and _game.saves.commit(_game.manager).is_empty(),
+			"Publish the same bag, stash and display contents without recording the temporary lid pose"):
 		return false
 	var expected := FileAccess.open(_folder.path_join("expected.bin"), FileAccess.WRITE)
 	if not _check(expected != null, "Open a file for the writer's expectations"):
@@ -337,8 +379,9 @@ func _check_restart() -> void:
 	var path := _game.saves.current_path
 	var bytes := FileAccess.get_file_as_bytes(path)
 	if not _check(expected.pid != OS.get_process_id() and _game.phase == Game.Phase.PLAYING
-			and manager.snapshot() == saved and not items.container,
-			"The distinct process resumes the complete published game and leaves storage closed"):
+			and manager.snapshot() == saved and not items.container and _locker() and not _locker().is_open
+			and is_zero_approx(_locker().progress),
+			"The distinct process resumes the exact contents with the stash panel and lid closed"):
 		return
 	for attempt in 2:
 		if not _check(_open(_locker()) and items.stash.snapshot() == saved.stash
@@ -389,6 +432,55 @@ func _check_v17_migration() -> void:
 	_check(store.commit(manager).is_empty() and store.commit(manager).is_empty()
 		and FileAccess.file_exists(path + ".keep") and FileAccess.get_file_as_bytes(path) == bytes,
 		"New publications protect the original migrated checkpoint with a .keep marker")
+
+
+func _matches_chest_footprint(target: Stash, northwest: Vector2i) -> bool:
+	if target.tile != northwest or target.facing != Vector2i.DOWN \
+			or target.center != Vector2(northwest) + Vector2(0.5, 0.0) or target.footprint_cells().size() != 2:
+		return false
+	var openings := target.action_cells(&"Open")
+	var examinations := target.action_cells(&"Examine")
+	if openings.size() != 2 or examinations.size() != 2:
+		return false
+	for tile: Vector2i in [northwest, northwest + Vector2i.RIGHT]:
+		var selection := _game.world.pick(tile)
+		var front := tile + Vector2i.DOWN
+		if not selection or selection.primary != target or selection.ground \
+				or _game.world.grid.has_floor(tile) or not _game.world.grid.has_floor(front) \
+				or front not in openings or front not in examinations:
+			return false
+	return true
+
+
+func _open_from_viewport(target: Stash) -> bool:
+	var near := STASH_TILE + Vector2i(1, 2)
+	if not _game.actor.move_to(near) or not _advance_until(func() -> bool: return _game.walk.tile == near):
+		return false
+	_game._place_player(_game.walk.position)
+	await physics_frame
+	var center := target.center
+	for height in [0.35, 0.6, 0.2]:
+		var aim := Vector3(center.x, _game.ground.height_at(center) + height, center.y)
+		var point := _game.camera.unproject_position(aim)
+		var pick := _game._pick(point) if root.get_visible_rect().has_point(point) else null
+		if pick and pick.primary == target:
+			Inputs.click(root, point)
+			return _advance_until(func() -> bool: return _game.items.container == target)
+	return false
+
+
+func _stash_lid(target: Stash) -> Node3D:
+	if not target:
+		return null
+	for view in _game.yard.find_children("*", "StaticBody3D", true, false):
+		if view is View and view.target == target:
+			return view.model.find_child("Lid", true, false) as Node3D
+	return null
+
+
+func _settle_lid(target: Stash, open: bool) -> bool:
+	return target.is_open == open and _advance_until(func() -> bool:
+		return is_equal_approx(target.progress, 1.0 if open else 0.0))
 
 
 func _open(target: ItemContainer) -> bool:

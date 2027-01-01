@@ -8,7 +8,7 @@ From the repository root, start Godot 4.8 with the following command.
 godot --path .
 ```
 
-A new game starts by the well in [Ashwick](docs/ashwick.md). Later launches resume your save. Press **M** or select the folded map below the backpack to visit the [Asset Map](docs/ashwick.md#asset-map). Under [Previews](docs/world.md#map-previews), choose **Rows** to compare individual assets, **Scene** to explore an assembled example or **Anvil** to try on equipment. To try the equipment anvil with a separate save, run `godot --path . -- --map=equipment`.
+A new game starts in the square in [Ashwick](docs/ashwick.md). Later launches resume your save. Press **M** or select the folded map below the backpack to visit the [Asset Map](docs/ashwick.md#asset-map). Under [Previews](docs/world.md#map-previews), choose **Rows** to compare individual assets, **Scene** to explore an assembled example or **Anvil** to try on equipment. To try the equipment anvil with a separate save, run `godot --path . -- --map=equipment`.
 
 For [sword practice](docs/ashwick.md#graveyard-sword-practice), choose **M → Ashwick graveyard**. Click or tap the zombie once to attack repeatedly. Select open ground to stop. At zero HP, right-click or hold the zombie and choose **Reset**.
 

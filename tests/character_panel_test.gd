@@ -3,6 +3,7 @@ extends SceneTree
 
 const Game := preload("res://game/main.gd")
 const Main := preload("res://game/main.tscn")
+const CellarFixture := preload("res://tests/cellar_fixture.gd")
 const CharacterPanel := preload("res://game/ui/character_panel.gd")
 const Stats := preload("res://game/characters/character_stats.gd")
 const Inputs := preload("res://tests/viewport_input.gd")
@@ -158,13 +159,15 @@ func _layouts_and_drag() -> void:
 
 
 func _travel_and_restore() -> void:
+	var stairs := CellarFixture.reveal(_game)
+	if not _check(stairs != null, "Reveal the cellar stairs before starting the drag"):
+		return
 	var manager := _game.manager
 	var stats := manager.session.stats
 	var rows := _rows()
 	var saved := manager.snapshot()
 	var grab := _start_drag(Vector2(-45, -12))
 	var preferred := _panel.header.preferred
-	var stairs := _game.yard.targets_by_id.get(&"cellar_steps") as Passage
 	if _check(await _passage(stairs, &"ashwick_cellar"), "Enter the actual Ashwick storage cellar"):
 		Inputs.mouse_button(root, grab, MOUSE_BUTTON_LEFT, false)
 		_check(not _panel.header.dragging and _panel.header.preferred == preferred and _saved_position() == preferred

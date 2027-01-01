@@ -14,7 +14,8 @@ const AudioFixture := preload("res://tests/audio_fixture.gd")
 const STEP := 1.0 / 60.0
 const CELLAR := &"ashwick_cellar"
 const COTTAGE_FIRE := &"cottage_hearth"
-const COTTAGE_GATE := &"cottage_north_gate"
+const CellarFixture := preload("res://tests/cellar_fixture.gd")
+const Passage := preload("res://game/world/passage.gd")
 const HEARTH_START := Vector2i(-11, 1)
 const LIT_OBSERVATION := "Red coals under the logs."
 const COLD_DISCOVERY := "An iron lever lies\nunder the ash."
@@ -102,7 +103,7 @@ func _doors_and_candles() -> void:
 		Door.SWING_TIME * 0.75, Door.SWING_TIME)
 
 	var altar := _game.yard.targets_by_id.get(&"high_altar") as LightFixture
-	if not _check(altar and _walk(Vector2i(1, -17)) and altar.lit, "Reach the lit altar"):
+	if not _check(altar and _walk(Vector2i(1, -14)) and altar.lit, "Reach the lit altar"):
 		return
 	var view := _fixture_view(altar)
 	if not _check(view != null, "The altar owns a live fixture view"):
@@ -226,7 +227,7 @@ func _examine_fireplace(hearth: LightFixture, view: LightView, expected: String,
 		return
 	var lit := hearth.lit
 	var discovered := hearth.discovered
-	var gate := _game.yard.targets_by_id.get(COTTAGE_GATE) as Door
+	var stairs := _game.yard.targets_by_id.get(&"cellar_steps") as Passage
 	var primary := &"Extinguish" if lit else &"Light"
 	var before := _game.manager.snapshot()
 	var resolved := _resolution_count
@@ -296,8 +297,8 @@ func _examine_fireplace(hearth: LightFixture, view: LightView, expected: String,
 	if not lit and not discovered:
 		expected_changes[[&"ashwick", &""]][COTTAGE_FIRE]["discovery_id"] = &"ash_lever"
 	_check(hearth.discovered == (discovered or not lit) and after.changes == expected_changes
-		and gate and not gate.is_open and gate.locked and after.bag == before.bag,
-		label + " records only a first cold discovery and leaves the gate bolted")
+		and stairs and stairs.concealed and after.bag == before.bag,
+		label + " records only a first cold discovery and leaves the stairs concealed")
 	_check(hearth.lit == lit and _heard.is_empty()
 		and same_crackle and view.find_children("*", "CPUParticles3D", true, false) == plumes,
 		label + " leaves combustion, smoke and sound unchanged")
@@ -483,8 +484,8 @@ func _cue_level(voice: AudioStreamPlayer, from_seconds: float, duration: float) 
 
 
 func _enter_cellar() -> bool:
-	var stairs := _game.yard.targets_by_id.get(&"cellar_steps") as Target
-	if not stairs or not _game.actor.interact(stairs, &"Enter"):
+	var stairs := CellarFixture.reveal(_game)
+	if not stairs or not await _wait_for_crackle() or not _game.actor.interact(stairs, &"Enter"):
 		return false
 	for tick in 1800:
 		_advance(1)

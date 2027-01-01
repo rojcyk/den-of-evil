@@ -19,6 +19,11 @@ func _init() -> void:
 		if feature.kind in [Placement.Kind.STAIRS, Placement.Kind.PRACTICE_TARGET] \
 				or not regions[0].bounds.encloses(feature.footprint()):
 			continue
+		if feature.kind == Placement.Kind.HEARTH and feature.lever:
+			# This copy has no cellar stairs to uncover.
+			feature = feature.duplicate()
+			feature.lever = null
+			feature.light_observations = null
 		if feature.id in [&"church_chest", &"chapel_entry", &"cottage_entry"]:
 			feature = feature.duplicate()
 			feature.max_health = 40

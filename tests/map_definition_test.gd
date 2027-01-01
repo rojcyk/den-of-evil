@@ -339,6 +339,9 @@ func _check_lever_links() -> void:
 	var link := preload("res://game/world/village/ash_lever.tres").duplicate() as Placement.Lever
 	link.hearth_id = hearth.id
 	link.gate_id = gate.id
+	link.gate_name = "Fixture gate"
+	link.bolted = "Bolted from within."
+	link.pulled = "The gate opens."
 	gate.lever = link
 	layout.placements.append_array([hearth, gate])
 	_reject(layout, "one examinable hearth and one bolted edge door", "Reject a gate whose hearth does not share its link")

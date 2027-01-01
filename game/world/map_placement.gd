@@ -6,7 +6,7 @@ extends Resource
 enum Kind {
 	ENTRANCE, WALL, HOUSE, STONE_DOOR, EDGE_DOOR, CHEST, PILLAR, ROCK, GROUND_ITEM, STAIRS,
 	SCENERY, DECORATION, ROOF, EDGE_WALL, CHAIR, BED, HEARTH, CANDLE_TABLE, ALTAR,
-	FITTING_STATION, STASH, STASH_PREVIEW, PRACTICE_TARGET,
+	FITTING_STATION, STASH, STASH_PREVIEW, PRACTICE_TARGET, WAYPOINT,
 }
 enum Facing { NORTH, EAST, SOUTH, WEST }
 const Items := preload("res://game/items/catalog.gd")
@@ -45,10 +45,16 @@ const LIGHT_KINDS := {
 @export var scenery_definition: SceneryType
 ## Optional one-time find on this particular examinable placement.
 @export var key_discovery: Discovery
+## Unvisited light fixtures use this state until a player changes it.
+@export var starts_lit := true
 ## Adds Examine after Light or Extinguish without changing the fixture's approach.
 @export var light_observations: Observations
-## Assign the same link to an examinable hearth and its bolted edge door.
+## Assign the same link to an examinable hearth and its door or hidden stairs.
 @export var lever: Lever
+## Static scenery shown instead of the stairs until the lever is pulled.
+@export_file("*.glb") var cover_path: String
+## A walkable stone decoration with terrain UVs shares the floor paint and navigation grid.
+@export var floor_finish := false
 ## Tilt the prop to match the slope at its centre. Its grid footprint stays fixed.
 @export var align_to_ground := false
 ## Scenery linked to this roof cuts away on the camera side of the room.
@@ -96,7 +102,7 @@ func destructible() -> bool:
 
 
 func is_prop() -> bool:
-	return kind in [Kind.SCENERY, Kind.DECORATION, Kind.ROOF, Kind.EDGE_WALL]
+	return kind in [Kind.SCENERY, Kind.DECORATION, Kind.ROOF, Kind.EDGE_WALL, Kind.WAYPOINT]
 
 
 func is_furnishing() -> bool:
@@ -108,18 +114,54 @@ func footprint() -> Rect2i:
 	return Rect2i(tile, size if kind in [Kind.WALL, Kind.HOUSE] or is_prop() or is_furnishing() else Vector2i.ONE)
 
 
+func footprint_center() -> Vector2:
+	# The authored tile is the centre of the northwestern cell.
+	return Rect2(footprint()).get_center() - Vector2.ONE * 0.5
+
+
+func local_footprint(blocks_movement := true) -> Dictionary[Vector2i, bool]:
+	var axis := DIRECTIONS[facing]
+	var cells: Dictionary[Vector2i, bool] = {}
+	for x in size.x:
+		for z in size.y:
+			# Express each world offset in the model's right/forward basis.
+			var local := Vector2i(x * axis.y - z * axis.x, x * axis.x + z * axis.y)
+			cells[local] = blocks_movement
+	return cells
+
+
+func furnishing_approaches(cells: Dictionary[Vector2i, bool], walls: Dictionary) -> Array[Vector2i]:
+	var approaches: Array[Vector2i] = []
+	var front_only := kind in [Kind.HEARTH, Kind.STASH, Kind.STASH_PREVIEW]
+	for cell in cells:
+		for side in DIRECTIONS:
+			if front_only and side != DIRECTIONS[facing]:
+				continue
+			var approach := cell + side
+			if not cells.has(approach) and side not in walls.get(cell, []) and -side not in walls.get(approach, []):
+				approaches.append(approach)
+	approaches.make_read_only()
+	return approaches
+
+
 func lever_error(placements: Dictionary) -> String:
 	var hearth := placements.get(lever.hearth_id) as MapPlacement
 	var gate := placements.get(lever.gate_id) as MapPlacement
 	if not hearth or hearth.kind != Kind.HEARTH or hearth.lever != lever or not hearth.light_observations \
-			or not gate or gate.kind != Kind.EDGE_DOOR or gate.lever != lever \
-			or not gate.starts_locked or not gate.required_key.is_empty() or self not in [hearth, gate]:
-		return "A lever needs one examinable hearth and one bolted edge door on this map."
+			or not gate or gate.lever != lever or self not in [hearth, gate] \
+			or gate.kind not in [Kind.EDGE_DOOR, Kind.STAIRS] \
+			or (gate.kind == Kind.EDGE_DOOR and (not gate.starts_locked or not gate.required_key.is_empty())):
+		return "A lever needs one examinable hearth and one bolted edge door or concealed stairway on this map."
+	if gate.kind == Kind.STAIRS and not gate.cover_path.begins_with("res://"):
+		return "Lever-operated stairs need a cover model."
 	if String(lever.id).strip_edges().is_empty():
 		return "A lever needs a discovery ID."
-	for text in [lever.gate_name, lever.bolted, lever.found, lever.pulled, lever.spent]:
+	var messages := [lever.found, lever.pulled, lever.spent]
+	if gate.kind == Kind.EDGE_DOOR:
+		messages.append_array([lever.gate_name, lever.bolted])
+	for text: String in messages:
 		if text.strip_edges().is_empty():
-			return "Supply the door name and all lever messages."
+			return "Supply all lever messages."
 	return ""
 
 
@@ -141,14 +183,18 @@ func validation_error(bounds: Rect2i) -> String:
 		var axis := DIRECTIONS[facing]
 		if (axis.x != 0 and size.x != 1) or (axis.y != 0 and size.y != 1):
 			return "A wall panel must run across a single row perpendicular to its facing."
+	if floor_finish and kind != Kind.DECORATION:
+		return "Only walkable decorations can opt into the floor finish."
+	if kind == Kind.WAYPOINT and size != Vector2i(3, 3):
+		return "A waypoint needs a 3 by 3 footprint."
 	if is_furnishing():
 		var expected := Vector2i.ONE
 		if kind == Kind.BED:
 			expected += DIRECTIONS[facing].abs()
-		elif kind in LIGHT_KINDS:
+		elif kind in LIGHT_KINDS or kind in [Kind.STASH, Kind.STASH_PREVIEW]:
 			var width: int
 			match kind:
-				Kind.HEARTH:
+				Kind.HEARTH, Kind.STASH, Kind.STASH_PREVIEW:
 					width = 2
 				Kind.ALTAR:
 					width = 3
@@ -163,6 +209,10 @@ func validation_error(bounds: Rect2i) -> String:
 			return "Select a .glb or .tscn model in the project."
 	if not roof_id.is_empty() and kind not in [Kind.SCENERY, Kind.EDGE_WALL]:
 		return "Only wall panels and scenery can link to a roof."
+	if not cover_path.is_empty() and (kind != Kind.STAIRS or not lever or not cover_path.ends_with(".glb")):
+		return "Only lever-operated stairs can use a .glb cover."
+	if not starts_lit and kind not in LIGHT_KINDS:
+		return "Only a light fixture can start extinguished."
 	if light_observations:
 		if kind not in LIGHT_KINDS:
 			return "Only a light fixture can use light observations."

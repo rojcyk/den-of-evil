@@ -16,7 +16,7 @@ func _post_import(scene: Node) -> Object:
 			scene.set_script(Firelight)
 		"table_small.glb":
 			_table_candle(scene, Vector3(-0.148, 0.941, -0.205), 0.51)
-		"table.glb":
+		"table.glb", "table_abandoned.glb":
 			_table_candle(scene, Vector3(0, 1.062, -0.128), 0.62)
 		"table_long.glb":
 			_table_candle(scene, Vector3(-0.156, 1.070, -0.310), 0.62)
@@ -29,7 +29,7 @@ func _post_import(scene: Node) -> Object:
 			for side in [-1, 1]:
 				_ember(scene, Vector3(side, 1.68, 0), 2.55, 1.3)
 			scene.set_script(Firelight)
-		"cottage_door.glb", "plank_door.glb", "stone_door.glb":
+		"cottage_door.glb", "croft_door.glb", "plank_door.glb", "stone_door.glb":
 			super._post_import(scene)
 			_lantern(scene, Vector3(-0.656, 1.568, 0.366))
 		"chapel_door.glb":

@@ -8,6 +8,7 @@ var link: Link
 var instance_id: StringName
 var action: StringName
 var ascending: bool
+var concealed := false
 
 
 func _init(cell: Vector2i, axis: Vector2i, route: Link, instance: StringName, leaving: bool,
@@ -24,15 +25,29 @@ func _init(cell: Vector2i, axis: Vector2i, route: Link, instance: StringName, le
 		action = &"Exit" if leaving else &"Enter"
 
 
+func _reveal() -> void:
+	concealed = false
+	changed.emit()
+	actions_changed.emit()
+
+
+func hint() -> String:
+	return "" if concealed else super()
+
+
 func actions() -> Array[StringName]:
+	if concealed:
+		return []
 	return [action]
 
 
 func action_cells(_action: StringName) -> Array[Vector2i]:
+	if concealed:
+		return []
 	return [tile + facing]
 
 
 func perform(choice: StringName) -> Result:
-	if choice != action:
+	if concealed or choice != action:
 		return Result.new(false, "Action unavailable")
 	return Result.new(true)

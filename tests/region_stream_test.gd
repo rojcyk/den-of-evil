@@ -165,6 +165,9 @@ func _remote_lever() -> void:
 	link.id = &"remote_gate_release"
 	link.hearth_id = LEVER_HEARTH
 	link.gate_id = LEVER_GATE
+	link.gate_name = "Distant gate"
+	link.bolted = "Bolted from within."
+	link.pulled = "The gate opens."
 	var gate_placement := Placement.new()
 	gate_placement.id = LEVER_GATE
 	gate_placement.kind = Placement.Kind.EDGE_DOOR

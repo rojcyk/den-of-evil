@@ -43,7 +43,7 @@ The [Pixel textures switch](settings-and-debug.md#graphics) sets the global shad
 
 Much of the light comes from painted color emitted by the terrain and model shaders. There is no simulated light bouncing between surfaces. **Base brightness** scales that paint to 45% by default, adjustable from 40% to 100%. Nearby lights add diffuse light separately. Flames, the interface and navigation cues stay readable as the paint darkens.
 
-The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at all three house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, dining tables, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and candle flames together with their light. The forge uses the same flame animation without an additional light. Pausing freezes the effect.
+The [lighting importer](../game/world/village/import_lighting.gd) adds downward `SpotLight3D` lanterns at the three occupied house door styles, the church entrance and the provision shelf. `OmniLight3D` lights illuminate the hearth, dining tables, altar, hatch and ladder. These lights belong to each imported scene and leave memory with it. [Firelight](../game/world/village/firelight.gd) varies the hearth flames and candle flames together with their light. The forge uses the same flame animation without an additional light. Pausing freezes the effect. The abandoned door has no lantern. The [waypoint preview](../game/world/village/waypoint_light.tscn) creates lights and wisps only while active. Three blue spotlights shine upward from the ring onto the traveller’s legs. A softer `OmniLight3D` fades in as the runes light up. It reaches only the broken paving on render layer 4, leaving the dirt and traveller unaffected.
 
 Extinguishing a fixture stops its clock and hides its lights. The altar has one light for each group of three candles. Both switch together. The [paint shader](../game/world/paint.gdshaderinc) collapses the flame triangles at zero energy. Only the hearth has painted embers to cool. Keep a positive phase in `UV2.y` on all three vertices of every flame triangle and zero on the surrounding model.
 
@@ -92,7 +92,7 @@ For chests and [fixture doors and stairs](#vault-models), assign [import_interac
 
 Static props need no animation. Door and chest views sample a non-looping `Open` clip on the model's `AnimationPlayer` using simulation progress, reversing it to close.
 
-The chest export has sibling meshes `Body` and `Lid`. The lid pivots at its hinge over 0.30 seconds. Each of the five village door exports has a `Leaf` mesh with a `Leaf/Lock` child and a 0.20-second swing. The lock is visible and pickable only while locked.
+The chest and personal stash exports each have sibling meshes `Body` and `Lid` and an `Open` clip. Both lids pivot at their hinges over 0.30 seconds. The stash lid rises 56° and stays up while someone browses the contents. Each of the six village door exports has a `Leaf` mesh with a `Leaf/Lock` child and a 0.20-second swing. The lock is visible and pickable only while locked.
 
 ### Vault models
 

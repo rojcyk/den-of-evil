@@ -61,13 +61,18 @@ func _on_result(target: Interactable, action: StringName, result: Interactable.R
 func _set_container(target: ItemContainer) -> void:
 	if target == _container:
 		return
-	if _container:
-		_container.actions_changed.disconnect(check_access)
-		_container.removed.disconnect(check_access)
+	var previous := _container
+	if previous:
+		previous.actions_changed.disconnect(check_access)
+		previous.removed.disconnect(check_access)
 	_container = target
 	if _container:
 		_container.actions_changed.connect(check_access)
 		_container.removed.connect(check_access)
+	if _container is Stash:
+		_container._set_browsing(true)
+	if previous is Stash:
+		previous._set_browsing(false)
 	container_changed.emit()
 
 

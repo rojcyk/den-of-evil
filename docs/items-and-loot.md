@@ -30,11 +30,11 @@ Plan for [scarce potions and recurring expenses](economy.md#1313-supplies-and-pr
 
 ## Personal storage
 
-Open the [wooden locker northwest of Ashwick’s well](ashwick.md#personal-stash) to see **Stash** beside **Inventory**. The stash belongs to your character and starts with **16 empty slots** in four rows of four. Storage is free. The [cellar chest](ashwick.md#storage-cellar) and [display lockers](ashwick.md#asset-map) each keep separate contents.
+Open the [iron-bound chest against the church wall](ashwick.md#personal-stash) to see **Stash** beside **Inventory**. The stash belongs to your character and starts with **16 empty slots** in four rows of four. Storage is free. The [cellar chest](ashwick.md#storage-cellar) and [display chests](ashwick.md#asset-map) each keep separate contents.
 
 - Click or tap an item in Inventory to deposit it, or in Stash to withdraw it. **Take All** withdraws as much as your backpack can hold.
 - Drag to choose a slot. Coins stack to **9,999**. Dragging 37 coins onto a stack of 9,996 moves three and leaves 34 in place. There is no quantity picker. If nothing fits or you release outside the slots, the item stays where it was.
-- Walk away or change maps to end access. Choosing another destination on the way cancels the approach. Return to the locker to open Stash again.
+- Walk away or change maps to end access. Choosing another destination on the way cancels the approach. Return to the chest to open Stash again.
 
 Your deposits survive leaving Ashwick and [Save and Exit](settings-and-debug.md#save-and-exit). Even if two swords have the same name, each keeps its own [rolled properties and identification state](item-generation.md#saving-generated-items). Store one and the other stays in your backpack. A stored key must be withdrawn before you can use it.
 

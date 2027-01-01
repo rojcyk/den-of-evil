@@ -4,7 +4,9 @@ extends Resource
 
 @export var id: StringName
 @export var hearth_id: StringName
+## The target is a bolted edge door or a concealed stairway.
 @export var gate_id: StringName
+## Only a door has a name and a refusal before release.
 @export var gate_name: String
 @export_multiline var bolted: String
 @export_multiline var found: String

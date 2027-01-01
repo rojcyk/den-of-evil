@@ -18,6 +18,7 @@ const CELLAR := &"ashwick_cellar"
 const CHAPEL_DOOR := &"chapel_entry"
 const COTTAGE_DOOR := &"cottage_entry"
 const CELLAR_STAIRS := &"cellar_steps"
+const CellarFixture := preload("res://tests/cellar_fixture.gd")
 const SCORE := [
 	"res://game/audio/ashwick/well.ogg",
 	"res://game/audio/ashwick/hearth.ogg",
@@ -405,7 +406,10 @@ func _check_region_and_stairs() -> void:
 	if not _check(restored, "Prepare the landing beside the cottage cellar stairs"):
 		await _unmount(game)
 		return
-	game.actor.interact(game.yard.targets_by_id[CELLAR_STAIRS], stairs.event)
+	var revealed := CellarFixture.reveal(game)
+	if not _check(revealed and game.actor.interact(revealed, stairs.event), "Reveal the hatch and request cellar entry"):
+		await _unmount(game)
+		return
 	for frame in 900:
 		if game.yard.definition.map_id == CELLAR:
 			break

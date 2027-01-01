@@ -22,11 +22,13 @@ The distant wolf waits 4–9 minutes before its first call and between calls. In
 
 Each lit [fireplace](../game/audio/ashwick/fireplace.tscn) crackles within six metres of the traveller. The sound fades with distance and follows the camera's left and right as you orbit. Zooming leaves the level unchanged. The [local player](../game/audio/local_loop.gd) starts the loop at a random point and releases it when you leave earshot, put out the fire or mute **Effects**.
 
-Opening the church door, any of the five house entrances or either bedroom door plays a short wooden latch sound. Bedroom doors leave the music schedule unchanged. The church favors *Before the Last Amen* and the houses favor *A Place Kept Warm* at the next opening if the piece still has a turn. Closing and reopening a door cannot keep restarting its theme. An existing rest continues. Loading a save with an open door does not sound the latch again.
+Opening the church door, any of the five house entrances or any of the three bedroom doors plays a short wooden latch sound. Bedroom doors leave the music schedule unchanged. The church favors *Before the Last Amen* and the houses favor *A Place Kept Warm* at the next opening if the piece still has a turn. Closing and reopening a door cannot keep restarting its theme. An existing rest continues. Loading a save with an open door does not sound the latch again.
 
 ### Interaction sounds
 
 In Settings, turn **Music** down and leave **Effects** up to hear the [village interactions](ashwick.md#walk-the-village). Try the church lock, the altar candles and the [cellar chest](ashwick.md#storage-cellar). Locking and unlocking have distinct sounds. Try a locked door or tap a locked, keyless chest. The lock rattles as the message appears. **Open** moves the lid and **Close** seats it. **Search** leaves the open lid quiet. Listen for the puff as the candles go out and the flicker as they catch. All six altar wicks share one sound.
+
+In Ashwick and on the Asset Map, right-click the [waypoint](ashwick.md#walk-the-village) and choose **Activate**. A deep resonance swells through the stone as light spreads from the centre to the outer runes. The low [hum](../game/audio/ashwick/waypoint_hum.ogg) carries a glassy overtone that swells every two seconds. The blue glow follows each swell. The hum fades out over 5.5 metres. **Deactivate** draws the glow inward as the sound drops in pitch and fades. Both cues last under a second. Returning within earshot or unmuting **Effects** restores only the hum. Leaving the map or reloading a save returns the stone to silence.
 
 Try the fireplace in the western cottage or on the Asset Map. Putting it out cuts off the crackle with the same puff you hear from a candle. Relighting it plays the ignition sound once and brings back the crackle.
 
@@ -74,7 +76,7 @@ Use the exact action name, such as `Open`, and the target placement ID, such as 
 
 For each event the cue player tries the exact source first, then the rule with no source. Only if neither matches the original action does it try a fallback event in the same order. Even a music-only action rule takes priority. [Ashwick's six main entrances](../game/world/ashwick.tres) have their own `Open` rules for the latch and music. Bedroom doors use `DoorOpen`. Only the library's `DoorClose`, `ChestOpen` and `ChestClose` recordings skip ahead for a shorter swing.
 
-The [western cottage back door](ashwick.md#western-cottage-shortcut) uses a separate `Pull lever` rule on `cottage_hearth`. A successful release plays [unlock.ogg](../game/audio/interaction/unlock.ogg) once and leaves the music unchanged. The cue stays silent on **Examine**, a blocked pull or a reload.
+The [western cottage staircase](ashwick.md#western-cottage-lever) uses a separate `Pull lever` rule on `cottage_hearth`. A successful release plays [unlock.ogg](../game/audio/interaction/unlock.ogg) once and leaves the music unchanged. The cue stays silent on **Examine**, an interrupted approach or a reload.
 
 A loose `Take` falls back to `TakeCoins`, `TakeKey` or `TakeCloth`. Container withdrawals use those events directly without a source. The [prayer book](ashwick.md#church-key-and-letter) uses the `TakeKey` fallback only when **Examine** grants the Church key. Later readings are silent. Pickups with no room use `InventoryFull`. Canceling an approach plays no sound.
 

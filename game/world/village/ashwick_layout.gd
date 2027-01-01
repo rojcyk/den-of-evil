@@ -1,6 +1,6 @@
 @tool
 extends "res://game/world/village/cottage_plan.gd"
-## The well is the common way back. Follow the main lane north to the church,
+## From the square, follow the main lane north to the church,
 ## the break in the western palings to the graves or the east fork up the hill.
 
 const Woods := preload("res://game/world/village/ashwick_woods.gd")
@@ -9,13 +9,16 @@ const ASH_LEVER := preload("res://game/world/village/ash_lever.tres")
 
 func _init() -> void:
 	_place(&"square", Placement.Kind.ENTRANCE, 0, 0)
-	_place(&"village_well", Placement.Kind.SCENERY, 2, -1, SOUTH, "well")
-	_place(&"personal_stash", Placement.Kind.STASH, -4, -4, SOUTH, "personal_stash")
+	var waypoint := _place(&"waypoint", Placement.Kind.WAYPOINT, -1, -1)
+	waypoint.size = Vector2i(3, 3)
+	waypoint.model_path = "res://game/world/village/waypoint.tscn"
+	_place(&"village_well", Placement.Kind.SCENERY, -3, 10, SOUTH, "well")
+	_place(&"personal_stash", Placement.Kind.STASH, -4, -6, SOUTH, "personal_stash").size = Vector2i(2, 1)
 	_church()
 	_churchyard()
 	_cottage("cottage", Vector2i(-11, 1), EAST)
 	_cottage("weaver", Vector2i(12, -1), WEST)
-	_cottage("croft", Vector2i(14, -13), SOUTH)
+	_cottage("croft", Vector2i(14, -13), SOUTH).starts_locked = true
 	_cottage("byre", Vector2i(-11, 14), EAST)
 	_cottage("spinney", Vector2i(8, 14), NORTH)
 	_smithy()
@@ -32,21 +35,18 @@ func _furnish(site: String) -> Placement:
 	return hearth
 
 
-func _side_bay(cover: StringName, panel: String, z: int, side: Placement.Facing) -> void:
-	if cover != &"cottage_roof" or side != NORTH:
-		super(cover, panel, z, side)
-		return
-	var gate := _place(ASH_LEVER.gate_id, Placement.Kind.EDGE_DOOR, 0, z, side, "bedroom_door")
-	gate.starts_locked = true
-	gate.lever = ASH_LEVER
-	for x in [1, 2]:
-		_wall(cover, "daub_post", x, z, side, 1, true)
+func _hatch() -> void:
+	var steps := _place(ASH_LEVER.gate_id, Placement.Kind.STAIRS, 1, -2)
+	steps.lever = ASH_LEVER
+	steps.cover_path = KIT % "cellar_cover"
+	_place(&"cellar_return", Placement.Kind.ENTRANCE, 1, -1)
 
 
 func _church() -> void:
 	_place(&"belfry", Placement.Kind.ROOF, -5, -19, SOUTH, "chapel_roof").size = Vector2i(11, 13)
 	_place(&"chapel_sill", Placement.Kind.WALL, 0, -7)
 	_place(&"chapel_entry", Placement.Kind.STONE_DOOR, 0, -7, SOUTH, "chapel_door")
+	_prop("marian_shrine", 2, -6)
 	var ash := _place(&"church_ash", Placement.Kind.SCENERY, 6, -4, NORTH)
 	ash.model_path = "res://game/world/village/ash_with_rope.tscn"
 	for x in [-5, 5]:
@@ -54,14 +54,16 @@ func _church() -> void:
 		_wall(&"belfry", "chapel_wing", -5 if x < 0 else 4, -7, SOUTH, 2)
 		_wall(&"belfry", "chapel_front", -3 if x < 0 else 1, -7, NORTH if x < 0 else SOUTH, 3)
 		_wall(&"belfry", "quoin", x, -19, NORTH)
-		for z in [-18, -14, -10]:
+		_wall(&"belfry", "chapel_wall", x, -18, outside, 3)
+		for z in [-14, -10]:
 			_wall(&"belfry", "barred_wall" if z == -14 else "lancet_wall", x, z, outside, 3)
 		for z in [-15, -11]:
 			_wall(&"belfry", "buttress", x, z, outside)
 	for x in [-4, -1, 2]:
-		_wall(&"belfry", "lancet_wall" if x == -1 else "barred_wall", x, -19, NORTH, 3)
-	_place(&"high_altar", Placement.Kind.ALTAR, -1, -18, SOUTH, "altar").size = Vector2i(3, 1)
-	var book := _place(&"prayer_book", Placement.Kind.SCENERY, -3, -15)
+		_wall(&"belfry", "chapel_wall" if x == -1 else "barred_wall", x, -19, NORTH, 3)
+	_priest_quarters()
+	_place(&"high_altar", Placement.Kind.ALTAR, -1, -15, SOUTH, "altar").size = Vector2i(3, 1)
+	var book := _place(&"prayer_book", Placement.Kind.SCENERY, -4, -15)
 	book.size = Vector2i(3, 1)
 	book.model_path = "res://game/world/undercroft/reading_table.tscn"
 	book.scenery_definition = preload("res://game/world/village/prayer_book.tres")
@@ -80,6 +82,19 @@ func _church() -> void:
 	_place(&"church_steps", Placement.Kind.STAIRS, 3, -13, WEST).light_terrain = false
 	_place(&"church_return", Placement.Kind.ENTRANCE, 2, -13)
 	_prop("runner", 0, -12).kind = Placement.Kind.DECORATION
+
+
+func _priest_quarters() -> void:
+	# Keep the entire row behind the partition clear from the door to the bed.
+	_wall(&"belfry", "chapel_partition", -4, -16, NORTH, 7).interior_wall = true
+	_place(&"priest_door", Placement.Kind.EDGE_DOOR, 3, -16, NORTH, "bedroom_door")
+	_wall(&"belfry", "chapel_partition_end", 4, -16, NORTH).interior_wall = true
+	_bed("bed", -4, -18, EAST)
+	var shelf := _place(&"priest_bookshelf", Placement.Kind.SCENERY, -1, -18)
+	shelf.size = Vector2i(2, 1)
+	shelf.model_path = "res://game/world/undercroft/shelf_archive.glb"
+	_place(&"priest_table", Placement.Kind.CANDLE_TABLE, 2, -18, SOUTH, "table_small")
+	_chair(1, -18, EAST)
 
 
 func _churchyard() -> void:
@@ -155,12 +170,9 @@ func _lanes() -> void:
 	_prop("abandoned_cart", 4, 3, WEST, 2, 3).align_to_ground = true
 	_prop("pale_fence", 12, -5, NORTH, 3)
 	_prop("pale_fence", 15, -5, NORTH, 3)
-	_prop("marian_shrine", -2, 19)
-	# Keep broken paving at the level thresholds and the well. The sloping
-	# stretches between them are worn directly into the commons terrain.
-	for tile: Vector2i in [Vector2i(-6, 1), Vector2i(-2, 1), Vector2i(1, 1),
-			Vector2i(7, -1), Vector2i(-7, 14), Vector2i(8, 10), Vector2i(14, -9)]:
-		_prop("pavers", tile.x, tile.y, _facing(tile.x, tile.y)).kind = Placement.Kind.DECORATION
+	# Extend the paving one tile into the lane outside the two facing cottages.
+	_pavers("pavers", -6, 1, EAST)
+	_pavers("pavers", 7, -1, WEST)
 
 
 func _planting() -> void:

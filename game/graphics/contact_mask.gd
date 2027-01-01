@@ -5,7 +5,7 @@ extends Node
 const InteractableView := preload("res://game/world/interactable_view.gd")
 const MapGround := preload("res://game/world/map_ground.gd")
 const FOOTPRINT := &"_floor_contacts"
-const MODELS := ["table", "table_long", "table_small", "chair", "bed", "bed_quilt",
+const MODELS := ["table", "table_abandoned", "table_long", "table_small", "chair", "bed", "bed_quilt",
 		"hearth", "altar", "pew", "well", "abandoned_cart", "cask", "grain_sacks", "provisions",
 		"marian_shrine", "proving_tree"]
 const DENSITY := 16.0

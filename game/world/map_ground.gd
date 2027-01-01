@@ -8,6 +8,7 @@ const Region := preload("res://game/world/map_region.gd")
 const PAINT := preload("res://game/world/paint.gdshader")
 const PAINT_DOUBLE := preload("res://game/world/paint_double.gdshader")
 const SAMPLE_SPACING := Ground.SAMPLE_SPACING
+const PAVING_MASK := 1 << 3  # Receive light from nearby runes separately from the earth.
 const VIEW_LIMIT := 29.0  # Leave three tiles of headroom inside the prefetch band.
 # Round the player to a tile only for coarse culling. The shader still fades
 # from the exact position, up to sqrt(0.5) metres from that tile's centre.
@@ -408,6 +409,12 @@ func _bind_terrain(piece: Ground) -> MeshInstance3D:
 	# brings the whole region's bounds into range of the candle.
 	terrain.layers = Ground.TERRAIN_MASK
 	terrain.material_override = grid
+	# Fitted paving follows the slope. Only Terrain supplies heights and picking.
+	var detail := piece.get_node_or_null("FloorDetail") as MeshInstance3D
+	if detail:
+		detail.layers = Ground.TERRAIN_MASK | PAVING_MASK
+		detail.material_override = grid
+		detail.set_instance_shader_parameter(&"surface_layer", piece.layer)
 	apply_paint(piece)
 	return terrain
 

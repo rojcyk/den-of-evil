@@ -12,8 +12,9 @@ const SuiteResult := preload("res://tests/suite_result.gd")
 const AudioFixture := preload("res://tests/audio_fixture.gd")
 const BOOK := &"prayer_book"
 const CHURCH_CHEST := &"church_chest"
+const CellarFixture := preload("res://tests/cellar_fixture.gd")
 const KEY := &"church_key"
-const BOOK_APPROACH := Vector2i(-1, -14)
+const BOOK_APPROACH := Vector2i(-2, -14)
 const KEY_DROP := Vector2i(0, -14)
 const CHEST_APPROACH := Vector2i(2, -14)
 const FOUND := "You take the church key\nfrom the torn binding."
@@ -76,7 +77,7 @@ func _journey() -> bool:
 	var approach := _game.actor.interact(book, &"Examine")
 	_tick(6)
 	approach = approach and _game.walk.is_moving() and _events.is_empty()
-	var redirected := await _walk(Vector2i(0, -16))
+	var redirected := await _walk(Vector2i(1, -14))
 	_tick(100)
 	_check(approach and redirected and _events.is_empty() and _heard.is_empty() and not book.discovered
 		and _key_count(_game.items.bag.snapshot()) == 0 and _discovery_record().is_empty(),
@@ -171,7 +172,7 @@ func _ordinary_container(chest: Chest) -> void:
 	_check(left and not _game.items.container and not _game.hud.items.container.visible and chest.is_open,
 		"Walking away dismisses the letter and container panel while leaving the lid open")
 	_check(await _use(chest, &"Search") and await _letter_fits(chest), "Search reopens the same letter without changing chest stock")
-	var stairs := _game.yard.targets_by_id.get(&"cellar_steps") as Target
+	var stairs := CellarFixture.reveal(_game)
 	if not _check(stairs and await _use(stairs, &"Enter", true, 1800) and _game.yard.definition.map_id == &"ashwick_cellar",
 			"Visit the western cottage storage cellar through its stairs"):
 		return
@@ -279,7 +280,7 @@ func _check_previous_layout() -> void:
 		return address is Array and records[address] == [[&"coins", 17]])
 	_check(restored and _game.walk.tile == _game.yard.spawn and _game.manager.relocated_on_load
 		and migrated.version == Snapshot.VERSION and not _book().discovered and FileAccess.get_file_as_bytes(path) == original,
-		"Version 14 player on the extended church table footprint relocates to the square without altering the file")
+		"Version 14 player on the now-obstructed church tile relocates to the square without altering the file")
 	_check(moved.size() == 1 and moved[0][1] != blocked and _game.world.grid.has_floor(moved[0][1])
 		and records.get([&"ground", clear]) == [[&"rope", 1]], "Only the obstructed old drop moves and both stacks keep their exact contents")
 	legacy.location[3] = clear

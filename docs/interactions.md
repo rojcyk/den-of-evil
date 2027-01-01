@@ -27,13 +27,13 @@ Choose another destination to cancel the examination. If no approach remains rea
 
 ### Trailside birch
 
-Follow [Ashwick's south trail](ashwick.md#walk-the-village) past the shrine to the **Trailside birch** at (−1, 27). **Examine** is its default action, so you can also click or tap the lower trunk or its tile directly.
+Follow [Ashwick's south trail](ashwick.md#walk-the-village) past the well to the **Trailside birch** at (−1, 27). **Examine** is its default action, so you can also click or tap the lower trunk or its tile directly.
 
 You approach a reachable tile along a clear side, face the tree and see “Two low branches cut to stubs.” You can repeat this after leaving and returning. The [unmarked birch](entities.md#make-one-scenery-placement-examinable) at (−4, 25) blocks its tile and offers no action.
 
 ### Western cottage fireplace
 
-Enter the [western cottage](ashwick.md#western-cottage-shortcut) at (−8, 1). A click or tap on the fireplace always chooses **Extinguish** or **Light**. Right-click or hold and choose **Examine** to approach (−13, 0) or (−12, 0) and face north. The result depends on the fire when you arrive.
+Enter the [western cottage](ashwick.md#western-cottage-lever) at (−8, 1). A click or tap on the fireplace always chooses **Extinguish** or **Light**. Right-click or hold and choose **Examine** to approach (−13, 0) or (−12, 0) and face north. The result depends on the fire when you arrive.
 
 | Fireplace at arrival | Examine |
 | --- | --- |
@@ -42,9 +42,9 @@ Enter the [western cottage](ashwick.md#western-cottage-shortcut) at (−8, 1). A
 | Cold, discovered | “The lever is within reach.” |
 | Cold, already pulled | “The lever is stuck down.” |
 
-Only a completed cold examination reveals **Pull lever** in the fireplace menu. Relighting hides it until the fire goes out again. Cancel either approach by choosing another destination. If you see “Doorway occupied” when you pull, wait for the threshold to clear and try again.
+Only a completed cold examination reveals **Pull lever** in the fireplace menu. Relighting hides it until the fire goes out again. Cancel either approach by choosing another destination.
 
-A successful pull opens the back door permanently. The door offers only **Examine** while bolted and no actions once open. You can walk through or pick up items on either side. [Travel and saves](architecture.md#world-changes) preserve discovery and opening separately. An older save with a cold fire still needs the first examination.
+A successful pull uncovers the [stairs to the storage cellar](ashwick.md#storage-cellar). Before the pull, the covered opening has no actions. Select **Enter** to climb down. [Travel and saves](architecture.md#world-changes) preserve the discovery and the reveal separately.
 
 ### Prayer book and church chest
 
@@ -80,7 +80,7 @@ Click or tap a dining table to **Extinguish** its candle or **Light** it again. 
 
 In Ashwick a wisp of smoke rises from each extinguished wick. The altar makes one sound for all six candles. Putting out a fireplace stops the crackling and sends a wider puff of smoke up from the logs. Relighting either a candle or a fireplace clears any remaining smoke and briefly brightens the flame.
 
-Candles and fireplaces start lit and need no fuel. Each table, altar and fireplace remembers its own state across travel and restart.
+Candles and fireplaces need no fuel. They start lit except for the abandoned croft’s hearth and candle and the matching abandoned table in the displays. Each table, altar and fireplace remembers its own state across travel and restart.
 
 ## Doors on a route
 

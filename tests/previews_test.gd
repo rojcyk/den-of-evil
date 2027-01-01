@@ -16,7 +16,7 @@ const WINGS := {&"undercroft": &"east_wing", &"abandoned_crypt": &"crypt_wing", 
 const SCENE_THEMES := [&"undercroft", &"abandoned_crypt", &"dirty_cave", &"forest", &"houses", &"equipment"]
 const ROWS_ONLY := [&"npcs", &"loot"]
 const DETACHED_OUTDOORS := [&"forest", &"houses"]
-const HOMES := [&"spinney", &"weaver", &"cottage", &"croft", &"byre"]
+const HOMES := [&"spinney", &"weaver", &"cottage", &"croft", &"byre", &"croft_repaired"]
 const VEGETATION := [
 	&"birch", &"blackpine", &"ash", &"ash_with_rope", &"windpine", &"cedar", &"proving_tree",
 	&"juniper", &"hazel", &"thorn", &"briar",
@@ -32,7 +32,7 @@ const LOOT := [&"house_key", &"chest_key", &"rope", &"loot_bag", &"coins"]
 const NPC_ROWS := {"skeleton": -8, "zombie": -13}
 const HOUSE_OUTDOORS := [&"abandoned_cart", &"pale_fence"]
 const HOUSE_SMITHY := [&"anvil", &"forge", &"cask", &"crates"]
-const HOUSE_ROWS := [-17, -3, 3, 8, 12, 16, 20, 24, 29, 34, 39]
+const HOUSE_ROWS := [-17, -3, 0, 3, 8, 12, 16, 20, 24, 29, 32, 34, 37]
 const ACTION := &"Preview equipment"
 const STEP := 1.0 / 60.0
 
@@ -295,7 +295,25 @@ func _houses() -> void:
 		var roof := _game.yard.placements.get(StringName(site + "_roof")) as Placement
 		if not _check(door != null, "Find the %s entrance door" % site):
 			continue
+		if site == &"croft_repaired":
+			var byre := _game.yard.placements.get(&"byre_entry") as Placement
+			_check(roof and roof.model_path.ends_with("/cottage_roof_slate.glb") and byre and door.tile.x > byre.tile.x,
+				"The repaired croft uses the original slate roof at the east end of the preview street")
+			var entry := _game.yard.placements.get(&"croft_repaired_entry") as Placement
+			_check(entry and entry.model_path.ends_with("/croft_door.glb") and not door.locked,
+				"The repaired croft uses its own unlocked front door")
+			var walls := {}
+			for placement: Placement in _game.yard.definition.placements:
+				if placement.roof_id == &"croft_repaired_roof":
+					walls[placement.model_path.get_file()] = true
+			_check(walls.size() == 4 and walls.has_all([
+				"croft_corner.glb", "croft_post.glb", "croft_wall.glb", "croft_shutter.glb"]),
+				"The repaired croft uses weatherboards on all of its walls, shutters, posts, and corners")
 		var outside := door.tile + door.facing
+		var paved := _game.yard.definition.placements.any(func(p: Placement) -> bool:
+			return (p.tile == outside and p.kind == Placement.Kind.DECORATION
+				and p.model_path.get_file().begins_with("pavers") and Placement.DIRECTIONS[p.facing] == door.facing))
+		_check(paved, "The %s front approach has walkable pavers in the Houses preview" % site)
 		if not _check(door and roof and roof.footprint().has_point(door.tile) and await _move(outside),
 				"Walk to the furnished %s from the shared street" % site):
 			continue

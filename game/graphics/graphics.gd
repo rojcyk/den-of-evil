@@ -245,7 +245,7 @@ func _configure_lanterns(model: Node3D) -> void:
 		# Only glass-bearing meshes use the glass palette as an emission mask.
 		var mount := lamp.get_parent()
 		match mount.scene_file_path.get_file():
-			"cottage_door.glb", "plank_door.glb", "stone_door.glb", "chapel_door.glb":
+			"cottage_door.glb", "croft_door.glb", "plank_door.glb", "stone_door.glb", "chapel_door.glb":
 				mount.get_node("Portal").set_instance_shader_parameter(&"lantern_glass", true)
 			"provisions.glb", "cellar_steps.glb", "cellar_exit.glb":
 				mount.get_node("Model").set_instance_shader_parameter(&"lantern_glass", true)

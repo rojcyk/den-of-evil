@@ -197,15 +197,19 @@ func _record_pools(key: Array, id: StringName, owner: Pools) -> void:
 	_pools.get_or_add(key, {})[id] = data
 
 
-## The open edge is the operation record. No resident door is required.
-func _release_gate(key: Array, link: Placement.Lever) -> bool:
+## Commit the release even when the linked door or stairs are unloaded.
+func _release_gate(key: Array, placement: Placement) -> bool:
+	var link := placement.lever
 	var hearth := lookup(key, link.hearth_id)
 	if not hearth or hearth.kind != Kind.HEARTH or hearth.lit \
 			or hearth.discovery_id != link.id or lookup(key, link.gate_id):
 		return false
 	var gate := Record.new()
-	gate.kind = Kind.EDGE_DOOR
-	gate.is_open = true
+	gate.kind = placement.kind
+	if gate.kind == Kind.STAIRS:
+		gate.discovery_id = link.id
+	else:
+		gate.is_open = true
 	_maps[key][link.gate_id] = gate
 	return true
 
@@ -213,8 +217,8 @@ func _release_gate(key: Array, link: Placement.Lever) -> bool:
 func record(key: Array, id: StringName, target: Interactable, starts_locked := false) -> void:
 	if not _accepts_write(key):
 		return
-	# Relighting a fixture restores its default unless a discovery remains.
-	if (target is LightFixture and target.lit and not target.discovered) \
+	# Only a discovery survives returning a fixture to its authored state.
+	if (target is LightFixture and target.lit == target.starts_lit and not target.discovered) \
 			or (target is Door and target.locked == starts_locked and not target.is_open):
 		if _maps.has(key) and _maps[key].erase(id) and _maps[key].is_empty():
 			_maps.erase(key)
@@ -296,7 +300,7 @@ func snapshot() -> Dictionary:
 		var records := {}
 		for id in _maps[key]:
 			var state: Record = _maps[key][id]
-			if state.kind == Kind.SCENERY:
+			if state.kind in [Kind.SCENERY, Kind.STAIRS]:
 				records[id] = {"kind": state.kind, "discovery_id": state.discovery_id}
 				continue
 			if state.kind == Kind.STASH_PREVIEW:
@@ -386,9 +390,7 @@ static func can_relocate(version: int, map_id: StringName, tile: Vector2i) -> bo
 			-24: return tile.x in [-16, -9, -3, 4, 10, 16, 22]
 	if version >= 10:
 		return false
-	# The shrine arrived in v10. The village proving tree replaced a briar.
-	if map_id == &"ashwick" and tile == Vector2i(-2, 19):
-		return true
+	# The shrine display arrived in v10.
 	if map_id == &"asset_map" and tile == Vector2i(-21, 20):
 		return true
 	if version == 9:
@@ -505,7 +507,7 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 			if placement.lever:
 				if not placement.lever_error(placements).is_empty():
 					return "Invalid lever link for '%s' on '%s'." % [id, key[0]]
-				if placement.kind == Kind.EDGE_DOOR:
+				if placement.kind in [Kind.EDGE_DOOR, Kind.STAIRS]:
 					gates.append(placement)
 			var state := _decode(maps[key][id], placement.kind, placement, ownership)
 			if not state:
@@ -514,7 +516,8 @@ func restore(maps: Dictionary, catalog: Catalog, legacy_location: Location = nul
 		# Validate both halves after decoding, regardless of record order.
 		for gate in gates:
 			var hearth := records.get(gate.lever.hearth_id) as Record
-			if not records[gate.id].is_open or not hearth or hearth.discovery_id != gate.lever.id:
+			if (gate.kind == Kind.EDGE_DOOR and not records[gate.id].is_open) \
+					or not hearth or hearth.discovery_id != gate.lever.id:
 				return "Invalid saved lever gate '%s' on '%s'." % [gate.id, key[0]]
 		var address := scope(definition, key[1])
 		if world_pools.has(key):
@@ -674,14 +677,18 @@ static func _decode(data: Variant, kind: int, placement: Placement = null,
 		locker.kind = kind
 		locker.slots = data.slots.duplicate(true)
 		return locker
-	if kind == Kind.SCENERY:
-		var discovery := placement.key_discovery
-		if not discovery or String(discovery.id).strip_edges().is_empty() or data.size() != 2 \
-				or not data.get("discovery_id") is StringName or data.discovery_id != discovery.id:
+	if kind in [Kind.SCENERY, Kind.STAIRS]:
+		var discovery: StringName
+		if kind == Kind.SCENERY and placement.key_discovery:
+			discovery = placement.key_discovery.id
+		elif kind == Kind.STAIRS and placement.lever:
+			discovery = placement.lever.id
+		if String(discovery).strip_edges().is_empty() or data.size() != 2 \
+				or not data.get("discovery_id") is StringName or data.discovery_id != discovery:
 			return null
 		var found := Record.new()
 		found.kind = kind
-		found.discovery_id = discovery.id
+		found.discovery_id = discovery
 		return found
 	if kind in Placement.LIGHT_KINDS:
 		if not data.get("lit") is bool:
@@ -689,7 +696,7 @@ static func _decode(data: Variant, kind: int, placement: Placement = null,
 		var fixture := Record.new()
 		fixture.kind = kind
 		fixture.lit = data.lit
-		if data.size() == 2 and not data.lit:
+		if data.size() == 2 and data.lit != placement.starts_lit:
 			return fixture
 		if data.size() != 3 or not placement.lever or not data.get("discovery_id") is StringName \
 				or data.discovery_id != placement.lever.id:

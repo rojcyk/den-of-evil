@@ -95,13 +95,17 @@ func _check_run(manager: Manager) -> void:
 		if target == chest and action == &"Open":
 			results.append(result.success))
 	var accepted := actor.interact(chest, &"Open")
-	var no_early_record := manager.changes.snapshot().is_empty()
+	var no_early_record: bool = manager.changes.snapshot() == town.changes
 	manager.advance(STEP)
 	var changed := manager.changes.snapshot()
 	var upper_scope := [UPPER, run]
+	var opened: Dictionary = changed.get(upper_scope, {})
+	changed.erase(upper_scope)
+	var stock: Array = [[COINS, STOCK]]
+	stock.resize(chest.contents.capacity)
 	if not _check(accepted and no_early_record and results == [true] and chest.is_open
-			and changed.keys() == [upper_scope] and changed[upper_scope].keys() == [CHEST]
-			and changed[upper_scope][CHEST].slots[0] == [COINS, STOCK],
+			and not town.changes.has(upper_scope) and changed == town.changes
+			and opened.keys() == [CHEST] and opened[CHEST].slots == stock,
 			"One resolved Open records the original stock of exactly one chest under its floor and run"):
 		other.queue_free()
 		return
@@ -116,11 +120,11 @@ func _check_run(manager: Manager) -> void:
 		"Writing through a retained chest reference after its floor retires cannot repopulate the record")
 	if _ok(other.restore(_floor(other_town, UPPER, GROUND, SPAWN)),
 			"Enter the same upper fixture in the independent run"):
-		_check(_stock(other) and other.changes.snapshot().is_empty(),
+		_check(_stock(other) and other.changes.snapshot() == other_town.changes,
 			"The same floor and placement in the other run have independent stock")
 	if _ok(other.restore(_floor(other_town, LOWER, GROUND, SPAWN)),
 			"Enter the same lower fixture in the independent run"):
-		_check(_stock(other) and other.changes.snapshot().is_empty(),
+		_check(_stock(other) and other.changes.snapshot() == other_town.changes,
 			"The fourth floor and run combination also retains its untouched stock")
 	other.queue_free()
 	var town_address: Array = town.location

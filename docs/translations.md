@@ -30,6 +30,8 @@ Only the `.po` is needed in the project. Discard the compiled check output.
 
 ## Write player-facing text
 
+Make translation support part of every change to player-facing text, including new content and text brought in by a merge. Use the same workflow while English is the only supported language. Before merging, [regenerate the template](#refresh-the-template) from the combined sources, review the added and removed messages, and [run the translation checks](#check-the-result). Include the updated template with the feature.
+
 | Source | How to make it translatable |
 | --- | --- |
 | Scene controls | Write English in `text`, `tooltip_text`, `title` or the supported accessibility properties. Leave native auto-translation on. Give a Settings plugin a separate tab `title`. Use a control's `translation_context` to distinguish identical words, as with **Effects** for [audio volume](../game/ui/hud.tscn) and [graphics](../game/graphics/graphics.tscn). |

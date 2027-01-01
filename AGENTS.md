@@ -12,7 +12,7 @@
 
 **UI styling.** Use the [project Theme](game/ui/theme/default_theme.tres) for shared styles, colors and typography. Reuse its type variations in scenes and read theme values in custom drawing code. Add new reusable styles to the Theme instead of copying overrides between controls.
 
-**Translations.** Follow the [translation workflow](docs/translations.md) for new or changed player-facing text. Use English source text, Godot's automatic translation for scene controls and `tr()` or `tr_n()` before formatting whole messages with named placeholders. Keep translated captions separate from commands, IDs, player-entered names and saved state. Include new text sources in Template Generation, [refresh the template](docs/translations.md#refresh-the-template) and run the `localization` and `language_selection` suites.
+**Translations.** Every feature, fix or merge that changes player-facing text must follow the [translation workflow](docs/translations.md#write-player-facing-text), even while English is the only supported language. Use English source text, Godot's automatic translation for scene controls and `tr()` or `tr_n()` before formatting whole messages with named placeholders. Keep commands, IDs, player-entered names and saved state independent of translated captions. [Regenerate and review](docs/translations.md#refresh-the-template) `game/locale/messages.pot` in the same change. Before finishing, [run](docs/translations.md#check-the-result) `localization`, `language_selection` and `localized_gameplay`.
 
 Read the relevant designer's `developer_instructions` before designing, implementing or reviewing their part of the game.
 

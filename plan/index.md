@@ -8,7 +8,7 @@
 
 Continue with [29.9 · Equipped attacks](029-combat/step-9.md) to use weapons outside practice, or [24.1 · Consumables](024-consumables/step-1.md) to start the expedition supply work. See [all ready steps](#entry-points) and use the [translation workflow](translations.md) for new labels and messages.
 
-See the [architecture review across Sections 1–14](architecture-review.md), [revision checklist](#changes-to-built-systems), [combat handoff](section-11.md), [progression and loot handoff](sections-12-13.md), [NPC and quest handoff](section-14.md) and [implementation review](section-13-review.md).
+See the [parallel implementation plan](orchestration.md) for the three leads’ queues, shared files and integration checks. The [architecture review across Sections 1–14](architecture-review.md), [revision checklist](#changes-to-built-systems), [combat handoff](section-11.md), [progression and loot handoff](sections-12-13.md), [NPC and quest handoff](section-14.md) and [implementation review](section-13-review.md) cover the individual systems.
 
 This plan continues the [completed world foundation, #16](../docs/world-plan.md). See the [game overview](../docs/README.md) for design intent. The proposed sequences, sample content and test values here are implementation choices. The milestone checklists record progress.
 

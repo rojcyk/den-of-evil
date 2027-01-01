@@ -82,7 +82,7 @@ Select the ladder at (0, −2) to **Exit** beside the hatch. [Save and Exit](set
 
 ## Asset Map
 
-Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. All 446 display placements also appear in the [eight themed previews](world.md#map-previews). The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
+Choose **M → Asset Map** to compare the complete collection under the same lighting and Pixel finish as the village. All 440 display placements also appear in the [eight themed previews](world.md#map-previews). The camera faces north on entry. Turn on **Grid** in [Settings](settings-and-debug.md#display-switches) to count the clear tiles between samples. Zoom out or walk along a band to see the rest of a row.
 
 | From the starting aisle | Rows in walking order |
 | --- | --- |
@@ -92,7 +92,7 @@ Choose **M → Asset Map** to compare the complete collection under the same lig
 | North past the roofs | Enter the equipment wing at Z = −45. Follow the [38 equipment rows](#equipment-rows) from headgear at Z = −56 to shields at Z = −170. Use [Equipment → Anvil](items-and-loot.md#equipment-preview) to try on an outfit. |
 | South | Furniture, gravestones and the open grave, storage, small items, the shrine at (−21, 20) just west of the cart, other outdoor fittings, the smithy, hatch and ladder, then wall panels including both bedroom partitions. |
 | East | Walk east along the starting aisle to (45, 0) for the [church basement kit](#church-basement-kit). Find the doors and torches immediately north, then the corners and longer walls. South of the aisle are the shelves, barrels, books, tables, chairs, tomb, short wall panels and vaulted ceiling. |
-| Farther west | Cross into the [crypt display](#abandoned-crypt) at (−42, 0). The urns, bones and tombs line the aisle. Walk north to compare doorways, lights, corners and wall panels. The furniture, vault, mosaic and smaller details are to the south. |
+| Farther west | Cross into the [crypt display](#abandoned-crypt) at (−42, 0). Follow the aisle to X = −70. Walk north past the candlelit statue, lamps, coffins and doors to the tombs, masonry and vault. Walk south past urns and bones to the furniture, puddle and mosaic. |
 | Farther south | The [cave](#dirty-cave) display starts at Z = 48. Walk past wall faces, corners, outcrops, iron bars, arches and lamps. The last three rows show the muddy crossings, hoist and mining gear, camp furniture and larger rock formations. |
 
 In the first row south, try both beds and the chair, then put out and relight the altar candles, the three table candles and the fireplace. Each light is independent of those in the village. Try opening and closing the storage chest. The small items, hatch and ladder are display samples. Use the [western cottage](#storage-cellar) for the actual trip downstairs. Choose **M → Ashwick** to return to the square.
@@ -147,17 +147,21 @@ Edit the [Blender models](../art/blender/world/undercroft/) and export them to t
 
 ## Abandoned Crypt
 
-Choose **M → Previews → Abandoned Crypt → Scene** or launch `godot --path . -- --map=abandoned_crypt` for an isolated preview. The [fixed layout](../game/world/abandoned_crypt.tres) opens in the processional hall. Follow the cracked mosaic north through the bronze door to the funeral bell. The west arch leads to the sexton’s records and washing table. The east arch leads into the flooded graves. Press **M** to leave.
+Choose **M → Previews → Abandoned Crypt → Scene** or launch `godot --path . -- --map=abandoned_crypt` for an isolated preview. The [fixed layout](../game/world/abandoned_crypt.tres) opens in the processional hall. Follow the cracked mosaic north between the dying torches. Beyond the door, candles burn at the feet of the Virgin Mary. The west arch leads to the sexton’s records and washing table. The east arch leads into the flooded graves, where drops send ripples across the puddles. Press **M** to leave.
 
 Edit the [Blender models](../art/blender/world/crypt/) and export them to the [Godot kit](../game/world/crypt/). Godot uses +Z for the front. Snap the centre of a model to the centre of its footprint, then rotate in quarter turns. Wall bodies are 0.56 m thick and their coping sits 3.2 m above the paving.
+
+Choose **M → Previews → Abandoned Crypt → Rows** to enter the same display as the Asset Map at (−70, 2). The doors and arch share a row at Z = −17. The wall lights are at Z = −9 and the statue is at Z = −2. Look south for the shelves at Z = 17, tables at Z = 23, chairs at Z = 26 and puddle at Z = 38.
 
 | Model | Fit in tiles |
 | --- | --- |
 | Straight walls | Use 3 × 1 along X, with 1 × 1 short, chalk or pilaster panels to fill gaps. The collapsed section still blocks its footprint. |
 | Turns | Four 1 × 1 elbows connect +X and +Z. The chain and spout corners use 2 × 2 and meet the same runs on the north row and west column. The T joins ±X to +Z. The cross joins all four sides. |
-| Doorways | Leave one tile between plain wall ends. Pair a wall sill with a stone door on the same tile. For an open passage use the round arch as a decoration without a sill. Keep both approaches clear. |
-| Lamps and reliefs | Align wall fittings with the centre line of full-height plain masonry. Use the scenes for the lit torch, lamps, floor candles and funeral bell to include their moving flames and local lights. |
-| Tombs | Coffins, sarcophagi and the bier use 1 × 2, with the head toward −Z. The bell uses 3 × 2. |
+| Doorways | Centre the simple cross on both faces of the keystone, 2.699 m above the paving. Leave one tile between plain wall ends. Pair a wall sill with a stone door on the same tile. For an open passage use the round arch as a decoration without a sill. Keep both approaches clear. |
+| Lamps and reliefs | Align wall fittings with the centre line of full-height plain masonry. Use the scenes for the dying torch, lamps and floor candles to include their moving flames and local lights. |
+| Tombs | Coffins, sarcophagi and the bier use 1 × 2, with the head toward −Z. |
+| Statue | Place [Mary and the votive candles](../game/world/crypt/marian_vigil.tscn) together on a 3 × 2 footprint. The statue faces +Z. |
+| Puddles | Use [seepage.tscn](../game/world/crypt/seepage.tscn) as a walkable 3 × 2 decoration so the ripples play. Swap the dimensions for a quarter turn. |
 | Vaults | Each 5 × 7 bay spans X and runs along Z. The preview groups fifteen bays under a single cutaway roof. |
 
 ## Dirty Cave

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://xkxdhl248ch1"
-path="res://.godot/imported/funeral_bell.glb-ac73537e47ec07bea84a7e42651f3bbd.scn"
+uid="uid://dcjdub6mqcnmh"
+path="res://.godot/imported/urn_silt.glb-4e31c4c7d00c7780bac32584b217e03a.scn"
 
 [deps]
 
-source_file="res://game/world/crypt/funeral_bell.glb"
-dest_files=["res://.godot/imported/funeral_bell.glb-ac73537e47ec07bea84a7e42651f3bbd.scn"]
+source_file="res://game/world/crypt/urn_silt.glb"
+dest_files=["res://.godot/imported/urn_silt.glb-4e31c4c7d00c7780bac32584b217e03a.scn"]
 
 [params]
 

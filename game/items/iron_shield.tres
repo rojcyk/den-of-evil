@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/iron_shield.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"iron_shield"
+name = "Iron shield"
+description = "The grip has been bound again with rough cord."
+icon = ExtResource("2_icon")
+item_category = "Shield"
+ground_model = "res://game/characters/weapons/iron_small_shield.glb"
+ground_transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.017, 0)
+individual = true
+equip_kind = &"off_hand"
+fitted_model = "res://game/characters/weapons/iron_small_shield.tscn"
+armor = 5

@@ -4,6 +4,7 @@ extends RefCounted
 
 const PlayerFigure := preload("res://game/characters/player_figure.gd")
 const BASE := preload("res://game/characters/armor/preview.tscn")
+const ARM_JOINTS := ["UpperArm", "Forearm", "Hand"]
 const WEARABLES := {
 	"Headgear": [&"headgear", &"Hood"],
 	"Armor": [&"body_armor", &"Tunic"],
@@ -28,16 +29,21 @@ static func assemble(outfit: Dictionary[String, String]) -> PlayerFigure:
 	figure.fit_garments()
 	var paired := outfit.has("One-handed") and outfit.has("Shields")
 	if paired and not figure.gloves:
-		var pair := (load("res://game/characters/weapons/grip_pair_hands.glb") as PackedScene).instantiate()
-		_fit_hands(figure, pair.find_child("BodyHands", true, false).mesh)
-		pair.free()
+		pair_hands(figure)
 	for slot: String in ["One-handed", "Two-handed", "Shields"]:
 		if outfit.has(slot):
-			_hold(figure, load(outfit[slot]), not paired and not figure.gloves)
+			hold(figure, load(outfit[slot]), not paired and not figure.gloves)
 	return figure
 
 
-static func _hold(figure: PlayerFigure, sample: PackedScene, bare_hands: bool) -> void:
+static func pair_hands(figure: PlayerFigure) -> void:
+	var pair := (load("res://game/characters/weapons/grip_pair_hands.glb") as PackedScene).instantiate()
+	_fit_hands(figure, pair.find_child("BodyHands", true, false).mesh)
+	pair.free()
+
+
+static func hold(figure: PlayerFigure, sample: PackedScene, bare_hands: bool,
+		skinned_hands := false) -> BoneAttachment3D:
 	var pose := sample.instantiate()
 	var source: Skeleton3D = pose.get_node("Traveller/Rig/Skeleton3D")
 	var rig: Skeleton3D = figure.get_node("Model/Rig/Skeleton3D")
@@ -46,7 +52,7 @@ static func _hold(figure: PlayerFigure, sample: PackedScene, bare_hands: bool) -
 	for side: String in [".L", ".R"]:
 		if source.find_bone("Grip" + side) < 0:
 			continue
-		for joint: String in ["UpperArm", "Forearm", "Hand"]:
+		for joint: String in ARM_JOINTS:
 			var bone := joint + side
 			rig.set_bone_pose(rig.find_bone(bone), source.get_bone_rest(source.find_bone(bone)))
 	var grip: BoneAttachment3D = pose.get_node("Grip")
@@ -60,8 +66,22 @@ static func _hold(figure: PlayerFigure, sample: PackedScene, bare_hands: bool) -
 	item.reparent(socket, false)
 	item.transform = source.get_bone_rest(grip_id) * item.transform
 	if bare_hands:
-		_fit_hands(figure, source.get_node("BodyHands").mesh)
+		var hands: MeshInstance3D = source.get_node("BodyHands")
+		if not skinned_hands:
+			_fit_hands(figure, hands.mesh)
+		else:
+			# The source skin includes unweighted Grip markers absent from
+			# the base rig. Preserve the mesh's bind indices on a local skin.
+			var skin := hands.skin.duplicate() as Skin
+			for index in skin.get_bind_count():
+				var marker := skin.get_bind_name(index)
+				if marker.begins_with("Grip."):
+					var parent := source.get_bone_parent(source.find_bone(marker))
+					skin.set_bind_name(index, source.get_bone_name(parent))
+					skin.set_bind_pose(index, source.get_bone_global_rest(parent).affine_inverse())
+			figure.set_part(&"BodyHands", hands.mesh, skin)
 	pose.free()
+	return socket
 
 
 static func _fit_hands(figure: PlayerFigure, posed: Mesh) -> void:

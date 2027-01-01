@@ -4,7 +4,6 @@ extends Control
 
 const Game := preload("res://game/main.gd")
 const Hit := preload("res://game/combat/damage_hit.gd")
-const Sword := preload("res://game/characters/weapons/iron_sword.tscn")
 const Cut := preload("res://game/characters/animations/traveller_melee.glb")
 
 @onready var health: ProgressBar = $Health
@@ -12,7 +11,6 @@ const Cut := preload("res://game/characters/animations/traveller_melee.glb")
 var game: Game
 var retry: Button
 var view: Game.InteractableView
-var _socket: BoneAttachment3D
 var _cut: AnimationPlayer
 var _victim: Game.Interactable
 var _feedback := 0.0
@@ -25,20 +23,35 @@ func bind(scene: Game, tracked: Game.InteractableView = null, reset: Button = nu
 	_victim = null
 	_feedback = 0.0
 	if not _cut:
-		_arm(game.figure.get_node("Model/Rig/Skeleton3D"))
-		_cut = animate(game.figure.get_node("Model"), Cut, &"Cut")
+		var library := AnimationLibrary.new()
+		library.add_animation(&"Cut", Cut.get_animation(&"Cut").duplicate())
+		_cut = animate(game.figure.get_node("Model"), library, &"Cut")
+		game.equipment.grip_changed.connect(_match_grip)
+		game.equipment.set_practice(true)
 	game.actor.melee.resolved.connect(_show_result)
 	_process(0.0)
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(_socket):
-		var rig := _socket.get_parent() as Skeleton3D
-		_socket.hide()
-		_socket.queue_free()
-		rig.reset_bone_poses()
+	if is_instance_valid(game) and is_instance_valid(game.figure):
+		game.equipment.grip_changed.disconnect(_match_grip)
+		game.equipment.set_practice(false)
 	if is_instance_valid(_cut):
 		_cut.queue_free()
+
+
+func _match_grip() -> void:
+	# Only the local Cut changes. The fitted arms follow the animated torso
+	# without the mixer writing over their authored bone poses.
+	var fixed := game.equipment.fixed_grip_bones()
+	var clip := _cut.get_animation(&"Cut")
+	var source := Cut.get_animation(&"Cut")
+	for index in clip.get_track_count():
+		var path := clip.track_get_path(index)
+		if path.get_subname_count():
+			clip.track_set_enabled(index, source.track_is_enabled(index) and path.get_subname(0) not in fixed)
+	_cut.clear_caches()
+	_cut.seek(_cut.current_animation_position, true)
 
 
 func _process(delta: float) -> void:
@@ -67,23 +80,6 @@ func clear() -> void:
 	_feedback = 0.0
 	health.hide()
 	outcome.hide()
-
-
-func _arm(rig: Skeleton3D) -> void:
-	var sword := Sword.instantiate()
-	var source := sword.get_node("Traveller/Rig/Skeleton3D") as Skeleton3D
-	var grip := source.get_bone_rest(source.find_bone(&"Grip.R"))
-	_socket = BoneAttachment3D.new()
-	_socket.bone_name = &"Hand.R"
-	rig.add_child(_socket)
-	var item := sword.get_node("Grip/Item") as Node3D
-	item.owner = null
-	item.reparent(_socket, false)
-	item.transform = grip * item.transform
-	for mesh: MeshInstance3D in item.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = game.figure.paint
-		mesh.layers = game.figure.render_layers
-	sword.free()
 
 
 static func animate(root: Node3D, library: AnimationLibrary, clip: StringName) -> AnimationPlayer:
@@ -159,7 +155,7 @@ func _update_marker(target: Game.Interactable) -> void:
 func _overlaps_hud(rect: Rect2) -> bool:
 	var hud := game.hud
 	for control: Control in [retry, game.elevation, game.fps_label, hud.action_hint, hud.vitals, hud.character_panel,
-			hud.items.bag, hud.items.container]:
+			hud.items.bag, hud.items.inventory, hud.items.container]:
 		if control and control.is_visible_in_tree() and control.get_global_rect().intersects(rect):
 			return true
 	return hud.items.detail_overlaps(rect)

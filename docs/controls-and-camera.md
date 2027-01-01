@@ -16,10 +16,12 @@ The working bindings follow the Old School RuneScape interaction model. The same
 | Deliberately attack a damageable object | Right click and choose **Attack** | Long press and choose **Attack** |
 | Stop repeating an attack | Click open ground or choose a different action | Tap open ground or choose a different action |
 | Show [ground item names](items-and-loot.md#ground-items-and-pickups) | Hold either Alt key | — |
-| Open or close [Inventory](items-and-loot.md#inventory-and-chest-contents) | Click the backpack | Tap the backpack |
+| Open or close [Bag and Inventory](items-and-loot.md#inventory-and-chest-contents) | Click the backpack | Tap the backpack |
+| [Equip or replace gear](items-and-loot.md#equipment-slots) | Right-click in Bag and choose **Equip**, or drag to an Inventory slot | Hold in Bag and choose **Equip**, or drag with one finger to an Inventory slot |
+| Remove gear | Click a worn piece and choose **Unequip** | Tap a worn piece and choose **Unequip** |
 | Open or close [Maps](world.md#choose-a-map) | Press M or click the folded map below the backpack | Tap the folded map below the backpack |
 | Open or close [Character](attributes.md#read-the-character-panel) | Press C or click the hooded traveller below Maps | Tap the hooded traveller below Maps |
-| Move [Inventory, a container, Character, Maps or Settings](platforms-and-ui.md#movable-windows) | Drag the title bar | Drag the title bar with one finger |
+| Move [Bag, Inventory, a container, Character, Maps or Settings](platforms-and-ui.md#movable-windows) | Drag the title bar | Drag the title bar with one finger |
 | Orbit the player | Hold the middle mouse button and drag horizontally, or use the Left and Right arrows | Horizontal swipe |
 | Tilt the view | Hold the middle mouse button and drag vertically, or use the Up and Down arrows | Vertical swipe |
 | Zoom in or out | Scroll wheel | Pinch |

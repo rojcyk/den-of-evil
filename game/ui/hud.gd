@@ -87,7 +87,7 @@ func _ready() -> void:
 	items.layout.left_edge = _window_left
 	ground_labels.offset_left = _window_left
 	ground_labels.hud_labels = [$FPS, $Elevation, action_hint, vitals]
-	for overlay: Control in [action_menu, $Items/Detail]:
+	for overlay: Control in [action_menu, items.details]:
 		overlay.visibility_changed.connect(_refresh_vitals)
 		overlay.item_rect_changed.connect(_refresh_vitals)
 	vitals.item_rect_changed.connect(_refresh_vitals)
@@ -100,10 +100,12 @@ func _ready() -> void:
 	panel.minimum_size_changed.connect(_fit_settings)
 	_bind_window(settings_header, "settings_position")
 	_bind_window(items.layout.bag_header, "inventory_position")
+	_bind_window(items.layout.inventory_header, "equipment_position")
 	_bind_window(items.layout.container_header, "container_position")
 	items.layout.moved.connect(refresh_status)
 	items.bag.visibility_changed.connect(refresh_status)
 	items.container.visibility_changed.connect(refresh_status)
+	items.inventory.visibility_changed.connect(refresh_status)
 	refresh_status()
 	%Close.pressed.connect(_close_settings)
 
@@ -169,7 +171,7 @@ func avoid_vitals(hint: Control) -> void:
 
 
 func covered_by_items(label: Control) -> bool:
-	for window: Control in [items.bag, items.container, character_panel]:
+	for window: Control in [items.bag, items.container, items.inventory, character_panel]:
 		if window.is_visible_in_tree() and window.get_global_rect().intersects(label.get_global_rect()):
 			return true
 	return false
@@ -344,7 +346,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif character_panel.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close_character()
-	elif items.bag.visible and event.is_action_pressed("ui_cancel"):
+	elif (items.bag.visible or items.inventory.visible) and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		items.dismiss()
 

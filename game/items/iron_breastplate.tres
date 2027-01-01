@@ -1,0 +1,39 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/iron_breastplate.svg" id="2_icon"]
+[ext_resource type="Script" path="res://game/items/item_property.gd" id="3_property"]
+
+[sub_resource type="Resource" id="Lighter"]
+script = ExtResource("3_property")
+id = &"lighter"
+tiers = Dictionary[StringName, Vector2i]({&"base": Vector2i(1, 30)})
+reduces_requirement = &"strength"
+
+[sub_resource type="Resource" id="Dexterity"]
+script = ExtResource("3_property")
+id = &"dexterity"
+tiers = Dictionary[StringName, Vector2i]({&"base": Vector2i(1, 10)})
+stats = Array[StringName]([&"dexterity"])
+
+[sub_resource type="Resource" id="Health"]
+script = ExtResource("3_property")
+id = &"max_health"
+tiers = Dictionary[StringName, Vector2i]({&"base": Vector2i(1, 30)})
+stats = Array[StringName]([&"max_health"])
+
+[resource]
+script = ExtResource("1_item")
+id = &"iron_breastplate"
+name = "Iron breastplate"
+description = "Hammer marks surround an old dent."
+icon = ExtResource("2_icon")
+item_category = "Body"
+ground_model = "res://game/characters/armor/iron_breach_ward.glb"
+ground_transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.167, -1.1965)
+individual = true
+equip_kind = &"body"
+fitted_model = "res://game/characters/armor/iron_breach_ward.glb"
+armor = 12
+requirements = Dictionary[StringName, int]({&"strength": 50})
+magical_properties = Array[ExtResource("3_property")]([SubResource("Lighter"), SubResource("Dexterity"), SubResource("Health")])

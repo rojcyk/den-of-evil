@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://game/ui/icons/backpack.svg" id="3_pack"]
 [ext_resource type="PackedScene" path="res://game/ui/inventory_header.tscn" id="4_header"]
 [ext_resource type="PackedScene" path="res://game/ui/inventory_close.tscn" id="5_close"]
+[ext_resource type="Script" path="res://game/ui/equipment_grid.gd" id="6_gear"]
 
 [node name="Items" type="Control"]
 anchor_right = 1.0
@@ -18,7 +19,7 @@ offset_left = 10.0
 offset_top = 10.0
 offset_right = 54.0
 offset_bottom = 54.0
-tooltip_text = "Inventory"
+tooltip_text = "Bag and Inventory"
 focus_mode = 0
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"ToolbarButton"
@@ -61,17 +62,69 @@ mouse_force_pass_scroll_events = false
 theme_type_variation = &"PrimaryButton"
 text = "Take All"
 
-[node name="Inventory" type="Panel" parent="."]
+[node name="Bag" type="Panel" parent="."]
 texture_filter = 1
 visible = false
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"InventoryPanel"
 script = ExtResource("2_grid")
 
+[node name="Header" parent="Bag" instance=ExtResource("4_header")]
+
+[node name="Close" parent="Bag" instance=ExtResource("5_close")]
+tooltip_text = "Close Bag"
+
+[node name="OpenInventory" type="Button" parent="Bag"]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -152.0
+offset_right = -56.0
+offset_top = 9.0
+offset_bottom = 51.0
+focus_mode = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"ToolbarButton"
+text = "Inventory"
+
+[node name="Inventory" type="Panel" parent="."]
+texture_filter = 1
+visible = false
+offset_right = 240.0
+offset_bottom = 242.0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"InventoryPanel"
+
 [node name="Header" parent="Inventory" instance=ExtResource("4_header")]
+offset_bottom = 46.0
 
 [node name="Close" parent="Inventory" instance=ExtResource("5_close")]
+offset_top = 5.0
+offset_bottom = 41.0
 tooltip_text = "Close Inventory"
+
+[node name="OpenBag" type="Button" parent="Inventory"]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -108.0
+offset_right = -56.0
+offset_top = 5.0
+offset_bottom = 41.0
+focus_mode = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"ToolbarButton"
+text = "Bag"
+
+[node name="Equipment" type="HBoxContainer" parent="Inventory"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_right = -12.0
+offset_top = 46.0
+offset_bottom = -8.0
+mouse_force_pass_scroll_events = false
+script = ExtResource("6_gear")
 
 [node name="Preview" type="TextureRect" parent="."]
 texture_filter = 1
@@ -81,18 +134,63 @@ offset_bottom = 44.0
 mouse_filter = 2
 expand_mode = 1
 
-[node name="Detail" type="Label" parent="."]
+[node name="Details" type="VBoxContainer" parent="."]
 visible = false
 mouse_filter = 2
+mouse_force_pass_scroll_events = false
+
+[node name="Scroll" type="ScrollContainer" parent="Details"]
+mouse_filter = 2
+horizontal_scroll_mode = 0
+
+[node name="Description" type="VBoxContainer" parent="Details/Scroll"]
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Detail" type="Label" parent="Details/Scroll/Description"]
+mouse_filter = 2
+autowrap_mode = 3
 theme_type_variation = &"ItemDetail"
 
-[node name="Drop" type="Button" parent="Detail"]
+[node name="Values" type="Label" parent="Details/Scroll/Description"]
 visible = false
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = 3.0
-offset_bottom = 47.0
+autowrap_mode = 3
+theme_type_variation = &"GearValues"
+mouse_filter = 2
+
+[node name="Actions" type="HBoxContainer" parent="Details"]
+visible = false
+custom_minimum_size = Vector2(0, 44)
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+
+[node name="Equip" type="Button" parent="Details/Actions"]
+visible = false
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"PrimaryButton"
+text = "Equip"
+
+[node name="Ring1" type="Button" parent="Details/Actions"]
+visible = false
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"PrimaryButton"
+text = "Ring 1"
+
+[node name="Ring2" type="Button" parent="Details/Actions"]
+visible = false
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"PrimaryButton"
+text = "Ring 2"
+
+[node name="Drop" type="Button" parent="Details/Actions"]
+visible = false
+size_flags_horizontal = 3
 focus_mode = 0
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"PrimaryButton"

@@ -16,11 +16,11 @@ Use the mouse wheel or swipe up to see the rest of a tab. The title bar, close b
 
 [Maps](world.md#choose-a-map) also pauses the game. Closing it resumes the pending walk or action. Choosing a different map ends the old route and closes any open container. Maps is unavailable during Settings, saving and recovery.
 
-Opening [Character](platforms-and-ui.md#character-window), Inventory, equipment, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items.
+Opening [Character](platforms-and-ui.md#character-window), Bag, Inventory, a loot bag or a context menu leaves the world running. The player can still be attacked while managing items. The [Anvil preview](items-and-loot.md#equipment-preview) pauses play while you dress a separate figure.
 
 ## Autosaves
 
-The game saves in the background when you [enter the church archive, change floors or climb back to Ashwick](world.md#descend-through-the-church). It also saves every **120 seconds of play** in Ashwick, the storage cellar and both church floors. Settings and Maps pause the clock. Inventory and Character leave it running. Display maps and canceled trips do not trigger a save.
+The game saves in the background when you [enter the church archive, change floors or climb back to Ashwick](world.md#descend-through-the-church). It also saves every **120 seconds of play** in Ashwick, the storage cellar and both church floors. Settings and Maps pause the clock. Bag, Inventory and Character leave it running. Display maps and canceled trips do not trigger a save.
 
 If **Autosave failed** appears, play pauses and the last verified save stays intact. **Retry** saves your current progress and resumes play on success. **Return to game** keeps your progress in memory. For desktop recovery options, use **Save and Exit**.
 
@@ -52,13 +52,13 @@ Display preferences and window positions save separately as you change them. Rec
 
 ## Window positions
 
-Release a [window's title bar](platforms-and-ui.md#movable-windows) after dragging to save its position across restarts. Settings, Maps, Character and Inventory each remember their own position. Every openable container shares one position, so moving a chest window also sets where the next container opens.
+Release a [window's title bar](platforms-and-ui.md#movable-windows) after dragging to save its position across restarts. Settings, Maps, Character, Bag and Inventory each remember their own position. Every openable container shares one position, so moving a chest window also sets where the next container opens.
 
 These windows stop at the right edge of the left menu along its full height. You can drag them flush with the top, right and bottom of the screen. Reopening a window or resizing the game keeps it on screen and clear of the menu, even with an older saved position. These adjustments preserve the saved position.
 
 ### Inventory window
 
-Inventory and the container start side by side or one above the other, depending on the available space. Drag either window over the other without moving its neighbor. A newly opened container comes to the front. Click or tap a visible part of either window to bring it forward. If one window completely covers the other, drag the front window aside.
+[Bag and Inventory](platforms-and-ui.md#bag-and-inventory) open together. A container replaces Inventory beside Bag. The windows start side by side or one above the other, depending on the available space. Drag either window over the other without moving its neighbor. A newly opened container comes to the front. Click or tap a visible part of either window to bring it forward. If one window completely covers the other, drag the front window aside.
 
 On narrow portrait screens the standalone bag defaults to the bottom. A covered FPS or elevation readout hides until there is room again.
 

@@ -16,6 +16,7 @@ const Furnishing := preload("res://game/world/furnishing.gd")
 const GroundItem := preload("res://game/world/ground_item.gd")
 const OrbitCamera := preload("res://game/camera/orbit_camera.gd")
 const PlayerFigure := preload("res://game/characters/player_figure.gd")
+const TravellerEquipment := preload("res://game/characters/traveller_equipment.gd")
 const MapInstance := preload("res://game/world/map_instance.gd")
 const RouteLine := preload("res://game/world/route_line.gd")
 const HUD := preload("res://game/ui/hud.gd")
@@ -73,6 +74,7 @@ var _outline_slope := Vector2.ZERO
 @onready var player: Node3D = $Player
 @onready var camera: OrbitCamera = $Player/Camera3D
 @onready var figure: PlayerFigure = $Player/Figure
+@onready var equipment := TravellerEquipment.new(figure)
 @onready var _figure_parts := figure.find_children("*", "MeshInstance3D", true, false)
 @onready var fps_label: Label = $HUD/FPS
 @onready var _notice_timer: Timer = $Notice
@@ -438,6 +440,8 @@ func _on_map_changed() -> void:
 	hud.close_equipment_preview()
 	hud.character_panel.header.cancel()
 	hud.character_panel.bind(manager.session.stats)
+	hud.items.bind_equipment(manager)
+	equipment.bind(manager.session.stats)
 	hud.vitals.bind(manager.session.pools)
 	hud.fitting_prompt.hide()
 	hud.map_menu.set_current(yard.destination_id())
@@ -508,6 +512,7 @@ func _place_player(pos: Vector2) -> void:
 		_rest_center = center
 		camera.ease_from(player.position - point)
 	player.position = point
+	equipment.set_resting(actor.resting != null)
 	figure.pose(walk.direction, actor.resting)
 	_update_outline_floor(pos, walk.upper_step_layer())
 	ground.follow(player.position, layer)
@@ -542,7 +547,7 @@ func _update_outline_floor(pos: Vector2, layer: int) -> void:
 	if slope.is_equal_approx(_outline_slope):
 		return
 	_outline_slope = slope
-	for part: MeshInstance3D in _figure_parts:
+	for part: MeshInstance3D in _figure_parts + equipment.meshes:
 		part.set_instance_shader_parameter(&"floor_slope", slope)
 
 
@@ -553,7 +558,7 @@ func _apply_preferences() -> void:
 	if not grid:
 		return
 	var outline := preload("res://game/characters/occlusion_outline.tres") if hud.player_outline.button_pressed else null
-	for part: MeshInstance3D in _figure_parts:
+	for part: MeshInstance3D in _figure_parts + equipment.meshes:
 		part.material_overlay = outline
 	grid.set_shader_parameter(&"show_grid", hud.grid_toggle.button_pressed)
 	_update_route()

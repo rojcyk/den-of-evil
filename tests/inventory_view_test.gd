@@ -102,20 +102,20 @@ func _check_mouse_transfers() -> void:
 	_record(is_equal_approx(close.position.y - frame.position.y, inset)
 		and is_equal_approx(close.end.x, right_slot.end.x) and close.end.y <= left_slot.position.y
 		and close.size.x < _items.backpack.size.x and close.size.y < _items.backpack.size.y,
-		"Inventory Close is smaller than the toolbar and aligned with the slot grid padding")
+		"Bag Close is smaller than the toolbar and aligned with the slot grid padding")
 	var chest_frame := _items.container.get_global_rect()
 	var chest_close := _items.container_close.get_global_rect()
 	_record(chest_close.size == close.size
 		and is_equal_approx(chest_close.position.y - chest_frame.position.y, close.position.y - frame.position.y)
 		and is_equal_approx(chest_frame.end.x - chest_close.end.x, frame.end.x - close.end.x),
-		"Chest Close matches Inventory Close size and window padding")
-	_record(_visible_header_labels(_items.bag) == ["Inventory"]
+		"Chest Close matches Bag Close size and window padding")
+	_record(_visible_header_labels(_items.bag) == ["Bag"]
 		and _visible_header_labels(_items.container) == ["Chest"],
-		"Inventory and Chest headers display only their titles with a populated chest")
+		"Bag and Chest headers display only their titles with a populated chest")
 	await _resize(Vector2i(600, 440))
 	ViewportInput.hover(root, _items.container.slot_rect(0).get_center())
 	await _ticks(2)
-	var detail: Label = _items.get_node("Detail")
+	var detail: Label = _items.detail
 	var bounds := detail.get_global_rect()
 	var sidebar: Control = _game.hud.get_node("Strip")
 	_record(detail.is_visible_in_tree() and "Gold coins" in detail.text
@@ -253,7 +253,7 @@ func _check_touch_and_rotation() -> void:
 	var bag := _game.items.bag
 	var stock := _game.yard.chest.contents
 	var preview := _items.get_node("Preview") as Control
-	var details := _items.get_node("Detail") as Label
+	var details := _items.detail
 	await _resize(Vector2i(320, 568))
 	_record(_pair_fits() and not _panels_overlap(),
 		"The default layout keeps the chest and bag separate in phone portrait")
@@ -398,7 +398,7 @@ func _check_inspection_tap_with_emulation() -> void:
 	_touch(source, true)
 	await _ticks(33)
 	_touch(source, false)
-	var detail := _items.get_node("Detail") as Label
+	var detail := _items.detail
 	var text_point := detail.get_global_rect().get_center()
 	var covered := _items.bag.slot_at(text_point)
 	if not _record(detail.visible and _items.drop_button.visible and covered >= 0
@@ -462,7 +462,7 @@ func _check_moved_window() -> void:
 	var rect_before := _items.bag.get_global_rect()
 	var chest_before := _items.container.position
 	var slot := _items.bag.slot_rect(0).get_center()
-	var detail := _items.get_node("Detail") as Label
+	var detail := _items.detail
 	_touch(slot, true)
 	await _ticks(31)
 	_touch(slot, false)
@@ -720,7 +720,7 @@ func _check_moved_settings() -> void:
 		var title := header.get_global_rect()
 		_record(button.size == _items.close.size and is_equal_approx(button.end.x, clip.end.x)
 			and is_equal_approx(button.position.y - frame.position.y, clip.position.x - frame.position.x),
-			"Settings Close matches Inventory Close and aligns with the scroll pane at %s" % dimensions)
+			"Settings Close matches Bag Close and aligns with the scroll pane at %s" % dimensions)
 		var fits := _window_bounds().encloses(frame) and not clip.intersects(footer) and not clip.intersects(title)
 		for control: Control in [close, header, scroll, save]:
 			fits = fits and control.is_visible_in_tree() and frame.encloses(control.get_global_rect())

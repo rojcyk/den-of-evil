@@ -75,9 +75,12 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog, stash_capacity :=
 		if not data.get("routes") is Array:
 			return "Missing or invalid permanent routes."
 		routes = data.routes
+	# Version 16 introduced individual IDs. Claim each source once across all owners.
+	var ownership := Inventory.Ownership.new() if data.version >= 16 else null
 	# Pre-17 saves have no modifiers. Only versions 17–21 could grant the player Holy resistance.
 	stats = Stats.create()
-	if not stats or (data.version >= 17 and not stats._load_sources(data.get("stats"), data.version < 22)):
+	if not stats or (data.version >= 17 and not stats._load_sources(
+			data.get("stats"), data.version < 22, Inventory.Catalog.items, ownership)):
 		return "Invalid character statistics."
 	# Pre-21 saves start once, using the restored effective limits.
 	pools = Pools.character(stats)
@@ -125,16 +128,6 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog, stash_capacity :=
 			return "The dungeon has no matching return entrance."
 	elif not origin.is_empty():
 		return "Unexpected return entrance."
-	# Pre-16 slots already have the current compact shape. No individual IDs
-	# existed in these saves, even in a catalog that keeps historical maps.
-	var ownership := Inventory.Ownership.new() if data.version >= 16 else null
-	if data.version >= 17:
-		for id in data.stats.equipment:
-			if not ownership.claim(id):
-				return "Duplicate gear ID."
-		for copy in data.stats.get(&"gear", []):
-			if not ownership.claim(copy[2].instance_id):
-				return "Duplicate gear ID."
 	if not Inventory.valid_slots(data.get("bag"), capacity, Inventory.Catalog.items, ownership):
 		return "Invalid saved inventory."
 	if data.version >= 18:

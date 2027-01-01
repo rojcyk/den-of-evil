@@ -21,7 +21,7 @@ Selecting a different destination or action on the way cancels the old action, e
 
 ## Examine and discoveries
 
-Right-click a target or hold it for 450 ms and choose **Examine**. Hovering or opening the menu reveals no observation. On arrival, the game checks the target, approach and action again. You face the target and see one brief notice based on its state at that moment. Detailed item statistics stay in Inventory.
+Right-click a target or hold it for 450 ms and choose **Examine**. Hovering or opening the menu reveals no observation. On arrival, the game checks the target, approach and action again. You face the target and see one brief notice based on its state at that moment. Inspect the item in [Bag, Inventory or a container](items-and-loot.md#inventory-and-chest-contents) for known statistics.
 
 Choose another destination to cancel the examination. If no approach remains reachable, the target unloads or the action becomes unavailable, the old observation never appears.
 
@@ -48,7 +48,7 @@ A successful pull uncovers the [stairs to the storage cellar](ashwick.md#storage
 
 ### Prayer book and church chest
 
-In [Ashwick’s church](ashwick.md#church-key-and-letter), select the open pages or any of the three table tiles to **Examine** the prayer book. The book’s text changes as soon as the **Church key** enters Inventory. Cancel on the way or arrive with a full bag and you can retry. Moving, storing or dropping the key never resets the [discovery](architecture.md#world-changes), even after travel or restart.
+In [Ashwick’s church](ashwick.md#church-key-and-letter), select the open pages or any of the three table tiles to **Examine** the prayer book. The book’s text changes as soon as the **Church key** enters Bag. Cancel on the way or arrive with a full bag and you can retry. Moving, storing or dropping the key never resets the [discovery](architecture.md#world-changes), even after travel or restart.
 
 Carry the key to **Unlock** the chest, then **Open** it to read the letter. **Take All** leaves the letter in place. On the open chest, **Examine** reports “A letter lies inside.” or “A letter and other items lie inside.” It leaves the lid and access unchanged.
 
@@ -98,7 +98,7 @@ In [Ashwick](ashwick.md#walk-the-village), opening a door by hand or on a route 
 
 Click or tap a locked, keyed chest or door to **Unlock** it. The hover hint names the key. If you lack it, the player approaches the lock and a message names the missing key. Unlocking leaves the chest or door closed. Select it again to **Open**, or walk through an unlocked door to open it automatically.
 
-To lock it again, close it, then right-click or hold and choose **Lock**. Both **Lock** and **Unlock** check for the matching key in your own Inventory when the action resolves. Dropping the key on the way, leaving it in a container or carrying a different key fails the check. You keep the key after use. Once unlocked, the object stays unlocked through closing, travel and restart until you lock it again.
+To lock it again, close it, then right-click or hold and choose **Lock**. Both **Lock** and **Unlock** check for the matching key in your own Bag when the action resolves. Dropping the key on the way, leaving it in a container or carrying a different key fails the check. You keep the key after use. Once unlocked, the object stays unlocked through closing, travel and restart until you lock it again.
 
 Walking toward a locked door never uses a key or attacks the door. To use the key, choose **Unlock** and issue a new command to continue.
 
@@ -115,8 +115,8 @@ Record destruction, losses, surviving ground loot and ownership changes in the s
 ### Test yard
 
 1. Take the round brass **Chest key** at (1, −1), outside the stone courtyard.
-2. Select the chest inside the courtyard. The player walks through the unlocked stone door to **Unlock** the chest. Select it again to **Open** the [chest and Inventory](items-and-loot.md#inventory-and-chest-contents) together.
-3. Use **Take All** for 100 coins and the pointed iron **House key**. Close Inventory. If the house is out of view, walk back toward the crossroads.
+2. Select the chest inside the courtyard. The player walks through the unlocked stone door to **Unlock** the chest. Select it again to **Open** the [chest and Bag](items-and-loot.md#inventory-and-chest-contents) together.
+3. Use **Take All** for 100 coins and the pointed iron **House key**. Close Bag. If the house is out of view, walk back toward the crossroads.
 4. Select the house door on the east wall to **Unlock** it. Now select the rope inside to walk through the door and take it.
 
 Walking away ends access and dismisses both panels, leaving the lid open. Right-click or press and hold the open chest and choose **Search** to return and resume transfers. Clicking or tapping the open chest directly closes it.

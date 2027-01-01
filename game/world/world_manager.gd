@@ -15,6 +15,7 @@ const GridGraph := preload("res://game/world/grid_graph.gd")
 const RegionStream := preload("res://game/world/region_stream.gd")
 const Passage := preload("res://game/world/passage.gd")
 const Interactable := preload("res://game/world/interactable.gd")
+const Smithy := preload("res://game/world/village/smithy_gear.gd")
 const CHURCH_STEPS := MapInstance.Catalog.CHURCH_STEPS
 const RETURN_BY_STAIRS := "Use the stairs to return to Ashwick."
 
@@ -176,6 +177,7 @@ var active_map: MapInstance
 var world: WorldSimulation
 var patrol: Encounter.Patrol
 var _busy := false
+var _changing_equipment := false
 var _stream: RegionStream
 var _retired: Array[RegionStream] = []
 var _retired_definitions: Array[String] = []
@@ -194,8 +196,18 @@ func start() -> String:
 	var error := _install(candidate, &"")
 	if not error.is_empty() and not candidate.get_parent():
 		candidate.free()
+	if error.is_empty():
+		error = _starting_loot()
 	_busy = false
 	return error
+
+
+## Map replacements, resumed checkpoints and recovery use the saved owners.
+func _starting_loot() -> String:
+	if active_map.definition.map_id == &"ashwick" and not world.spawn_loot(
+			active_map.surface.at(Smithy.TILE), Smithy.CONTENTS):
+		return "Cannot place the smithy equipment."
+	return ""
 
 
 ## Travel from Maps. A dungeon can only be chosen by its permanent stair link.
@@ -392,7 +404,7 @@ func verified_arrival() -> Array:
 
 
 func restore(data: Dictionary, check_only := false) -> String:
-	if _busy or not is_inside_tree():
+	if _busy or _changing_equipment or not is_inside_tree():
 		return "Restoring requires an active world between simulation ticks."
 	_busy = true
 	var saved := Snapshot.new()
@@ -529,6 +541,27 @@ func _install(candidate: MapInstance, entrance_id: StringName, saved: Snapshot =
 	else:
 		map_changed.emit()
 	return ""
+
+
+## Capture the source instance ID at selection, before a menu or drag can go stale.
+func equip(index: int, slot: StringName, expected_id: StringName) -> String:
+	if index < 0:
+		return tr("Choose an item in Bag.")
+	return _exchange_equipment(index, slot, expected_id)
+
+
+func unequip(slot: StringName, expected_id: StringName) -> String:
+	return _exchange_equipment(PlayerSession.Inventory.AUTO, slot, expected_id)
+
+
+func _exchange_equipment(index: int, slot: StringName, expected_id: StringName) -> String:
+	if _busy or _changing_equipment or not is_inside_tree() or get_tree().paused or not session.actor:
+		return "Cannot change equipment now."
+	# Keep snapshots available to listeners, but refuse nested exchanges.
+	_changing_equipment = true
+	var error := session._exchange_equipment(index, slot, expected_id)
+	_changing_equipment = false
+	return error
 
 
 ## Single and area hits use the same validation, roll order and HP commit.

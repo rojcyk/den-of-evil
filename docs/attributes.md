@@ -16,7 +16,7 @@ Use the mouse wheel or swipe up inside the panel. **Vitals & Armor** shows maxim
 
 Scroll farther for **Combat**, **Exploration** and **Loot**. Walking Speed at 100% means your normal pace. Sight Distance counts tiles. Light Radius and Light Duration show bonuses to a carried light. Magic Find and Gold Find show bonuses for future loot generation. See [which values affect play today](#which-values-affect-play).
 
-Only active bonuses appear in the totals. Item levels and Item Quantity stay hidden. The panel has no controls for spending points or equipping gear. The [sword preview](items-and-loot.md#try-the-two-swords) lets you inspect and move the copies. Carrying a sword gives no bonus.
+Only active bonuses appear in the totals. Item levels and Item Quantity stay hidden. The panel has no controls for spending points or equipping gear. Open the backpack and [equip a piece from Bag](items-and-loot.md#equipment-slots) to see its effect in Character. Carrying a sword gives no bonus.
 
 ## Primary attributes
 
@@ -51,17 +51,27 @@ Magic Find applies to loot. It has no bearing on whether **Examine** reveals an 
 
 Equipment and abilities can require minimum attributes. Start with the base item's requirements and apply any properties that explicitly modify those requirements. Check the resulting thresholds against permanent attributes and qualifying bonuses from other **active** equipped items. Temporary effects never satisfy a requirement. An item's own attribute grants cannot qualify it. A group of items that can only qualify each other stays inactive.
 
-For example, a breastplate requires 50 Strength. A character with 40 Strength can meet the requirement by wearing a ring that grants 10 Strength. A temporary bonus of 10 Strength from a potion would leave the character ineligible.
+For example, the [iron breastplate](../game/items/iron_breastplate.tres) requires 50 Strength. A `lighter` roll of 10 lowers that requirement to 40. A +10 Strength grant on the piece itself would leave the requirement at 50. An unidentified copy returns only a request to identify it.
 
-**If the player removes the ring**, the breastplate remains equipped and visible. It still occupies its slot but supplies no armor, modifiers, passives, granted skills or support for other items. Show the unmet requirement. Restore its effects once when the character qualifies again. This applies to equipment already worn. New equipment must meet its requirements to be equipped.
+**Example from the [equipment tests](../tests/equipment_test.gd).** Start with 40 Strength and 10 Dexterity. Equip a +10 Strength ring, then the unadjusted breastplate with +5 Dexterity. At 15 Dexterity, equip an [iron longsword](../game/items/iron_two_handed_sword.tres) with a +10 Strength roll.
 
-Recheck the whole loadout after a change, redistribution or restore. If the inactive breastplate supplied the Dexterity needed for a bow, the bow becomes inactive too. Restoring the ring can reactivate both. Evaluate from independent qualifying sources so the result does not depend on slot order. Keep the original item identities throughout. [Learned abilities](progression.md#125-learning-abilities) can also become unavailable without losing their ranks or assignments.
+Remove the ring. The breastplate and sword now depend on each other, so **both go inactive**. The breastplate keeps its slot and loses its 12 armor and Dexterity bonus. The sword still reserves both hands and loses its Strength bonus and attack values. The [simulation](architecture.md#equipment-commands) reports 40 of 50 Strength for the armor and 10 of 15 Dexterity for the sword. A temporary +10 Strength changes the effective number only. Re-equip the ring and both pieces contribute once again.
+
+Every change and restore starts the check from independently qualifying sources. Slot order and prior activation have no effect. Newly equipped pieces must qualify in the final set. Retained pieces can stay inactive indefinitely, with all bonuses and ability grants suspended. Under the planned rules, [learned abilities](progression.md#125-learning-abilities) can also become unavailable without losing their ranks or assignments.
 
 ### Equipment swaps
 
 Treat a direct replacement as one action. Keep the current HP and mana amounts, reducing them only if they exceed the final limits. Calculate those limits after checking the whole loadout. A rejected swap leaves all state untouched.
 
-At 115 / 120 HP, replacing a +20 maximum HP ring with another +20 ring leaves 115 / 120. A +30 replacement leaves 115 / 130. A +10 replacement leaves 110 / 110. Removing the ring and later equipping it again are two actions, so the first clamps HP to 100 / 100 and the second leaves 100 / 120.
+Start at **115 / 120 HP and 65 / 70 mana** with a ring adding 20 to both limits. Each row starts from that same state. Saving and restarting preserves the result.
+
+| Action | HP | Mana |
+| --- | --- | --- |
+| Replace with another +20 ring, or refuse a swap | 115 / 120 | 65 / 70 |
+| Replace with +30 | 115 / 130 | 65 / 80 |
+| Replace with +10 | 110 / 110 | 60 / 60 |
+| Remove the ring | 100 / 100 | 50 / 50 |
+| Remove it, then equip +20 in a separate action | 100 / 120 | 50 / 70 |
 
 ## Statistics in the current build
 
@@ -70,7 +80,7 @@ The [traveller](../game/characters/traveller.tres) starts with 10 in each attrib
 - **Effective** adds permanent changes, equipment and temporary effects to the base.
 - **Qualifying** adds permanent changes and equipment to the base. When testing an item, exclude its own contribution by instance ID. A temporary bonus or penalty has no effect on eligibility.
 
-[Fixed copies](architecture.md#fixed-gear) let the simulation test identified equipment before live slots arrive. An inactive item keeps its identity and rolls. It supplies no bonuses until it qualifies again. A repeated assignment or restore counts each copy once.
+The [ten slots](items-and-loot.md#equipment-slots) hold identified individual items. Each active copy contributes its base armor and resolved inherent and magical properties once. Two copies of a Unique retain independent rolls. For each elemental resistance, the [30-point limit](item-generation.md#property-tiers) applies across all properties on one copy before combining sources.
 
 ### Provisional starting values
 
@@ -98,7 +108,7 @@ Walking speed changes how soon you reach a tile. In the [timed walk](../tests/id
 
 The [HP and Mana meters](platforms-and-ui.md#health-and-mana-meters) start full at **100 HP and 50 mana** for a new traveller. A source change recalculates both limits immediately. Losing a bonus can bring the current amount down to a lower limit. Raising that limit again leaves the current amount unchanged. For example, removing a +20 HP bonus at 115 / 120 leaves 100 / 100. Restoring the bonus gives 100 / 120.
 
-The [simulation](architecture.md#health-and-mana) can apply injury, healing and mana costs. [Repeating melee](combat.md#practice-in-ashwick) is playable. Equipment slots, potion use, effect timers, regeneration and leveling come later. A temporary source currently stays in the [player session](architecture.md#character-statistics) across travel and restart until explicitly removed.
+The [simulation](architecture.md#health-and-mana) can apply injury, healing and mana costs. [Repeating melee](combat.md#practice-in-ashwick) uses its own practice attack values while preserving [worn gear](ashwick.md#graveyard-sword-practice). [Equipped attacks](../plan/029-combat/step-9.md), potion use, effect timers, regeneration and leveling come later. A temporary source currently stays in the [player session](architecture.md#character-statistics) across travel and restart until explicitly removed.
 
 ## Allocation and redistribution
 

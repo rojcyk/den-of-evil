@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A high neck opening, cut away under both arms. -->
+  <path fill="#1e2430" d="M3 19L7 9 21 3 25 6 27 12 33 15 39 12 41 5 45 3 57 9 62 19 55 24 51 24 48 32 49 40 54 54 45 59 32 62 18 59 10 54 15 40 16 32 12 24 8 24Z"/>
+  <path fill="#95593a" d="M6 18L9 11 20 6 19 15 11 22ZM45 6L55 11 59 18 53 22 46 14Z"/>
+  <path fill="#d79c64" d="M9 15L11 11 19 7 17 11ZM47 8L55 12 56 15 48 12Z"/>
+  <!-- Two overlapping waist plates. -->
+  <path fill="#505f74" d="M17 40H47L51 53 43 57 32 59 20 57 13 53Z"/>
+  <path fill="#8299b6" d="M17 41L32 44V59L19 56 13 53Z"/>
+  <path fill="#c6d9e3" d="M16 49L22 51 31 52 28 56 14 52ZM34 54L47 50 49 52 41 55Z"/>
+  <path fill="#293340" d="M16 46L31 49 48 45 49 49 32 53 15 49Z"/>
+  <!-- The raised centre turns away from an old hammer dent. -->
+  <path fill="#505f74" d="M14 20L19 7 22 7 25 14 32 18 41 14 43 7H46L50 20 46 32 47 43 32 48 17 44 18 32Z"/>
+  <path fill="#8299b6" d="M15 20L20 8 23 14 32 19 41 16 44 9 49 20 45 31 34 39 32 47 18 43 20 33Z"/>
+  <path fill="#c6d9e3" d="M16 20L20 10 22 16 31 21 28 31 20 34ZM33 21L42 16 44 10 47 17 42 21Z"/>
+  <path fill="#f3f5ea" d="M17 20L20 14 21 18 27 21 21 22 19 27ZM29 29L32 23 32 43 27 39Z"/>
+  <path fill="#344253" d="M34 22L37 29 44 30 39 34 34 32ZM18 37L24 40 30 41 31 45 18 42Z"/>
+  <path fill="#c6d9e3" d="M38 35L44 31 41 36 37 37Z"/>
+  <path fill="#d79c64" d="M12 16H16V20H12ZM49 16H53V20H49Z"/>
+</svg>

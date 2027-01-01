@@ -1,0 +1,35 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://game/ui/icons/iron_two_handed_sword.svg" id="2_icon"]
+[ext_resource type="Script" path="res://game/items/item_property.gd" id="3_property"]
+
+[sub_resource type="Resource" id="Strength"]
+script = ExtResource("3_property")
+id = &"strength"
+tiers = Dictionary[StringName, Vector2i]({&"base": Vector2i(1, 10)})
+stats = Array[StringName]([&"strength"])
+
+[sub_resource type="Resource" id="Balanced"]
+script = ExtResource("3_property")
+id = &"balanced"
+tiers = Dictionary[StringName, Vector2i]({&"base": Vector2i(5, 5)})
+reduces_requirement = &"dexterity"
+
+[resource]
+script = ExtResource("1_item")
+id = &"iron_two_handed_sword"
+name = "Iron longsword"
+description = "Two hands have darkened the leather grip."
+icon = ExtResource("2_icon")
+item_category = "Two-handed weapon"
+ground_model = "res://game/characters/weapons/iron_two_handed_sword.glb"
+ground_transform = Transform3D(0.707107, 0.707107, 0, 0, 0, 1, 0.707107, -0.707107, 0, 0, 0.021, 0)
+ground_span = Vector2(-0.304, 1.148)
+individual = true
+equip_kind = &"two_handed"
+fitted_model = "res://game/characters/weapons/iron_two_handed_sword.tscn"
+damage = Vector2i(20, 30)
+attack_speed = 0.8
+requirements = Dictionary[StringName, int]({&"strength": 10, &"dexterity": 15})
+magical_properties = Array[ExtResource("3_property")]([SubResource("Strength"), SubResource("Balanced")])

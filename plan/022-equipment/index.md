@@ -1,13 +1,13 @@
 # 22 · Gameplay equipment
 
-[Implementation plan](../index.md) · Status: planned
+[Implementation plan](../index.md) · Status: built
 
 Move real items between inventory and the ten agreed equipment slots, update bonuses and show the result on the traveller.
 
 ## Steps
 
-- [ ] [22.1 · Equip, swap and remove individual items](step-1.md) — after [19.4](../019-item-instances/step-4.md), [20.3](../020-attributes/step-3.md)
-- [ ] [22.2 · Equip gear in play and see it on the traveller](step-2.md) — after [22.1](../022-equipment/step-1.md), [20.2](../020-attributes/step-2.md)
+- [x] [22.1 · Equip, swap and remove individual items](step-1.md) — after [19.4](../019-item-instances/step-4.md), [20.3](../020-attributes/step-3.md)
+- [x] [22.2 · Equip gear in play and see it on the traveller](step-2.md) — after [22.1](../022-equipment/step-1.md), [20.2](../020-attributes/step-2.md)
 
 ## Scope
 

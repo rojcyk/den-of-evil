@@ -30,8 +30,9 @@ func _run() -> void:
 		"Settings gets its frame from the project Theme")
 	_check(hud.action_menu.get_theme_stylebox(&"panel") == frame
 		and hud.items.bag.get_theme_stylebox(&"panel") == frame
+		and hud.items.inventory.get_theme_stylebox(&"panel") == frame
 		and hud.items.container.get_theme_stylebox(&"panel") == frame,
-		"Settings, the action menu, inventory and chest use the same frame")
+		"Settings, the action menu, Bag, Inventory and Chest use the same frame")
 	_check(frame is StyleBoxFlat and frame.shadow_size == 0,
 		"The shared window frame has no shadow")
 
@@ -42,7 +43,8 @@ func _run() -> void:
 		and settings_title.get_theme_font_size(&"font_size") == title_size,
 		"Settings gets its title typography from the project Theme")
 	for title: Label in [hud.action_menu.get_node("Rows/Title"),
-			hud.items.bag.get_node("Header/Title"), hud.items.container.get_node("Header/Title")]:
+			hud.items.bag.get_node("Header/Title"), hud.items.inventory.get_node("Header/Title"),
+			hud.items.container.get_node("Header/Title")]:
 		_check(title.get_theme_color(&"font_color") == title_color
 			and title.get_theme_font_size(&"font_size") == title_size,
 			"%s uses the shared window title typography" % title.get_parent().get_path())

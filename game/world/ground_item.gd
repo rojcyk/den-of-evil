@@ -75,10 +75,10 @@ func perform_for(action: StringName, bag: Inventory) -> Result:
 		return Result.new(false, "Action unavailable")
 	var count := contents.transfer_to(0, bag)
 	if not count:
-		return Result.new(false, "Inventory full", &"InventoryFull")
-	var message := "Took %s" % title.to_lower()
-	if count > 1 or contents.used():
-		message += " × %d" % count
+		return Result.new(false, tr("Bag full"), &"InventoryFull")
+	var args := {"item": title.to_lower(), "count": count, "left": contents.quantity_at(0)}
 	if contents.used():
-		message += " · %d left\nInventory full" % contents.quantity_at(0)
-	return Result.new(true, message)
+		return Result.new(true, tr("Took {item} × {count} · {left} left\nBag full").format(args))
+	if count > 1:
+		return Result.new(true, tr("Took {item} × {count}").format(args))
+	return Result.new(true, tr("Took {item}").format(args))

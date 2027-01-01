@@ -5,12 +5,12 @@
 
 [node name="ResinTorch" instance=ExtResource("1_sconce")]
 script = ExtResource("2_fire")
-flame_height = 0.434
+flame_height = 0.126
 
 [node name="Firelight" type="OmniLight3D" parent="."]
-position = Vector3(0, 2.043, 0.686)
-light_color = Color(1, 0.598, 0.256, 1)
-light_energy = 2.32
+position = Vector3(0, 1.94, 0.665)
+light_color = Color(1, 0.415, 0.133, 1)
+light_energy = 0.86
 light_specular = 0.0
-omni_range = 2.9
+omni_range = 1.84
 omni_attenuation = 0.7

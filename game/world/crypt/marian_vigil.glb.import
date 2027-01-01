@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://budolhrgdqg5r"
-path="res://.godot/imported/lamp_wisp.glb-14033851e677fbf7f8ce5c42a84cf049.scn"
+uid="uid://cvfvqaedthuuh"
+path="res://.godot/imported/marian_vigil.glb-7efc5cf4c82983b41b1f87beeadc0182.scn"
 
 [deps]
 
-source_file="res://game/world/crypt/lamp_wisp.glb"
-dest_files=["res://.godot/imported/lamp_wisp.glb-14033851e677fbf7f8ce5c42a84cf049.scn"]
+source_file="res://game/world/crypt/marian_vigil.glb"
+dest_files=["res://.godot/imported/marian_vigil.glb-7efc5cf4c82983b41b1f87beeadc0182.scn"]
 
 [params]
 
@@ -40,7 +40,14 @@ import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={}
+_subresources={
+"nodes": {
+"PATH:Model": {
+"generate/physics": true,
+"physics/shape_type": 2
+}
+}
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
 gltf/texture_map_mode=1

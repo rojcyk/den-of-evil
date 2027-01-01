@@ -41,6 +41,11 @@ const ASHWICK := &"ashwick"
 const GALLERY := &"asset_map"
 const BASEMENT := &"undercroft"
 const CRYPT := &"abandoned_crypt"
+const MARIAN_VIGIL := "res://game/world/crypt/marian_vigil.tscn"
+const CRYPT_SEEPAGE := "res://game/world/crypt/seepage.tscn"
+const RETIRED_CRYPT_MODELS := [
+	"pall_bell", "grasp_slab", "funeral_bell", "urn_reliquary", "lamp_wisp", "wall_bells", "wall_seals",
+]
 const CRYPT_DOORS := [&"crypt_door_toll", &"crypt_door_thorns", &"crypt_door_ossuary"]
 const CAVE := &"dirty_cave"
 const SCENE_PREVIEWS := [BASEMENT, CRYPT, CAVE, &"forest", &"houses", &"equipment"]
@@ -592,19 +597,66 @@ func _check_crypt_wing() -> void:
 	if not await _cross_gallery_boundary(&"crypt_wing", Vector2i(-36, 0), Vector2i(-46, 0)):
 		return
 	_check_gallery_inventory(&"crypt_wing", ["crypt"])
-	_check(LightFixture.local_lights(_game, _game.yard, 14, 6),
-		"The west wing adds the wall lights, floor candles and funeral bell candles")
+	_check(LightFixture.local_lights(_game, _game.yard, 13, 6),
+		"The west wing adds the wall lights, floor candles and Marian vigil candles")
+	await _check_crypt_dressing("The crypt display")
+	_check(_dedicated_row([&"crypt_urn_silt", &"crypt_urn_clay", &"crypt_urn_shards"])
+		and _dedicated_row([&"crypt_shelf_vigils", &"crypt_shelf_slumped"])
+		and _dedicated_row([&"crypt_table_register", &"crypt_table_washing"])
+		and _dedicated_row([&"crypt_chair_mourner", &"crypt_chair_sexton"]),
+		"The crypt urns, bookshelves, tables and chairs each have a separate display row")
 	var turns := [&"crypt_corner_chains", &"crypt_corner_spout", &"crypt_corner_dressed",
 		&"crypt_corner_tide", &"crypt_corner_roots", &"crypt_corner_springer", &"crypt_corner_tee",
 		&"crypt_corner_cross", &"crypt_pier_vault", &"crypt_pier_broken"]
 	_check(_row(CRYPT_DOORS + [&"crypt_arch_round"]) != null and _row(turns) != null
 		and _space_between_models(turns), "The crypt doors and corner pieces have spaced horizontal rows")
 	var walls := [&"crypt_wall_dressed", &"crypt_wall_tide", &"crypt_wall_loculi", &"crypt_wall_skulls",
-		&"crypt_wall_seals", &"crypt_wall_bells", &"crypt_wall_roots", &"crypt_wall_springer",
+		&"crypt_wall_crosses", &"crypt_wall_roots", &"crypt_wall_springer",
 		&"crypt_wall_effigy", &"crypt_wall_collapse"]
 	_check(_row(walls) != null, "All long crypt walls share a display row with two free tiles between panels")
 	await _check_display_doors(CRYPT_DOORS)
 	await _cross_gallery_boundary(&"gallery", Vector2i(-46, 0), Vector2i(-36, 0))
+
+
+func _check_crypt_dressing(label: String) -> WeakRef:
+	var placements := _game.yard.definition.placements
+	_check(placements.all(func(p: Placement) -> bool:
+		if p.model_path.get_base_dir() != CRYPT_SEEPAGE.get_base_dir():
+			return true
+		return not p.model_path.get_file().get_basename() in RETIRED_CRYPT_MODELS \
+			and p.model_path != CRYPT_SEEPAGE.get_basename() + ".glb"),
+		"%s drops the retired props and uses the animated seepage scene" % label)
+	var models := _scenery_models()
+	var shrine := models.get(MARIAN_VIGIL) as Node3D
+	var has_candle_flame := false
+	if shrine:
+		for mesh: MeshInstance3D in shrine.find_children("*", "MeshInstance3D", true, false):
+			var flame: Variant = mesh.get_instance_shader_parameter(&"flame")
+			if flame is Vector3 and flame.y > 0.0 and flame.z > 0.0:
+				has_candle_flame = true
+				break
+	_check(has_candle_flame and not shrine.find_children("*", "OmniLight3D", true, false).is_empty(),
+		"%s shows the Marian vigil with lit candles" % label)
+
+	var seepage := models.get(CRYPT_SEEPAGE) as Node3D
+	var player := seepage.get_node_or_null("AnimationPlayer") as AnimationPlayer if seepage else null
+	if not _check(player and player.is_playing(), "%s starts the shared seepage animation" % label):
+		return null
+	var clip := player.get_animation(player.current_animation)
+	var initial_time := player.current_animation_position
+	for frame in 8:
+		await process_frame
+	var animation_time := player.current_animation_position
+	_check(clip and clip.get_track_count() > 0 and clip.loop_mode != Animation.LOOP_NONE
+		and not is_equal_approx(animation_time, initial_time),
+		"%s advances a looping seepage animation" % label)
+	paused = true
+	for frame in 8:
+		await process_frame
+	paused = false
+	_check(is_equal_approx(player.current_animation_position, animation_time),
+		"%s freezes the seepage animation while paused" % label)
+	return weakref(player)
 
 
 func _check_cave_wing() -> void:
@@ -1150,12 +1202,15 @@ func _check_crypt() -> void:
 	if not _check(await _select_map(CRYPT) and _playing(CRYPT),
 			"Reach the standalone abandoned crypt from Maps"):
 		return
+	var seepage := await _check_crypt_dressing("The abandoned crypt")
+	_check(_game.world.grid.has_floor(Vector2i(8, 6)),
+		"Removing the grasping slab leaves walkable ground at its former position")
 	var doors := [&"vestry", &"floodgate", &"toll"]
 	var route := [Vector2i(-8, 4), Vector2i(8, 4), _game.yard.spawn]
 	for i in doors.size():
 		if doors[i] == &"toll":
 			_check(await _walk_to(Vector2i(8, -5)) and await _walk_to(Vector2i(0, -5)),
-				"Go through the open arch in the flooded aisle and approach the bell")
+				"Go through the open arch in the flooded aisle and approach the Marian vigil")
 		var door := _game.yard.targets_by_id.get(doors[i]) as Door
 		_check(door and not door.is_open and await _walk_to(route[i]) and door.is_open,
 			"Walk through the %s door in the fixed crypt layout" % doors[i])
@@ -1165,7 +1220,17 @@ func _check_crypt() -> void:
 		and _playing(CRYPT) and _game.manager.snapshot() == snapshot
 		and doors.all(func(id: StringName) -> bool: return _game.yard.targets_by_id[id].is_open),
 		"Reload the crypt and all three open doors without changing the saved layout")
+	await process_frame
+	_check(seepage != null and seepage.get_ref() == null,
+		"Reloading the crypt releases the previous seepage animation")
+	var reloaded_seepage := _scenery_models().get(CRYPT_SEEPAGE) as Node3D
+	var player := reloaded_seepage.get_node_or_null("AnimationPlayer") as AnimationPlayer \
+		if reloaded_seepage else null
+	_check(player and player.is_playing(), "Reloading the crypt restarts its ambient seepage animation")
+	seepage = weakref(player)
 	_check(await _select_map(ASHWICK) and _playing(ASHWICK), "Leave the crypt preview through Maps")
+	await process_frame
+	_check(seepage != null and seepage.get_ref() == null, "Leaving the crypt frees its seepage animation")
 
 
 func _check_cave() -> void:

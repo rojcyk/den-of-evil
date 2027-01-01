@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/crypt/seepage.glb" id="1_water"]
+[ext_resource type="Script" path="res://game/world/crypt/seepage.gd" id="2_drip"]
+
+[node name="Seepage" instance=ExtResource("1_water")]
+script = ExtResource("2_drip")
+
+[node name="AnimationPlayer" parent="." index="7"]
+autoplay = "Seepage"

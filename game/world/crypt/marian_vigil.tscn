@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/crypt/marian_vigil.glb" id="1_mary"]
+[ext_resource type="Script" path="res://game/world/village/firelight.gd" id="2_fire"]
+
+[node name="MarianVigil" instance=ExtResource("1_mary")]
+script = ExtResource("2_fire")
+flame_height = 0.169
+
+[node name="WestCandles" type="OmniLight3D" parent="."]
+position = Vector3(-0.87, 0.99, 0.73)
+light_color = Color(1, 0.55, 0.247, 1)
+light_energy = 1.65
+light_specular = 0.0
+light_cull_mask = 1048573
+omni_range = 2.62
+omni_attenuation = 0.7
+
+[node name="EastCandles" type="OmniLight3D" parent="."]
+position = Vector3(0.87, 0.99, 0.73)
+light_color = Color(1, 0.55, 0.247, 1)
+light_energy = 1.65
+light_specular = 0.0
+light_cull_mask = 1048573
+omni_range = 2.62
+omni_attenuation = 0.7

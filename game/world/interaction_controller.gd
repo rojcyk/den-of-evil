@@ -152,16 +152,16 @@ func interact(target: Interactable, action: StringName, source: Location = null)
 		return true
 	melee.cancel()
 	if action == Interactable.ATTACK:
-		return _refuse("Can't attack")
+		return _refuse(tr("Can't attack"))
 	if not _valid():
-		return _refuse("Action unavailable")
+		return _refuse(tr("Action unavailable"))
 	return _approach()
 
 
 func _approach() -> bool:
 	_approach_tile = _target.tile
 	if not walk.follow(_target.action_cells(_action), _target as Door, true, GridWalk.Search.NORMAL, _target.layer):
-		return _refuse("Can't reach it")
+		return _refuse(tr("Can't reach it"))
 	if walk.barrier:
 		_target = null
 	return true
@@ -223,7 +223,7 @@ func can_see(tile: Vector2i) -> bool:
 
 func advance(delta: float) -> void:
 	if _target and not _valid():
-		_refuse("Action unavailable")
+		_refuse(tr("Action unavailable"))
 	if _at_stairs:
 		return
 	if not walk.advance(delta * _walk_rate):
@@ -231,7 +231,7 @@ func advance(delta: float) -> void:
 		# A blocked walk stops silently. Only a pending interaction needs
 		# a refusal, and detaching an actor already cleared its command.
 		if _target:
-			_refuse("Can't reach it")
+			_refuse(tr("Can't reach it"))
 		return
 	if walk.barrier:
 		_target = null
@@ -254,7 +254,7 @@ func finish_mobile_action() -> void:
 	if not _target is Melee.Mobile:
 		return
 	if not _valid():
-		_refuse("Action unavailable")
+		_refuse(tr("Action unavailable"))
 		return
 	if _target.tile != _approach_tile and not _approach():
 		return
@@ -264,7 +264,7 @@ func finish_mobile_action() -> void:
 
 func _resolve_pending() -> void:
 	if not _valid() or walk.layer != _target.layer or walk.tile not in _target.action_cells(_action):
-		_refuse("Action unavailable")
+		_refuse(tr("Action unavailable"))
 		return
 	var target := _target
 	var action := _action
@@ -280,6 +280,6 @@ func _resolve_pending() -> void:
 			_target = target
 			_at_stairs = true
 			return
-		result = Interactable.Result.new(false, "Travel unavailable")
+		result = Interactable.Result.new(false, tr("Travel unavailable"))
 	if walk.grid:
 		resolved.emit(target, action, result)

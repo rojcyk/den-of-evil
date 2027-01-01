@@ -38,3 +38,7 @@ godot --headless --script res://tests/run.gd
 ```
 
 See [automated tests](docs/architecture.md#automated-tests) for running selected suites, interpreting failures and adding tests.
+
+## Translations
+
+The game currently ships in English. See [Translations](docs/translations.md) to add a language or refresh the gettext template when changing player-facing text.

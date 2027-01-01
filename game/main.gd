@@ -1,5 +1,6 @@
 extends Node3D
 
+const SaveText := preload("res://game/world/save_messages.gd").MESSAGES
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
 const WorldManager := preload("res://game/world/world_manager.gd")
 const CheckpointStore := preload("res://game/world/checkpoint_store.gd")
@@ -163,60 +164,67 @@ func _resume_game(recover := false) -> void:
 	_show_resume_result(saves.recover(manager) if recover else _load_game())
 
 
+func _save_message(problem: String, loading := false) -> String:
+	if problem in SaveText.values():
+		return tr(problem)
+	# FileAccess and world validation may return paths, IDs and engine errors.
+	push_warning(problem)
+	return tr("This save is incompatible with the current game.") if loading else tr("Could not verify the new checkpoint.")
+
+
 func _show_resume_result(problem: String) -> void:
+	var quit_label := tr("Quit") if can_quit else ""
 	if problem.is_empty():
 		var warning := save_location.finish_resume()
 		if not warning.is_empty():
 			phase = Phase.LOADED
-			hud.show_save_status("Game loaded", warning, "Quit", "Return to game")
+			hud.show_save_status(tr("Game loaded"), _save_message(warning), quit_label, tr("Return to game"))
 			return
 		_finish_load()
 		return
 	phase = Phase.LOAD_FAILED
-	var quit_label := "Quit" if can_quit else ""
 	if saves.start_failed:
 		push_error(problem)
-		hud.show_save_status("Cannot start", "Could not load the starting map.", "Retry", quit_label)
+		hud.show_save_status(tr("Cannot start"), tr("Could not load the starting map."), tr("Retry"), quit_label)
 		return
-	if problem.length() > 76:
-		problem = "This save is incompatible with the current game."
+	var message := _save_message(problem, true)
 	if not saves.recovery_path.is_empty():
-		hud.show_save_status("Recover save", problem + "\nLoad the last verified save?", "Recover save", quit_label)
+		hud.show_save_status(tr("Recover save"), tr("{problem}\nLoad the last verified save?").format({"problem": message}), tr("Recover save"), quit_label)
 	elif saves.can_start_new:
-		hud.show_save_status("Cannot load", problem + "\nYour files will be kept.", "Start new game", quit_label)
+		hud.show_save_status(tr("Cannot load"), tr("{problem}\nYour files will be kept.").format({"problem": message}), tr("Start new game"), quit_label)
 	elif can_quit and save_location.using_alternate():
 		_save_problem = problem
-		hud.show_save_status("Cannot load", problem, "Retry", quit_label, HUD.SaveOptions.ORIGINAL_FOLDER)
+		hud.show_save_status(tr("Cannot load"), message, tr("Retry"), quit_label, HUD.SaveOptions.ORIGINAL_FOLDER)
 	else:
-		hud.show_save_status("Cannot load", problem, "Retry", quit_label)
+		hud.show_save_status(tr("Cannot load"), message, tr("Retry"), quit_label)
 
 
 func _finish_load() -> void:
 	hud.resume_game()
 	phase = Phase.PLAYING
 	if manager.relocated_on_load and yard.definition.map_id == &"asset_map":
-		_show_notice(null, "You moved to the Asset Map\nentrance. Your original save\nhas been kept.")
+		_show_notice(null, tr("You moved to the Asset Map\nentrance. Your original save\nhas been kept."))
 	elif manager.relocated_on_load and yard.definition.map_id in [&"forest", &"houses"]:
-		_show_notice(null, "You moved to the preview\nentrance. Original save kept.")
+		_show_notice(null, tr("You moved to the preview\nentrance. Original save kept."))
 	elif manager.blocked_on_load and manager.changes.retired_maps_on_load:
-		_show_notice(null, "You moved to the square.\nItems on retired maps stay\nin the original save.")
+		_show_notice(null, tr("You moved to the square.\nItems on retired maps stay\nin the original save."))
 	elif manager.blocked_on_load:
-		_show_notice(null, "Your old spot is blocked.\nYou moved to the square.\nOriginal save kept.")
+		_show_notice(null, tr("Your old spot is blocked.\nYou moved to the square.\nOriginal save kept."))
 	elif manager.relocated_on_load:
-		_show_notice(null, "You moved to Ashwick\nwith your bag. Old map items\nstay in the original save.")
+		_show_notice(null, tr("You moved to Ashwick\nwith your bag. Old map items\nstay in the original save."))
 	elif manager.changes.retired_maps_on_load:
-		_show_notice(null, "Old map contents stay\nin the original save.")
+		_show_notice(null, tr("Old map contents stay\nin the original save."))
 	elif manager.changes.migrated_on_load:
-		_show_notice(null, "Map updated. Your original\nsave has been kept.")
+		_show_notice(null, tr("Map updated. Your original\nsave has been kept."))
 
 
 func _ask_to_use_original() -> void:
 	if phase != Phase.LOAD_FAILED or not hud.use_original_folder.is_visible_in_tree():
 		return
 	phase = Phase.CONFIRM_ORIGINAL
-	hud.show_save_status("Switch folders?",
-		"You may load older progress or start a new game. Your other saves will be kept.",
-		"Cancel", "Use original folder")
+	hud.show_save_status(tr("Switch folders?"),
+		tr("You may load older progress or start a new game. Your other saves will be kept."),
+		tr("Cancel"), tr("Use original folder"))
 
 
 func request_save_and_exit() -> void:
@@ -231,7 +239,7 @@ func _request_autosave() -> void:
 	# Keep only the newest complete state behind the current writer.
 	_queued_save = manager.capture_checkpoint()
 	if not _queued_save:
-		_show_autosave_failure("Saving requires a safe standing tile.")
+		_show_autosave_failure(SaveText.STANDING)
 	elif not autosaving:
 		_write_autosaves()
 
@@ -269,7 +277,7 @@ func _write_autosaves() -> void:
 func _show_autosave_failure(problem: String) -> void:
 	_autosave_elapsed = 0.0
 	phase = Phase.AUTOSAVE_FAILED
-	hud.show_save_status("Autosave failed", problem, "Retry", "Return to game")
+	hud.show_save_status(tr("Autosave failed"), _save_message(problem), tr("Retry"), tr("Return to game"))
 
 
 func _check_folder() -> String:
@@ -281,15 +289,16 @@ func _remember_copy(exit_after: bool) -> bool:
 	_remember_folder = not problem.is_empty()
 	if _remember_folder:
 		phase = Phase.SAVED if exit_after else Phase.AUTOSAVE_LOCATION
-		hud.show_save_status("Game saved", problem, "Quit" if exit_after else "Retry",
-			"Return to game", HUD.SaveOptions.SAVED_COPY)
+		var quit_label := tr("Quit") if can_quit else ""
+		hud.show_save_status(tr("Game saved"), _save_message(problem), quit_label if exit_after else tr("Retry"),
+			tr("Return to game"), HUD.SaveOptions.SAVED_COPY)
 	return not _remember_folder
 
 
 func _save_and_exit(parent_folder := "", exit_after := true) -> void:
 	phase = Phase.SAVING
 	_queued_save = null
-	hud.show_save_status("Save and Exit" if exit_after else "Autosave", "Saving your game…")
+	hud.show_save_status(tr("Save and Exit") if exit_after else tr("Autosave"), tr("Saving your game…"))
 	# Finish any synchronous transfer or simulation tick and present the
 	# progress page for a frame before starting file I/O on the main thread.
 	var tree := get_tree()
@@ -323,36 +332,37 @@ func _save_and_exit(parent_folder := "", exit_after := true) -> void:
 	else:
 		# iOS leaves closing the app to the player.
 		phase = Phase.SAVED
-		hud.show_save_status("Game saved", "You can now close the app.", "", "Return to game")
+		hud.show_save_status(tr("Game saved"), tr("You can now close the app."), "", tr("Return to game"))
 
 
 func _show_save_failure(problem: String) -> void:
 	_save_problem = problem
 	phase = Phase.SAVE_FAILED
 	var options := HUD.SaveOptions.DESKTOP_FAILURE if can_quit else HUD.SaveOptions.NONE
-	hud.show_save_status("Save failed", problem, "Retry", "Return to game", options)
+	hud.show_save_status(tr("Save failed"), _save_message(problem), tr("Retry"), tr("Return to game"), options)
 
 
 func _open_save_folder() -> void:
 	if phase not in [Phase.SAVED, Phase.AUTOSAVE_LOCATION] or not _remember_folder:
 		return
 	if OS.shell_show_in_file_manager(ProjectSettings.globalize_path(saves.current_path)) != OK:
-		hud.save_message.text = "Find your copy in the folder you chose, under " + saves.directory.get_file()
+		hud.save_message.text = tr("Find your copy in the folder you chose, under {folder}").format({
+			"folder": saves.directory.get_file()})
 
 
 func _choose_save_folder() -> void:
 	if phase != Phase.SAVE_FAILED or not can_quit:
 		return
 	phase = Phase.SELECTING_FOLDER
-	hud.show_save_status("Save elsewhere", "Choose a folder for a new copy of this game.")
+	hud.show_save_status(tr("Save elsewhere"), tr("Choose a folder for a new copy of this game."))
 	if _open_folder_dialog() != OK:
-		_show_save_failure("Could not open the folder picker.")
+		_show_save_failure(SaveText.DIALOG)
 
 
 func _open_folder_dialog() -> Error:
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
 		return ERR_UNAVAILABLE
-	return DisplayServer.file_dialog_show("Choose a folder for your new save",
+	return DisplayServer.file_dialog_show(tr("Choose a folder for your new save"),
 		OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), "", false,
 		DisplayServer.FILE_DIALOG_MODE_OPEN_DIR, [], _on_folder_selected)
 
@@ -371,8 +381,8 @@ func _ask_to_quit() -> void:
 		return
 	phase = Phase.CONFIRM_QUIT
 	# Cancel occupies the previous quit button's row, so a second click is safe.
-	hud.show_save_status("Quit the game?", "You will lose all progress since your last save.",
-		"Cancel", "Quit without saving")
+	hud.show_save_status(tr("Quit the game?"), tr("You will lose all progress since your last save."),
+		tr("Cancel"), tr("Quit without saving"))
 
 
 func _on_save_primary() -> void:
@@ -517,7 +527,7 @@ func _place_player(pos: Vector2) -> void:
 	_update_outline_floor(pos, walk.upper_step_layer())
 	ground.follow(player.position, layer)
 	$Ambience.follow(point, camera.basis, ground.sheltered)
-	elevation.text = "Elevation %+.2f" % player.position.y
+	elevation.text = tr("Elevation {height}").format({"height": "%+.2f" % player.position.y})
 
 
 func _show_practice_weapon() -> void:
@@ -620,7 +630,7 @@ func _interact(target: Interactable, action: StringName, location: Location) -> 
 func _on_ground_spawned(target: Interactable) -> void:
 	# Only loose stacks come from Drop. Spawning a loot bag is silent.
 	if world and world.has_target(target) and target.primary_action() == &"Take":
-		_show_result(target, &"Drop", Interactable.Result.new(true, "Dropped %s" % target.title.to_lower()))
+		_show_result(target, &"Drop", Interactable.Result.new(true, tr("Dropped {item}").format({"item": target.sentence_title()})))
 
 
 func _pickup_sound(item: ItemDefinition) -> StringName:

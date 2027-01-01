@@ -19,13 +19,13 @@ func actions() -> Array[StringName]:
 
 func _observation() -> String:
 	if damage_owner.health <= 0.0:
-		return "It no longer moves. Choose Reset to practice again."
-	return description
+		return tr("It no longer moves. Choose Reset to practice again.")
+	return tr(description)
 
 
 func perform(action: StringName) -> Result:
 	if action == RESET and allows(RESET):
 		damage_owner.heal(damage_owner.max_health)
 		actions_changed.emit()
-		return Result.new(true, "%s restored to full health." % title)
+		return Result.new(true, tr("{target} restored to full health.").format({"target": display_title()}))
 	return super(action)

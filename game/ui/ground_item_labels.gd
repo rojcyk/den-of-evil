@@ -82,13 +82,14 @@ func refresh(views: Dictionary[Vector3i, View], camera: Camera3D, player: Vector
 func _prepare_label(index: int, item: GroundItem) -> void:
 	if index == get_child_count():
 		var node := Label.new()
+		node.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		node.theme_type_variation = &"ActionHint"
 		add_child(node)
 	var label := get_child(index) as Label
-	var caption := item.title
+	var caption := item.display_title()
 	if item.contents.capacity == 1 and item.contents.quantity_at(0) > 1:
-		caption += " × %d" % item.contents.quantity_at(0)
+		caption = tr("{item} × {count}").format({"item": caption, "count": item.contents.quantity_at(0)})
 	if label.text != caption:
 		label.text = caption
 		label.reset_size()

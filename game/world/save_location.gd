@@ -3,9 +3,10 @@ extends RefCounted
 ## Keep this beside the original folder so moving that folder cannot move
 ## the reference, and saving display preferences cannot overwrite it.
 
+const SaveText := preload("res://game/world/save_messages.gd").MESSAGES
 const CheckpointStore := preload("res://game/world/checkpoint_store.gd")
-const READ_ERROR := "Cannot read the saved folder location. Check storage and permissions."
-const WRITE_ERROR := "Game saved, but the new folder could not be remembered for next time."
+const READ_ERROR := SaveText.READ_ERROR
+const WRITE_ERROR := SaveText.WRITE_ERROR
 
 var default_directory := ""
 var _selected := ""
@@ -49,7 +50,7 @@ func finish_resume() -> String:
 		# Only a known, different selection proves a conflicting change.
 		if (not _selected.is_empty() and current != _selected) or not FileAccess.file_exists(path) \
 				or DirAccess.rename_absolute(path, previous) != OK:
-			return "Original folder loaded. Could not update the save location."
+			return SaveText.UPDATE_LOCATION
 	_selected = default_directory
 	_returning_to_original = false
 	return ""
@@ -57,12 +58,12 @@ func finish_resume() -> String:
 
 func check_current() -> String:
 	if _returning_to_original and not finish_resume().is_empty():
-		return "Cannot switch back to the original folder. Check permissions."
+		return SaveText.SWITCH
 	var directory := _read_directory()
 	if directory.is_empty():
 		return READ_ERROR
 	if directory != _selected:
-		return "Another game changed the save location. Check the folder or save elsewhere."
+		return SaveText.LOCATION_CHANGED
 	return ""
 
 

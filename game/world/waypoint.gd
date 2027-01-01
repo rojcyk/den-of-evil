@@ -38,7 +38,7 @@ func action_cells(_action: StringName) -> Array[Vector2i]:
 
 func perform(action: StringName) -> Result:
 	if not allows(action):
-		return Result.new(false, "Action unavailable")
+		return Result.new(false, tr("Action unavailable"))
 	active = action == ACTIVATE
 	activation_changed.emit(active)
 	actions_changed.emit()

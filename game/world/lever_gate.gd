@@ -29,17 +29,17 @@ func allows(action: StringName) -> bool:
 
 
 func hint() -> String:
-	return "Examine " + title.to_lower()
+	return action_caption(EXAMINE, true)
 
 
 func locked_message() -> String:
-	return _bolted
+	return tr(_bolted)
 
 
 func perform_for(action: StringName, _bag: Inventory) -> Result:
 	if allows(action):
-		return Result.new(true, _bolted)
-	return Result.new(false, "Action unavailable")
+		return Result.new(true, tr(_bolted))
+	return Result.new(false, tr("Action unavailable"))
 
 
 # The map has checked clearance and committed the permanent opening.

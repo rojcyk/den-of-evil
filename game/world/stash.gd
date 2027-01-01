@@ -46,13 +46,13 @@ func claims_floor() -> bool:
 
 
 func hint() -> String:
-	return "Open display chest" if preview else "Open personal stash"
+	return tr("Open display chest") if preview else tr("Open personal stash")
 
 
 func _observation() -> String:
 	if preview:
-		return "Items left here stay on this map.\nYour stash is in Ashwick."
-	return "The brass pull is worn smooth.\nItems stored here stay safe."
+		return tr("Items left here stay on this map.\nYour stash is in Ashwick.")
+	return tr("The brass pull is worn smooth.\nItems stored here stay safe.")
 
 
 func perform(action: StringName) -> Result:

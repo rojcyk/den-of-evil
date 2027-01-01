@@ -11,6 +11,8 @@ var _pools: Pools
 
 
 func _ready() -> void:
+	health_value.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	mana_value.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 	minimum_size_changed.connect(_fit)
 	get_viewport().size_changed.connect(_refresh)
 	get_viewport().size_changed.connect(_fit)
@@ -18,10 +20,9 @@ func _ready() -> void:
 
 func _fit() -> void:
 	reset_size()
-	if get_rect().end.x > get_viewport_rect().size.x:
+	if _pools and get_rect().end.x > get_viewport_rect().size.x:
 		# Keep both exact values on very narrow screens.
-		for label: Label in [health_value, mana_value]:
-			label.text = label.text.replace(" / ", " /\n")
+		_write_values(tr("{current} /\n{maximum}"))
 
 
 func bind(owner: Pools) -> void:
@@ -41,8 +42,12 @@ func _refresh() -> void:
 	health.value = _pools.health
 	mana.max_value = _pools.max_mana
 	mana.value = _pools.mana
-	health_value.text = "%d / %d" % [ceili(_pools.health), _pools.max_health]
-	mana_value.text = "%s / %d" % [_mana_text(_pools.mana), _pools.max_mana]
+	_write_values(tr("{current} / {maximum}"))
+
+
+func _write_values(template: String) -> void:
+	health_value.text = template.format({"current": ceili(_pools.health), "maximum": _pools.max_health})
+	mana_value.text = template.format({"current": _mana_text(_pools.mana), "maximum": _pools.max_mana})
 
 
 static func _mana_text(amount: float) -> String:

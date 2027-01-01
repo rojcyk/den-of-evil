@@ -12,6 +12,8 @@
 
 **UI styling.** Use the [project Theme](game/ui/theme/default_theme.tres) for shared styles, colors and typography. Reuse its type variations in scenes and read theme values in custom drawing code. Add new reusable styles to the Theme instead of copying overrides between controls.
 
+**Translations.** Follow the [translation workflow](docs/translations.md) for new or changed player-facing text. Use English source text, Godot's automatic translation for scene controls and `tr()` or `tr_n()` before formatting whole messages with named placeholders. Keep translated captions separate from commands, IDs, player-entered names and saved state. Include new text sources in Template Generation, [refresh the template](docs/translations.md#refresh-the-template) and run the `localization` and `language_selection` suites.
+
 Read the relevant designer's `developer_instructions` before designing, implementing or reviewing their part of the game.
 
 | Designer | Work they own |
@@ -57,6 +59,7 @@ Start with the [game overview](docs/README.md) and read the areas relevant to th
 - [Items, equipment and loot](docs/items-and-loot.md) covers inventory, equipment, bags and drop placement.
 - [Controls and camera](docs/controls-and-camera.md) covers mouse and touch input, orbit, tilt and zoom.
 - [Platforms and UI](docs/platforms-and-ui.md) covers window resizing, orientation and responsive layouts.
+- [Translations](docs/translations.md) covers authoring, extracting and testing player-facing text and adding languages.
 - [Settings and debug tools](docs/settings-and-debug.md) covers pause behavior, grid visibility and collision overrides.
 - [Visual design and rendering](docs/graphics.md) covers the low-poly baseline, the Mobile renderer and optional enhancements.
 - [Audio](docs/audio.md) covers playback, sound content and gameplay cues.

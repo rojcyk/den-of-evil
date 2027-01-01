@@ -33,8 +33,8 @@ func actions() -> Array[StringName]:
 
 func _observation() -> String:
 	if lever and not lit and operated:
-		return lever.spent
-	return _observations.lit if lit else _observations.extinguished
+		return tr(lever.spent)
+	return tr(_observations.lit if lit else _observations.extinguished)
 
 
 func perform(action: StringName) -> Result:
@@ -43,13 +43,13 @@ func perform(action: StringName) -> Result:
 			discovered = true
 			state_changed.emit()
 			actions_changed.emit()
-			return Result.new(true, lever.found)
+			return Result.new(true, tr(lever.found))
 		return super(action)
 	if not allows(action):
-		return Result.new(false, "Action unavailable")
+		return Result.new(false, tr("Action unavailable"))
 	if action == PULL:
 		if not request_pull.is_valid():
-			return Result.new(false, "Action unavailable")
+			return Result.new(false, tr("Action unavailable"))
 		return request_pull.call(self)
 	lit = action == &"Light"
 	state_changed.emit()

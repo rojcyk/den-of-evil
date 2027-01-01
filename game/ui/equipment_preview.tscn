@@ -117,6 +117,7 @@ theme_type_variation = &"ToolbarButton"
 text = "Reset"
 
 [node name="Note" type="Label" parent="Rows"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"SettingDetail"
 horizontal_alignment = 1

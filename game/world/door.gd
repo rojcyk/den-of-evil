@@ -77,12 +77,12 @@ func primary_action() -> StringName:
 
 func hint() -> String:
 	if locked and required_key:
-		return "Unlock with %s" % required_key.name.to_lower()
-	return "Door locked" if locked else super()
+		return tr("Unlock with {key}").format({"key": in_sentence(tr(required_key.name))})
+	return tr("Door locked") if locked else super()
 
 
 func locked_message() -> String:
-	return "Door locked" if not required_key else "Door locked · Use %s" % required_key.name.to_lower()
+	return tr("Door locked") if not required_key else tr("Door locked · Use {key}").format({"key": in_sentence(tr(required_key.name))})
 
 
 func locked_result(message := "") -> Result:
@@ -102,14 +102,14 @@ func perform_for(action: StringName, bag: Inventory) -> Result:
 	if locked and action == &"Open":
 		return locked_result()
 	if action == ATTACK or not allows(action):
-		return Result.new(false, "Action unavailable")
+		return Result.new(false, tr("Action unavailable"))
 	if required_key and action in [&"Lock", &"Unlock"] and (not bag or not bag.has_item(required_key.id)):
-		var missing := "You need the %s." % required_key.name.to_lower()
+		var missing := tr("You need the {key}.").format({"key": in_sentence(tr(required_key.name))})
 		return locked_result(missing) if locked else Result.new(false, missing)
 	# An edge lock is operated from either adjoining floor without moving the leaf.
 	var needs_clearance := action in [&"Open", &"Close"] or (action == &"Lock" and not is_edge)
 	if needs_clearance and occupied.is_valid() and occupied.call(tile):
-		return Result.new(false, "Doorway occupied")
+		return Result.new(false, tr("Doorway occupied"))
 	match action:
 		&"Open", &"Close":
 			is_open = action == &"Open"
@@ -124,7 +124,7 @@ func perform_for(action: StringName, bag: Inventory) -> Result:
 	actions_changed.emit()
 	changed.emit()
 	if required_key and action in [&"Lock", &"Unlock"]:
-		return Result.new(true, "Door locked" if locked else "Door unlocked")
+		return Result.new(true, tr("Door locked") if locked else tr("Door unlocked"))
 	return Result.new(true)
 
 

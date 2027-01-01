@@ -68,6 +68,13 @@ var _notice := false
 
 
 func _ready() -> void:
+	# These captions are translated in code. Scene actions keep their own text.
+	detail.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	values.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	equip_button.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	gear_button.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	drop_button.auto_translate_mode = AUTO_TRANSLATE_MODE_ALWAYS
+	container_close.tooltip_auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 	container.external = true
 	for panel: Control in [bag, inventory, container]:
 		for control: Control in [panel] + panel.find_children("*", "Control", true, false):
@@ -117,7 +124,7 @@ func _refresh_gear() -> void:
 	if not _stats:
 		return
 	gear_grid.refresh(_stats)
-	gear_button.text = "Inventory" if gear_grid.inactive.is_empty() else "Inventory !"
+	gear_button.text = tr("Inventory") if gear_grid.inactive.is_empty() else tr("Inventory !")
 	if not _worn_slot.is_empty():
 		_inspect_worn(_worn_slot)
 
@@ -176,7 +183,7 @@ func _commit_equipment(index: int, slot: StringName, id: StringName, rect: Rect2
 			var retained := gear_grid.inactive[key]
 			var item: ItemDefinition = Inventory.Catalog.items[_stats.equipped(retained)[0]]
 			warnings.append(tr("Inactive · {item}\n{reason}").format({
-				"item": tr(item.name), "reason": Stats.requirement_message(_stats.missing_requirements(retained)),
+				"item": tr(item.name), "reason": Stats.requirement_message(self, _stats.missing_requirements(retained)),
 			}))
 	if not warnings.is_empty():
 		_show_detail("\n".join(warnings), rect)
@@ -194,7 +201,7 @@ func _change_container() -> void:
 	var target := _session.container
 	container.bind(_session.active_storage, target.title if target else "",
 		target.letter if target is Chest else "")
-	container_close.tooltip_text = tr("Close {name}").format({"name": tr(target.title)}) if target else ""
+	container_close.tooltip_text = tr("Close {container}").format({"container": target.display_title()}) if target else ""
 	container.visible = target != null
 	if target:
 		_raise_panel(container)
@@ -453,7 +460,8 @@ func _drop(point: Vector2) -> void:
 	var count := _source.storage.quantity_at(_index)
 	var moved := _session.transfer(_source.storage, _index, destination.storage, slot)
 	if moved < count and bag.visible:
-		var text := tr("Moved {moved} · {left} left").format({"moved": moved, "left": count - moved}) if moved else tr("No room for this stack")
+		var text := tr("Moved {moved} · {left} left").format({
+			"moved": moved, "left": count - moved}) if moved else tr("No room for this stack")
 		_show_detail(text, rect)
 
 
@@ -497,7 +505,7 @@ func _show_detail(text: String, rect: Rect2, rarity := ItemDefinition.Rarity.NON
 	drop_button.visible = drop_index >= 0
 	var gear := _manager and item and not item.equipment_slots().is_empty()
 	equip_button.visible = gear and (drop_button.visible or not worn.is_empty())
-	equip_button.text = "Equip" if worn.is_empty() else "Unequip"
+	equip_button.text = tr("Equip") if worn.is_empty() else tr("Unequip")
 	ring_one.hide()
 	ring_two.hide()
 	_actions.visible = equip_button.visible or drop_button.visible
@@ -597,7 +605,7 @@ func _drop_stack() -> void:
 	var index := _drop_index
 	_hide_detail()
 	if not _session.drop(index):
-		_show_detail("No space to drop here", bag.slot_rect(index))
+		_show_detail(tr("No space to drop here"), bag.slot_rect(index))
 
 
 func detail_overlaps(rect: Rect2) -> bool:

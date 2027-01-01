@@ -8,7 +8,6 @@ const SettingsSlider := preload("res://game/ui/settings_slider.gd")
 const WindowHeader := preload("res://game/ui/window_header.gd")
 const FULL_HEIGHT := 2.15
 const MAX_ZOOM := 4.0
-const SLOT_LABELS := {"Armor": "Body", "Belts": "Belt", "Shields": "Shield"}
 
 @onready var header: WindowHeader = $Rows/Header/Drag
 @onready var close: Button = $Rows/Header/Close
@@ -57,11 +56,14 @@ func open(left_edge: float, sun: DirectionalLight3D) -> void:
 
 func _add_slot(group: String) -> void:
 	var label := Label.new()
-	label.text = SLOT_LABELS.get(group, group)
+	var slot: String = Catalog.SLOT_LABELS.get(group, group)
+	label.text = slot
 	label.theme_type_variation = &"MapSection"
 	_fields.add_child(label)
 	var choice := OptionButton.new()
-	choice.name = label.text
+	choice.name = slot
+	choice.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	choice.get_popup().auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 	choice.custom_minimum_size.y = 44
 	choice.size_flags_horizontal = SIZE_EXPAND_FILL
 	choice.theme_type_variation = &"SettingChoice"
@@ -72,9 +74,9 @@ func _add_slot(group: String) -> void:
 	choice.clip_text = true
 	choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	choice.get_popup().theme_type_variation = &"SettingMenu"
-	choice.add_item("Default" if group in ["Armor", "Pants", "Boots"] else "None")
+	choice.add_item(tr("Default") if group in ["Armor", "Pants", "Boots"] else tr("None"))
 	for path: String in Catalog.GROUPS[group]:
-		choice.add_item(path.get_file().get_basename().capitalize())
+		choice.add_item(tr(path.get_file().get_basename().capitalize()))
 		choice.set_item_metadata(choice.item_count - 1, path)
 	choice.item_selected.connect(_choose.bind(group))
 	_fields.add_child(choice)
@@ -157,7 +159,7 @@ func _fit() -> void:
 	$Rows/Body.vertical = available.x < 460.0
 	size = available.min(Vector2(880, 600))
 	_fields.columns = 1 if size.x < 700.0 else 2
-	$Rows/Note.text = "Preview only" if size.x < 460.0 or DisplayServer.is_touchscreen_available() \
-		else "Preview only  ·  Drag to turn  ·  Scroll to zoom"
+	$Rows/Note.text = tr("Preview only") if size.x < 460.0 or DisplayServer.is_touchscreen_available() \
+		else tr("Preview only  ·  Drag to turn  ·  Scroll to zoom")
 	var origin := header.preferred if header.preferred != Vector2.INF else (viewport - size) / 2.0
 	header.place(origin, _left_edge)

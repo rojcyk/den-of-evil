@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://game/combat/melee_presentation.gd" id="1_melee"]
 
 [node name="MeleePresentation" type="Control"]
+auto_translate_mode = 2
 process_mode = 1
 process_priority = 2
 mouse_filter = 2

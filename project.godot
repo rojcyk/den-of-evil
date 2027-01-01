@@ -13,6 +13,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/resizable=true
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/game_translations/plugin.cfg")
+
 [gui]
 
 theme/custom="res://game/ui/theme/default_theme.tres"
@@ -54,6 +58,11 @@ camera_tilt_down={
 "events": [Object(InputEventKey,"device":-1,"keycode":4194322)
 ]
 }
+
+[internationalization]
+
+locale/fallback="en"
+locale/translations_pot_files=PackedStringArray("res://game/characters/character_stats.gd", "res://game/characters/stat_labels.gd", "res://game/characters/traveller.tres", "res://game/combat/grave_watchman.tres", "res://game/combat/grave_watch.tscn", "res://game/combat/melee_presentation.gd", "res://game/combat/melee_target.gd", "res://game/combat/practice_target.gd", "res://game/graphics/graphics.gd", "res://game/graphics/graphics.tscn", "res://game/graphics/intensity.tscn", "res://game/items/chest_key.tres", "res://game/items/church_key.tres", "res://game/items/coins.tres", "res://game/items/house_key.tres", "res://game/items/iron_breastplate.tres", "res://game/items/iron_ring.tres", "res://game/items/iron_shield.tres", "res://game/items/iron_sword.tres", "res://game/items/iron_two_handed_sword.tres", "res://game/items/item_definition.gd", "res://game/items/item_property.gd", "res://game/items/rope.tres", "res://game/main.gd", "res://game/ui/action_menu.gd", "res://game/ui/character_panel.gd", "res://game/ui/character_panel.tscn", "res://game/ui/equipment_grid.gd", "res://game/ui/equipment_preview.gd", "res://game/ui/equipment_preview.tscn", "res://game/ui/ground_item_labels.gd", "res://game/ui/hud.gd", "res://game/ui/hud.tscn", "res://game/ui/inventory_close.tscn", "res://game/ui/inventory_view.gd", "res://game/ui/inventory_view.tscn", "res://game/ui/map_menu.gd", "res://game/ui/map_menu.tscn", "res://game/ui/preferences.gd", "res://game/ui/vitals.gd", "res://game/ui/vitals.tscn", "res://game/world/ashwick.tres", "res://game/world/chest.gd", "res://game/world/door.gd", "res://game/world/examinable_scenery.gd", "res://game/world/furniture.gd", "res://game/world/ground_item.gd", "res://game/world/interactable.gd", "res://game/world/interaction_controller.gd", "res://game/world/iron_bound_chest.tres", "res://game/world/lever_gate.gd", "res://game/world/light_fixture.gd", "res://game/world/map_instance.gd", "res://game/world/maps.tres", "res://game/world/passage.gd", "res://game/world/player_session.gd", "res://game/world/previews/fitting_station.gd", "res://game/world/stash.gd", "res://game/world/village/ash_lever.tres", "res://game/world/village/cottage_hearth.tres", "res://game/world/village/prayer_book.tres", "res://game/world/village/torn_binding.tres", "res://game/world/village/trailside_birch.tres", "res://game/world/waypoint.gd", "res://game/world/world_manager.gd")
 
 [rendering]
 

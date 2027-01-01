@@ -6,13 +6,15 @@ Separate player-facing preferences from developer diagnostics. The core settings
 
 The player can switch between walking and running during play. The character collision override is a debug tool.
 
-Use the gear at the bottom of the left menu to open **Settings**. The window starts centered when space permits. It opens on **General**, with [display switches](#display-switches), audio and a collision override in debug builds. Select [Graphics](#graphics) to adjust lighting and surface detail.
+Use the gear at the bottom of the left menu to open **Settings**. The window starts centered when space permits. It opens on **General**, with [display switches](#display-switches), audio, language and a collision override in debug builds. Select [Graphics](#graphics) to adjust lighting and surface detail.
 
 Opening Settings pauses movement, attacks and gameplay timers. The scene stays at normal brightness for live previews. Drag the title bar to uncover the view. The transparent backdrop blocks clicks, taps and camera zoom. Use the gear, × or Escape to close Settings and resume the same route. Maps, saving and recovery still dim the scene.
 
 Use the mouse wheel or swipe up to see the rest of a tab. The title bar, close button and **Save and Exit** stay in place while the list scrolls.
 
 **Music** starts at 70% and **Effects** at 80%. Drag a slider to zero to mute it. Each level saves separately from your game progress. Closing Settings resumes [the score or its current quiet interval](audio.md#ashwick).
+
+**Language** currently offers **English** only. The list includes [registered translations](translations.md#add-a-language) when available. Choosing a different language saves the preference separately from character progress and applies it the next time you start the game.
 
 [Maps](world.md#choose-a-map) also pauses the game. Closing it resumes the pending walk or action. Choosing a different map ends the old route and closes any open container. Maps is unavailable during Settings, saving and recovery.
 

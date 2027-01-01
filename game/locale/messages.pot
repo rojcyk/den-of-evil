@@ -1,0 +1,2175 @@
+# LANGUAGE translation for Den of Evil for the following files:
+# res://game/characters/character_stats.gd
+# res://game/characters/stat_labels.gd
+# res://game/characters/traveller.tres
+# res://game/combat/grave_watchman.tres
+# res://game/combat/grave_watch.tscn
+# res://game/combat/melee_presentation.gd
+# res://game/combat/melee_target.gd
+# res://game/combat/practice_target.gd
+# res://game/graphics/graphics.gd
+# res://game/graphics/graphics.tscn
+# res://game/graphics/intensity.tscn
+# res://game/items/chest_key.tres
+# res://game/items/church_key.tres
+# res://game/items/coins.tres
+# res://game/items/house_key.tres
+# res://game/items/iron_breastplate.tres
+# res://game/items/iron_ring.tres
+# res://game/items/iron_shield.tres
+# res://game/items/iron_sword.tres
+# res://game/items/iron_two_handed_sword.tres
+# res://game/items/item_definition.gd
+# res://game/items/item_property.gd
+# res://game/items/rope.tres
+# res://game/main.gd
+# res://game/ui/action_menu.gd
+# res://game/ui/character_panel.gd
+# res://game/ui/character_panel.tscn
+# res://game/ui/equipment_grid.gd
+# res://game/ui/equipment_preview.gd
+# res://game/ui/equipment_preview.tscn
+# res://game/ui/ground_item_labels.gd
+# res://game/ui/hud.gd
+# res://game/ui/hud.tscn
+# res://game/ui/inventory_close.tscn
+# res://game/ui/inventory_view.gd
+# res://game/ui/inventory_view.tscn
+# res://game/ui/map_menu.gd
+# res://game/ui/map_menu.tscn
+# res://game/ui/preferences.gd
+# res://game/ui/vitals.gd
+# res://game/ui/vitals.tscn
+# res://game/world/ashwick.tres
+# res://game/world/chest.gd
+# res://game/world/door.gd
+# res://game/world/examinable_scenery.gd
+# res://game/world/furniture.gd
+# res://game/world/ground_item.gd
+# res://game/world/interactable.gd
+# res://game/world/interaction_controller.gd
+# res://game/world/iron_bound_chest.tres
+# res://game/world/lever_gate.gd
+# res://game/world/light_fixture.gd
+# res://game/world/map_instance.gd
+# res://game/world/maps.tres
+# res://game/world/passage.gd
+# res://game/world/player_session.gd
+# res://game/world/previews/fitting_station.gd
+# res://game/world/stash.gd
+# res://game/world/village/ash_lever.tres
+# res://game/world/village/cottage_hearth.tres
+# res://game/world/village/prayer_book.tres
+# res://game/world/village/torn_binding.tres
+# res://game/world/village/trailside_birch.tres
+# res://game/world/waypoint.gd
+# res://game/world/world_manager.gd
+#
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Den of Evil\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+#: game/characters/character_stats.gd:208
+msgid "{stat} required {required}, available {available}"
+msgstr ""
+
+#: game/characters/stat_labels.gd:8
+msgid "Strength"
+msgstr ""
+
+#: game/characters/stat_labels.gd:9
+msgid "Dexterity"
+msgstr ""
+
+#: game/characters/stat_labels.gd:10
+msgid "Vitality"
+msgstr ""
+
+#: game/characters/stat_labels.gd:11
+msgid "Intelligence"
+msgstr ""
+
+#: game/characters/stat_labels.gd:12
+msgid "Willpower"
+msgstr ""
+
+#: game/characters/stat_labels.gd:13
+msgid "Max Health"
+msgstr ""
+
+#: game/characters/stat_labels.gd:14
+msgid "Max Mana"
+msgstr ""
+
+#: game/characters/stat_labels.gd:15
+msgid "Armor"
+msgstr ""
+
+#: game/characters/stat_labels.gd:16
+msgid "Fire"
+msgstr ""
+
+#: game/characters/stat_labels.gd:17
+msgid "Cold"
+msgstr ""
+
+#: game/characters/stat_labels.gd:18
+msgid "Lightning"
+msgstr ""
+
+#: game/characters/stat_labels.gd:19
+msgid "Poison"
+msgstr ""
+
+#: game/characters/stat_labels.gd:20
+msgid "Corruption"
+msgstr ""
+
+#: game/characters/stat_labels.gd:21
+msgid "Accuracy"
+msgstr ""
+
+#: game/characters/stat_labels.gd:22
+msgid "Evasion"
+msgstr ""
+
+#: game/characters/stat_labels.gd:23
+msgid "Critical Chance"
+msgstr ""
+
+#: game/characters/stat_labels.gd:24
+msgid "Walking Speed"
+msgstr ""
+
+#: game/characters/stat_labels.gd:25
+msgid "Sight Distance"
+msgstr ""
+
+#: game/characters/stat_labels.gd:26
+msgid "Light Radius"
+msgstr ""
+
+#: game/characters/stat_labels.gd:27
+msgid "Light Duration"
+msgstr ""
+
+#: game/characters/stat_labels.gd:28
+msgid "Magic Find"
+msgstr ""
+
+#: game/characters/stat_labels.gd:29
+msgid "Gold Find"
+msgstr ""
+
+#: game/characters/stat_labels.gd:30
+msgid "Damage"
+msgstr ""
+
+#: game/characters/stat_labels.gd:31
+msgid "Single-target damage"
+msgstr ""
+
+#: game/characters/stat_labels.gd:32
+msgid "Area damage"
+msgstr ""
+
+#: game/characters/traveller.tres
+msgid "Traveller"
+msgstr ""
+
+#: game/characters/traveller.tres
+msgid "A traveller in Ashwick."
+msgstr ""
+
+#: game/combat/grave_watchman.tres
+msgid "Grave watchman"
+msgstr ""
+
+#: game/combat/grave_watchman.tres
+msgid "Bare bones keep watch over a freshly dug grave."
+msgstr ""
+
+#: game/combat/grave_watch.tscn
+#: game/main.gd:188
+#: game/main.gd:197
+#: game/main.gd:199
+#: game/main.gd:280
+#: game/main.gd:293
+#: game/main.gd:342
+msgid "Retry"
+msgstr ""
+
+#: game/combat/melee_presentation.gd:99
+msgid "Miss"
+msgstr ""
+
+#: game/combat/melee_presentation.gd:101
+msgid "Evaded"
+msgstr ""
+
+#: game/combat/melee_presentation.gd:103
+msgid "Blocked  {damage}"
+msgstr ""
+
+#: game/combat/melee_presentation.gd:105
+msgid "No damage"
+msgstr ""
+
+#: game/combat/melee_presentation.gd:107
+msgid "Critical  {damage}"
+msgstr ""
+
+#: game/combat/melee_presentation.gd:125
+msgid "{target}   {hp}"
+msgstr ""
+
+#: game/combat/melee_target.gd:45
+msgid "The bones are still."
+msgstr ""
+
+#: game/combat/practice_target.gd:22
+msgid "It no longer moves. Choose Reset to practice again."
+msgstr ""
+
+#: game/combat/practice_target.gd:30
+msgid "{target} restored to full health."
+msgstr ""
+
+#: game/graphics/graphics.gd:79
+msgid "Brightness"
+msgstr ""
+
+#: game/graphics/graphics.gd:79
+#: game/graphics/graphics.tscn
+msgid "Base brightness"
+msgstr ""
+
+#: game/graphics/graphics.gd:80
+msgid "Outline"
+msgstr ""
+
+#: game/graphics/graphics.gd:80
+#: game/graphics/graphics.gd:143
+msgid "Outline thickness"
+msgstr ""
+
+#: game/graphics/graphics.gd:81
+msgid "Color"
+msgstr ""
+
+#: game/graphics/graphics.gd:81
+#: game/graphics/graphics.tscn
+msgid "Shadow color"
+msgstr ""
+
+#: game/graphics/graphics.gd:84
+msgid "Cel intensity"
+msgstr ""
+
+#: game/graphics/graphics.gd:84
+msgid "Cel"
+msgstr ""
+
+#: game/graphics/graphics.gd:85
+msgid "Shadow intensity"
+msgstr ""
+
+#: game/graphics/graphics.gd:85
+msgid "Shadow"
+msgstr ""
+
+#: game/graphics/graphics.gd:86
+msgid "Contact intensity"
+msgstr ""
+
+#: game/graphics/graphics.gd:86
+msgid "Contact"
+msgstr ""
+
+#: game/graphics/graphics.gd:87
+msgid "Occlusion intensity"
+msgstr ""
+
+#: game/graphics/graphics.gd:87
+msgid "Occlusion"
+msgstr ""
+
+#: game/graphics/graphics.gd:88
+msgid "Bloom intensity"
+msgstr ""
+
+#: game/graphics/graphics.gd:88
+msgid "Bloom"
+msgstr ""
+
+#: game/graphics/graphics.gd:89
+msgid "Grain intensity"
+msgstr ""
+
+#: game/graphics/graphics.gd:89
+msgid "Grain"
+msgstr ""
+
+#: game/graphics/graphics.gd:145
+msgid "Set the width of cel outlines. Choose 0 px for shading alone"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Graphics"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Image"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Adjust the light beyond the reach of lanterns and fires"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Anti-aliasing"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Smooth 3D edges with MSAA or the finished image with SMAA"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Off"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "MSAA 2×"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "MSAA 4×"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "SMAA"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Art style"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Show pixel textures on characters, scenery and terrain"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Pixel textures"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Shade surfaces in distinct bands and draw outlines around silhouettes"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Cel shading"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Shadows"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Cast shadows in daylight and under lanterns"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Cast shadows"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Tint the shadows cast by daylight on the ground"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Restore the warm default shadow color"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+#: game/graphics/graphics.tscn
+#: game/ui/equipment_preview.tscn
+msgid "Reset"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Darken the floor where furnishings meet it"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Contact shadows"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Shade nearby surfaces where they meet in corners and creases"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Ambient occlusion"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Effects"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Soften the light around lantern glass and flames"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Light bloom"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Add a fine moving grain to the scene"
+msgstr ""
+
+#: game/graphics/graphics.tscn
+msgid "Film grain"
+msgstr ""
+
+#: game/graphics/intensity.tscn
+msgid "Intensity"
+msgstr ""
+
+#: game/items/chest_key.tres
+msgid "Chest key"
+msgstr ""
+
+#: game/items/chest_key.tres
+msgid ""
+"A round brass key for the\n"
+"courtyard chest."
+msgstr ""
+
+#: game/items/church_key.tres
+msgid "Church key"
+msgstr ""
+
+#: game/items/church_key.tres
+msgid ""
+"A brass key for the\n"
+"church chest."
+msgstr ""
+
+#: game/items/coins.tres
+msgid "Coins"
+msgstr ""
+
+#: game/items/coins.tres
+msgid "Gold coins stamped with a star."
+msgstr ""
+
+#: game/items/house_key.tres
+msgid "House key"
+msgstr ""
+
+#: game/items/house_key.tres
+msgid ""
+"A pointed iron key for the\n"
+"house door."
+msgstr ""
+
+#: game/items/iron_breastplate.tres
+msgid "Iron breastplate"
+msgstr ""
+
+#: game/items/iron_breastplate.tres
+msgid "Hammer marks surround an old dent."
+msgstr ""
+
+#: game/items/iron_breastplate.tres
+msgid "Body"
+msgstr ""
+
+#: game/items/iron_ring.tres
+msgid "Iron ring"
+msgstr ""
+
+#: game/items/iron_ring.tres
+msgid "A plain band worn smooth inside."
+msgstr ""
+
+#: game/items/iron_ring.tres
+msgid "Ring"
+msgstr ""
+
+#: game/items/iron_ring.tres
+msgid "Sentry"
+msgstr ""
+
+#: game/items/iron_shield.tres
+msgid "Iron shield"
+msgstr ""
+
+#: game/items/iron_shield.tres
+msgid "The grip has been bound again with rough cord."
+msgstr ""
+
+#: game/items/iron_shield.tres
+msgid "Shield"
+msgstr ""
+
+#: game/items/iron_sword.tres
+msgid "Iron sword"
+msgstr ""
+
+#: game/items/iron_sword.tres
+msgid "The edge bears old nicks."
+msgstr ""
+
+#: game/items/iron_sword.tres
+msgid "Weapon"
+msgstr ""
+
+#: game/items/iron_sword.tres
+msgid "Oathkeeper"
+msgstr ""
+
+#: game/items/iron_two_handed_sword.tres
+msgid "Iron longsword"
+msgstr ""
+
+#: game/items/iron_two_handed_sword.tres
+msgid "Two hands have darkened the leather grip."
+msgstr ""
+
+#: game/items/iron_two_handed_sword.tres
+msgid "Two-handed weapon"
+msgstr ""
+
+#: game/items/item_definition.gd:193
+msgid "{item} · {status}"
+msgstr ""
+
+#: game/items/item_definition.gd:193
+#: game/items/item_definition.gd:221
+msgid "Unidentified"
+msgstr ""
+
+#. TRANSLATORS: Separator between bonuses on one property.
+#: game/items/item_definition.gd:202
+#: game/items/item_property.gd:77
+msgid ", "
+msgstr ""
+
+#: game/items/item_definition.gd:207
+msgid ""
+"{item}  × {count}\n"
+"{description}"
+msgstr ""
+
+#: game/items/item_definition.gd:211
+msgid "{item} · {category}"
+msgstr ""
+
+#: game/items/item_definition.gd:217
+msgid "Inherent · {property}"
+msgstr ""
+
+#: game/items/item_definition.gd:219
+msgid "Magical · {property}"
+msgstr ""
+
+#: game/items/item_property.gd:51
+msgid "-{value} {stat} required"
+msgstr ""
+
+#: game/items/item_property.gd:54
+msgid "+{value} {ability}"
+msgstr ""
+
+#: game/items/item_property.gd:56
+msgid "+{value}% Damage against {family}"
+msgstr ""
+
+#: game/items/item_property.gd:60
+msgid "+{value} All attributes"
+msgstr ""
+
+#: game/items/item_property.gd:67
+msgid "+{value}% {stat} Res."
+msgstr ""
+
+#: game/items/item_property.gd:69
+msgid "+{value} Sight distance (tiles)"
+msgstr ""
+
+#: game/items/item_property.gd:72
+msgid "+{value}% {stat}"
+msgstr ""
+
+#: game/items/item_property.gd:74
+msgid "+{value} {stat}"
+msgstr ""
+
+#: game/items/rope.tres
+msgid "Rope"
+msgstr ""
+
+#: game/items/rope.tres
+msgid "A coil of worn flax rope."
+msgstr ""
+
+#: game/main.gd:172
+msgid "This save is incompatible with the current game."
+msgstr ""
+
+#: game/main.gd:172
+msgid "Could not verify the new checkpoint."
+msgstr ""
+
+#: game/main.gd:176
+#: game/main.gd:292
+msgid "Quit"
+msgstr ""
+
+#: game/main.gd:181
+msgid "Game loaded"
+msgstr ""
+
+#: game/main.gd:181
+#: game/main.gd:280
+#: game/main.gd:294
+#: game/main.gd:335
+#: game/main.gd:342
+msgid "Return to game"
+msgstr ""
+
+#: game/main.gd:188
+msgid "Cannot start"
+msgstr ""
+
+#: game/main.gd:188
+msgid "Could not load the starting map."
+msgstr ""
+
+#: game/main.gd:192
+msgid "Recover save"
+msgstr ""
+
+#: game/main.gd:192
+msgid ""
+"{problem}\n"
+"Load the last verified save?"
+msgstr ""
+
+#: game/main.gd:194
+#: game/main.gd:197
+#: game/main.gd:199
+msgid "Cannot load"
+msgstr ""
+
+#: game/main.gd:194
+msgid ""
+"{problem}\n"
+"Your files will be kept."
+msgstr ""
+
+#: game/main.gd:194
+msgid "Start new game"
+msgstr ""
+
+#: game/main.gd:206
+msgid ""
+"You moved to the Asset Map\n"
+"entrance. Your original save\n"
+"has been kept."
+msgstr ""
+
+#: game/main.gd:208
+msgid ""
+"You moved to the preview\n"
+"entrance. Original save kept."
+msgstr ""
+
+#: game/main.gd:210
+msgid ""
+"You moved to the square.\n"
+"Items on retired maps stay\n"
+"in the original save."
+msgstr ""
+
+#: game/main.gd:212
+msgid ""
+"Your old spot is blocked.\n"
+"You moved to the square.\n"
+"Original save kept."
+msgstr ""
+
+#: game/main.gd:214
+msgid ""
+"You moved to Ashwick\n"
+"with your bag. Old map items\n"
+"stay in the original save."
+msgstr ""
+
+#: game/main.gd:216
+msgid ""
+"Old map contents stay\n"
+"in the original save."
+msgstr ""
+
+#: game/main.gd:218
+msgid ""
+"Map updated. Your original\n"
+"save has been kept."
+msgstr ""
+
+#: game/main.gd:225
+msgid "Switch folders?"
+msgstr ""
+
+#: game/main.gd:226
+msgid "You may load older progress or start a new game. Your other saves will be kept."
+msgstr ""
+
+#: game/main.gd:227
+#: game/main.gd:385
+msgid "Cancel"
+msgstr ""
+
+#: game/main.gd:227
+msgid "Use original folder"
+msgstr ""
+
+#: game/main.gd:280
+msgid "Autosave failed"
+msgstr ""
+
+#: game/main.gd:293
+#: game/main.gd:335
+msgid "Game saved"
+msgstr ""
+
+#: game/main.gd:301
+#: game/ui/hud.tscn
+msgid "Save and Exit"
+msgstr ""
+
+#: game/main.gd:301
+msgid "Autosave"
+msgstr ""
+
+#: game/main.gd:301
+msgid "Saving your game…"
+msgstr ""
+
+#: game/main.gd:335
+msgid "You can now close the app."
+msgstr ""
+
+#: game/main.gd:342
+msgid "Save failed"
+msgstr ""
+
+#: game/main.gd:349
+msgid "Find your copy in the folder you chose, under {folder}"
+msgstr ""
+
+#: game/main.gd:357
+msgid "Save elsewhere"
+msgstr ""
+
+#: game/main.gd:357
+msgid "Choose a folder for a new copy of this game."
+msgstr ""
+
+#: game/main.gd:365
+msgid "Choose a folder for your new save"
+msgstr ""
+
+#: game/main.gd:384
+msgid "Quit the game?"
+msgstr ""
+
+#: game/main.gd:384
+msgid "You will lose all progress since your last save."
+msgstr ""
+
+#: game/main.gd:385
+#: game/ui/hud.tscn
+msgid "Quit without saving"
+msgstr ""
+
+#: game/main.gd:530
+msgid "Elevation {height}"
+msgstr ""
+
+#: game/main.gd:633
+msgid "Dropped {item}"
+msgstr ""
+
+#: game/ui/action_menu.gd:37
+msgid "Choose action"
+msgstr ""
+
+#: game/ui/action_menu.gd:45
+msgid "Walk here"
+msgstr ""
+
+#: game/ui/character_panel.gd:96
+msgid "For gear {value}"
+msgstr ""
+
+#. TRANSLATORS: Keep a nonbreaking space between each label and its value on narrow screens.
+#: game/ui/character_panel.gd:98
+msgid "Base {base}    Permanent {permanent}    Gear {gear}    Temporary {temporary}"
+msgstr ""
+
+#: game/ui/character_panel.gd:108
+msgid "{count} tile"
+msgid_plural "{count} tiles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: game/ui/character_panel.gd:111
+#: game/ui/preferences.gd:48
+msgid "{value}%"
+msgstr ""
+
+#: game/ui/character_panel.tscn
+#: game/ui/hud.tscn
+msgid "Character"
+msgstr ""
+
+#: game/ui/character_panel.tscn
+msgid "Close Character"
+msgstr ""
+
+#: game/ui/character_panel.tscn
+#: game/ui/equipment_preview.tscn
+#: game/ui/hud.tscn
+#: game/ui/inventory_close.tscn
+#: game/ui/map_menu.tscn
+msgid "×"
+msgstr ""
+
+#: game/ui/character_panel.tscn
+msgid "Gold shows your current attributes. Gear checks ignore temporary effects and the item’s own bonus."
+msgstr ""
+
+#: game/ui/character_panel.tscn
+msgid "VITALS & ARMOR"
+msgstr ""
+
+#: game/ui/character_panel.tscn
+msgid "RESISTANCES"
+msgstr ""
+
+#: game/ui/character_panel.tscn
+msgid "COMBAT"
+msgstr ""
+
+#: game/ui/character_panel.tscn
+msgid "EXPLORATION"
+msgstr ""
+
+#: game/ui/character_panel.tscn
+msgid "LOOT"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:63
+msgid "!"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:86
+msgid "2H"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:87
+msgid "Reserved by two-handed weapon"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:92
+msgid "{slot} · {item}"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:97
+msgid "Inactive · {item}"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:123
+msgid "Identify before equipping."
+msgstr ""
+
+#: game/ui/equipment_grid.gd:126
+msgid "Inactive"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:131
+msgid "Empty"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:135
+msgid "{slot} · {value}"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:137
+msgid "Both hands"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:141
+msgid "Armor {value}"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:143
+msgid "{min}–{max} damage · {rate} attacks/s"
+msgstr ""
+
+#: game/ui/equipment_grid.gd:150
+msgid "Requires {value} {stat}"
+msgstr ""
+
+#: game/ui/equipment_preview.gd:77
+msgid "Default"
+msgstr ""
+
+#: game/ui/equipment_preview.gd:77
+msgid "None"
+msgstr ""
+
+#: game/ui/equipment_preview.gd:162
+msgid "Preview only"
+msgstr ""
+
+#: game/ui/equipment_preview.gd:163
+msgid "Preview only  ·  Drag to turn  ·  Scroll to zoom"
+msgstr ""
+
+#: game/ui/equipment_preview.tscn
+#: game/world/maps.tres
+msgid "Equipment"
+msgstr ""
+
+#: game/ui/equipment_preview.tscn
+msgid "Close preview"
+msgstr ""
+
+#: game/ui/equipment_preview.tscn
+msgid "Turn left"
+msgstr ""
+
+#: game/ui/equipment_preview.tscn
+msgid "Turn right"
+msgstr ""
+
+#: game/ui/ground_item_labels.gd:92
+msgid "{item} × {count}"
+msgstr ""
+
+#: game/ui/hud.gd:77
+#: game/ui/hud.gd:349
+#: game/ui/hud.tscn
+msgid "Settings"
+msgstr ""
+
+#: game/ui/hud.gd:424
+msgid "{fps} FPS"
+msgstr ""
+
+#: game/ui/hud.tscn
+#: game/world/previews/fitting_station.gd:16
+msgid "Preview equipment"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Maps (M)"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Close Settings"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "General"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Show grid lines"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Grid"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "FPS counter"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Route line"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Outline the player behind scenery"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Player outline"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Turn off to walk through other characters for this session"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Actor collision"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Music"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Music volume"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgctxt "Audio volume"
+msgid "Effects"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Sound effects volume"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Language"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Restart the game to change language."
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Could not save language. Try again."
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Save elsewhere…"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Open save folder"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Use original folder…"
+msgstr ""
+
+#: game/ui/inventory_view.gd:127
+#: game/ui/inventory_view.tscn
+msgid "Inventory"
+msgstr ""
+
+#: game/ui/inventory_view.gd:127
+msgid "Inventory !"
+msgstr ""
+
+#: game/ui/inventory_view.gd:185
+msgid ""
+"Inactive · {item}\n"
+"{reason}"
+msgstr ""
+
+#: game/ui/inventory_view.gd:191
+msgid "Equipped · {slot}"
+msgstr ""
+
+#: game/ui/inventory_view.gd:193
+msgid "Returned to Bag"
+msgstr ""
+
+#: game/ui/inventory_view.gd:204
+msgid "Close {container}"
+msgstr ""
+
+#: game/ui/inventory_view.gd:256
+msgid "Took {count} · Bag full"
+msgstr ""
+
+#: game/ui/inventory_view.gd:256
+#: game/world/ground_item.gd:87
+msgid "Bag full"
+msgstr ""
+
+#: game/ui/inventory_view.gd:444
+#: game/world/player_session.gd:58
+msgid "That item does not fit this slot."
+msgstr ""
+
+#: game/ui/inventory_view.gd:463
+msgid "Moved {moved} · {left} left"
+msgstr ""
+
+#: game/ui/inventory_view.gd:464
+msgid "No room for this stack"
+msgstr ""
+
+#: game/ui/inventory_view.gd:508
+#: game/ui/inventory_view.tscn
+msgid "Equip"
+msgstr ""
+
+#: game/ui/inventory_view.gd:508
+msgid "Unequip"
+msgstr ""
+
+#: game/ui/inventory_view.gd:608
+msgid "No space to drop here"
+msgstr ""
+
+#: game/ui/inventory_view.tscn
+msgid "Bag and Inventory"
+msgstr ""
+
+#: game/ui/inventory_view.tscn
+msgid "Take All"
+msgstr ""
+
+#: game/ui/inventory_view.tscn
+msgid "Close Bag"
+msgstr ""
+
+#: game/ui/inventory_view.tscn
+msgid "Close Inventory"
+msgstr ""
+
+#: game/ui/inventory_view.tscn
+msgid "Bag"
+msgstr ""
+
+#: game/ui/inventory_view.tscn
+msgid "Ring 1"
+msgstr ""
+
+#: game/ui/inventory_view.tscn
+msgid "Ring 2"
+msgstr ""
+
+#: game/ui/inventory_view.tscn
+msgid "Drop"
+msgstr ""
+
+#: game/ui/map_menu.gd:42
+msgid "Previews"
+msgstr ""
+
+#: game/ui/map_menu.gd:42
+msgid "Surface"
+msgstr ""
+
+#: game/ui/map_menu.gd:56
+msgid "Dungeons"
+msgstr ""
+
+#: game/ui/map_menu.gd:119
+msgid "Rows"
+msgstr ""
+
+#: game/ui/map_menu.gd:135
+msgid "Current"
+msgstr ""
+
+#: game/ui/map_menu.tscn
+msgid "Maps"
+msgstr ""
+
+#: game/ui/map_menu.tscn
+msgid "Close Maps"
+msgstr ""
+
+#: game/ui/preferences.gd:48
+msgid "{value} px"
+msgstr ""
+
+#: game/ui/vitals.gd:25
+msgid ""
+"{current} /\n"
+"{maximum}"
+msgstr ""
+
+#: game/ui/vitals.gd:45
+msgid "{current} / {maximum}"
+msgstr ""
+
+#: game/ui/vitals.tscn
+msgid "HP"
+msgstr ""
+
+#: game/ui/vitals.tscn
+msgid "Mana"
+msgstr ""
+
+#: game/world/ashwick.tres
+msgid "Church chest"
+msgstr ""
+
+#: game/world/ashwick.tres
+msgid ""
+"Father, the bell is gone.\n"
+"It tolled under my feet.\n"
+"— The sexton"
+msgstr ""
+
+#: game/world/ashwick.tres
+msgid "Zombie"
+msgstr ""
+
+#: game/world/ashwick.tres
+msgid "Wet earth clings to its fingers. A nearby grave is empty."
+msgstr ""
+
+#: game/world/chest.gd:57
+msgid "Locked {chest}"
+msgstr ""
+
+#: game/world/chest.gd:80
+#: game/world/door.gd:80
+msgid "Unlock with {key}"
+msgstr ""
+
+#: game/world/chest.gd:81
+#: game/world/chest.gd:120
+msgid "{chest} locked"
+msgstr ""
+
+#: game/world/chest.gd:93
+msgid "This lock takes the {key}."
+msgstr ""
+
+#: game/world/chest.gd:94
+msgid "The chest is locked."
+msgstr ""
+
+#: game/world/chest.gd:98
+msgid ""
+"A letter and other items\n"
+"lie inside."
+msgstr ""
+
+#: game/world/chest.gd:98
+msgid "A letter lies inside."
+msgstr ""
+
+#: game/world/chest.gd:99
+msgid "There are items inside."
+msgstr ""
+
+#: game/world/chest.gd:99
+msgid "The chest is empty."
+msgstr ""
+
+#: game/world/chest.gd:110
+#: game/world/door.gd:105
+#: game/world/examinable_scenery.gd:32
+#: game/world/furniture.gd:33
+#: game/world/ground_item.gd:84
+#: game/world/interactable.gd:87
+#: game/world/interaction_controller.gd:157
+#: game/world/interaction_controller.gd:226
+#: game/world/interaction_controller.gd:257
+#: game/world/interaction_controller.gd:267
+#: game/world/lever_gate.gd:42
+#: game/world/light_fixture.gd:49
+#: game/world/light_fixture.gd:52
+#: game/world/map_instance.gd:623
+#: game/world/map_instance.gd:628
+#: game/world/passage.gd:52
+#: game/world/previews/fitting_station.gd:20
+#: game/world/waypoint.gd:41
+msgid "Action unavailable"
+msgstr ""
+
+#: game/world/chest.gd:113
+#: game/world/door.gd:107
+msgid "You need the {key}."
+msgstr ""
+
+#: game/world/chest.gd:120
+msgid "{chest} unlocked"
+msgstr ""
+
+#: game/world/door.gd:81
+#: game/world/door.gd:85
+#: game/world/door.gd:127
+msgid "Door locked"
+msgstr ""
+
+#: game/world/door.gd:85
+msgid "Door locked · Use {key}"
+msgstr ""
+
+#: game/world/door.gd:112
+#: game/world/map_instance.gd:626
+msgid "Doorway occupied"
+msgstr ""
+
+#: game/world/door.gd:127
+msgid "Door unlocked"
+msgstr ""
+
+#: game/world/furniture.gd:27
+msgid "Stand up"
+msgstr ""
+
+#: game/world/furniture.gd:28
+msgid "Lie down on bed"
+msgstr ""
+
+#: game/world/furniture.gd:28
+msgid "Sit on chair"
+msgstr ""
+
+#: game/world/ground_item.gd:63
+msgid "A tied bag of loot."
+msgstr ""
+
+#: game/world/ground_item.gd:68
+msgid ""
+"{item}\n"
+"{description}"
+msgstr ""
+
+#: game/world/ground_item.gd:70
+msgid ""
+"{item} × {count}\n"
+"{description}"
+msgstr ""
+
+#: game/world/ground_item.gd:90
+msgid ""
+"Took {item} × {count} · {left} left\n"
+"Bag full"
+msgstr ""
+
+#: game/world/ground_item.gd:92
+msgid "Took {item} × {count}"
+msgstr ""
+
+#: game/world/ground_item.gd:93
+msgid "Took {item}"
+msgstr ""
+
+#: game/world/interactable.gd:134
+msgid "{action} {target}"
+msgstr ""
+
+#: game/world/interaction_controller.gd:155
+msgid "Can't attack"
+msgstr ""
+
+#: game/world/interaction_controller.gd:164
+#: game/world/interaction_controller.gd:234
+msgid "Can't reach it"
+msgstr ""
+
+#: game/world/interaction_controller.gd:283
+#: game/world/world_manager.gd:690
+msgid "Travel unavailable"
+msgstr ""
+
+#: game/world/iron_bound_chest.tres
+msgid "Chest"
+msgstr ""
+
+#: game/world/iron_bound_chest.tres
+msgid "An iron-bound chest."
+msgstr ""
+
+#: game/world/map_instance.gd:214
+msgid "Pick up the {key} before leaving this locked house."
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Ashwick"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Scene"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Ashwick graveyard"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Asset Map"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Church Basement"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Basement Massacre"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Abandoned Crypt"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Dirty Cave"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Forest"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Houses"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "NPCs"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Loot"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Anvil"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Storage cellar"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Church archive"
+msgstr ""
+
+#: game/world/maps.tres
+msgid "Burial vault"
+msgstr ""
+
+#: game/world/player_session.gd:49
+msgid "That item is no longer equipped."
+msgstr ""
+
+#: game/world/player_session.gd:53
+msgid "That item is no longer there."
+msgstr ""
+
+#: game/world/player_session.gd:55
+msgid "Identify this item before equipping it."
+msgstr ""
+
+#: game/world/player_session.gd:73
+msgid "Not enough space in Bag."
+msgstr ""
+
+#: game/world/player_session.gd:82
+msgid "Cannot equip this combination."
+msgstr ""
+
+#: game/world/player_session.gd:88
+msgid "Item ownership changed."
+msgstr ""
+
+#: game/world/stash.gd:49
+msgid "Open display chest"
+msgstr ""
+
+#: game/world/stash.gd:49
+msgid "Open personal stash"
+msgstr ""
+
+#: game/world/stash.gd:54
+msgid ""
+"Items left here stay on this map.\n"
+"Your stash is in Ashwick."
+msgstr ""
+
+#: game/world/stash.gd:55
+msgid ""
+"The brass pull is worn smooth.\n"
+"Items stored here stay safe."
+msgstr ""
+
+#: game/world/village/ash_lever.tres
+msgid ""
+"An iron lever lies\n"
+"under the ash."
+msgstr ""
+
+#: game/world/village/ash_lever.tres
+msgid "The cellar stairs are revealed."
+msgstr ""
+
+#: game/world/village/ash_lever.tres
+msgid "The lever is stuck down."
+msgstr ""
+
+#: game/world/village/cottage_hearth.tres
+msgid "Red coals under the logs."
+msgstr ""
+
+#: game/world/village/cottage_hearth.tres
+msgid "The lever is within reach."
+msgstr ""
+
+#: game/world/village/prayer_book.tres
+msgid "Prayer book"
+msgstr ""
+
+#: game/world/village/prayer_book.tres
+msgid ""
+"The burial prayers\n"
+"have been torn out."
+msgstr ""
+
+#: game/world/village/torn_binding.tres
+msgid ""
+"You take the church key\n"
+"from the torn binding."
+msgstr ""
+
+#: game/world/village/torn_binding.tres
+msgid ""
+"Bag full. Free a slot\n"
+"for the church key."
+msgstr ""
+
+#: game/world/village/trailside_birch.tres
+msgid "Trailside birch"
+msgstr ""
+
+#: game/world/village/trailside_birch.tres
+msgid "Two low branches cut to stubs."
+msgstr ""
+
+#: game/world/world_manager.gd:217
+msgid "Travel is unavailable. Try again in a moment."
+msgstr ""
+
+#: game/world/world_manager.gd:219
+msgid "Use the stairs to return to Ashwick."
+msgstr ""
+
+#: game/world/world_manager.gd:223
+msgid "Choose an available entrance."
+msgstr ""
+
+#: game/world/world_manager.gd:226
+msgid "You are already here."
+msgstr ""
+
+#: game/world/world_manager.gd:228
+msgid "Move to stop attacking, then wait for the swing to finish."
+msgstr ""
+
+#: game/world/world_manager.gd:238
+msgid "Choose an available destination."
+msgstr ""
+
+#: game/world/world_manager.gd:241
+msgid "Could not load this map. Try again or choose another."
+msgstr ""
+
+#: game/world/world_manager.gd:550
+msgid "Choose an item in Bag."
+msgstr ""
+
+#: game/world/world_manager.gd:560
+msgid "Cannot change equipment now."
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Examine"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Take"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Open"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Search"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Close"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Lock"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Unlock"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Attack"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Activate"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Deactivate"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Lie down"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Sit"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Extinguish"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Light"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Pull lever"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Ascend"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Descend"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Enter"
+msgstr ""
+
+#. TRANSLATORS: Action verb in the menu and in the hint {action} {target}.
+msgid "Exit"
+msgstr ""
+
+msgid "Locked door"
+msgstr ""
+
+msgid "Door"
+msgstr ""
+
+msgid "Display"
+msgstr ""
+
+msgid "Stash"
+msgstr ""
+
+msgid "Bed"
+msgstr ""
+
+msgid "Chair"
+msgstr ""
+
+msgid "Waypoint"
+msgstr ""
+
+msgid "Loot bag"
+msgstr ""
+
+msgid "Grave watch"
+msgstr ""
+
+msgid "Fireplace"
+msgstr ""
+
+msgid "Table candle"
+msgstr ""
+
+msgid "Altar candles"
+msgstr ""
+
+msgid "Head"
+msgstr ""
+
+msgid "Amulet"
+msgstr ""
+
+msgid "Gloves"
+msgstr ""
+
+msgid "Pants"
+msgstr ""
+
+msgid "Shoes"
+msgstr ""
+
+msgid "Main hand"
+msgstr ""
+
+msgid "Off hand"
+msgstr ""
+
+msgid "Cannot access the save folder. Check storage and permissions."
+msgstr ""
+
+msgid "A game is already active."
+msgstr ""
+
+msgid "The item catalog is invalid. No save files were opened."
+msgstr ""
+
+msgid "Saving was interrupted."
+msgstr ""
+
+msgid "Cannot read the save files. Check storage and permissions."
+msgstr ""
+
+msgid "No recovery is available."
+msgstr ""
+
+msgid "The game is not ready to save."
+msgstr ""
+
+msgid "Could not start saving."
+msgstr ""
+
+msgid "Could not finish saving."
+msgstr ""
+
+msgid "Cannot create a save folder here. Choose another location."
+msgstr ""
+
+msgid "The save folder changed. Restore the original files before retrying."
+msgstr ""
+
+msgid "No more save numbers are available."
+msgstr ""
+
+msgid "Another game is saving here. Try a different folder."
+msgstr ""
+
+msgid "Cannot finish saving. Check storage and permissions."
+msgstr ""
+
+msgid "The save folder contains an unrecognized checkpoint."
+msgstr ""
+
+msgid "The existing save files are missing. Check the save folder."
+msgstr ""
+
+msgid "Cannot read the saved folder location. Check storage and permissions."
+msgstr ""
+
+msgid "Game saved, but the new folder could not be remembered for next time."
+msgstr ""
+
+msgid "Original folder loaded. Could not update the save location."
+msgstr ""
+
+msgid "Cannot switch back to the original folder. Check permissions."
+msgstr ""
+
+msgid "Another game changed the save location. Check the folder or save elsewhere."
+msgstr ""
+
+msgid "Unsupported save version."
+msgstr ""
+
+msgid "Cannot encode this checkpoint within the save size limit."
+msgstr ""
+
+msgid "Could not finish saving. Check available storage."
+msgstr ""
+
+msgid "Incomplete or damaged checkpoint."
+msgstr ""
+
+msgid "Nearby terrain is unavailable. Retry or return to game and move back."
+msgstr ""
+
+msgid "The previous checkpoint's arrival area has changed."
+msgstr ""
+
+msgid "Saving requires a safe standing tile."
+msgstr ""
+
+msgid "Could not open the folder picker."
+msgstr ""
+
+msgid "Headgear"
+msgstr ""
+
+msgid "Iron Dented Kettle"
+msgstr ""
+
+msgid "Iron Gate Nasal"
+msgstr ""
+
+msgid "Iron Riveted Coif"
+msgstr ""
+
+msgid "Iron Wardens Sallet"
+msgstr ""
+
+msgid "Iron Watch Cap"
+msgstr ""
+
+msgid "Leather Frostline"
+msgstr ""
+
+msgid "Leather Lamplighter"
+msgstr ""
+
+msgid "Leather Poacher"
+msgstr ""
+
+msgid "Leather Roebuck"
+msgstr ""
+
+msgid "Leather Warren"
+msgstr ""
+
+msgid "Cloth Ash Hood"
+msgstr ""
+
+msgid "Cloth Crooked Felt"
+msgstr ""
+
+msgid "Cloth Marsh Veil"
+msgstr ""
+
+msgid "Cloth Readers Cap"
+msgstr ""
+
+msgid "Cloth Winding Linen"
+msgstr ""
+
+msgid "Iron Bell Guard"
+msgstr ""
+
+msgid "Iron Breach Ward"
+msgstr ""
+
+msgid "Iron Cinder Scale"
+msgstr ""
+
+msgid "Iron Pallbearer"
+msgstr ""
+
+msgid "Iron Reliquary"
+msgstr ""
+
+msgid "Leather Bellstrap"
+msgstr ""
+
+msgid "Leather Nightjar"
+msgstr ""
+
+msgid "Leather Oxblood"
+msgstr ""
+
+msgid "Leather Shearling"
+msgstr ""
+
+msgid "Leather Yew"
+msgstr ""
+
+msgid "Cloth Cinder Cantor"
+msgstr ""
+
+msgid "Cloth Fen Oracle"
+msgstr ""
+
+msgid "Cloth Ossuary Reader"
+msgstr ""
+
+msgid "Cloth Starless Vigil"
+msgstr ""
+
+msgid "Cloth Thorn Penitent"
+msgstr ""
+
+msgid "Iron Cartwrights Scales"
+msgstr ""
+
+msgid "Iron Catchers Guards"
+msgstr ""
+
+msgid "Iron Dented Vambraces"
+msgstr ""
+
+msgid "Iron Knocker Mitts"
+msgstr ""
+
+msgid "Iron Nailers Splints"
+msgstr ""
+
+msgid "Leather Bowyers Wraps"
+msgstr ""
+
+msgid "Leather Briar Mitts"
+msgstr ""
+
+msgid "Leather Rookhide Gloves"
+msgstr ""
+
+msgid "Leather Snarers Gloves"
+msgstr ""
+
+msgid "Leather Stringhand Guards"
+msgstr ""
+
+msgid "Cloth Cantor Mitts"
+msgstr ""
+
+msgid "Cloth Fen Bindings"
+msgstr ""
+
+msgid "Cloth Ink Gloves"
+msgstr ""
+
+msgid "Cloth Pilgrim Wraps"
+msgstr ""
+
+msgid "Cloth Vestry Gloves"
+msgstr ""
+
+msgid "Belt"
+msgstr ""
+
+msgid "Iron Buckled Girth"
+msgstr ""
+
+msgid "Iron Chain Keeper"
+msgstr ""
+
+msgid "Iron Latch Belt"
+msgstr ""
+
+msgid "Iron Rivet Strap"
+msgstr ""
+
+msgid "Iron Sentrys Belt"
+msgstr ""
+
+msgid "Leather Briar Sling"
+msgstr ""
+
+msgid "Leather Fallow Girdle"
+msgstr ""
+
+msgid "Leather Fletchers Belt"
+msgstr ""
+
+msgid "Leather Rookery Belt"
+msgstr ""
+
+msgid "Leather Trackers Belt"
+msgstr ""
+
+msgid "Cloth Archive Sash"
+msgstr ""
+
+msgid "Cloth Cantor Girdle"
+msgstr ""
+
+msgid "Cloth Fen Cord"
+msgstr ""
+
+msgid "Cloth Pilgrim Sash"
+msgstr ""
+
+msgid "Cloth Vestry Apron"
+msgstr ""
+
+msgid "Iron Breach Tassets"
+msgstr ""
+
+msgid "Iron Ditch Splints"
+msgstr ""
+
+msgid "Iron Gatehouse Cuisses"
+msgstr ""
+
+msgid "Iron Scrapyard Scales"
+msgstr ""
+
+msgid "Iron Watchmans Kneeguards"
+msgstr ""
+
+msgid "Leather Brushguard Chaps"
+msgstr ""
+
+msgid "Leather Crowstep Trousers"
+msgstr ""
+
+msgid "Leather Hindtrack Leggings"
+msgstr ""
+
+msgid "Leather Switchback Breeches"
+msgstr ""
+
+msgid "Leather Trapper Slops"
+msgstr ""
+
+msgid "Cloth Archive Breeches"
+msgstr ""
+
+msgid "Cloth Cantor Skirt"
+msgstr ""
+
+msgid "Cloth Fen Hose"
+msgstr ""
+
+msgid "Cloth Pilgrim Wrap"
+msgstr ""
+
+msgid "Cloth Vestry Trousers"
+msgstr ""
+
+msgid "Boots"
+msgstr ""
+
+msgid "Iron Coal Porters Boots"
+msgstr ""
+
+msgid "Iron Ferry Guard Boots"
+msgstr ""
+
+msgid "Iron Quarry Greaves"
+msgstr ""
+
+msgid "Iron Sappers Splints"
+msgstr ""
+
+msgid "Iron Tinkers Treads"
+msgstr ""
+
+msgid "Leather Charburner Boots"
+msgstr ""
+
+msgid "Leather Fellwalker Boots"
+msgstr ""
+
+msgid "Leather Hartpath Boots"
+msgstr ""
+
+msgid "Leather Mirehide Boots"
+msgstr ""
+
+msgid "Leather Otterbank Boots"
+msgstr ""
+
+msgid "Cloth Archive Slippers"
+msgstr ""
+
+msgid "Cloth Cantor Boots"
+msgstr ""
+
+msgid "Cloth Fen Boots"
+msgstr ""
+
+msgid "Cloth Pilgrim Boots"
+msgstr ""
+
+msgid "Cloth Vestry Shoes"
+msgstr ""
+
+msgid "One-handed"
+msgstr ""
+
+msgid "Iron Axe"
+msgstr ""
+
+msgid "Iron Club"
+msgstr ""
+
+msgid "Iron Crescent Axe"
+msgstr ""
+
+msgid "Iron Dagger"
+msgstr ""
+
+msgid "Iron Falchion Sword"
+msgstr ""
+
+msgid "Iron Flanged Club"
+msgstr ""
+
+msgid "Iron Rondel Dagger"
+msgstr ""
+
+msgid "Iron Sword"
+msgstr ""
+
+msgid "Wooden Axe"
+msgstr ""
+
+msgid "Wooden Club"
+msgstr ""
+
+msgid "Wooden Dagger"
+msgstr ""
+
+msgid "Wooden Sword"
+msgstr ""
+
+msgid "Two-handed"
+msgstr ""
+
+msgid "Iron Sledge Two Handed Hammer"
+msgstr ""
+
+msgid "Iron Two Handed Axe"
+msgstr ""
+
+msgid "Iron Two Handed Hammer"
+msgstr ""
+
+msgid "Wooden Two Handed Axe"
+msgstr ""
+
+msgid "Wooden Two Handed Hammer"
+msgstr ""
+
+msgid "Iron Two Handed Sword"
+msgstr ""
+
+msgid "Wooden Two Handed Sword"
+msgstr ""
+
+msgid "Iron Spear"
+msgstr ""
+
+msgid "Wooden Spear"
+msgstr ""
+
+msgid "Iron Kite Large Shield"
+msgstr ""
+
+msgid "Iron Large Shield"
+msgstr ""
+
+msgid "Iron Small Shield"
+msgstr ""
+
+msgid "Iron Wall Large Shield"
+msgstr ""
+
+msgid "Wooden Large Shield"
+msgstr ""
+
+msgid "Wooden Small Shield"
+msgstr ""

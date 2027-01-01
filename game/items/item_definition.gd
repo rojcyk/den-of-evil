@@ -183,35 +183,48 @@ func display_name(details: Dictionary) -> String:
 	return String(details.unique_id).capitalize() if details.has("unique_id") else name
 
 
+func localized_name(details: Dictionary) -> String:
+	if not details.is_empty() and not details.identified:
+		return unidentified_name()
+	return tr(display_name(details))
+
+
+func unidentified_name() -> String:
+	return tr("{item} · {status}").format({"item": tr(name), "status": tr("Unidentified")})
+
+
 ## A short comparison for occupied ring slots.
 func magical_summary(details: Dictionary) -> String:
 	var bonuses := PackedStringArray()
 	if details.identified:
 		for roll in details.magical:
 			bonuses.append(_magical_property(roll.id).describe(roll.value))
-	return ", ".join(bonuses) if not bonuses.is_empty() else display_name(details)
+	return tr(", ").join(bonuses) if not bonuses.is_empty() else localized_name(details)
 
 
 func inventory_text(quantity: int, details: Dictionary) -> String:
 	if details.is_empty():
-		return "%s  × %d\n%s" % [name, quantity, description]
-	var base := name if item_category.is_empty() else "%s · %s" % [name, item_category]
+		return tr("{item}  × {count}\n{description}").format({
+			"item": tr(name), "count": quantity, "description": tr(description)})
+	var base := tr(name)
+	if not item_category.is_empty():
+		base = tr("{item} · {category}").format({"item": base, "category": tr(item_category)})
 	var lines := PackedStringArray([base])
 	if details.identified:
 		if details.has("unique_id"):
-			lines.insert(0, display_name(details))
+			lines.insert(0, tr(display_name(details)))
 		if inherent_property:
-			_append_roll(lines, "Inherent", inherent_property, details.inherent)
+			_append_roll(lines, tr("Inherent · {property}"), inherent_property, details.inherent)
 		for roll in details.magical:
-			_append_roll(lines, "Magical", _magical_property(roll.id), roll)
+			_append_roll(lines, tr("Magical · {property}"), _magical_property(roll.id), roll)
 	else:
-		lines.append("Unidentified")
+		lines.append(tr("Unidentified"))
 	if not description.is_empty():
-		lines.append(description)
+		lines.append(tr(description))
 	return "\n".join(lines)
 
 
-func _append_roll(lines: PackedStringArray, group: String, property: Property, roll: Dictionary) -> void:
+func _append_roll(lines: PackedStringArray, template: String, property: Property, roll: Dictionary) -> void:
 	var text := property.describe(roll.value)
 	if not text.is_empty():
-		lines.append(group + " · " + text)
+		lines.append(template.format({"property": text}))

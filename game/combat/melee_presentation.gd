@@ -96,15 +96,15 @@ func _show_result(target: Game.Interactable, result: Hit.Result) -> void:
 	_feedback = 0.54
 	var loss := "−" + String.num(result.removed, 2).trim_suffix(".0")
 	if result.miss == Hit.Miss.NO_CONTACT:
-		outcome.text = "Miss"
+		outcome.text = tr("Miss")
 	elif result.miss == Hit.Miss.EVADED:
-		outcome.text = "Evaded"
+		outcome.text = tr("Evaded")
 	elif result.blocked:
-		outcome.text = "Blocked  " + (loss if result.removed > 0 else "0")
+		outcome.text = tr("Blocked  {damage}").format({"damage": loss if result.removed > 0 else "0"})
 	elif result.removed <= 0.0:
-		outcome.text = "No damage"
+		outcome.text = tr("No damage")
 	else:
-		outcome.text = ("Critical  " if result.critical else "") + loss
+		outcome.text = tr("Critical  {damage}").format({"damage": loss}) if result.critical else loss
 	outcome.reset_size()
 
 
@@ -122,7 +122,7 @@ func _update_marker(target: Game.Interactable) -> void:
 	health.max_value = pools.max_health
 	health.value = pools.health
 	var label := health.get_node("Text") as Label
-	label.text = "%s   %d" % [target.title, ceili(pools.health)]
+	label.text = tr("{target}   {hp}").format({"target": target.display_title(), "hp": ceili(pools.health)})
 	health.size.x = maxf(162.0, label.get_minimum_size().x + 14.0)
 	var head := camera.unproject_position(point + Vector3.UP * 1.95)
 	var body := Rect2(head, feet - head).abs().grow_individual(36.0, 0.0, 36.0, 6.0)

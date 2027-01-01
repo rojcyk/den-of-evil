@@ -10,6 +10,8 @@ Den of Evil targets **Windows, macOS and iOS**. Use Godot 4 with the [Mobile ren
 
 The [frame rate targets](graphics.md#frame-rate-targets) apply across these layouts, including narrow desktop windows and both phone orientations.
 
+English is the only supported language. Follow the [translation workflow](translations.md) when adding text. Allow room for longer labels and test wrapping with the same Theme, input targets and window constraints.
+
 ## Shared UI theme
 
 Edit [default_theme.tres](../game/ui/theme/default_theme.tres) in Godot's Theme editor. The project loads it through `gui/theme/custom`. Set a control's **Theme Type Variation** to reuse a style, including on controls created in code.

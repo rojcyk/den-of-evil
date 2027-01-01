@@ -21,7 +21,7 @@ The runner prints diagnostics for failed suites, continues with the remaining su
 
 To add a suite, place a `SceneTree` script named `<name>_test.gd` directly in `tests/`. Print one `PASS` or `FAIL` line per check with a description, then exactly one matching summary such as `Inventory tests: 3 passed, 0 failed`. Call `quit(1)` on failure and `quit(0)` on success.
 
-Automation uses `--fixed-fps 60`. Elapsed times measure the test run only. For real-time debugging after import, run a suite directly with `godot --headless --script res://tests/terrain_test.gd`.
+Automation uses `--fixed-fps 60` and starts suites in English so UI assertions work across system locales. The [translation suites](translations.md#check-the-result) load in-memory translations in their own processes. Elapsed times measure the test run only. For real-time debugging after import, run a suite directly with `godot --headless --script res://tests/terrain_test.gd`.
 
 ## Where a feature belongs
 
@@ -53,14 +53,14 @@ Optional entries describe where these features belong if added. They do not comm
 
 1. **Input and UI** turn a mouse or touch gesture into a gameplay command, such as taking an item. Both devices use the same command rules.
 2. **Simulation** owns the world state. It validates targets, routes the player, executes actions and resolves their consequences. It can run without drawing a scene or playing sound.
-3. **Presentation** reads state and responds to events. Rendering, animation, audio and UI can show a successful pickup only once the simulation has accepted the transfer.
+3. **Presentation** reads state and responds to events. Rendering, animation, audio and UI can show a successful pickup only once the simulation has accepted the transfer. Resolve [translated text](translations.md) here. Keep commands, authored definitions and saved IDs independent of the display language.
 4. **Infrastructure** handles saves, settings and debug tools. A debug override affects the rule it names. For example, disabling character collision leaves terrain collision intact.
 
 ## Map data and live state
 
 The [map catalog](../game/world/maps.tres) holds stable IDs, file paths and [dungeon links](world.md#link-a-dungeon). [MapInstance](../game/world/map_instance.gd) loads the [authored definition](world.md#author-a-map) synchronously for startup, restoration and direct map changes. [Stair travel](#dungeon-travel) reads the destination definition in the background. Both paths verify its ID. A dungeon also checks the return against its origin's definition. Unknown or duplicate map IDs stop startup.
 
-The project has no export preset yet. For selective exports, include every definition listed in [maps.tres](../game/world/maps.tres), including those under `game/world/previews/`, its terrain and any scenes loaded by string paths. Check [scripted placements](ashwick.md#edit-the-kit), the [equipment catalog](../game/world/previews/equipment_catalog.gd) and the [fitting figure](../game/characters/fitting_figure.gd) for additional models. The [historical catalog](world.md#historical-test-fixtures) belongs to test processes only.
+The [Windows preset](../export_presets.cfg) exports game resources and excludes editor tools such as the translation parser. For selective exports, include the registered translation catalogs, every definition listed in [maps.tres](../game/world/maps.tres), including those under `game/world/previews/`, its terrain and any scenes loaded by string paths. Check [scripted placements](ashwick.md#edit-the-kit), the [equipment catalog](../game/world/previews/equipment_catalog.gd) and the [fitting figure](../game/characters/fitting_figure.gd) for additional models. The [historical catalog](world.md#historical-test-fixtures) belongs to test processes only.
 
 The main game builds the region index and groups placements and model paths by owner before [loading nearby content](#world-streaming). Each instance has independent doors, chests and inventories. Treat the shared definition as read-only. Standalone maps such as the [yard fixture scene](../tests/fixtures/test_yard.tscn) load all regions up front. Views appear in `_ready()`. A manager can use an existing `MapInstance` child named `Map` as its starting layout. A resumed checkpoint takes precedence.
 
@@ -746,7 +746,7 @@ Use the smallest interface that preserves ownership. For example, a loot table c
 ### Internal UI plugins
 
 1. Create a scene with a `VBoxContainer` root whose script extends [UIPlugin](../game/ui/ui_plugin.gd). Give it a unique, readable name and add its `PackedScene` to `HUD.plugins` in [hud.tscn](../game/ui/hud.tscn). The [HUD](../game/ui/hud.gd) mounts scenes in array order and skips empty entries.
-2. Choose one `placement`. `Placement.SETTINGS` creates a scrollable tab named after the root, following **General** in the native `TabContainer`. The HUD owns the fixed title bar and Save and Exit button. `Placement.SIDEBAR` puts the plugin's own button and action in the scrolling left strip between Character and Settings. The strip blocks world clicks, taps and wheel input even in gaps and hides while a modal is open.
+2. Choose one `placement`. `Placement.SETTINGS` creates a scrollable tab following **General** in the native `TabContainer`. Give the scene a translatable `title`. The root name identifies the page and provides a fallback title. The HUD owns the fixed title bar and Save and Exit button. `Placement.SIDEBAR` puts the plugin's own button and action in the scrolling left strip between Character and Settings. The strip blocks world clicks, taps and wheel input even in gaps and hides while a modal is open.
 3. Use `configure(preferences)` after mounting to bind native controls with the [project Theme](platforms-and-ui.md#shared-ui-theme). [Preferences](../game/ui/preferences.gd) shares the HUD's settings file. Use `bind_switch()` for display switches and `bind_slider()` with [SettingsSlider](../game/ui/settings_slider.gd) for numeric values. The label defaults to `%`. Pass `" px"` for pixel widths. A touch swipe can cancel a preview before the value is saved.
 4. For map visuals, implement `map_displayed(ground, outdoors)`. The first regions are already in the scene tree. Configure their models once and listen to `ground.model_attached` for later arrivals. Parent map effects to the current ground and release references when the map changes. Follow [world streaming](#world-streaming) for region ownership.
 

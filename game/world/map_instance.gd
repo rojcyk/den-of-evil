@@ -211,7 +211,8 @@ func departure_error(location: Location, bag: Inventory) -> String:
 			continue
 		for p in definition.placements:
 			if p.kind == Kind.HOUSE and p.footprint().has_point(location.tile) and p.footprint().has_point(door.tile):
-				return "Pick up the %s before leaving this locked house." % door.required_key.name.to_lower()
+				return tr("Pick up the {key} before leaving this locked house.").format({
+					"key": Interactable.in_sentence(tr(door.required_key.name))})
 	return ""
 
 
@@ -619,12 +620,12 @@ func _pull_lever(hearth: LightFixture) -> Interactable.Result:
 	var link := hearth.lever
 	if not _changes or not link or targets_by_id.get(link.hearth_id) != hearth \
 			or not hearth.allows(LightFixture.PULL) or (_world and _world._retiring_tile(hearth.tile)):
-		return Interactable.Result.new(false, "Action unavailable")
+		return Interactable.Result.new(false, tr("Action unavailable"))
 	var gate := targets_by_id.get(link.gate_id) as Interactable
 	if gate is LeverGate and gate.occupied.is_valid() and gate.occupied.call(gate.tile):
-		return Interactable.Result.new(false, "Doorway occupied")
+		return Interactable.Result.new(false, tr("Doorway occupied"))
 	if not _changes._release_gate(_scope, placements[link.gate_id]):
-		return Interactable.Result.new(false, "Action unavailable")
+		return Interactable.Result.new(false, tr("Action unavailable"))
 	# All persistent and live decisions precede the first topology or menu signal.
 	hearth.operated = true
 	if gate is LeverGate:
@@ -632,7 +633,7 @@ func _pull_lever(hearth: LightFixture) -> Interactable.Result:
 	elif gate is Passage:
 		gate._reveal()
 	hearth.actions_changed.emit()
-	return Interactable.Result.new(true, link.pulled)
+	return Interactable.Result.new(true, tr(link.pulled))
 
 
 func can_stand(tile: Vector2i, layer := 0) -> bool:

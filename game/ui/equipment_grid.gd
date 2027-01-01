@@ -4,6 +4,7 @@ extends HBoxContainer
 
 const Catalog := preload("res://game/items/catalog.gd")
 const Item := preload("res://game/items/item_definition.gd")
+const StatLabels := preload("res://game/characters/stat_labels.gd")
 const Stats := preload("res://game/characters/character_stats.gd")
 const TITLES := {
 	&"head": "Head", &"amulet": "Amulet", &"body": "Body", &"gloves": "Gloves",
@@ -44,6 +45,8 @@ func _ready() -> void:
 		for slot: StringName in slots:
 			var button := Button.new()
 			button.name = slot
+			button.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+			button.tooltip_auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 			button.focus_mode = Control.FOCUS_NONE
 			button.toggle_mode = true
 			button.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
@@ -86,7 +89,7 @@ func refresh(stats: Stats) -> void:
 		else:
 			var item: Item = Catalog.items[copy[0]]
 			button.icon = item.icon
-			caption = tr("{slot} · {item}").format({"slot": caption, "item": item.display_name(copy[2])})
+			caption = tr("{slot} · {item}").format({"slot": caption, "item": item.localized_name(copy[2])})
 			_styles[slot] = &"GearSlot"
 		button.get_node("Warning").visible = warning
 		if warning:
@@ -121,7 +124,7 @@ func values(item: Item, details: Dictionary, missing: Dictionary, compare: Stats
 	var lines := PackedStringArray()
 	if not missing.is_empty():
 		lines.append(tr("Inactive"))
-		lines.append(Stats.requirement_message(missing))
+		lines.append(Stats.requirement_message(self, missing))
 	elif compare and item.equip_kind == &"ring":
 		for slot: StringName in item.equipment_slots():
 			var ring := compare.equipped(slot)
@@ -145,6 +148,6 @@ func values(item: Item, details: Dictionary, missing: Dictionary, compare: Stats
 		for attribute in effects.requirements:
 			if effects.requirements[attribute]:
 				lines.append(tr("Requires {value} {stat}").format({
-					"value": effects.requirements[attribute], "stat": tr(String(attribute).capitalize()),
+					"value": effects.requirements[attribute], "stat": StatLabels.title(self, attribute),
 				}))
 	return "\n".join(lines)

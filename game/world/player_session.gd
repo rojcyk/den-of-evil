@@ -46,16 +46,16 @@ func _exchange_equipment(index: int, slot: StringName, expected_id: StringName) 
 	var displaced := [owner]
 	if index == Inventory.AUTO:
 		if not worn.has(owner) or worn[owner][2].instance_id != expected_id:
-			return "That item is no longer equipped."
+			return tr("That item is no longer equipped.")
 	else:
 		var details := bag.instance_at(index)
 		if details.is_empty() or details.instance_id != expected_id:
-			return "That item is no longer there."
+			return tr("That item is no longer there.")
 		if not details.identified:
-			return "Identify this item before equipping it."
+			return tr("Identify this item before equipping it.")
 		var item := bag.definition_at(index)
 		if not item or slot not in item.equipment_slots():
-			return "That item does not fit this slot."
+			return tr("That item does not fit this slot.")
 		if item.equip_kind == &"two_handed":
 			displaced.append(&"off_hand")
 		incoming = contents[index]
@@ -79,14 +79,14 @@ func _exchange_equipment(index: int, slot: StringName, expected_id: StringName) 
 
 	var candidate := stats._prepare_loadout(worn, bag._items)
 	if not candidate:
-		return "Cannot equip this combination."
+		return tr("Cannot equip this combination.")
 	var ownership := Inventory.Ownership.new()
 	var external := items.active_storage
 	if not stats._claim_equipment(ownership, candidate) or not items.stash.claim_instances(ownership) \
 			or (external and external != items.stash and not external.claim_instances(ownership)) \
 			or not Inventory.valid_slots(contents, bag.capacity, bag._items, ownership):
-		return "Item ownership changed."
+		return tr("Item ownership changed.")
 	if not incoming.is_empty() and not candidate.active.has(expected_id):
-		return Stats.requirement_message(candidate.missing(expected_id))
+		return Stats.requirement_message(self, candidate.missing(expected_id))
 	bag._exchange_equipment(contents, stats._commit_loadout.bind(candidate))
 	return ""

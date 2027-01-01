@@ -48,6 +48,15 @@ func _title() -> String:
 	return "Locked " + label
 
 
+func display_title() -> String:
+	var label := tr(display_name)
+	if not locked:
+		return label
+	if display_name == Placement.DEFAULT_CHEST.name:
+		label = in_sentence(label)
+	return tr("Locked {chest}").format({"chest": label})
+
+
 func grants_access(action: StringName) -> bool:
 	return action == &"Open" or super(action)
 
@@ -68,8 +77,8 @@ func _ordinary_actions() -> Array[StringName]:
 
 func hint() -> String:
 	if locked and required_key:
-		return "Unlock with %s" % required_key.name.to_lower()
-	return "%s locked" % display_name if locked else super()
+		return tr("Unlock with {key}").format({"key": in_sentence(tr(required_key.name))})
+	return tr("{chest} locked").format({"chest": tr(display_name)}) if locked else super()
 
 
 func action_cells(action: StringName) -> Array[Vector2i]:
@@ -81,13 +90,13 @@ func action_cells(action: StringName) -> Array[Vector2i]:
 func _observation() -> String:
 	if locked:
 		if required_key:
-			return "This lock takes the %s." % required_key.name.to_lower()
-		return "The chest is locked."
+			return tr("This lock takes the {key}.").format({"key": in_sentence(tr(required_key.name))})
+		return tr("The chest is locked.")
 	if not is_open:
-		return description
+		return tr(description)
 	if not letter.is_empty():
-		return "A letter and other items\nlie inside." if contents.used() else "A letter lies inside."
-	return "There are items inside." if contents.used() else "The chest is empty."
+		return tr("A letter and other items\nlie inside.") if contents.used() else tr("A letter lies inside.")
+	return tr("There are items inside.") if contents.used() else tr("The chest is empty.")
 
 
 func perform(action: StringName) -> Result:
@@ -98,17 +107,18 @@ func perform_for(action: StringName, bag: Inventory) -> Result:
 	if action == EXAMINE:
 		return super.perform(action)
 	if action == ATTACK or not allows(action):
-		return Result.new(false, "Action unavailable")
+		return Result.new(false, tr("Action unavailable"))
 	if action in [&"Lock", &"Unlock"]:
 		if required_key and (not bag or not bag.has_item(required_key.id)):
-			var missing := "You need the %s." % required_key.name.to_lower()
+			var missing := tr("You need the {key}.").format({"key": in_sentence(tr(required_key.name))})
 			return Result.new(false, missing, &"Locked" if locked else &"")
 		_locked = action == &"Lock"
 		title = _title()
 		state_changed.emit()
 		actions_changed.emit()
 		changed.emit()
-		return Result.new(true, display_name + (" locked" if locked else " unlocked"))
+		var message := tr("{chest} locked") if locked else tr("{chest} unlocked")
+		return Result.new(true, message.format({"chest": tr(display_name)}))
 	if action == &"Search":
 		return Result.new(true)
 	is_open = action == &"Open"

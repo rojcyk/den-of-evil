@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Register the scene in HUD.plugins. Its root name becomes the tab title.
+## Register the scene in HUD.plugins. Give Settings tabs a translatable title.
 ## Sidebar plugins provide their own button and action inside the left strip.
 
 const MapGround := preload("res://game/world/map_ground.gd")
@@ -8,6 +8,7 @@ const Preferences := preload("res://game/ui/preferences.gd")
 enum Placement { SETTINGS, SIDEBAR }
 
 @export var placement := Placement.SETTINGS
+@export var title: String
 
 
 func configure(_preferences: Preferences) -> void:

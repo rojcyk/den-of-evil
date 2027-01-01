@@ -35,11 +35,7 @@ func _init() -> void:
 	spawn.tile = Vector2i(-10, -5)
 	placements.append(spawn)
 
-	var watcher := Stats.Definition.new()
-	watcher.id = &"watchman"
-	watcher.name = "Grave watchman"
-	watcher.description = "Bare bones keep watch over a freshly dug grave."
-	watcher.armor = 9
+	var watcher := preload("res://game/combat/grave_watchman.tres").duplicate() as Stats.Definition
 	npcs[watcher.id] = watcher
 	encounter = Encounter.new()
 	encounter.id = watcher.id

@@ -18,7 +18,7 @@ func actions() -> Array[StringName]:
 
 
 func _observation() -> String:
-	return definition.description
+	return tr(definition.description)
 
 
 func perform(action: StringName) -> Result:
@@ -29,10 +29,10 @@ func perform_for(action: StringName, bag: Inventory) -> Result:
 	if action != EXAMINE or not discovery or discovered:
 		return super.perform(action)
 	if not bag:
-		return Result.new(false, "Action unavailable")
+		return Result.new(false, tr("Action unavailable"))
 	if not bag.add(discovery.key_id, 1, _found):
-		return Result.new(false, discovery.no_room, &"InventoryFull")
-	var result := Result.new(true, discovery.found)
+		return Result.new(false, tr(discovery.no_room), &"InventoryFull")
+	var result := Result.new(true, tr(discovery.found))
 	result.pickup = Inventory.Catalog.items[discovery.key_id]
 	return result
 

@@ -2,12 +2,13 @@ extends RefCounted
 ## An immutable file per generation keeps the last good save usable even
 ## across a crash during publication. Pending files never resume silently.
 
+const SaveText := preload("res://game/world/save_messages.gd").MESSAGES
 const WorldManager := preload("res://game/world/world_manager.gd")
 const Items := preload("res://game/items/catalog.gd")
 const PREFIX := "checkpoint-"
 const FORMAT := PREFIX + "%016d"
 const LAST_GENERATION := 9999999999999999
-const FOLDER_ERROR := "Cannot access the save folder. Check storage and permissions."
+const FOLDER_ERROR := SaveText.FOLDER_ERROR
 const ALTERNATE_PREFIX := "Den of Evil "
 
 var directory := ""
@@ -27,7 +28,7 @@ var _published := ""
 
 func resume(manager: WorldManager) -> String:
 	if _saving or _ready:
-		return "A game is already active."
+		return SaveText.ACTIVE
 	recovery_path = ""
 	can_start_new = false
 	start_failed = false
@@ -35,7 +36,7 @@ func resume(manager: WorldManager) -> String:
 	# An incomplete item index would make valid inventories fail recovery.
 	if not Items.load_error.is_empty():
 		push_warning(Items.load_error)
-		return "The item catalog is invalid. No save files were opened."
+		return SaveText.CATALOG
 	var found: Array[String] = []
 	var problem := _scan(found)
 	if not problem.is_empty():
@@ -50,7 +51,7 @@ func resume(manager: WorldManager) -> String:
 			_loaded(manager, newest)
 			return ""
 	else:
-		problem = "Saving was interrupted."
+		problem = SaveText.INTERRUPTED
 	_skipped.append(newest)
 
 	# Prefer a published checkpoint over any interrupted attempt. A first
@@ -72,14 +73,14 @@ func resume(manager: WorldManager) -> String:
 	# Retry until all candidates could be checked, even if none was usable.
 	for name in _files:
 		if not FileAccess.open(directory.path_join(name), FileAccess.READ):
-			return "Cannot read the save files. Check storage and permissions."
+			return SaveText.READ_FILES
 	can_start_new = true
 	return problem
 
 
 func recover(manager: WorldManager) -> String:
 	if _ready or _saving or (recovery_path.is_empty() and not can_start_new):
-		return "No recovery is available."
+		return SaveText.NO_RECOVERY
 	if not recovery_path.is_empty():
 		var problem := manager.load_snapshot(recovery_path)
 		if not problem.is_empty():
@@ -114,7 +115,7 @@ func _start(manager: WorldManager) -> String:
 
 func commit(manager: WorldManager) -> String:
 	if not _ready or _saving:
-		return "The game is not ready to save."
+		return SaveText.NOT_READY
 	_saving = true
 	var problem := _commit(manager)
 	_saving = false
@@ -125,12 +126,12 @@ func commit(manager: WorldManager) -> String:
 ## Only the main thread exposes the new path to the rest of the game.
 func start_autosave(checkpoint: WorldManager.Checkpoint) -> String:
 	if not _ready or _saving:
-		return "The game is not ready to save."
+		return SaveText.NOT_READY
 	_saving = true
 	_published = ""
 	if _writer.start(_commit.bind(checkpoint), Thread.PRIORITY_LOW) != OK:
 		_saving = false
-		return "Could not start saving."
+		return SaveText.START
 	return ""
 
 
@@ -144,7 +145,7 @@ func finish_autosave() -> String:
 	var result: Variant = _writer.wait_to_finish()
 	_saving = false
 	if not result is String:
-		return "Could not finish saving."
+		return SaveText.FINISH
 	if result.is_empty():
 		current_path = _published
 	return result
@@ -152,7 +153,7 @@ func finish_autosave() -> String:
 
 func commit_elsewhere(manager: WorldManager, parent_folder: String) -> String:
 	if not _ready or _saving:
-		return "The game is not ready to save."
+		return SaveText.NOT_READY
 	if not parent_folder.is_absolute_path() or not DirAccess.dir_exists_absolute(parent_folder):
 		return FOLDER_ERROR
 	# Never adopt or clean up checkpoints already in the selected folder.
@@ -160,7 +161,7 @@ func commit_elsewhere(manager: WorldManager, parent_folder: String) -> String:
 	var suffix := Crypto.new().generate_random_bytes(4).hex_encode()
 	var target := parent_folder.path_join(ALTERNATE_PREFIX + timestamp + " " + suffix)
 	if DirAccess.make_dir_absolute(target) != OK:
-		return "Cannot create a save folder here. Choose another location."
+		return SaveText.CREATE_FOLDER
 	_saving = true
 	var base := target.path_join(FORMAT % 1)
 	var problem := _write_verified(manager, base)
@@ -184,12 +185,12 @@ func _commit(manager: Object) -> String:
 	if not problem.is_empty():
 		return problem
 	if found != _files:
-		return "The save folder changed. Restore the original files before retrying."
+		return SaveText.CHANGED
 	if DirAccess.make_dir_recursive_absolute(directory) != OK:
 		return FOLDER_ERROR
 	var generation := 0 if found.is_empty() else _number(found.front())
 	if generation >= LAST_GENERATION:
-		return "No more save numbers are available."
+		return SaveText.NUMBERS
 	# Rejected arrivals and migration sources may still pass verification.
 	# Protect them across future launches before publishing a newer save.
 	for path in _skipped:
@@ -233,12 +234,12 @@ func _write_verified(manager: Object, base: String) -> String:
 	var pending := base + ".pending"
 	var destination := base + ".save"
 	if FileAccess.file_exists(pending) or FileAccess.file_exists(destination):
-		return "Another game is saving here. Try a different folder."
+		return SaveText.ANOTHER_GAME
 	var problem: String = manager.write_snapshot(pending) if manager is WorldManager.Checkpoint else _write(manager, pending)
 	if problem.is_empty():
 		problem = manager.verify_checkpoint(pending, [], true)
 	if problem.is_empty() and _publish(pending, destination) != OK:
-		problem = "Cannot finish saving. Check storage and permissions."
+		problem = SaveText.PUBLISH
 	if not problem.is_empty() and FileAccess.file_exists(pending):
 		# A live retry must never confuse its own failed attempt with a
 		# concurrent write. Never reuse that path if cleanup failed.
@@ -273,13 +274,13 @@ func _scan(found: Array[String]) -> String:
 			var generation := _number(name)
 			if folder.current_is_dir() or generation <= 0 or generation > LAST_GENERATION \
 					or name.get_basename() != FORMAT % generation:
-				return "The save folder contains an unrecognized checkpoint."
+				return SaveText.UNKNOWN
 			found.append(name)
 		name = folder.get_next()
 	found.sort()
 	found.reverse()
 	if found.is_empty() and (require_existing or not _files.is_empty()):
-		return "The existing save files are missing. Check the save folder."
+		return SaveText.MISSING
 	return ""
 
 

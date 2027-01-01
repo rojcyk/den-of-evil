@@ -33,6 +33,8 @@ const SAVE_HEIGHT := 340.0
 @onready var character_panel: CharacterPanel = $CharacterPanel
 @onready var panel: PanelContainer = $Settings
 @onready var settings_header: WindowHeader = $Settings/Rows/Header/Drag
+@onready var _settings_title: Label = $Settings/Rows/Header/Drag/Title
+@onready var _header_height := settings_header.custom_minimum_size.y
 @onready var settings_tabs: TabContainer = %SettingsTabs
 @onready var settings_scroll: ScrollContainer = %General
 @onready var grid_toggle: CheckButton = %Grid
@@ -41,6 +43,7 @@ const SAVE_HEIGHT := 340.0
 @onready var player_outline: CheckButton = %PlayerOutline
 @onready var music_volume: SettingsSlider = %MusicVolume
 @onready var effects_volume: SettingsSlider = %EffectsVolume
+@onready var language: OptionButton = %Language
 @onready var actor_collision: CheckButton = %ActorCollision
 @onready var save_exit: Button = %SaveExit
 @onready var save_message: Label = %Message
@@ -58,12 +61,21 @@ const SAVE_HEIGHT := 340.0
 @onready var vitals: Vitals = $Vitals
 
 var _preferences: Preferences
+var _saved_language: int
 var _last_fps := -1
 var equipment_preview: EquipmentPreview
 
 
-func _ready() -> void:
+func _enter_tree() -> void:
+	# Child panels build translated text in their own _ready(), before the HUD's.
 	_preferences = Preferences.new(settings_path)
+	_preferences.apply_language()
+
+
+func _ready() -> void:
+	_settings_title.minimum_size_changed.connect(_fit_header)
+	_settings_title.text = tr("Settings")
+	_bind_language()
 	_bind(grid_toggle, "grid", _preferences.get_value("display", "debug_overlay", OS.is_debug_build()))
 	_bind(fps_counter, "fps_counter", true)
 	_bind(route_line, "route_line", true)
@@ -123,6 +135,8 @@ func _mount_plugins() -> void:
 			var page := ScrollContainer.new()
 			page.name = plugin.name
 			settings_tabs.add_child(page)
+			if not plugin.title.is_empty():
+				settings_tabs.set_tab_title(page.get_index(), plugin.title)
 			plugin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			page.add_child(plugin)
 		else:
@@ -151,6 +165,44 @@ func _bind_window(header: WindowHeader, key: String) -> void:
 func _bind_volume(slider: SettingsSlider, key: String, label: Label) -> void:
 	_preferences.bind_slider(slider, label, "audio", key)
 	slider.adjusted.connect(preferences_changed.emit.unbind(1))
+
+
+func _bind_language() -> void:
+	language.get_popup().theme_type_variation = &"SettingMenu"
+	# English lives in the source files and needs no registered catalog.
+	var locales := TranslationServer.get_loaded_locales()
+	locales.sort()
+	locales.erase("en")
+	locales.insert(0, "en")
+	var current := TranslationServer.get_locale()
+	var best := 0
+	for locale in locales:
+		var index := language.item_count
+		language.add_item(TranslationServer.get_locale_name(locale))
+		language.set_item_metadata(index, locale)
+		var score := TranslationServer.compare_locales(current, locale)
+		if score > best:
+			language.select(index)
+			best = score
+	if language.item_count == 1:
+		return
+	_saved_language = language.selected
+	language.item_selected.connect(_select_language.bind(language.selected))
+
+
+func _select_language(index: int, active: int) -> void:
+	var saved := _preferences.store_language(language.get_item_metadata(index))
+	if saved:
+		_saved_language = index
+	else:
+		language.select(_saved_language)
+	%LanguageError.visible = not saved
+	%LanguageRestart.visible = _saved_language != active
+	var notice: Label = %LanguageRestart if saved else %LanguageError
+	if notice.visible:
+		# Let the wrapping label and the scroll range settle before revealing it.
+		await get_tree().process_frame
+		settings_scroll.ensure_control_visible(notice)
 
 
 func refresh_status() -> void:
@@ -272,7 +324,7 @@ func show_save_status(title: String, message: String, primary := "", secondary :
 		options := SaveOptions.NONE) -> void:
 	gear.disabled = true
 	%Close.hide()
-	$Settings/Rows/Header/Drag/Title.text = title
+	_settings_title.text = title
 	$Settings/Rows/Options.hide()
 	save_message.text = message
 	save_primary.text = primary
@@ -294,11 +346,17 @@ func resume_game() -> void:
 		return
 	$Settings/Rows/SaveStatus.hide()
 	$Settings/Rows/Options.show()
-	$Settings/Rows/Header/Drag/Title.text = "Settings"
+	_settings_title.text = tr("Settings")
 	%Close.show()
 	gear.disabled = false
 	gear.set_pressed_no_signal(false)
 	_set_open(false)
+
+
+func _fit_header() -> void:
+	# Drag is a plain Control. Reserve the height Godot measured for the
+	# wrapped title so its second line cannot overlap the message or tabs.
+	settings_header.custom_minimum_size.y = maxf(_header_height, _settings_title.get_combined_minimum_size().y)
 
 
 func _fit_settings() -> void:
@@ -313,6 +371,9 @@ func _fit_settings() -> void:
 	if $Settings/Rows/SaveStatus.visible:
 		height = minf(height, SAVE_HEIGHT)
 		%SaveActions.vertical = height >= SAVE_HEIGHT or size.x <= size.y
+		if not %SaveActions.vertical:
+			# Short landscape windows need room for two translated actions side by side.
+			width = size.x - _window_left - 8.0
 	panel.size = Vector2(width, height).min(panel.custom_maximum_size)
 	var origin := settings_header.preferred
 	if origin == Vector2.INF:
@@ -360,5 +421,5 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	var fps := int(Engine.get_frames_per_second())
 	if fps != _last_fps:
-		$FPS.text = "%d FPS" % fps
+		$FPS.text = tr("{fps} FPS").format({"fps": fps})
 		_last_fps = fps

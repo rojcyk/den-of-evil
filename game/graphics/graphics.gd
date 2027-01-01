@@ -47,20 +47,22 @@ func configure(preferences: Preferences) -> void:
 	preferences.bind_switch(pixel_textures, "pixel_textures", true)
 	_bind_anti_aliasing(preferences)
 	_bind_effect(preferences, cel_shading, "cel_shading", %CelIntensity, "cel_intensity",
-		"Cel intensity", 100, _refresh_post, false)
+		100, _refresh_post, false)
 	_bind_outline(preferences)
 	_bind_effect(preferences, shadows, "shadows", %Intensity, "shadow_intensity",
-		"Shadow intensity", 85, _refresh_shadows)
+		85, _refresh_shadows)
 	_bind_shadow_color(preferences)
 	_bind_effect(preferences, light_bloom, "light_bloom", %Bloom, "bloom_intensity",
-		"Bloom intensity", 35, _refresh_bloom)
+		35, _refresh_bloom)
 	_bind_effect(preferences, contact_shadows, "contact_shadows", %Contact, "contact_intensity",
-		"Contact intensity", 55, _refresh_contacts)
+		55, _refresh_contacts)
 	_bind_effect(preferences, ambient_occlusion, "ambient_occlusion", %Occlusion, "occlusion_intensity",
-		"Occlusion intensity", 50, _refresh_post)
+		50, _refresh_post)
 	_bind_effect(preferences, film_grain, "film_grain", %Film, "film_intensity",
-		"Grain intensity", 20, _refresh_post)
+		20, _refresh_post)
 	preferences.bind_slider(base_brightness, %BrightnessLevel, "display", "base_brightness")
+	for label: Label in [$Brightness/Label, %OutlineThickness/Label, $ShadowColorRow/Label]:
+		label.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 	get_parent_control().theme_type_variation = &"GraphicScroll"
 	resized.connect(_fit_rows)
 	_fit_rows()
@@ -74,13 +76,25 @@ func configure(preferences: Preferences) -> void:
 func _fit_rows() -> void:
 	# Leave the controls and their values together on narrow screens.
 	var compact := size.x < 350.0
-	$Brightness/Label.text = "Brightness" if compact else "Base brightness"
-	%OutlineThickness/Label.text = "Outline" if compact else "Outline thickness"
-	$ShadowColorRow/Label.text = "Color" if compact else "Shadow color"
+	$Brightness/Label.text = tr("Brightness") if compact else tr("Base brightness")
+	%OutlineThickness/Label.text = tr("Outline") if compact else tr("Outline thickness")
+	$ShadowColorRow/Label.text = tr("Color") if compact else tr("Shadow color")
 	%ColorHex.visible = not compact
-	for row: HBoxContainer in [%CelIntensity, %Intensity, %Contact, %Occlusion, %Bloom, %Film]:
-		var title: String = row.get_node("Slider").accessibility_name
-		row.get_node("Label").text = title.trim_suffix(" intensity") if compact else title
+	# Translators can choose a compact caption independently of the slider's full name.
+	_intensity_label(%CelIntensity, compact, tr("Cel intensity"), tr("Cel"))
+	_intensity_label(%Intensity, compact, tr("Shadow intensity"), tr("Shadow"))
+	_intensity_label(%Contact, compact, tr("Contact intensity"), tr("Contact"))
+	_intensity_label(%Occlusion, compact, tr("Occlusion intensity"), tr("Occlusion"))
+	_intensity_label(%Bloom, compact, tr("Bloom intensity"), tr("Bloom"))
+	_intensity_label(%Film, compact, tr("Grain intensity"), tr("Grain"))
+
+
+func _intensity_label(row: HBoxContainer, compact: bool, full: String, short: String) -> void:
+	var slider: SettingsSlider = row.get_node("Slider")
+	slider.accessibility_name = full
+	slider.tooltip_auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	slider.tooltip_text = full
+	row.get_node("Label").text = short if compact else full
 
 
 func _bind_anti_aliasing(preferences: Preferences) -> void:
@@ -110,11 +124,10 @@ func _set_anti_aliasing(mode: String) -> void:
 
 
 func _bind_effect(preferences: Preferences, toggle: CheckButton, key: String, row: HBoxContainer,
-		intensity_key: String, title: String, initial: float, refresh: Callable, enabled := true) -> void:
+		intensity_key: String, initial: float, refresh: Callable, enabled := true) -> void:
 	var slider: SettingsSlider = row.get_node("Slider")
 	slider.value = initial
-	slider.tooltip_text = title
-	slider.accessibility_name = title
+	row.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 	preferences.bind_switch(toggle, key, enabled)
 	preferences.bind_slider(slider, row.get_node("Level"), "display", intensity_key)
 	row.visible = toggle.button_pressed
@@ -127,8 +140,9 @@ func _bind_outline(preferences: Preferences) -> void:
 	outline_thickness.max_value = 3.0
 	outline_thickness.step = 1.0
 	outline_thickness.value = 1.0
-	outline_thickness.accessibility_name = "Outline thickness"
-	outline_thickness.tooltip_text = "Set the width of cel outlines. Choose 0 px for shading alone"
+	outline_thickness.accessibility_name = tr("Outline thickness")
+	outline_thickness.tooltip_auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	outline_thickness.tooltip_text = tr("Set the width of cel outlines. Choose 0 px for shading alone")
 	preferences.bind_slider(outline_thickness, %OutlineThickness/Level, "display", "outline_thickness", " px")
 	%OutlineThickness.visible = cel_shading.button_pressed
 	cel_shading.toggled.connect(%OutlineThickness.set_visible)

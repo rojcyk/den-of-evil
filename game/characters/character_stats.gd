@@ -3,6 +3,7 @@ extends RefCounted
 ## One character's sources. Calculate from them on demand so neither attachment
 ## nor loading a checkpoint can reapply an already counted bonus.
 
+const StatLabels := preload("res://game/characters/stat_labels.gd")
 const Definition := preload("res://game/characters/character_definition.gd")
 const Gear := preload("res://game/characters/fixed_gear.gd")
 const Inventory := preload("res://game/items/inventory.gd")
@@ -200,12 +201,13 @@ func missing_requirements(slot: StringName) -> Dictionary:
 	return _gear.missing(_gear.slots.get(_gear.owner(slot), &""))
 
 
-static func requirement_message(missing: Dictionary) -> String:
+static func requirement_message(source: Object, missing: Dictionary) -> String:
 	var reasons := PackedStringArray()
 	for attribute in missing:
 		var values: Dictionary = missing[attribute]
-		reasons.append("%s required %d, available %d" % [String(attribute).capitalize(),
-			values.required, values.available])
+		reasons.append(source.tr("{stat} required {required}, available {available}").format({
+			"stat": StatLabels.title(source, attribute),
+			"required": values.required, "available": values.available}))
 	return "\n".join(reasons)
 
 

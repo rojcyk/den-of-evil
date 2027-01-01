@@ -42,4 +42,4 @@ func claims_floor() -> bool:
 
 
 func _observation() -> String:
-	return description if damage_owner.health > 0.0 else "The bones are still."
+	return tr(description) if damage_owner.health > 0.0 else tr("The bones are still.")

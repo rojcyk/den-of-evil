@@ -7,6 +7,7 @@
 [node name="Graphics" type="VBoxContainer"]
 theme_type_variation = &"SettingsRows"
 script = ExtResource("1_graphics")
+title = "Graphics"
 
 [node name="Globals" type="ShaderGlobalsOverride" parent="."]
 

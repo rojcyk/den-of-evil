@@ -6,7 +6,7 @@
 - **In progress (4)** · [18 Discoveries](018-discoveries/index.md), [23 Personal stash](023-personal-stash/index.md), [26 Dungeon lifetime](026-dungeon-lifecycle/index.md), [29 Combat](029-combat/index.md)
 - **Planned (12)** · 24–25, 27–28 and 30–37
 
-Continue with [29.9 · Equipped attacks](029-combat/step-9.md) to use weapons outside practice, or [24.1 · Consumables](024-consumables/step-1.md) to start the expedition supply work. See [all ready steps](#entry-points).
+Continue with [29.9 · Equipped attacks](029-combat/step-9.md) to use weapons outside practice, or [24.1 · Consumables](024-consumables/step-1.md) to start the expedition supply work. See [all ready steps](#entry-points) and use the [translation workflow](translations.md) for new labels and messages.
 
 See the [architecture review across Sections 1–14](architecture-review.md), [revision checklist](#changes-to-built-systems), [combat handoff](section-11.md), [progression and loot handoff](sections-12-13.md), [NPC and quest handoff](section-14.md) and [implementation review](section-13-review.md).
 
@@ -36,6 +36,7 @@ Completed steps remain the record of what shipped. The unchecked steps below ext
 | --- | --- |
 | 17–18 · Interactions, discoveries and fixed chest stock | [18.4](018-discoveries/step-4.md) distinguishes unresolved and empty. [30.1](030-encounters/step-1.md) risks current contents. [31.3](031-loot/step-3.md) rolls only on first exposure or destruction. |
 | 19, 20, 22 · Individual rolls, stat sources and equipped copies | [24.2](024-consumables/step-2.md) reveals existing rolls with a scroll. [31.1](031-loot/step-1.md) generates new copies using the same rules as fixed samples. |
+| English UI and authored content | [Translation rollout](translations.md) tracks remaining messages, future feature checks and the first translated release. |
 | 21 · Fractional pools and mitigation | [24.1](024-consumables/step-1.md) adds overlapping timed doses. [29.6](029-combat/step-6.md) checks final death. [33.2](033-progression/step-2.md) applies level gains once. |
 | 23 · Fixed backpack and stash sizes | [23.2](023-personal-stash/step-2.md) validates earned capacity before slots. [23.3](023-personal-stash/step-3.md) adds bags and upgrades. [35.1](035-trade/step-1.md) handles stored gold. |
 | 26 · Shared transition autosave | [26.6](026-dungeon-lifecycle/step-6.md) identifies a trip home. [26.4](026-dungeon-lifecycle/step-4.md) retires the run on escape. [32.1](032-death/step-1.md) counts only dungeon death as a return. [35.3](035-trade/step-3.md) refreshes stock on a qualifying trip once, before retirement. |
@@ -98,6 +99,7 @@ Read [AGENTS.md](../AGENTS.md), the [architecture](../docs/architecture.md), the
 4. **Use the existing presentation.** Share the [project Theme](../game/ui/theme/default_theme.tres), observe [platform and UI rules](../docs/platforms-and-ui.md), and check visible changes by mouse and touch in both orientations where relevant. Follow [visual review](../.agents/skills/build-feature/references/visual-review.md) in both required modes. Record any missing device coverage.
 5. **Maintain the kit.** Follow the [Blender workflow](../docs/graphics.md#blender-to-godot) for 3D work. For a reusable asset change, update [Asset Map](../game/world/asset_map.tres) in the same step. Give each type a separate horizontal row, keep variants together, and separate equipment by slot and material. Keep two clear tiles between rows and samples, accounting for overhangs. Inspect **M → Asset Map** and run `ashwick_journey`. Keep terrain and test fixtures out.
 6. **Verify and record.** Add tests for the acceptance cases using [the project runner](../docs/architecture.md#automated-tests). Each step lists existing regression suites. Include any new suite in the run. Use the full suite at integration checkpoints. Update the listed documentation with actual playable behavior and keep future proposals distinct.
+7. **Make new text translatable.** Follow the [authoring guide](../docs/translations.md#write-player-facing-text). Keep IDs separate from captions, translate complete messages before formatting and [refresh the template](../docs/translations.md#refresh-the-template) when text changes.
 
 For example, run `$build-feature plan/029-combat/step-9.md`. Track completion only in the adjacent milestone index. Tick a step after its acceptance checks, documentation and required reviews pass. Update the milestone status to `in progress` or `built` as appropriate. Refresh the totals, [entry points](#entry-points) and affected handoffs when a step closes.
 

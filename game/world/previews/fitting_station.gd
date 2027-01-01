@@ -13,8 +13,8 @@ func actions() -> Array[StringName]:
 
 
 func hint() -> String:
-	return PREVIEW
+	return tr(PREVIEW)
 
 
 func perform(action: StringName) -> Result:
-	return Result.new(true) if action == PREVIEW else Result.new(false, "Action unavailable")
+	return Result.new(true) if action == PREVIEW else Result.new(false, tr("Action unavailable"))

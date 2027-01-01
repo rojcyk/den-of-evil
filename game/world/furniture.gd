@@ -24,13 +24,13 @@ func primary_action() -> StringName:
 
 func hint() -> String:
 	if occupied:
-		return STAND
-	return "Lie down on bed" if is_bed else "Sit on chair"
+		return tr(STAND)
+	return tr("Lie down on bed") if is_bed else tr("Sit on chair")
 
 
 func perform(action: StringName) -> Result:
 	if not allows(action):
-		return Result.new(false, "Action unavailable")
+		return Result.new(false, tr("Action unavailable"))
 	occupied = action != STAND
 	actions_changed.emit()
 	return Result.new(true)

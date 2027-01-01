@@ -40,7 +40,8 @@ func _initialize() -> void:
 		if not requested.is_empty() and not requested.has(suite):
 			continue
 		var script := TEST_DIR.path_join(suite + SUFFIX)
-		if _run_child(suite, ["--fixed-fps", "60", "--script", script]):
+		# UI assertions use the source language on every machine. Locale tests switch in-process.
+		if _run_child(suite, ["--language", "en", "--fixed-fps", "60", "--script", script]):
 			successes += 1
 		else:
 			failures.append(suite)

@@ -2,6 +2,7 @@ extends Node3D
 ## Own the active map subtree and its simulation. A failed replacement leaves
 ## the current world, actor and session untouched.
 
+const SaveText := preload("res://game/world/save_messages.gd").MESSAGES
 const MapInstance := preload("res://game/world/map_instance.gd")
 const WorldSimulation := preload("res://game/world/world_simulation.gd")
 const WorldChanges := preload("res://game/world/world_changes.gd")
@@ -71,7 +72,7 @@ class Checkpoint:
 		if error.is_empty():
 			var layer := candidate.surfaces.layer_for(location)
 			if not candidate.can_stand(location.tile, layer):
-				error = "The arrival tile is blocked or outside the map."
+				error = SaveText.STANDING if publishing else "The arrival tile is blocked or outside the map."
 			elif publishing:
 				# Usually the entire visible area has already been proven usable.
 				# A slow or failed request near a seam needs a real preflight of
@@ -79,9 +80,9 @@ class Checkpoint:
 				if ready.is_empty() or ready != candidate.arrival_signature(location):
 					# Only manual saves can do a synchronous terrain preflight.
 					if metadata_only or not candidate.load_arrival(location.tile, layer).is_empty():
-						error = "Nearby terrain is unavailable. Retry or return to game and move back."
+						error = SaveText.NEARBY
 			elif not previous_arrival.is_empty() and previous_arrival != candidate.arrival_signature(location):
-				error = "The previous checkpoint's arrival area has changed."
+				error = SaveText.ARRIVAL
 		candidate.free()
 		return error
 
@@ -213,18 +214,18 @@ func _starting_loot() -> String:
 ## Travel from Maps. A dungeon can only be chosen by its permanent stair link.
 func visit_map(id: StringName, entrance: StringName = &"") -> String:
 	if _busy or not active_map or not session.actor or not is_inside_tree():
-		return "Travel is unavailable. Try again in a moment."
+		return tr("Travel is unavailable. Try again in a moment.")
 	if active_map.definition.kind == MapDefinition.Kind.RUN_FLOOR and active_map.dungeon_link:
-		return RETURN_BY_STAIRS
+		return tr(RETURN_BY_STAIRS)
 	var surface: MapFile = MapInstance.MAPS.surface_destinations().get(id)
 	var named := surface and not entrance.is_empty() and surface.destinations.has(entrance)
 	if not named and not entrance.is_empty() and (not surface or entrance != surface.rows_entrance):
-		return "Choose an available entrance."
+		return tr("Choose an available entrance.")
 	# A preview can jump back to either end, even after walking away or restoring.
 	if not named and active_map.destination_id() == id and (not surface or surface.rows_entrance.is_empty()):
-		return "You are already here."
+		return tr("You are already here.")
 	if active_map.definition.practice_hit and session.actor.melee.cooldown > 0.0:
-		return "Move to stop attacking, then wait for the swing to finish."
+		return tr("Move to stop attacking, then wait for the swing to finish.")
 	var problem := active_map.departure_error(session.actor.location, session.items.bag)
 	if not problem.is_empty():
 		return problem
@@ -234,10 +235,10 @@ func visit_map(id: StringName, entrance: StringName = &"") -> String:
 	elif surface:
 		problem = replace_map(id, entrance)
 	else:
-		return "Choose an available destination."
+		return tr("Choose an available destination.")
 	if not problem.is_empty():
 		push_warning("Travel to '%s' failed: %s" % [id, problem])
-		return "Could not load this map. Try again or choose another."
+		return tr("Could not load this map. Try again or choose another.")
 	return ""
 
 
@@ -368,7 +369,7 @@ func snapshot() -> Dictionary:
 func write_snapshot(path: String) -> String:
 	var data := snapshot()
 	if data.is_empty():
-		return "Saving requires a safe standing tile between simulation ticks."
+		return SaveText.STANDING
 	return Snapshot.write_new(path, data)
 
 
@@ -394,7 +395,7 @@ func verify_checkpoint(path: String, previous_arrival: Array = [], publishing :=
 	# Commits validate the file and authored state. Checking a recovery
 	# candidate instead uses load_snapshot(path, true) to prove actual entry.
 	if _busy or not world or not is_inside_tree():
-		return "Cannot verify a checkpoint during a world change."
+		return SaveText.NOT_READY
 	return Checkpoint._verify_saved(path, previous_arrival, publishing, session.items.bag.capacity,
 		session.items.stash.capacity, verified_arrival() if publishing else [], false)
 
@@ -556,7 +557,7 @@ func unequip(slot: StringName, expected_id: StringName) -> String:
 
 func _exchange_equipment(index: int, slot: StringName, expected_id: StringName) -> String:
 	if _busy or _changing_equipment or not is_inside_tree() or get_tree().paused or not session.actor:
-		return "Cannot change equipment now."
+		return tr("Cannot change equipment now.")
 	# Keep snapshots available to listeners, but refuse nested exchanges.
 	_changing_equipment = true
 	var error := session._exchange_equipment(index, slot, expected_id)
@@ -686,7 +687,7 @@ func _finish_travel() -> bool:
 		_cancel_arrival(trip)
 		push_warning("Travel to '%s' failed: %s" % [trip.destination, problem])
 		if session.actor:
-			session.actor.resolved.emit(trip.stairs, trip.stairs.action, Interactable.Result.new(false, "Travel unavailable"))
+			session.actor.resolved.emit(trip.stairs, trip.stairs.action, Interactable.Result.new(false, tr("Travel unavailable")))
 		return false
 	return not trip.stairs.link.run_exit.is_empty()
 

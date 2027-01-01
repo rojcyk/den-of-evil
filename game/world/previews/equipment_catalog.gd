@@ -2,6 +2,7 @@ extends RefCounted
 ## Shared by the fitting station and both displays. Store paths so opening
 ## Maps or reading a save does not load any skeletons or equipment meshes.
 
+const SLOT_LABELS := {"Armor": "Body", "Belts": "Belt", "Shields": "Shield"}
 const GROUPS := {
 	"Headgear": [
 		"res://game/characters/headgear/iron_dented_kettle.tscn",

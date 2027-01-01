@@ -84,7 +84,7 @@ func perform(action: StringName) -> Result:
 		var text := _observation()
 		if not text.is_empty():
 			return Result.new(true, text)
-	return Result.new(false, "Action unavailable")
+	return Result.new(false, tr("Action unavailable"))
 
 
 func _observation() -> String:
@@ -112,8 +112,30 @@ func with_attack(options: Array[StringName]) -> Array[StringName]:
 	return options
 
 
+func display_title() -> String:
+	return tr(title)
+
+
+func sentence_title() -> String:
+	return in_sentence(display_title())
+
+
+# Keep the English hint style without forcing other languages into lowercase.
+static func in_sentence(caption: String) -> String:
+	var locale := TranslationServer.get_locale()
+	if locale.get_slice("_", 0) == "en" or not TranslationServer.has_translation_for_locale(locale, false):
+		return caption.to_lower()
+	return caption
+
+
+func action_caption(action: StringName, include_target: bool) -> String:
+	if not include_target:
+		return tr(action)
+	return tr("{action} {target}").format({"action": tr(action), "target": sentence_title()})
+
+
 func hint() -> String:
-	return "%s %s" % [primary_action(), title.to_lower()]
+	return action_caption(primary_action(), true)
 
 
 # Local +Y is the front. Rotate approaches with the same basis as the model.

@@ -49,5 +49,5 @@ func action_cells(_action: StringName) -> Array[Vector2i]:
 
 func perform(choice: StringName) -> Result:
 	if concealed or choice != action:
-		return Result.new(false, "Action unavailable")
+		return Result.new(false, tr("Action unavailable"))
 	return Result.new(true)

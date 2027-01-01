@@ -37,6 +37,7 @@ See the [architecture review across Sections 1–14](../plan/architecture-review
 | [NPCs and quests](npcs-and-quests.md) | Hidden relationships, hostility, permanent deaths, trade, the journal and the missing bell |
 | [Controls and camera](controls-and-camera.md) | Mouse, touch, orbit, tilt and zoom |
 | [Platforms and UI](platforms-and-ui.md) | Desktop resizing, mobile orientation and responsive layouts |
+| [Translations](translations.md) | Writing player-facing text, refreshing the template and adding a language |
 | [Settings and debug tools](settings-and-debug.md) | Player preferences, pause behavior, grid and character collision |
 | [Graphics](graphics.md) | Frame rate targets, low-poly art, the Mobile renderer and optional enhancements |
 | [Audio](audio.md) | Playback, sound content and optional processing |

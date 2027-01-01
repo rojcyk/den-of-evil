@@ -34,23 +34,23 @@ func show_for(selection: WorldPick, point: Vector2) -> void:
 	_pick = selection
 	_origin = point + Vector2(8, 8)
 	var multiple := selection.targets.size() > 1
-	$Rows/Title.text = "Choose action" if multiple else selection.targets[0].title
+	$Rows/Title.text = tr("Choose action") if multiple else selection.targets[0].display_title()
 	for target in selection.targets:
 		target.actions_changed.connect(hide)
 		target.removed.connect(hide)
 		for action in target.actions():
 			var label := "%s %s" % [action, target.title.to_lower()] if multiple else String(action)
-			_button(label).pressed.connect(_choose.bind(target, action))
+			_button(label, target.action_caption(action, multiple)).pressed.connect(_choose.bind(target, action))
 	if selection.ground:
-		_button("Walk here").pressed.connect(_walk)
+		_button("Walk here", tr("Walk here")).pressed.connect(_walk)
 	_scroll.scroll_vertical = 0
 	show()
 	_fit()
 
 
-func _button(label: String) -> Button:
+func _button(id: String, label: String) -> Button:
 	var button := Button.new()
-	button.name = label
+	button.name = id
 	button.text = label
 	button.theme_type_variation = &"MenuAction"
 	button.flat = true

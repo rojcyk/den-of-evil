@@ -2,6 +2,7 @@ extends RefCounted
 ## A complete checkpoint uses only Godot values. Never deserialize objects
 ## or accept scene paths from a save.
 
+const SaveText := preload("res://game/world/save_messages.gd").MESSAGES
 const WorldChanges := preload("res://game/world/world_changes.gd")
 const Location := preload("res://game/world/world_location.gd")
 const Inventory := preload("res://game/items/inventory.gd")
@@ -32,7 +33,7 @@ var relocated := false
 
 func decode(data: Dictionary, capacity: int, catalog: Catalog, stash_capacity := Stash.SLOTS) -> String:
 	if not data.get("version") is int:
-		return "Unsupported save version."
+		return SaveText.UNSUPPORTED
 	if data.version == 1 and data.size() == 4:
 		# Only surface saves existed in version 1. Migrate the envelope
 		# on a copy and leave both the file and supplied values untouched.
@@ -40,7 +41,7 @@ func decode(data: Dictionary, capacity: int, catalog: Catalog, stash_capacity :=
 		data.version = 2
 		data.return_point = []
 	if data.version < 2 or data.version > VERSION:
-		return "Unsupported save version."
+		return SaveText.UNSUPPORTED
 	var fields := 5 + int(data.version >= 17) + int(data.version >= 18) \
 		+ int(data.version >= 19) + int(data.version >= 20) + int(data.version >= 21) + int(data.version >= 23)
 	if data.size() != fields or not data.get("changes") is Dictionary or not data.get("return_point") is Array:
@@ -172,47 +173,53 @@ static func _digest(bytes: PackedByteArray) -> PackedByteArray:
 
 
 static func write_new(path: String, data: Dictionary) -> String:
-	if path.is_empty() or FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path):
-		return "A new checkpoint needs an unused file path."
+	if path.is_empty() or DirAccess.dir_exists_absolute(path):
+		return SaveText.FOLDER_ERROR
+	if FileAccess.file_exists(path):
+		return SaveText.ANOTHER_GAME
 	var bytes := var_to_bytes(data)
 	if bytes.is_empty() or bytes.size() > MAX_BYTES:
-		return "Cannot encode this checkpoint within the save size limit."
+		return SaveText.ENCODE
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if not file:
-		return "Cannot create checkpoint. " + error_string(FileAccess.get_open_error())
+		push_warning("Cannot create checkpoint. " + error_string(FileAccess.get_open_error()))
+		return SaveText.FOLDER_ERROR
 	var complete := file.store_32(MAGIC) and file.store_32(bytes.size()) \
 		and file.store_buffer(_digest(bytes)) and file.store_buffer(bytes)
 	file.flush()
 	var status := file.get_error()
 	file.close()
 	if not complete or status != OK:
-		return "Could not finish saving. Check available storage."
+		return SaveText.STORAGE
 	var verified := {}
 	var error := read(path, verified)
-	if not error.is_empty() or verified != data:
-		return "Could not verify the new checkpoint."
+	if not error.is_empty():
+		return error
+	if verified != data:
+		return SaveText.VERIFY
 	return ""
 
 
 static func read(path: String, result: Dictionary) -> String:
 	if path.is_empty():
-		return "The checkpoint needs a file path."
+		return SaveText.READ_FILES
 	var file := FileAccess.open(path, FileAccess.READ)
 	if not file:
-		return "Cannot open checkpoint. " + error_string(FileAccess.get_open_error())
+		push_warning("Cannot open checkpoint. " + error_string(FileAccess.get_open_error()))
+		return SaveText.READ_FILES
 	var length := file.get_length() - HEADER_BYTES
 	if length <= 0 or length > MAX_BYTES or file.get_32() != MAGIC or file.get_32() != length:
-		return "Invalid checkpoint header or size."
+		return SaveText.DAMAGED
 	var digest := file.get_buffer(DIGEST_BYTES)
 	var bytes := file.get_buffer(length)
 	file.close()
 	if bytes.size() != length or digest != _digest(bytes):
-		return "Incomplete or damaged checkpoint."
+		return SaveText.DAMAGED
 	if bytes.decode_var_size(0, false) != length:
-		return "Invalid checkpoint data."
+		return SaveText.DAMAGED
 	var data: Variant = bytes.decode_var(0, false)
 	if not data is Dictionary:
-		return "Invalid checkpoint format."
+		return SaveText.DAMAGED
 	result.clear()
 	result.merge(data)
 	return ""

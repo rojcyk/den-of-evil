@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://game/ui/icons/character.svg" id="11_character_icon"]
 [ext_resource type="PackedScene" path="res://game/ui/character_panel.tscn" id="12_character"]
 [ext_resource type="PackedScene" path="res://game/ui/vitals.tscn" id="13_vitals"]
+[ext_resource type="PackedScene" path="res://game/graphics/intensity.tscn" id="14_intensity"]
 
 [sub_resource type="InputEventAction" id="ToggleCharacter"]
 action = &"toggle_character"
@@ -174,7 +175,7 @@ offset_left = 10.0
 offset_top = -54.0
 offset_right = 54.0
 offset_bottom = -10.0
-tooltip_text = "Settings"
+tooltip_text = "Settings (Esc)"
 focus_mode = 0
 mouse_force_pass_scroll_events = false
 theme_type_variation = &"SettingsButton"
@@ -184,7 +185,7 @@ icon_alignment = 1
 
 [node name="Settings" type="PanelContainer" parent="."]
 visible = false
-custom_maximum_size = Vector2(620, 500)
+custom_maximum_size = Vector2(620, 544)
 propagate_maximum_size = false
 mouse_filter = 0
 mouse_force_pass_scroll_events = false
@@ -255,6 +256,20 @@ size_flags_vertical = 3
 tooltip_text = "Show grid lines"
 theme_type_variation = &"SettingSwitch"
 text = "Grid"
+
+[node name="GridOpacity" parent="Settings/Rows/Options/SettingsTabs/General/Switches" instance=ExtResource("14_intensity")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Label" parent="Settings/Rows/Options/SettingsTabs/General/Switches/GridOpacity" index="0"]
+custom_minimum_size = Vector2(74, 0)
+text = "Grid opacity"
+autowrap_mode = 3
+
+[node name="Slider" parent="Settings/Rows/Options/SettingsTabs/General/Switches/GridOpacity" index="1"]
+accessibility_name = "Grid opacity"
+tooltip_text = "Grid opacity"
+value = 100.0
 
 [node name="GridDivider" type="HSeparator" parent="Settings/Rows/Options/SettingsTabs/General/Switches"]
 layout_mode = 2
@@ -502,3 +517,5 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_type_variation = &"ToolbarButton"
+
+[editable path="Settings/Rows/Options/SettingsTabs/General/Switches/GridOpacity"]

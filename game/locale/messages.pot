@@ -196,12 +196,12 @@ msgid "Bare bones keep watch over a freshly dug grave."
 msgstr ""
 
 #: game/combat/grave_watch.tscn
-#: game/main.gd:188
-#: game/main.gd:197
-#: game/main.gd:199
-#: game/main.gd:280
-#: game/main.gd:293
-#: game/main.gd:342
+#: game/main.gd:189
+#: game/main.gd:198
+#: game/main.gd:200
+#: game/main.gd:281
+#: game/main.gd:294
+#: game/main.gd:343
 msgid "Retry"
 msgstr ""
 
@@ -621,192 +621,192 @@ msgstr ""
 msgid "A coil of worn flax rope."
 msgstr ""
 
-#: game/main.gd:172
+#: game/main.gd:173
 msgid "This save is incompatible with the current game."
 msgstr ""
 
-#: game/main.gd:172
+#: game/main.gd:173
 msgid "Could not verify the new checkpoint."
 msgstr ""
 
-#: game/main.gd:176
-#: game/main.gd:292
+#: game/main.gd:177
+#: game/main.gd:293
 msgid "Quit"
 msgstr ""
 
-#: game/main.gd:181
+#: game/main.gd:182
 msgid "Game loaded"
 msgstr ""
 
-#: game/main.gd:181
-#: game/main.gd:280
-#: game/main.gd:294
-#: game/main.gd:335
-#: game/main.gd:342
+#: game/main.gd:182
+#: game/main.gd:281
+#: game/main.gd:295
+#: game/main.gd:336
+#: game/main.gd:343
 msgid "Return to game"
 msgstr ""
 
-#: game/main.gd:188
+#: game/main.gd:189
 msgid "Cannot start"
 msgstr ""
 
-#: game/main.gd:188
+#: game/main.gd:189
 msgid "Could not load the starting map."
 msgstr ""
 
-#: game/main.gd:192
+#: game/main.gd:193
 msgid "Recover save"
 msgstr ""
 
-#: game/main.gd:192
+#: game/main.gd:193
 msgid ""
 "{problem}\n"
 "Load the last verified save?"
 msgstr ""
 
-#: game/main.gd:194
-#: game/main.gd:197
-#: game/main.gd:199
+#: game/main.gd:195
+#: game/main.gd:198
+#: game/main.gd:200
 msgid "Cannot load"
 msgstr ""
 
-#: game/main.gd:194
+#: game/main.gd:195
 msgid ""
 "{problem}\n"
 "Your files will be kept."
 msgstr ""
 
-#: game/main.gd:194
+#: game/main.gd:195
 msgid "Start new game"
 msgstr ""
 
-#: game/main.gd:206
+#: game/main.gd:207
 msgid ""
 "You moved to the Asset Map\n"
 "entrance. Your original save\n"
 "has been kept."
 msgstr ""
 
-#: game/main.gd:208
+#: game/main.gd:209
 msgid ""
 "You moved to the preview\n"
 "entrance. Original save kept."
 msgstr ""
 
-#: game/main.gd:210
+#: game/main.gd:211
 msgid ""
 "You moved to the square.\n"
 "Items on retired maps stay\n"
 "in the original save."
 msgstr ""
 
-#: game/main.gd:212
+#: game/main.gd:213
 msgid ""
 "Your old spot is blocked.\n"
 "You moved to the square.\n"
 "Original save kept."
 msgstr ""
 
-#: game/main.gd:214
+#: game/main.gd:215
 msgid ""
 "You moved to Ashwick\n"
 "with your bag. Old map items\n"
 "stay in the original save."
 msgstr ""
 
-#: game/main.gd:216
+#: game/main.gd:217
 msgid ""
 "Old map contents stay\n"
 "in the original save."
 msgstr ""
 
-#: game/main.gd:218
+#: game/main.gd:219
 msgid ""
 "Map updated. Your original\n"
 "save has been kept."
 msgstr ""
 
-#: game/main.gd:225
+#: game/main.gd:226
 msgid "Switch folders?"
 msgstr ""
 
-#: game/main.gd:226
+#: game/main.gd:227
 msgid "You may load older progress or start a new game. Your other saves will be kept."
 msgstr ""
 
-#: game/main.gd:227
-#: game/main.gd:385
+#: game/main.gd:228
+#: game/main.gd:386
 msgid "Cancel"
 msgstr ""
 
-#: game/main.gd:227
+#: game/main.gd:228
 msgid "Use original folder"
 msgstr ""
 
-#: game/main.gd:280
+#: game/main.gd:281
 msgid "Autosave failed"
 msgstr ""
 
-#: game/main.gd:293
-#: game/main.gd:335
+#: game/main.gd:294
+#: game/main.gd:336
 msgid "Game saved"
 msgstr ""
 
-#: game/main.gd:301
+#: game/main.gd:302
 #: game/ui/hud.tscn
 msgid "Save and Exit"
 msgstr ""
 
-#: game/main.gd:301
+#: game/main.gd:302
 msgid "Autosave"
 msgstr ""
 
-#: game/main.gd:301
+#: game/main.gd:302
 msgid "Saving your game…"
 msgstr ""
 
-#: game/main.gd:335
+#: game/main.gd:336
 msgid "You can now close the app."
 msgstr ""
 
-#: game/main.gd:342
+#: game/main.gd:343
 msgid "Save failed"
 msgstr ""
 
-#: game/main.gd:349
+#: game/main.gd:350
 msgid "Find your copy in the folder you chose, under {folder}"
 msgstr ""
 
-#: game/main.gd:357
+#: game/main.gd:358
 msgid "Save elsewhere"
 msgstr ""
 
-#: game/main.gd:357
+#: game/main.gd:358
 msgid "Choose a folder for a new copy of this game."
 msgstr ""
 
-#: game/main.gd:365
+#: game/main.gd:366
 msgid "Choose a folder for your new save"
 msgstr ""
 
-#: game/main.gd:384
+#: game/main.gd:385
 msgid "Quit the game?"
 msgstr ""
 
-#: game/main.gd:384
+#: game/main.gd:385
 msgid "You will lose all progress since your last save."
 msgstr ""
 
-#: game/main.gd:385
+#: game/main.gd:386
 #: game/ui/hud.tscn
 msgid "Quit without saving"
 msgstr ""
 
-#: game/main.gd:530
+#: game/main.gd:532
 msgid "Elevation {height}"
 msgstr ""
 
-#: game/main.gd:633
+#: game/main.gd:639
 msgid "Dropped {item}"
 msgstr ""
 
@@ -968,13 +968,12 @@ msgstr ""
 msgid "{item} × {count}"
 msgstr ""
 
-#: game/ui/hud.gd:77
-#: game/ui/hud.gd:349
-#: game/ui/hud.tscn
+#: game/ui/hud.gd:79
+#: game/ui/hud.gd:354
 msgid "Settings"
 msgstr ""
 
-#: game/ui/hud.gd:424
+#: game/ui/hud.gd:443
 msgid "{fps} FPS"
 msgstr ""
 
@@ -985,6 +984,10 @@ msgstr ""
 
 #: game/ui/hud.tscn
 msgid "Maps (M)"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Settings (Esc)"
 msgstr ""
 
 #: game/ui/hud.tscn
@@ -1001,6 +1004,10 @@ msgstr ""
 
 #: game/ui/hud.tscn
 msgid "Grid"
+msgstr ""
+
+#: game/ui/hud.tscn
+msgid "Grid opacity"
 msgstr ""
 
 #: game/ui/hud.tscn

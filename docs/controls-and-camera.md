@@ -21,6 +21,7 @@ The working bindings follow the Old School RuneScape interaction model. The same
 | Remove gear | Click a worn piece and choose **Unequip** | Tap a worn piece and choose **Unequip** |
 | Open or close [Maps](world.md#choose-a-map) | Press M or click the folded map below the backpack | Tap the folded map below the backpack |
 | Open or close [Character](attributes.md#read-the-character-panel) | Press C or click the hooded traveller below Maps | Tap the hooded traveller below Maps |
+| Open or close [Settings](settings-and-debug.md#player-controls-and-pause) | Press Escape or click the gear at the bottom left | Tap the gear at the bottom left |
 | Move [Bag, Inventory, a container, Character, Maps or Settings](platforms-and-ui.md#movable-windows) | Drag the title bar | Drag the title bar with one finger |
 | Orbit the player | Hold the middle mouse button and drag horizontally, or use the Left and Right arrows | Horizontal swipe |
 | Tilt the view | Hold the middle mouse button and drag vertically, or use the Up and Down arrows | Vertical swipe |
@@ -28,7 +29,7 @@ The working bindings follow the Old School RuneScape interaction model. The same
 | Switch between walking and running | Click the toggle | Tap the toggle |
 | Replace a pending action | Issue a new command | Issue a new command |
 
-Use **×** to close Character, Maps or Settings. On desktop, Escape cancels an active window drag first. Otherwise it closes the open dialog. Change the Character and Maps shortcuts under **Project Settings → Input Map** using `toggle_character` and `toggle_maps`.
+Use **×** to close Character, Maps or Settings. On desktop, Escape first cancels an active drag or dismisses the current menu or window. With nothing to dismiss during play, it opens Settings on **General**. Press Escape again to resume. Save and recovery prompts cannot be dismissed with Escape. Change the Character and Maps shortcuts under **Project Settings → Input Map** using `toggle_character` and `toggle_maps`.
 
 Release Alt to hide ground item names. If both Alt keys are down, the names stay visible until you release both. Change the binding under **Project Settings → Input Map** using `show_ground_items`.
 

@@ -96,6 +96,7 @@ func _ready() -> void:
 	if not OS.has_feature("mobile"):
 		get_window().min_size = MIN_WINDOW_SIZE
 	hud.preferences_changed.connect(_apply_preferences)
+	hud.grid_opacity.preview_changed.connect(_apply_grid_opacity.unbind(1))
 	hud.items.bind(items)
 	items.withdrawn.connect(_on_withdrawal)
 	hud.modal_opened.connect(_clear_hover)
@@ -470,6 +471,7 @@ func _on_map_changed() -> void:
 	ground.set_background($WorldEnvironment.environment.background_color)
 	route.set_background($WorldEnvironment.environment.background_color)
 	grid = ground.grid
+	_apply_grid_opacity()
 	if walk:
 		walk.opened_door.disconnect(_on_door_opened)
 	walk = actor.walk
@@ -559,6 +561,10 @@ func _update_outline_floor(pos: Vector2, layer: int) -> void:
 	_outline_slope = slope
 	for part: MeshInstance3D in _figure_parts + equipment.meshes:
 		part.set_instance_shader_parameter(&"floor_slope", slope)
+
+
+func _apply_grid_opacity() -> void:
+	grid.set_shader_parameter(&"grid_opacity", hud.grid_opacity.ratio)
 
 
 func _apply_preferences() -> void:

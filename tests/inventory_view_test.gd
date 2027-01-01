@@ -700,7 +700,8 @@ func _check_moved_settings() -> void:
 		"Settings starts centered with no preference and pauses the current walk")
 	_record(_ignore_held_finger(header, panel, "settings_position"),
 		"A secondary finger already on the Settings header cannot move or save it")
-	var origin := Vector2(488, 218)
+	var bottom_y := root.get_visible_rect().end.y - panel.size.y
+	var origin := Vector2(488, floorf(bottom_y * 0.75))
 	_move_panel(panel, header, origin, true)
 	ViewportInput.click(root, Vector2(1200, 680))
 	await _ticks(4)
@@ -760,6 +761,8 @@ func _tab_through_settings(close: Button, scroll: ScrollContainer) -> bool:
 	var hud := _game.hud
 	var pending: Array[Control] = [hud.grid_toggle, hud.fps_counter, hud.route_line,
 		hud.player_outline, hud.music_volume, hud.effects_volume]
+	if hud.grid_toggle.button_pressed:
+		pending.append(hud.grid_opacity)
 	if OS.is_debug_build():
 		pending.append(hud.actor_collision)
 	var focus_steps := pending.size() + 4
@@ -834,6 +837,8 @@ func _exercise_settings_swipes() -> void:
 	for option: CheckButton in [hud.grid_toggle, hud.fps_counter, route, hud.player_outline,
 			GraphicsFixture.plugin(hud.settings_tabs).pixel_textures, hud.actor_collision]:
 		option.toggled.connect(func(_value: bool) -> void: switches_changed[0] = true)
+	scroll.ensure_control_visible(route)
+	await _ticks(3)
 	if not _record(scroll.get_global_rect().encloses(route.get_global_rect()),
 			"A switch is visible as a starting point for the Settings swipe"):
 		return
@@ -899,7 +904,50 @@ func _exercise_settings_swipes() -> void:
 		and hud.panel.position == position and hud.save_exit.get_global_rect() == footer,
 		"A horizontal drag saves the music volume without scrolling the list or moving the paused window")
 
+	await _check_grid_opacity_swipe()
 	await _check_brightness_swipe()
+
+
+func _check_grid_opacity_swipe() -> void:
+	var hud := _game.hud
+	var slider := hud.grid_opacity
+	var scroll := hud.settings_scroll
+	if not hud.grid_toggle.button_pressed:
+		scroll.ensure_control_visible(hud.grid_toggle)
+		await _ticks(3)
+		_viewport_click(hud.grid_toggle)
+		await _ticks(3)
+	scroll.ensure_control_visible(slider)
+	await _ticks(3)
+	var before := slider.value
+	var before_shader: float = _game.grid.get_shader_parameter("grid_opacity")
+	var before_scroll := scroll.scroll_vertical
+	var before_file := FileAccess.get_file_as_bytes(_settings_path)
+	var snapshot := _game.manager.snapshot()
+	if not _record(scroll.get_global_rect().encloses(slider.get_global_rect()) and slider.is_visible_in_tree(),
+			"Grid opacity is reachable in the short General tab"):
+		return
+	var previewed := [false]
+	slider.preview_changed.connect(func(value: float) -> void:
+		if value != before and is_equal_approx(_game.grid.get_shader_parameter("grid_opacity"), slider.ratio):
+			previewed[0] = true)
+	await _settings_swipe(_center(slider), Vector2(0, -9))
+	_record(previewed[0] and scroll.scroll_vertical > before_scroll and slider.value == before
+		and is_equal_approx(_game.grid.get_shader_parameter("grid_opacity"), before_shader)
+		and FileAccess.get_file_as_bytes(_settings_path) == before_file,
+		"A vertical swipe cancels the visible Grid opacity preview without saving")
+	scroll.ensure_control_visible(slider)
+	await _ticks(3)
+	before_scroll = scroll.scroll_vertical
+	var rect := slider.get_global_rect()
+	var point := Vector2(lerpf(rect.position.x, rect.end.x, 0.75), rect.get_center().y)
+	await _settings_swipe(point, Vector2(-5, 1))
+	var saved := ConfigFile.new()
+	_record(slider.value < before and scroll.scroll_vertical == before_scroll and paused
+		and _game.manager.snapshot() == snapshot
+		and is_equal_approx(_game.grid.get_shader_parameter("grid_opacity"), slider.ratio)
+		and saved.load(_settings_path) == OK and saved.get_value("display", "grid_opacity", -1.0) == slider.value,
+		"A horizontal touch drag previews and saves Grid opacity while the game stays paused")
 
 
 func _check_brightness_swipe() -> void:
@@ -1056,8 +1104,8 @@ func _check_legacy_window_positions() -> void:
 	_viewport_click(_game.hud.gear)
 	var panel := _game.hud.panel
 	_record(paused and panel.visible and _window_bounds().encloses(panel.get_global_rect())
-		and panel.position.y == legacy.y,
-		"Opening Settings clamps a legacy position beside the menu")
+		and panel.position.y == minf(legacy.y, _window_bounds().end.y - panel.size.y),
+		"Opening Settings clamps a legacy position inside the available area")
 	await _resize(Vector2i(320, 568))
 	var portrait_fits := paused and _window_bounds().encloses(panel.get_global_rect())
 	_viewport_click(_game.hud.gear)

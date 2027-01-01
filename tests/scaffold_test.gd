@@ -10,6 +10,7 @@ const MainScene := preload("res://game/main.tscn")
 const ViewportInput := preload("res://tests/viewport_input.gd")
 const DEGREES_PER_CAMERA_UNIT := 360.0 / 2048.0
 const MIN_PITCH := 128.0 * DEGREES_PER_CAMERA_UNIT
+const GRID_OPACITY_RATIO := 0.45
 
 var _passed := 0
 var _failed := 0
@@ -403,6 +404,8 @@ func _check_yard_and_settings() -> void:
 	_record(legacy_saved and not game.hud.grid_toggle.button_pressed
 		and game.grid.get_shader_parameter("show_grid") == false,
 		"Grid honors a legacy Debug overlay preference")
+	_record(game.hud.grid_opacity.value == 100.0 and game.grid.get_shader_parameter("grid_opacity") == 1.0,
+		"Profiles without a grid opacity preference keep the original grid strength")
 	var blockers := game.yard.cells
 	_check_route_cost(blockers, Vector2i(-5, 0), Vector2i(-5, -4), 10.0 + 2.0 * sqrt(2.0),
 		"H bays connect by a shortest detour around the crossbar")
@@ -459,6 +462,7 @@ func _check_yard_and_settings() -> void:
 	var accepted := _click_tile(game, target)
 	_record(accepted and game.route.visible and _ribbon_matches_route(game),
 		"Ground click starts a route with matching ribbon geometry")
+	await _check_escape_settings(game)
 	await _check_settings(game, target)
 	await _wait_for_walk(game)
 	_record(_at_rest(game.walk, target) and not game.route.visible,
@@ -470,6 +474,9 @@ func _check_yard_and_settings() -> void:
 		and game.hud.fps_counter.button_pressed and not game.hud.route_line.button_pressed
 		and _displays_match(game, true, true, false),
 		"Saved Grid preference takes precedence over the legacy value and other toggles reload independently")
+	_record(game.hud.grid_opacity.value == GRID_OPACITY_RATIO * 100.0
+		and _grid_opacity_matches(game, GRID_OPACITY_RATIO),
+		"Reloading Settings restores the saved Grid opacity and applies it to the terrain")
 	if OS.is_debug_build():
 		var collision := game.hud.get_node_or_null("%ActorCollision") as CheckButton
 		_record(collision != null and collision.button_pressed and game.walk.block_actors,
@@ -480,12 +487,45 @@ func _check_yard_and_settings() -> void:
 	_record(legacy.get_value("display", "pixel_textures", true) == false
 		and not GraphicsFixture.plugin(game.hud.settings_tabs).pixel_textures.button_pressed,
 		"Reloading preferences keeps Pixel textures off")
+	var yard_grid := game.grid
 	var village := game.manager.visit_map(&"ashwick").is_empty()
 	var village_preference := not GraphicsFixture.plugin(game.hud.settings_tabs).pixel_textures.button_pressed
+	var village_grid := game.grid
+	var village_opacity := village_grid != yard_grid and _grid_opacity_matches(game, GRID_OPACITY_RATIO)
 	var yard := game.manager.visit_map(&"test_yard").is_empty()
 	_record(village and yard and village_preference and not GraphicsFixture.plugin(game.hud.settings_tabs).pixel_textures.button_pressed,
 		"Travelling to Ashwick and back preserves the Pixel textures preference")
+	_record(village and yard and village_opacity and game.grid != village_grid
+		and _grid_opacity_matches(game, GRID_OPACITY_RATIO),
+		"Travelling to Ashwick and back applies the saved opacity to each map's grid material")
 	await _check_outline_after_restore(game)
+
+
+func _check_escape_settings(game: Game) -> void:
+	var position := game.walk.position
+	var destination := game.walk.destination
+	var route_revision := game.walk.route_revision
+	var moving := game.walk.is_moving()
+	_key_event(KEY_ESCAPE, true)
+	await physics_frame
+	await physics_frame
+	_record(moving and _settings_state_matches(game, true) and game.hud.settings_tabs.current_tab == 0
+		and game.walk.position == position and game.walk.destination == destination
+		and game.walk.route_revision == route_revision,
+		"Escape opens General settings, pauses the walk and keeps the original route")
+
+	_key_event(KEY_ESCAPE, true, true)
+	_key_event(KEY_ESCAPE, false)
+	_record(_settings_state_matches(game, true) and game.walk.position == position,
+		"Holding and releasing Escape leaves Settings open")
+
+	_key_event(KEY_ESCAPE, true)
+	_key_event(KEY_ESCAPE, false)
+	await physics_frame
+	await physics_frame
+	_record(_settings_state_matches(game, false) and game.walk.position != position
+		and game.walk.destination == destination and game.walk.route_revision == route_revision,
+		"The next Escape closes Settings and resumes the original route")
 
 
 func _check_settings(game: Game, destination: Vector2i) -> void:
@@ -544,9 +584,16 @@ func _check_settings(game: Game, destination: Vector2i) -> void:
 	await _reveal_setting(game, game.hud.grid_toggle)
 	_click_control(game.hud.grid_toggle)
 	var grid_on := _displays_match(game, true, true, true)
+	await _check_grid_opacity(game)
 	_click_control(game.hud.grid_toggle)
 	var grid_off := _displays_match(game, false, true, true)
+	var opacity_hidden := not game.hud.grid_opacity.is_visible_in_tree()
 	_click_control(game.hud.grid_toggle)
+	await _reveal_setting(game, game.hud.fps_counter)
+	_record(opacity_hidden and game.hud.grid_opacity.is_visible_in_tree()
+		and game.hud.grid_opacity.value == GRID_OPACITY_RATIO * 100.0
+		and _grid_opacity_matches(game, GRID_OPACITY_RATIO),
+		"Turning Grid off hides opacity and turning it back on restores the selected strength")
 	_click_control(game.hud.fps_counter)
 	var fps_independent := _displays_match(game, true, false, true)
 	_click_control(game.hud.route_line)
@@ -610,6 +657,35 @@ func _check_settings(game: Game, destination: Vector2i) -> void:
 	var reopened := _settings_state_matches(game, true)
 	_click_control(game.hud.gear)
 	_record(reopened and _settings_state_matches(game, false), "Gear still opens and closes Settings")
+
+
+func _check_grid_opacity(game: Game) -> void:
+	var slider := game.hud.grid_opacity
+	await _reveal_setting(game, slider)
+	var level: Label = game.hud.get_node("%GridOpacity/Level")
+	var snapshot := game.manager.snapshot()
+	var route_revision := game.walk.route_revision
+	var collision := game.walk.block_actors
+	var bounds := slider.get_global_rect()
+	var inset := slider.get_theme_icon("grabber").get_width() * 0.5
+	var saved := ConfigFile.new()
+	for ratio: float in [0.0, GRID_OPACITY_RATIO]:
+		var x := lerpf(bounds.position.x + inset, bounds.end.x - inset, ratio)
+		var point := Vector2(x, bounds.get_center().y)
+		ViewportInput.hover(root, point)
+		ViewportInput.click(root, point)
+		var percentage := roundi(ratio * 100.0)
+		_record(slider.value == percentage and level.text == "%d%%" % percentage
+			and _grid_opacity_matches(game, ratio) and game.grid.get_shader_parameter("show_grid") == true
+			and saved.load(_settings_path) == OK and saved.get_value("display", "grid_opacity", -1.0) == slider.value,
+			"Clicking Grid opacity at %d%% previews and saves it without switching Grid off" % percentage)
+	_record(_settings_state_matches(game, true) and game.manager.snapshot() == snapshot
+		and game.walk.route_revision == route_revision and game.walk.block_actors == collision,
+		"Changing Grid opacity leaves the paused checkpoint, route and actor collision alone")
+
+
+func _grid_opacity_matches(game: Game, expected: float) -> bool:
+	return is_equal_approx(game.grid.get_shader_parameter("grid_opacity"), expected)
 
 
 func _settings_centered(panel: Control) -> bool:
@@ -790,10 +866,11 @@ func _mouse_motion(relative: Vector2) -> void:
 	root.push_input(event, true)
 
 
-func _key_event(keycode: Key, pressed: bool) -> void:
+func _key_event(keycode: Key, pressed: bool, echo := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = keycode
 	event.pressed = pressed
+	event.echo = echo
 	root.push_input(event)
 
 

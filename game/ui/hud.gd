@@ -38,6 +38,7 @@ const SAVE_HEIGHT := 340.0
 @onready var settings_tabs: TabContainer = %SettingsTabs
 @onready var settings_scroll: ScrollContainer = %General
 @onready var grid_toggle: CheckButton = %Grid
+@onready var grid_opacity: SettingsSlider = %GridOpacity/Slider
 @onready var fps_counter: CheckButton = %FpsCounter
 @onready var route_line: CheckButton = %RouteLine
 @onready var player_outline: CheckButton = %PlayerOutline
@@ -63,6 +64,7 @@ const SAVE_HEIGHT := 340.0
 var _preferences: Preferences
 var _saved_language: int
 var _last_fps := -1
+var _settings_open_event: InputEvent
 var equipment_preview: EquipmentPreview
 
 
@@ -77,6 +79,9 @@ func _ready() -> void:
 	_settings_title.text = tr("Settings")
 	_bind_language()
 	_bind(grid_toggle, "grid", _preferences.get_value("display", "debug_overlay", OS.is_debug_build()))
+	_preferences.bind_slider(grid_opacity, %GridOpacity/Level, "display", "grid_opacity")
+	%GridOpacity.visible = grid_toggle.button_pressed
+	grid_toggle.toggled.connect(%GridOpacity.set_visible)
 	_bind(fps_counter, "fps_counter", true)
 	_bind(route_line, "route_line", true)
 	_bind(player_outline, "player_outline", true)
@@ -390,26 +395,40 @@ func _close_settings() -> void:
 		gear.button_pressed = false
 
 
+func _input(event: InputEvent) -> void:
+	_settings_open_event = null
+	if not event.is_action_pressed("ui_cancel") or get_tree().paused or event.is_action_pressed("toggle_maps"):
+		return
+	if not gear.is_visible_in_tree() or gear.disabled or get_viewport().gui_is_dragging():
+		return
+	if action_menu.visible or character_panel.visible or items.bag.visible or items.inventory.visible:
+		return
+	# Let the GUI dismiss any tooltip, even when it consumes this Escape.
+	# Remember the press so it cannot also close the newly opened panel.
+	_settings_open_event = event
+	gear.button_pressed = true
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_maps"):
 		get_viewport().set_input_as_handled()
 		if maps.visible:
 			maps.button_pressed = not maps.button_pressed
-	elif map_menu.visible and event.is_action_pressed("ui_cancel"):
+	elif event.is_action_pressed("ui_cancel"):
+		if map_menu.visible:
+			close_maps()
+		elif equipment_preview:
+			close_equipment_preview()
+		elif panel.visible:
+			if event != _settings_open_event:
+				_close_settings()
+		elif character_panel.visible:
+			_close_character()
+		elif items.bag.visible or items.inventory.visible:
+			items.dismiss()
+		else:
+			return
 		get_viewport().set_input_as_handled()
-		close_maps()
-	elif equipment_preview and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		close_equipment_preview()
-	elif panel.visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_close_settings()
-	elif character_panel.visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_close_character()
-	elif (items.bag.visible or items.inventory.visible) and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		items.dismiss()
 
 
 func _exit_tree() -> void:
